@@ -118,7 +118,6 @@ class TavilySearchAdapter:
     def search(self, req: SearchRequest, *, api_key: str, timeout_seconds: float = 8.0) -> list[dict[str, Any]]:
         validate_research_url(self.ENDPOINT)
         body = {
-            "api_key": api_key,
             "query": req.query,
             "max_results": req.effective_limit(),
             "search_depth": "advanced" if req.preset == "deep" else "basic",
@@ -127,11 +126,20 @@ class TavilySearchAdapter:
         request = urllib.request.Request(
             self.ENDPOINT,
             data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json", "User-Agent": "VayuAssistant/0.4"},
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+                "User-Agent": "VayuAssistant/0.4",
+            },
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=timeout_seconds) as resp:
-            payload = json.loads(resp.read(131072).decode("utf-8", errors="replace"))
+        try:
+            with urllib.request.urlopen(request, timeout=timeout_seconds) as resp:
+                payload = json.loads(resp.read(131072).decode("utf-8", errors="replace"))
+        except urllib.error.HTTPError as exc:
+            raise RuntimeError(f"tavily_http_{exc.code}") from None
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            raise RuntimeError(f"tavily_network_{type(exc).__name__}") from None
         return normalize_search_results(payload.get("results") or [], provider_name="tavily")["items"]
 
 
@@ -143,8 +151,13 @@ class BraveSearchAdapter:
     scope = "general_web"
 
     def search(self, req: SearchRequest, *, api_key: str, timeout_seconds: float = 8.0) -> list[dict[str, Any]]:
+        q = req.query
+        if req.domain_filter:
+            dom = req.domain_filter.strip().lower().removeprefix("https://").removeprefix("http://").strip("/")
+            if dom and f"site:{dom}" not in q.lower():
+                q = f"site:{dom} {q}"
         params: dict[str, str | int] = {
-            "q": req.query,
+            "q": q,
             "count": req.effective_limit(),
             "offset": max(0, req.page - 1),
         }
@@ -160,8 +173,13 @@ class BraveSearchAdapter:
                 "User-Agent": "VayuAssistant/0.4",
             },
         )
-        with urllib.request.urlopen(request, timeout=timeout_seconds) as resp:
-            payload = json.loads(resp.read(131072).decode("utf-8", errors="replace"))
+        try:
+            with urllib.request.urlopen(request, timeout=timeout_seconds) as resp:
+                payload = json.loads(resp.read(131072).decode("utf-8", errors="replace"))
+        except urllib.error.HTTPError as exc:
+            raise RuntimeError(f"brave_http_{exc.code}") from None
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            raise RuntimeError(f"brave_network_{type(exc).__name__}") from None
         raw = payload.get("web", {}).get("results") or []
         mapped = [
             {

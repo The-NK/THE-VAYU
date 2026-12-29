@@ -142,6 +142,14 @@ try {
   await page.waitForTimeout(250);
   await scan(page, "beast-research-320px");
 
+  // RTL layout accessibility & overflow check (Phase 6)
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => document.documentElement.setAttribute("dir", "rtl"));
+  await page.waitForTimeout(200);
+  await scan(page, "beast-rtl-desktop");
+  await page.evaluate(() => document.documentElement.setAttribute("dir", "ltr"));
+  console.log("  OK RTL (dir=rtl) axe-core & zero horizontal overflow");
+
   assert.equal(errors.length, 0, `page errors: ${errors.join(" | ")}`);
   console.log("BEAST E2E OK");
 } finally {

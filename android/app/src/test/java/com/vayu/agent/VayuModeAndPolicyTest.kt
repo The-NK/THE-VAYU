@@ -14,6 +14,7 @@ class VayuModeAndPolicyTest {
         assertEquals("ask", AgentMode.ASK.wire)
         assertEquals("plan", AgentMode.PLAN.wire)
         assertEquals("agent", AgentMode.AGENT.wire)
+        assertEquals("research", AgentMode.RESEARCH.wire)
     }
 
     @Test

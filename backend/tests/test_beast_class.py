@@ -246,3 +246,112 @@ def test_at272_at276_version_handshake_and_owner_red_team(tmp_path, monkeypatch)
     ]:
         r = client.request(method, path, headers=user_hdr, json=body)
         assert r.status_code == 403, f"Expected 403 for {method} {path}, got {r.status_code}"
+
+
+def test_at237_at238_at239_bulk_file_ops_collision_and_rollback(tmp_path, monkeypatch):
+    app, client = _make_client(tmp_path, monkeypatch)
+    user_hdr = _pair(client, USER_B_KEY)
+    root = app.state.vayu.config.data_dir / "authorized_files"
+    (root / "docs").mkdir(parents=True, exist_ok=True)
+    (root / "alpha.txt").write_text("ALPHA_CONTENT", encoding="utf-8")
+    (root / "beta.txt").write_text("BETA_CONTENT", encoding="utf-8")
+    (root / "existing.txt").write_text("KEEP_ME", encoding="utf-8")
+    (root / "stay.txt").write_text("STAY_PUT", encoding="utf-8")
+    (root / ".env").write_text("SECRET_SHOULD_NOT_BE_READ=1", encoding="utf-8")
+
+    # AT-237: metadata-only listing skips sensitive files
+    listed = client.get("/files/list", headers=user_hdr).json()
+    assert listed["metadata_only"] is True
+    assert listed["skipped_sensitive"] >= 1
+    names = [i["relpath"] for i in listed["items"]]
+    assert "alpha.txt" in names and ".env" not in names
+
+    # Traversal and sensitive target blocked in preview
+    bad_prev = client.post(
+        "/files/bulk/preview",
+        headers=user_hdr,
+        json={"operations": [{"op": "move", "source": "../escape.txt", "destination": "x.txt"}]},
+    ).json()
+    assert bad_prev["ready_to_execute"] is False
+    assert any(c["code"] == "path_escape" for c in bad_prev["conflicts"])
+
+    sens_prev = client.post(
+        "/files/bulk/preview",
+        headers=user_hdr,
+        json={"operations": [{"op": "rename", "source": ".env", "destination": "env_copy.txt"}]},
+    ).json()
+    assert sens_prev["ready_to_execute"] is False
+    assert any(c["code"] == "sensitive_file_blocked" for c in sens_prev["conflicts"])
+
+    # AT-239: existing-file collision and duplicate destination blocked with zero mutation
+    coll = client.post(
+        "/files/bulk/preview",
+        headers=user_hdr,
+        json={
+            "operations": [
+                {"op": "rename", "source": "alpha.txt", "destination": "stay.txt"},
+                {"op": "rename", "source": "beta.txt", "destination": "docs/dup.txt"},
+                {"op": "rename", "source": "existing.txt", "destination": "docs/dup.txt"},
+            ]
+        },
+    ).json()
+    assert coll["ready_to_execute"] is False
+    codes = {c["code"] for c in coll["conflicts"]}
+    assert "destination_exists" in codes
+    assert "duplicate_destination" in codes
+    assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA_CONTENT"
+    assert (root / "stay.txt").read_text(encoding="utf-8") == "STAY_PUT"
+
+    # AT-238: valid swap + move preview -> tamper rejected -> execute -> single-use replay rejected -> rollback byte-exact
+    prev = client.post(
+        "/files/bulk/preview",
+        headers=user_hdr,
+        json={
+            "operations": [
+                {"op": "rename", "source": "alpha.txt", "destination": "beta.txt"},
+                {"op": "rename", "source": "beta.txt", "destination": "alpha.txt"},
+                {"op": "move", "source": "existing.txt", "destination": "docs/archived.txt"},
+            ]
+        },
+    ).json()
+    assert prev["ready_to_execute"] is True and prev["requires_approval"] is True
+
+    # Tampered payload_hash rejected (409)
+    tampered = client.post(
+        "/files/bulk/execute",
+        headers=user_hdr,
+        json={"plan_id": prev["plan_id"], "approval_id": prev["approval_id"], "payload_hash": "0" * 64},
+    )
+    assert tampered.status_code == 409
+
+    # Execute with exact preview hash
+    exec_r = client.post(
+        "/files/bulk/execute",
+        headers=user_hdr,
+        json={"plan_id": prev["plan_id"], "approval_id": prev["approval_id"], "payload_hash": prev["payload_hash"]},
+    )
+    assert exec_r.status_code == 200
+    batch_id = exec_r.json()["batch_id"]
+    assert (root / "beta.txt").read_text(encoding="utf-8") == "ALPHA_CONTENT"
+    assert (root / "alpha.txt").read_text(encoding="utf-8") == "BETA_CONTENT"
+    assert (root / "docs/archived.txt").read_text(encoding="utf-8") == "KEEP_ME"
+    assert not (root / "existing.txt").exists()
+
+    # Single-use replay rejected
+    assert (
+        client.post(
+            "/files/bulk/execute",
+            headers=user_hdr,
+            json={"plan_id": prev["plan_id"], "approval_id": prev["approval_id"], "payload_hash": prev["payload_hash"]},
+        ).status_code
+        == 409
+    )
+
+    # Rollback restores exact original state
+    rb = client.post("/files/bulk/rollback", headers=user_hdr, json={"batch_id": batch_id})
+    assert rb.status_code == 200 and rb.json()["status"] == "rolled_back"
+    assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA_CONTENT"
+    assert (root / "beta.txt").read_text(encoding="utf-8") == "BETA_CONTENT"
+    assert (root / "existing.txt").read_text(encoding="utf-8") == "KEEP_ME"
+    assert not (root / "docs/archived.txt").exists()
+

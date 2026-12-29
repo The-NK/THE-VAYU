@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 enum class AgentMode(val wire: String, val label: String) {
     ASK("ask", "Ask"),
     PLAN("plan", "Plan"),
-    AGENT("agent", "Agent")
+    AGENT("agent", "Agent"),
+    RESEARCH("research", "Research")
 }
 
 enum class TaskStage {

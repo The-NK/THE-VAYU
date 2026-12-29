@@ -326,6 +326,7 @@ class VayuRepository(
         val mode = when (obj["mode"]?.jsonPrimitive?.content) {
             "ask" -> com.vayu.agent.domain.model.AgentMode.ASK
             "plan" -> com.vayu.agent.domain.model.AgentMode.PLAN
+            "research" -> com.vayu.agent.domain.model.AgentMode.RESEARCH
             else -> com.vayu.agent.domain.model.AgentMode.AGENT
         }
         val steps = obj["steps"]?.jsonArray?.map { el ->

@@ -198,9 +198,13 @@ class ResearchEngine:
         self,
         live_provider: WikipediaLiveSearchProvider | None = None,
         vault: Any = None,
+        tavily_adapter: Any = None,
+        brave_adapter: Any = None,
     ) -> None:
         self.live_provider = live_provider or WikipediaLiveSearchProvider()
         self.vault = vault
+        self._tavily_adapter = tavily_adapter
+        self._brave_adapter = brave_adapter
         self._records: dict[str, dict[str, Any]] = {}
         self._revisions: dict[str, list[dict[str, Any]]] = {}
         self._cache: dict[str, dict[str, Any]] = {}
@@ -230,6 +234,8 @@ class ResearchEngine:
         target_url: str | None = None,
         proposed_answer: str | None = None,
         force_refresh: bool = False,
+        preferred_provider: str | None = None,
+        require_general_search: bool = False,
     ) -> dict[str, Any]:
         rid = f"res_{uuid.uuid4().hex[:10]}"
         cancel_ev = threading.Event()
@@ -248,7 +254,12 @@ class ResearchEngine:
             raise ValueError("query_required")
 
         cache_k = self._cache_key(
-            account_id, clean_query, domain_filter, freshness_days, test_fixture or "live", clean_preset
+            account_id,
+            clean_query,
+            domain_filter,
+            freshness_days,
+            f"{test_fixture or 'live'}:{preferred_provider or 'auto'}:{int(require_general_search)}",
+            clean_preset,
         )
         if test_fixture is None and not force_refresh and cache_k in self._cache:
             cached = dict(self._cache[cache_k])
@@ -276,8 +287,14 @@ class ResearchEngine:
         calls_used = 1
         call_budget = {"quick": 1, "standard": 2, "deep": 4}[clean_preset]
 
+        general_web_search_used = False
+        provider_used = source_mode
+        fallback_used = False
+        fallback_reason: str | None = None
+
         if test_fixture:
             source_mode = f"fixture:{test_fixture}"
+            provider_used = source_mode
             if test_fixture == "unavailable_503":
                 status = "unavailable"
                 uncertainty_note = "Search provider returned HTTP 503. No fabricated answer generated."
@@ -380,11 +397,98 @@ class ResearchEngine:
             else:
                 raise ValueError("unknown_research_fixture")
         else:
-            try:
-                raw_items = self.live_provider.search(clean_query, limit=limit)
-            except (urllib.error.URLError, TimeoutError, OSError, RuntimeError, ValueError) as exc:
+            from vayu_engine.research.providers import (
+                BraveSearchAdapter,
+                SearchRequest,
+                TavilySearchAdapter,
+            )
+
+            configured_chain: list[tuple[str, str, Any]] = []
+            if self.vault is not None and hasattr(self.vault, "get_enabled_secret"):
+                tavily_key = self.vault.get_enabled_secret("tavily")
+                brave_key = self.vault.get_enabled_secret("brave")
+                cand: dict[str, tuple[str, Any]] = {}
+                if tavily_key:
+                    cand["tavily"] = (tavily_key, self._tavily_adapter or TavilySearchAdapter())
+                if brave_key:
+                    cand["brave"] = (brave_key, self._brave_adapter or BraveSearchAdapter())
+                pref = (preferred_provider or "").strip().lower()
+                order = [pref, "tavily", "brave"] if pref in cand else ["tavily", "brave"]
+                seen_p: set[str] = set()
+                for pid in order:
+                    if pid in cand and pid not in seen_p:
+                        seen_p.add(pid)
+                        key_val, adapter = cand[pid]
+                        configured_chain.append((pid, key_val, adapter))
+
+            if configured_chain:
+                sreq = SearchRequest(
+                    query=clean_query,
+                    preset=clean_preset,
+                    domain_filter=domain_filter,
+                    freshness_days=freshness_days,
+                    limit=eff_limit,
+                )
+                errors: list[str] = []
+                for idx, (pid, key_val, adapter) in enumerate(configured_chain):
+                    if idx >= 1:
+                        calls_used += 1
+                    try:
+                        raw_items = adapter.search(sreq, api_key=key_val)
+                        source_mode = pid
+                        provider_used = pid
+                        general_web_search_used = True
+                        if idx > 0:
+                            fallback_used = True
+                            fallback_reason = f"primary_failed:{errors[0]}"
+                        break
+                    except (urllib.error.URLError, TimeoutError, OSError, RuntimeError, ValueError) as exc:
+                        # Never interpolate api_key into error notes
+                        safe_err = f"{pid}:{type(exc).__name__}"
+                        errors.append(safe_err)
+                else:
+                    fallback_reason = "; ".join(errors)
+                    if require_general_search:
+                        status = "unavailable"
+                        source_mode = "general_search_unavailable"
+                        provider_used = "none"
+                        uncertainty_note = (
+                            f"All configured general web search providers failed safely ({fallback_reason}). "
+                            "No fabricated citations returned."
+                        )
+                    else:
+                        fallback_used = True
+                        calls_used += 1
+                        source_mode = "fallback_wikipedia"
+                        provider_used = "wikipedia"
+                        general_web_search_used = False
+                        try:
+                            raw_items = self.live_provider.search(clean_query, limit=eff_limit)
+                            uncertainty_note = (
+                                f"General web search failed ({fallback_reason}); fell back to Wikipedia encyclopedia only. "
+                                "Wikipedia fallback is NOT general web search."
+                            )
+                        except (urllib.error.URLError, TimeoutError, OSError, RuntimeError, ValueError) as exc:
+                            status = "unavailable"
+                            uncertainty_note = (
+                                f"General search ({fallback_reason}) and Wikipedia fallback ({type(exc).__name__}) "
+                                "both failed safely. No fabricated citations returned."
+                            )
+            elif require_general_search:
                 status = "unavailable"
-                uncertainty_note = f"Live search failed safely ({type(exc).__name__}). No fabricated citations returned."
+                source_mode = "general_search_not_configured"
+                provider_used = "none"
+                uncertainty_note = (
+                    "General web search is not configured. Add TAVILY_API_KEY or BRAVE_API_KEY in "
+                    "Settings -> Owner AI Vault."
+                )
+            else:
+                try:
+                    raw_items = self.live_provider.search(clean_query, limit=eff_limit)
+                    provider_used = "wikipedia"
+                except (urllib.error.URLError, TimeoutError, OSError, RuntimeError, ValueError) as exc:
+                    status = "unavailable"
+                    uncertainty_note = f"Live search failed safely ({type(exc).__name__}). No fabricated citations returned."
 
         if cancel_ev.is_set():
             status = "cancelled"
@@ -484,6 +588,10 @@ class ResearchEngine:
             "query": clean_query,
             "preset": clean_preset,
             "source_mode": source_mode,
+            "provider_used": provider_used,
+            "general_web_search_used": general_web_search_used,
+            "fallback_used": fallback_used,
+            "fallback_reason": fallback_reason,
             "scope": "general_web" if source_mode in {"tavily", "brave"} else "encyclopedia_only",
             "budget": {"max_calls": call_budget, "calls_used": calls_used, "max_results": eff_limit},
             "stop_reason": (

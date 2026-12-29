@@ -186,6 +186,16 @@ def default_skills() -> list[SkillManifest]:
             side_effect_class="read",
         ),
         SkillManifest(
+            skill_id="files.bulk_organizer",
+            version="1.0",
+            label="Bulk File Rename & Move",
+            purpose="Metadata-only listing, collision preview, single-use approval, two-phase transactional rename/move, and rollback inside authorized_files.",
+            platforms=("backend", "desktop"),
+            required_scopes=("files.sandbox:read", "files.sandbox:write"),
+            side_effect_class="write",
+            requires_verification=True,
+        ),
+        SkillManifest(
             skill_id="media.video_render",
             version="1.0",
             label="Video Generation",

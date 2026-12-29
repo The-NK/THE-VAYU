@@ -52,6 +52,12 @@ from vayu_engine.tools.exporters import (
     export_xlsx,
     revise_document_copy,
 )
+from vayu_engine.tools.file_ops import (
+    BulkFileOperationManager,
+    FileOperationError,
+    FileSecurityError,
+    list_authorized_files,
+)
 from vayu_engine.tools.notes_store import NotesAndConversationsStore
 from vayu_engine.tools.registry import ToolRegistry
 from vayu_engine.voice.pipeline import VoicePipeline
@@ -212,6 +218,25 @@ class ResearchQueryRequest(BaseModel):
     target_url: str | None = Field(default=None, max_length=500)
     proposed_answer: str | None = Field(default=None, max_length=1000)
     force_refresh: StrictBool = False
+    preferred_provider: str | None = Field(default=None, pattern="^(tavily|brave)$")
+    require_general_search: StrictBool = False
+
+
+class BulkFilePreviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    operations: list[dict[str, Any]] = Field(min_length=1, max_length=100)
+
+
+class BulkFileExecuteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    plan_id: str = Field(min_length=1, max_length=64)
+    approval_id: str = Field(min_length=1, max_length=64)
+    payload_hash: str = Field(min_length=64, max_length=64)
+
+
+class BulkFileRollbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    batch_id: str = Field(min_length=1, max_length=64)
 
 
 class FetchUrlRequest(BaseModel):
@@ -386,6 +411,7 @@ class VayuRuntime:
     skills: SkillRegistry
     notes_store: NotesAndConversationsStore
     sqlite: SQLiteDurableStore
+    file_ops: BulkFileOperationManager
 
 
 def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
@@ -422,6 +448,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     skills = SkillRegistry()
     notes_store = NotesAndConversationsStore()
     sqlite = SQLiteDurableStore(cfg.data_dir / "vayu_state.db", memory._fernet)
+    file_ops = BulkFileOperationManager()
     return VayuRuntime(
         config=cfg,
         policy=policy,
@@ -439,6 +466,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         skills=skills,
         notes_store=notes_store,
         sqlite=sqlite,
+        file_ops=file_ops,
     )
 
 
@@ -830,11 +858,73 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 target_url=req.target_url,
                 proposed_answer=req.proposed_answer,
                 force_refresh=req.force_refresh,
+                preferred_provider=req.preferred_provider,
+                require_general_search=req.require_general_search,
             )
         except ResearchSecurityError as exc:
             raise HTTPException(403, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+    # -----------------------------------------------------------------------
+    # Authorized Metadata-Only File Listing & Transactional Bulk Rename/Move
+    # -----------------------------------------------------------------------
+    def _authorized_files_root() -> Any:
+        root = runtime.config.data_dir / "authorized_files"
+        root.mkdir(parents=True, exist_ok=True)
+        return root
+
+    @app.get("/files/list")
+    def api_list_authorized_files(
+        pattern: str = Query("*", max_length=64),
+        max_items: int = Query(200, ge=1, le=500),
+    ) -> dict[str, Any]:
+        return list_authorized_files(_authorized_files_root(), pattern=pattern, max_items=max_items)
+
+    @app.post("/files/bulk/preview")
+    def api_files_bulk_preview(req: BulkFilePreviewRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.file_ops.preview_bulk(
+                _authorized_files_root(),
+                account_id=req_account(request),
+                operations=req.operations,
+            )
+        except FileSecurityError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except FileOperationError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/files/bulk/execute")
+    def api_files_bulk_execute(req: BulkFileExecuteRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.file_ops.execute_bulk(
+                _authorized_files_root(),
+                account_id=req_account(request),
+                plan_id=req.plan_id,
+                approval_id=req.approval_id,
+                expected_payload_hash=req.payload_hash,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except (PermissionError, FileSecurityError) as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except FileOperationError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.post("/files/bulk/rollback")
+    def api_files_bulk_rollback(req: BulkFileRollbackRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.file_ops.rollback_bulk(
+                _authorized_files_root(),
+                account_id=req_account(request),
+                batch_id=req.batch_id,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except (PermissionError, FileSecurityError) as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except FileOperationError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
     @app.post("/research/{research_id}/sources")
     def research_update_sources(

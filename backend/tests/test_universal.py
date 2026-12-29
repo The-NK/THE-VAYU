@@ -316,3 +316,124 @@ def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     ).json()
     assert img["supported"] is False
     assert img["reason"] == "no_vision_model_configured"
+
+
+def test_general_search_adapter_failover_and_honest_fallback(tmp_path, monkeypatch):
+    app, client = _make_client(tmp_path, monkeypatch)
+    owner_hdr = _pair(client, OWNER_KEY)
+    b_hdr = _pair(client, USER_B_KEY)
+
+    # Confirm initial disabled state
+    assert client.get("/research/providers", headers=b_hdr).json()["general_web_search_enabled"] is False
+
+    # Add synthetic Tavily key via owner vault -> flips general_web_search_enabled to True
+    fake_tavily = "tvly-synthetic-test-key-0001"
+    fake_brave = "BSA-synthetic-test-key-0002"
+    assert client.post("/owner/reauth", headers=owner_hdr, json={"pairing_key": OWNER_KEY}).status_code == 200
+    assert (
+        client.post(
+            "/owner/credentials",
+            headers=owner_hdr,
+            json={"provider": "tavily", "label": "Tavily Test", "secret_value": fake_tavily},
+        ).status_code
+        == 200
+    )
+    assert client.get("/research/providers", headers=b_hdr).json()["general_web_search_enabled"] is True
+
+    # Stub adapters (zero network cost) verifying key passed cleanly and never leaked
+    class _OkTavily:
+        def search(self, req, *, api_key):
+            assert api_key == fake_tavily
+            return [
+                {
+                    "title": "Official Docs",
+                    "url": "https://docs.example.org/guide",
+                    "domain": "docs.example.org",
+                    "snippet": "Verified 2026 release note from docs.example.org.",
+                    "published_at": "2026-12-01T00:00:00+00:00",
+                    "source_id": "tavily:1",
+                    "trust_tier": "general_web",
+                }
+            ]
+
+    class _FailTavily:
+        def search(self, req, *, api_key):
+            raise RuntimeError(f"upstream_503_{api_key}")
+
+    class _OkBrave:
+        def search(self, req, *, api_key):
+            assert api_key == fake_brave
+            return [
+                {
+                    "title": "Brave Backup Source",
+                    "url": "https://brave-result.example.org/article",
+                    "domain": "brave-result.example.org",
+                    "snippet": "Multi-domain Brave result confirming 42 nodes.",
+                    "published_at": "2026-12-02T00:00:00+00:00",
+                    "source_id": "brave:1",
+                    "trust_tier": "general_web",
+                }
+            ]
+
+    class _StubWiki:
+        def search(self, query, *, limit=4):
+            return [
+                {
+                    "title": "Fallback Wiki",
+                    "url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+                    "domain": "en.wikipedia.org",
+                    "snippet": "Encyclopedia fallback entry.",
+                    "published_at": "2026-12-01T00:00:00+00:00",
+                    "source_id": "wiki:99",
+                    "trust_tier": "public_encyclopedia",
+                }
+            ]
+
+    rt_research = app.state.vayu.research
+    rt_research._tavily_adapter = _OkTavily()
+    rt_research.live_provider = _StubWiki()
+
+    r1 = client.post("/research/query", headers=b_hdr, json={"query": "release note", "force_refresh": True}).json()
+    assert r1["source_mode"] == "tavily"
+    assert r1["provider_used"] == "tavily"
+    assert r1["general_web_search_used"] is True
+    assert r1["fallback_used"] is False
+    assert r1["scope"] == "general_web"
+    assert fake_tavily not in str(r1)
+
+    # Tavily failure without Brave -> honest fallback_wikipedia (NOT general web search)
+    rt_research._tavily_adapter = _FailTavily()
+    r2 = client.post("/research/query", headers=b_hdr, json={"query": "fallback test", "force_refresh": True}).json()
+    assert r2["source_mode"] == "fallback_wikipedia"
+    assert r2["provider_used"] == "wikipedia"
+    assert r2["general_web_search_used"] is False
+    assert r2["fallback_used"] is True
+    assert fake_tavily not in str(r2)
+
+    # Same failure with require_general_search=True -> honest unavailable
+    r3 = client.post(
+        "/research/query",
+        headers=b_hdr,
+        json={"query": "strict general", "require_general_search": True, "force_refresh": True},
+    ).json()
+    assert r3["status"] == "unavailable"
+    assert r3["general_web_search_used"] is False
+    assert fake_tavily not in str(r3)
+
+    # Add Brave key -> Tavily fails over cleanly to Brave
+    assert (
+        client.post(
+            "/owner/credentials",
+            headers=owner_hdr,
+            json={"provider": "brave", "label": "Brave Test", "secret_value": fake_brave},
+        ).status_code
+        == 200
+    )
+    rt_research._brave_adapter = _OkBrave()
+    r4 = client.post("/research/query", headers=b_hdr, json={"query": "brave failover", "force_refresh": True}).json()
+    assert r4["source_mode"] == "brave"
+    assert r4["provider_used"] == "brave"
+    assert r4["general_web_search_used"] is True
+    assert r4["fallback_used"] is True
+    assert fake_tavily not in str(r4) and fake_brave not in str(r4)
+

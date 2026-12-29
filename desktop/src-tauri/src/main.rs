@@ -65,13 +65,27 @@ fn get_native_capabilities() -> NativeCapabilities {
     }
 }
 
+#[tauri::command]
+fn set_always_on_top(window: tauri::Window, enabled: bool) -> Result<(), String> {
+    window.set_always_on_top(enabled).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_orb_position(window: tauri::Window, x: i32, y: i32) -> Result<(), String> {
+    window
+        .set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y }))
+        .map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             preflight_safety_check,
             check_app_allowed,
             clamp_orb_position,
-            get_native_capabilities
+            get_native_capabilities,
+            set_always_on_top,
+            set_orb_position
         ])
         .run(tauri::generate_context!())
         .expect("error while running Vayu desktop application");
