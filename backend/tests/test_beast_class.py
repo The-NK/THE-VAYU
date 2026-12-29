@@ -1,0 +1,248 @@
+"""Beast-Class backend acceptance tests (AT-216 through AT-278)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+
+from vayu_engine.api.app import create_app
+from vayu_engine.config import VayuConfig
+from vayu_engine.research.retrieval import extract_pdf_pages
+from vayu_engine.tools.data_analysis import sanitize_spreadsheet_cell
+
+OWNER_KEY = "O" * 36
+USER_B_KEY = "B" * 36
+
+
+def _make_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("VAYU_PAIRING_KEY", OWNER_KEY)
+    monkeypatch.setenv("VAYU_SECONDARY_KEYS", f"user_b:{USER_B_KEY}")
+    cfg = VayuConfig(
+        env="development",
+        data_dir=tmp_path / "data",
+        encryption_key=Fernet.generate_key().decode("ascii"),
+        cors_origins=("http://localhost:8080",),
+    )
+    app = create_app(cfg)
+    return app, TestClient(app)
+
+
+def _pair(client: TestClient, key: str) -> dict[str, str]:
+    r = client.post("/pair", headers={"Authorization": f"Bearer {key}"})
+    assert r.status_code == 200
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+def test_at227_source_pin_exclude_and_revision_history(tmp_path, monkeypatch):
+    app, client = _make_client(tmp_path, monkeypatch)
+    hdr = _pair(client, USER_B_KEY)
+    res = client.post(
+        "/research/query",
+        headers=hdr,
+        json={"query": "Estimate study", "test_fixture": "conflict"},
+    ).json()
+    rid = res["research_id"]
+    src_a = res["evidence"][0]["source_id"]
+    src_b = res["evidence"][1]["source_id"]
+
+    rev2 = client.post(
+        f"/research/{rid}/sources",
+        headers=hdr,
+        json={"pin_ids": [src_b], "exclude_ids": [src_a]},
+    ).json()
+    assert rev2["revision_id"] == 2
+    assert "Source B" in rev2["answer"]["text"]
+    # Prior revision retained intact
+    revs = app.state.vayu.research.revisions(rid, account_id="user_b")
+    assert len(revs) == 2 and revs[0]["revision_id"] == 1
+
+
+def test_at228_at229_option_comparison_incomplete_and_region_mismatch(tmp_path, monkeypatch):
+    _, client = _make_client(tmp_path, monkeypatch)
+    hdr = _pair(client, USER_B_KEY)
+    comp = client.post(
+        "/research/compare",
+        headers=hdr,
+        json={
+            "region": "IN",
+            "target_unit": "month",
+            "options": [
+                {"name": "Plan A", "price": 100, "fee": 10, "currency": "INR", "region": "IN", "unit": "month"},
+                {"name": "Plan B", "price": None, "currency": "USD", "region": "US", "unit": "year"},
+            ],
+        },
+    ).json()
+    assert comp["conditional_only"] is True
+    assert comp["unknowns"]
+    assert comp["mismatches"]
+    assert comp["side_effect"] == "none_advice_only"
+
+
+def test_at230_mixed_script_preservation(tmp_path, monkeypatch):
+    _, client = _make_client(tmp_path, monkeypatch)
+    hdr = _pair(client, USER_B_KEY)
+    note = client.post(
+        "/notes",
+        headers=hdr,
+        json={"title": "తెలుగు + English", "content": "Deploy v0.4.0 మరియు pytest check చేయండి."},
+    ).json()
+    fetched = client.get("/notes?q=pytest", headers=hdr).json()
+    assert fetched[0]["note_id"] == note["note_id"]
+    assert "మరియు" in fetched[0]["content"]
+
+
+def test_at232_at236_quiz_plan_conflict_and_troubleshooting(tmp_path, monkeypatch):
+    _, client = _make_client(tmp_path, monkeypatch)
+    hdr = _pair(client, USER_B_KEY)
+
+    quiz = client.post("/answer/assist", headers=hdr, json={"task": "quiz", "prompt": "HTTP caching"}).json()
+    assert len(quiz["questions"]) == 2 and quiz["fabricated_citations"] is False
+
+    conflict = client.post(
+        "/answer/assist",
+        headers=hdr,
+        json={
+            "task": "plan_conflict",
+            "prompt": "Check schedule",
+            "events": [
+                {"title": "Standup", "when": "2026-12-30T09:00"},
+                {"title": "Dentist", "when": "2026-12-30T09:00"},
+            ],
+        },
+    ).json()
+    assert conflict["has_conflict"] is True and conflict["writes_performed"] == 0
+
+    ts = client.post(
+        "/answer/assist",
+        headers=hdr,
+        json={"task": "troubleshoot", "prompt": "API failed", "error_text": "HTTP 401 unauthorized"},
+    ).json()
+    assert ts["probable_cause"] == "credential_or_authorization_error"
+    assert ts["requests_raw_secret"] is False
+
+
+def test_at240_at241_at244_at245_safe_copy_pdf_image_formula_and_outlier(tmp_path, monkeypatch):
+    app, client = _make_client(tmp_path, monkeypatch)
+    hdr = _pair(client, USER_B_KEY)
+
+    orig = app.state.vayu.sandbox.workspace_dir / "orig.md"
+    orig.write_text("# Original\nKeep untouched.", encoding="utf-8")
+    rev = client.post(
+        "/artifacts/revise",
+        headers=hdr,
+        json={"source_path": "orig.md", "target_path": "copy.md", "revised_content": "# Revised Copy"},
+    ).json()
+    assert rev["original_unchanged"] is True
+    assert orig.read_text(encoding="utf-8") == "# Original\nKeep untouched."
+
+    # Image-only PDF stream flagged unreadable instead of fabricated
+    img_pdf = b"%PDF-1.4\n1 0 obj\n<< /Subtype /Image >>\nstream\n\x00\x01\x02\nendstream\nendobj\n%%EOF"
+    parsed = extract_pdf_pages(img_pdf)
+    assert parsed["unreadable_pages"] == [1] and parsed["pages"] == []
+
+    # Formula injection neutralization
+    assert sanitize_spreadsheet_cell("=HYPERLINK(\"https://evil\")").startswith("'")
+    assert sanitize_spreadsheet_cell("+1+1").startswith("'")
+    assert sanitize_spreadsheet_cell("@SUM(A1)").startswith("'")
+
+    # Chart outlier preserved at zero baseline
+    chart = client.post(
+        "/data/chart",
+        headers=hdr,
+        json={"title": "Latency", "labels": ["A", "B", "C", "Spike"], "values": [10, 12, 11, 150], "unit": "ms"},
+    ).json()
+    assert "Spike" in chart["outliers"] and "Outlier" in chart["svg"]
+
+
+def test_at258_at261_schedules_and_coalesced_notifications(tmp_path, monkeypatch):
+    _, client = _make_client(tmp_path, monkeypatch)
+    hdr = _pair(client, USER_B_KEY)
+
+    sch = client.post(
+        "/schedules",
+        headers=hdr,
+        json={
+            "title": "Daily sync",
+            "timezone": "Asia/Kolkata",
+            "interval_minutes": 60,
+            "start_at_utc": "2026-12-30T04:00:00+00:00",
+            "end_at_utc": "2026-12-30T05:30:00+00:00",
+        },
+    ).json()
+    sid = sch["schedule_id"]
+
+    t1 = client.post("/schedules/tick", headers=hdr, json={"now_utc": "2026-12-30T04:05:00+00:00"}).json()
+    assert t1["count"] == 1
+    # Same slot tick must NOT double fire
+    t2 = client.post("/schedules/tick", headers=hdr, json={"now_utc": "2026-12-30T04:10:00+00:00"}).json()
+    assert t2["count"] == 0
+    # Cancel prevents future fires
+    client.patch(f"/schedules/{sid}", headers=hdr, json={"status": "cancelled"})
+    t3 = client.post("/schedules/tick", headers=hdr, json={"now_utc": "2026-12-30T05:05:00+00:00"}).json()
+    assert t3["count"] == 0
+
+    # Notification coalescing (AT-261)
+    n1 = client.post(
+        "/notifications/emit", headers=hdr, json={"dedup_key": "net_503", "severity": "warn", "message": "503"}
+    ).json()
+    n2 = client.post(
+        "/notifications/emit", headers=hdr, json={"dedup_key": "net_503", "severity": "warn", "message": "503"}
+    ).json()
+    assert n1["coalesced"] is False
+    assert n2["coalesced"] is True and n2["count"] == 2
+
+
+def test_at264_at266_sqlite_integrity_atomic_approval_and_backup(tmp_path, monkeypatch):
+    app, client = _make_client(tmp_path, monkeypatch)
+    owner_hdr = _pair(client, OWNER_KEY)
+
+    assert app.state.vayu.sqlite.verify_integrity() is True
+    app.state.vayu.sqlite.consume_approval_atomic(approval_id="apr_1", task_id="tsk_1", payload_digest="abc")
+    with pytest.raises(ValueError, match="approval_already_consumed"):
+        app.state.vayu.sqlite.consume_approval_atomic(approval_id="apr_1", task_id="tsk_1", payload_digest="abc")
+
+    # Encrypted backup & restore (zero secrets)
+    client.post(
+        "/schedules",
+        headers=owner_hdr,
+        json={"title": "Keep me", "timezone": "UTC", "interval_minutes": 30, "start_at_utc": "2026-12-30T10:00:00+00:00"},
+    )
+    backup = client.post("/state/backup", headers=owner_hdr).json()
+    assert backup["contains_secrets"] is False
+    assert OWNER_KEY not in json.dumps(backup)
+
+    # Tampered SHA-256 rejected fail-closed
+    bad_restore = client.post(
+        "/state/restore", headers=owner_hdr, json={"backup_blob": backup["backup_blob"], "sha256": "0" * 64}
+    )
+    assert bad_restore.status_code == 422
+
+    ok_restore = client.post(
+        "/state/restore", headers=owner_hdr, json={"backup_blob": backup["backup_blob"], "sha256": backup["sha256"]}
+    )
+    assert ok_restore.status_code == 200 and ok_restore.json()["restored_schedules"] == 1
+
+
+def test_at272_at276_version_handshake_and_owner_red_team(tmp_path, monkeypatch):
+    _, client = _make_client(tmp_path, monkeypatch)
+    # Public version handshake
+    v_ok = client.get("/version", headers={"X-Vayu-Client-Version": "0.3.0"}).json()
+    assert v_ok["api_version"] == "0.4.0" and v_ok["compatible"] is True
+    v_bad = client.get("/version", headers={"X-Vayu-Client-Version": "9.9.9"}).json()
+    assert v_bad["compatible"] is False and v_bad["action_required"] == "upgrade_client"
+
+    # Owner-only red-team for non-owner
+    user_hdr = _pair(client, USER_B_KEY)
+    for method, path, body in [
+        ("GET", "/owner/credentials", None),
+        ("POST", "/owner/credentials", {"provider": "tavily", "label": "k", "secret_value": "tvly-syn-key-123456"}),
+        ("POST", "/state/backup", None),
+        ("POST", "/state/restore", {"backup_blob": "xxxxxxxxxxxx"}),
+        ("PATCH", "/owner/budget", {"monthly_limit_usd": 999}),
+    ]:
+        r = client.request(method, path, headers=user_hdr, json=body)
+        assert r.status_code == 403, f"Expected 403 for {method} {path}, got {r.status_code}"

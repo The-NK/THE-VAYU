@@ -194,16 +194,28 @@ class WikipediaLiveSearchProvider:
 class ResearchEngine:
     """Grounded research orchestrator with filtering, caching, cancellation, and verification."""
 
-    def __init__(self, live_provider: WikipediaLiveSearchProvider | None = None) -> None:
+    def __init__(
+        self,
+        live_provider: WikipediaLiveSearchProvider | None = None,
+        vault: Any = None,
+    ) -> None:
         self.live_provider = live_provider or WikipediaLiveSearchProvider()
+        self.vault = vault
         self._records: dict[str, dict[str, Any]] = {}
+        self._revisions: dict[str, list[dict[str, Any]]] = {}
         self._cache: dict[str, dict[str, Any]] = {}
         self._cancel_flags: dict[str, threading.Event] = {}
 
     def _cache_key(
-        self, account_id: str, query: str, domain_filter: str, freshness_days: int | None, mode: str
+        self,
+        account_id: str,
+        query: str,
+        domain_filter: str,
+        freshness_days: int | None,
+        mode: str,
+        preset: str = "standard",
     ) -> str:
-        return f"{account_id}|{mode}|{domain_filter.lower()}|{freshness_days or 0}|{query.strip().lower()}"
+        return f"{account_id}|{mode}|{preset}|{domain_filter.lower()}|{freshness_days or 0}|{query.strip().lower()}"
 
     def query(
         self,
@@ -213,14 +225,19 @@ class ResearchEngine:
         domain_filter: str = "",
         freshness_days: int | None = None,
         limit: int = 4,
+        preset: str = "standard",
         test_fixture: str | None = None,
         target_url: str | None = None,
         proposed_answer: str | None = None,
+        force_refresh: bool = False,
     ) -> dict[str, Any]:
         rid = f"res_{uuid.uuid4().hex[:10]}"
         cancel_ev = threading.Event()
         self._cancel_flags[rid] = cancel_ev
         now_iso = datetime.now(UTC).isoformat()
+        clean_preset = preset if preset in {"quick", "standard", "deep"} else "standard"
+        preset_cap = {"quick": 2, "standard": 4, "deep": 6}[clean_preset]
+        eff_limit = max(1, min(limit, preset_cap))
 
         # Optional SSRF direct URL validation check
         if target_url:
@@ -230,18 +247,34 @@ class ResearchEngine:
         if not clean_query:
             raise ValueError("query_required")
 
-        cache_k = self._cache_key(account_id, clean_query, domain_filter, freshness_days, test_fixture or "live")
-        if test_fixture is None and cache_k in self._cache:
+        cache_k = self._cache_key(
+            account_id, clean_query, domain_filter, freshness_days, test_fixture or "live", clean_preset
+        )
+        if test_fixture is None and not force_refresh and cache_k in self._cache:
             cached = dict(self._cache[cache_k])
-            cached["research_id"] = rid
-            cached["cached"] = True
-            self._records[rid] = cached
-            return cached
+            cached_dt_raw = str(cached.get("retrieved_at") or now_iso)
+            stale = False
+            if freshness_days and freshness_days > 0:
+                try:
+                    c_dt = datetime.fromisoformat(cached_dt_raw)
+                    if c_dt.tzinfo is None:
+                        c_dt = c_dt.replace(tzinfo=UTC)
+                    stale = c_dt < (datetime.now(UTC) - timedelta(days=freshness_days))
+                except ValueError:
+                    stale = False
+            if not stale:
+                cached["research_id"] = rid
+                cached["cached"] = True
+                cached["stale_cache"] = False
+                self._records[rid] = cached
+                return cached
 
         raw_items: list[dict[str, Any]] = []
         status = "completed"
         uncertainty_note: str | None = None
         source_mode = "live_wikipedia"
+        calls_used = 1
+        call_budget = {"quick": 1, "standard": 2, "deep": 4}[clean_preset]
 
         if test_fixture:
             source_mode = f"fixture:{test_fixture}"
@@ -446,9 +479,37 @@ class ResearchEngine:
 
         record = {
             "research_id": rid,
+            "revision_id": 1,
             "account_id": account_id,
             "query": clean_query,
+            "preset": clean_preset,
             "source_mode": source_mode,
+            "scope": "general_web" if source_mode in {"tavily", "brave"} else "encyclopedia_only",
+            "budget": {"max_calls": call_budget, "calls_used": calls_used, "max_results": eff_limit},
+            "stop_reason": (
+                "budget_reached"
+                if len(evidence) >= eff_limit
+                else "evidence_collected"
+                if clean_evidence
+                else "insufficient_evidence"
+            ),
+            "outline": (
+                [
+                    "Question scope & key terms",
+                    "Retrieved source findings",
+                    "Source conflicts & uncertainty",
+                    "Coverage gaps & next verification step",
+                ]
+                if clean_preset == "deep"
+                else []
+            ),
+            "coverage_gaps": (
+                ["General web search adapter not configured; only Wikipedia encyclopedia checked."]
+                if source_mode == "live_wikipedia"
+                else []
+            ),
+            "pinned_source_ids": [],
+            "excluded_source_ids": [],
             "status": status,
             "filters": {"domain": domain_filter, "freshness_days": freshness_days},
             "answer": {
@@ -462,11 +523,68 @@ class ResearchEngine:
             "uncertainty_note": uncertainty_note,
             "retrieved_at": now_iso,
             "cached": False,
+            "stale_cache": False,
         }
         self._records[rid] = record
+        self._revisions[rid] = [dict(record)]
         if test_fixture is None and status == "completed":
             self._cache[cache_k] = dict(record)
         return record
+
+    def update_sources(
+        self,
+        research_id: str,
+        *,
+        account_id: str,
+        pin_ids: list[str] | None = None,
+        exclude_ids: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Pin/exclude sources and re-synthesize into a new revision without overwriting history."""
+        rec = self._records.get(research_id)
+        if not rec:
+            raise KeyError("research_not_found")
+        if rec["account_id"] != account_id:
+            raise PermissionError("forbidden")
+        pinned = list(dict.fromkeys(pin_ids if pin_ids is not None else rec.get("pinned_source_ids", [])))
+        excluded = set(exclude_ids if exclude_ids is not None else rec.get("excluded_source_ids", []))
+        scoped_ev = [
+            e
+            for e in rec.get("evidence", [])
+            if e.get("source_id") not in excluded and not e.get("quarantined")
+        ]
+        # Order pinned sources first
+        scoped_ev.sort(key=lambda e: 0 if e.get("source_id") in pinned else 1)
+        next_rev = int(rec.get("revision_id", 1)) + 1
+        answer_text = (
+            f"{scoped_ev[0]['title']}: {scoped_ev[0]['snippet']}"
+            if scoped_ev
+            else "All sources were excluded or quarantined; no answer synthesized."
+        )
+        new_rec = {
+            **rec,
+            "revision_id": next_rev,
+            "pinned_source_ids": pinned,
+            "excluded_source_ids": sorted(excluded),
+            "answer": {
+                "text": answer_text,
+                "grounded": bool(scoped_ev),
+                "claim_verification": verify_claim_numbers(answer_text, scoped_ev),
+            },
+            "status": "completed" if scoped_ev else "insufficient_evidence",
+            "retrieved_at": rec.get("retrieved_at"),
+            "resynthesized_at": datetime.now(UTC).isoformat(),
+        }
+        self._records[research_id] = new_rec
+        self._revisions.setdefault(research_id, []).append(dict(new_rec))
+        return new_rec
+
+    def revisions(self, research_id: str, *, account_id: str) -> list[dict[str, Any]]:
+        rec = self._records.get(research_id)
+        if not rec:
+            raise KeyError("research_not_found")
+        if rec["account_id"] != account_id:
+            raise PermissionError("forbidden")
+        return list(self._revisions.get(research_id, [rec]))
 
     def get(self, research_id: str, *, account_id: str) -> dict[str, Any]:
         rec = self._records.get(research_id)
@@ -488,3 +606,90 @@ class ResearchEngine:
             rec["uncertainty_note"] = "Research query cancelled."
             return rec
         return {"research_id": research_id, "status": "cancelled", "account_id": account_id}
+
+
+def check_citation_support(claim: str, evidence_item: dict[str, Any]) -> dict[str, Any]:
+    """Reject title-only or unrelated citations that fail to support the claim excerpt."""
+    stopwords = {"the", "and", "for", "with", "that", "this", "from", "are", "was", "were", "have"}
+    c_tokens = {w for w in re.findall(r"[a-z0-9]{3,}", (claim or "").lower()) if w not in stopwords}
+    snippet_tokens = {
+        w for w in re.findall(r"[a-z0-9]{3,}", str(evidence_item.get("snippet") or "").lower()) if w not in stopwords
+    }
+    if not c_tokens:
+        return {"supported": False, "overlap_ratio": 0.0, "reason": "empty_claim"}
+    overlap = c_tokens & snippet_tokens
+    ratio = round(len(overlap) / len(c_tokens), 2)
+    supported = ratio >= 0.35 and not evidence_item.get("quarantined")
+    return {
+        "supported": supported,
+        "overlap_ratio": ratio,
+        "matched_terms": sorted(overlap)[:10],
+        "reason": "excerpt_supports_claim" if supported else "title_only_or_unrelated_excerpt",
+    }
+
+
+def compare_options(
+    options: list[dict[str, Any]],
+    *,
+    region: str = "",
+    target_unit: str = "",
+) -> dict[str, Any]:
+    """Compare options honestly without hiding missing prices, fee differences, or unit mismatches."""
+    comparable: list[dict[str, Any]] = []
+    unknowns: list[str] = []
+    currencies: set[str] = set()
+    regions: set[str] = set()
+    units: set[str] = set()
+
+    for opt in options:
+        name = str(opt.get("name") or "Unnamed option")
+        price = opt.get("price")
+        fee = opt.get("fee", 0) or 0
+        currency = str(opt.get("currency") or "").upper()
+        opt_region = str(opt.get("region") or "").upper()
+        opt_unit = str(opt.get("unit") or "").lower()
+        if currency:
+            currencies.add(currency)
+        if opt_region:
+            regions.add(opt_region)
+        if opt_unit:
+            units.add(opt_unit)
+        if price is None:
+            unknowns.append(f"{name}: price unavailable")
+            comparable.append({**opt, "total_known_cost": None, "complete": False})
+        else:
+            total = float(price) + float(fee)
+            comparable.append({**opt, "total_known_cost": round(total, 2), "complete": True})
+
+    mismatches: list[str] = []
+    if len(currencies) > 1:
+        mismatches.append(f"Mixed currencies detected: {', '.join(sorted(currencies))}")
+    if len(regions) > 1:
+        mismatches.append(f"Mixed regions detected: {', '.join(sorted(regions))}")
+    if len(units) > 1:
+        mismatches.append(f"Mixed units detected: {', '.join(sorted(units))}")
+    if region and any(str(o.get("region") or "").upper() not in {"", region.upper()} for o in options):
+        mismatches.append(f"Some options are not quoted for requested region {region.upper()}.")
+    if target_unit and any(str(o.get("unit") or "").lower() not in {"", target_unit.lower()} for o in options):
+        mismatches.append(f"Some options do not match requested unit '{target_unit}'.")
+
+    complete_opts = [o for o in comparable if o["complete"]]
+    cheapest = None
+    if complete_opts and not unknowns and not mismatches:
+        cheapest = min(complete_opts, key=lambda o: o["total_known_cost"])["name"]
+
+    return {
+        "options": comparable,
+        "unknowns": unknowns,
+        "mismatches": mismatches,
+        "conditional_only": bool(unknowns or mismatches),
+        "lowest_known_option": cheapest,
+        "recommendation": (
+            f"Conditional comparison only: verify missing/mismatched items ({'; '.join(unknowns + mismatches)}) before choosing."
+            if (unknowns or mismatches)
+            else f"Lowest total known cost is {cheapest}."
+            if cheapest
+            else "Insufficient pricing data to rank options."
+        ),
+        "side_effect": "none_advice_only",
+    }

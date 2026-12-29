@@ -206,7 +206,7 @@ def protect(app, config):
         origin = request.headers.get("origin")
         if origin and origin not in origins:
             return error(403, "origin_denied")
-        if path in {"/health", "/ready"}:
+        if path in {"/health", "/ready", "/version"}:
             response = await call_next(request)
             response.headers["X-Request-ID"] = req_id
             return response

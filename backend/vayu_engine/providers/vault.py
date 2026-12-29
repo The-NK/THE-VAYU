@@ -29,7 +29,16 @@ from typing import Any
 from cryptography.fernet import Fernet, InvalidToken
 
 KNOWN_PROVIDERS = frozenset(
-    {"openai", "openai_compatible", "gemini", "anthropic", "openrouter", "custom"}
+    {
+        "openai",
+        "openai_compatible",
+        "gemini",
+        "anthropic",
+        "openrouter",
+        "tavily",
+        "brave",
+        "custom",
+    }
 )
 VALID_STATUSES = frozenset({"enabled", "disabled", "revoked"})
 ENV_KEY_PREFIXES: dict[str, str] = {
@@ -38,11 +47,13 @@ ENV_KEY_PREFIXES: dict[str, str] = {
     "GOOGLE_API_KEY": "gemini",
     "ANTHROPIC_API_KEY": "anthropic",
     "OPENROUTER_API_KEY": "openrouter",
+    "TAVILY_API_KEY": "tavily",
+    "BRAVE_API_KEY": "brave",
     "VAYU_LLM_API_KEY": "openai_compatible",
     "VAYU_PROVIDER_KEY": "custom",
 }
 _NUMBERED_ENV_RE = re.compile(
-    r"^(OPENAI_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|ANTHROPIC_API_KEY|OPENROUTER_API_KEY|VAYU_LLM_API_KEY|VAYU_PROVIDER_KEY)(?:_(\d+))?$"
+    r"^(OPENAI_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|ANTHROPIC_API_KEY|OPENROUTER_API_KEY|TAVILY_API_KEY|BRAVE_API_KEY|VAYU_LLM_API_KEY|VAYU_PROVIDER_KEY)(?:_(\d+))?$"
 )
 
 
@@ -579,3 +590,14 @@ class OwnerCredentialVault:
             r["provider"] == provider and r["status"] == "enabled" and bool(r.get("secret"))
             for r in self._records.values()
         )
+
+    def get_enabled_secret(self, provider: str) -> str | None:
+        """Internal server-side secret lookup for authorized adapters.
+
+        Never serialize the return value into API responses, logs, or audit records.
+        """
+        prov = provider.strip().lower()
+        for rec in self._records.values():
+            if rec["provider"] == prov and rec["status"] == "enabled" and rec.get("secret"):
+                return str(rec["secret"])
+        return None

@@ -32,13 +32,27 @@ from vayu_engine.models.memory import (
     RoutineStatus,
     assert_no_credentials,
 )
+from vayu_engine.models.sqlite_store import SQLiteDurableStore, SQLiteIntegrityError
 from vayu_engine.providers.router import ProviderRouter
 from vayu_engine.providers.vault import OwnerCredentialVault, VaultConflictError, VaultError
-from vayu_engine.research.search import ResearchEngine, ResearchSecurityError
+from vayu_engine.research.providers import provider_capabilities
+from vayu_engine.research.retrieval import PublicSourceRetriever
+from vayu_engine.research.search import ResearchEngine, ResearchSecurityError, compare_options
 from vayu_engine.safety.policy_engine import PolicyEngine
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
+from vayu_engine.skills.registry import SkillRegistry, SkillValidationError
+from vayu_engine.tools.calculator import CalculatorError, safe_calculate
 from vayu_engine.tools.code_inspector import inspect_scoped_project
+from vayu_engine.tools.data_analysis import analyze_csv, generate_svg_chart
 from vayu_engine.tools.documents import analyze_document, generate_artifact
+from vayu_engine.tools.exporters import (
+    UNSUPPORTED_EXPORT_FORMATS,
+    export_pdf,
+    export_slides_html,
+    export_xlsx,
+    revise_document_copy,
+)
+from vayu_engine.tools.notes_store import NotesAndConversationsStore
 from vayu_engine.tools.registry import ToolRegistry
 from vayu_engine.voice.pipeline import VoicePipeline
 
@@ -193,9 +207,143 @@ class ResearchQueryRequest(BaseModel):
     domain_filter: str = Field(default="", max_length=120)
     freshness_days: int | None = Field(default=None, ge=1, le=3650)
     limit: int = Field(default=4, ge=1, le=8)
+    preset: str = Field(default="standard", pattern="^(quick|standard|deep)$")
     test_fixture: str | None = Field(default=None, max_length=40)
     target_url: str | None = Field(default=None, max_length=500)
     proposed_answer: str | None = Field(default=None, max_length=1000)
+    force_refresh: StrictBool = False
+
+
+class FetchUrlRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=8, max_length=500)
+    max_bytes: int | None = Field(default=None, ge=1024, le=1048576)
+
+
+class UpdateResearchSourcesRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pin_ids: list[str] | None = Field(default=None, max_length=20)
+    exclude_ids: list[str] | None = Field(default=None, max_length=20)
+
+
+class CompareOptionsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    options: list[dict[str, Any]] = Field(min_length=1, max_length=10)
+    region: str = Field(default="", max_length=24)
+    target_unit: str = Field(default="", max_length=24)
+
+
+class DataAnalyzeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content: str = Field(max_length=12000)
+    group_by: str | None = Field(default=None, max_length=64)
+    value_col: str | None = Field(default=None, max_length=64)
+
+
+class DataChartRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=120)
+    labels: list[str] = Field(min_length=1, max_length=20)
+    values: list[float] = Field(min_length=1, max_length=20)
+    unit: str = Field(default="", max_length=32)
+
+
+class ExportArtifactRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    format: str = Field(min_length=1, max_length=24)
+    relative_path: str = Field(min_length=1, max_length=160)
+    title: str = Field(default="Vayu Artifact", max_length=120)
+    content: str = Field(default="", max_length=12000)
+    sections: list[dict[str, str]] = Field(default_factory=list, max_length=20)
+    citations: list[str] = Field(default_factory=list, max_length=20)
+    sheet_name: str = Field(default="Sheet1", max_length=31)
+    headers: list[str] = Field(default_factory=list, max_length=20)
+    rows: list[list[Any]] = Field(default_factory=list, max_length=100)
+    slides: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
+
+
+class ReviseArtifactRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_path: str = Field(min_length=1, max_length=160)
+    target_path: str = Field(min_length=1, max_length=160)
+    revised_content: str = Field(max_length=12000)
+
+
+class NoteCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=120)
+    content: str = Field(default="", max_length=12000)
+    tags: list[str] = Field(default_factory=list, max_length=10)
+
+
+class NotePatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = Field(default=None, max_length=120)
+    content: str | None = Field(default=None, max_length=12000)
+    tags: list[str] | None = Field(default=None, max_length=10)
+
+
+class ConversationCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(default="New topic", max_length=120)
+    folder: str = Field(default="", max_length=48)
+
+
+class ConversationPatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = Field(default=None, max_length=120)
+    folder: str | None = Field(default=None, max_length=48)
+    pinned: StrictBool | None = None
+    archived: StrictBool | None = None
+
+
+class ScheduleCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=120)
+    timezone: str = Field(default="UTC", max_length=64)
+    interval_minutes: int = Field(default=60, ge=1, le=10080)
+    start_at_utc: str = Field(min_length=10, max_length=64)
+    end_at_utc: str | None = Field(default=None, max_length=64)
+
+
+class SchedulePatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: str = Field(pattern="^(active|paused|cancelled|expired)$")
+
+
+class ScheduleTickRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    now_utc: str = Field(min_length=10, max_length=64)
+
+
+class NotificationEmitRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    dedup_key: str = Field(min_length=1, max_length=80)
+    severity: str = Field(default="info", pattern="^(info|warn|error)$")
+    message: str = Field(min_length=1, max_length=240)
+
+
+class AttachmentInspectRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    filename: str = Field(min_length=1, max_length=120)
+    content_type: str = Field(min_length=1, max_length=80)
+    size_bytes: int = Field(ge=0)
+    question: str = Field(default="", max_length=300)
+    require_vision: StrictBool = False
+
+
+class AnswerAssistRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    task: str = Field(pattern="^(math|education|quiz|plan_conflict|troubleshoot|creative)$")
+    prompt: str = Field(min_length=1, max_length=1500)
+    events: list[dict[str, str]] = Field(default_factory=list, max_length=20)
+    error_text: str = Field(default="", max_length=1500)
+
+
+class StateRestoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    backup_blob: str = Field(min_length=10, max_length=16000)
+    sha256: str | None = Field(default=None, max_length=64)
 
 
 class AnalyzeDocumentRequest(BaseModel):
@@ -234,6 +382,10 @@ class VayuRuntime:
     providers: ProviderRouter
     vault: OwnerCredentialVault
     research: ResearchEngine
+    retriever: PublicSourceRetriever
+    skills: SkillRegistry
+    notes_store: NotesAndConversationsStore
+    sqlite: SQLiteDurableStore
 
 
 def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
@@ -265,7 +417,11 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     vault = OwnerCredentialVault(cfg.data_dir / "owner_credentials.enc", memory._fernet)
     vault.discover_env_credentials(actor_role="owner")
     providers.sync_configured_from_vault(vault)
-    research = ResearchEngine()
+    research = ResearchEngine(vault=vault)
+    retriever = PublicSourceRetriever()
+    skills = SkillRegistry()
+    notes_store = NotesAndConversationsStore()
+    sqlite = SQLiteDurableStore(cfg.data_dir / "vayu_state.db", memory._fernet)
     return VayuRuntime(
         config=cfg,
         policy=policy,
@@ -279,6 +435,10 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         providers=providers,
         vault=vault,
         research=research,
+        retriever=retriever,
+        skills=skills,
+        notes_store=notes_store,
+        sqlite=sqlite,
     )
 
 
@@ -288,7 +448,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     app = FastAPI(
         title="Vayu Agent Engine",
         description="The unseen force that moves the world.",
-        version="0.3.0",
+        version="0.4.0",
     )
     app.state.vayu = runtime
 
@@ -379,7 +539,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         allow_origins=list(runtime.config.cors_origins),
         allow_methods=["POST", "GET", "DELETE", "PATCH", "PUT"],
         expose_headers=["Server-Timing"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Vayu-Client-Version"],
     )
 
     @app.get("/health")
@@ -387,8 +547,28 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return {
             "status": "ok",
             "agent": "vayu",
-            "version": "0.3.0",
+            "version": "0.4.0",
             "tagline": "The unseen force that moves the world.",
+        }
+
+    @app.get("/version")
+    def version_handshake(request: Request) -> dict[str, Any]:
+        client_ver = (request.headers.get("x-vayu-client-version") or "").strip()
+        supported = {"0.1.0", "0.2.0", "0.3.0", "0.4.0"}
+        if client_ver and client_ver not in supported:
+            return {
+                "api_version": "0.4.0",
+                "client_version": client_ver,
+                "compatible": False,
+                "min_supported_client": "0.1.0",
+                "action_required": "upgrade_client",
+            }
+        return {
+            "api_version": "0.4.0",
+            "client_version": client_ver or "unknown",
+            "compatible": True,
+            "min_supported_client": "0.1.0",
+            "features": ["ask", "plan", "agent", "research", "skills", "pdf_xlsx_slides", "notes", "schedules"],
         }
 
     @app.get("/ready")
@@ -618,6 +798,23 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     # -----------------------------------------------------------------------
     # Grounded Live Research, Document Analysis, Verified Artifacts & Code
     # -----------------------------------------------------------------------
+    @app.get("/research/providers")
+    def research_providers() -> dict[str, Any]:
+        return provider_capabilities(runtime.vault)
+
+    @app.post("/research/fetch-url")
+    def research_fetch_url(req: FetchUrlRequest) -> dict[str, Any]:
+        try:
+            return runtime.retriever.fetch(req.url, max_bytes_override=req.max_bytes)
+        except ResearchSecurityError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/research/compare")
+    def research_compare(req: CompareOptionsRequest) -> dict[str, Any]:
+        return compare_options(req.options, region=req.region, target_unit=req.target_unit)
+
     @app.post("/research/query")
     def research_query(req: ResearchQueryRequest, request: Request) -> dict[str, Any]:
         acct = req_account(request)
@@ -628,14 +825,33 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 domain_filter=req.domain_filter,
                 freshness_days=req.freshness_days,
                 limit=req.limit,
+                preset=req.preset,
                 test_fixture=req.test_fixture,
                 target_url=req.target_url,
                 proposed_answer=req.proposed_answer,
+                force_refresh=req.force_refresh,
             )
         except ResearchSecurityError as exc:
             raise HTTPException(403, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/research/{research_id}/sources")
+    def research_update_sources(
+        research_id: str, req: UpdateResearchSourcesRequest, request: Request
+    ) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            return runtime.research.update_sources(
+                research_id,
+                account_id=acct,
+                pin_ids=req.pin_ids,
+                exclude_ids=req.exclude_ids,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "research_not_found") from exc
+        except PermissionError as exc:
+            raise HTTPException(403, "forbidden") from exc
 
     @app.get("/research/{research_id}")
     def get_research(research_id: str, request: Request) -> dict[str, Any]:
@@ -694,15 +910,351 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
+    # -----------------------------------------------------------------------
+    # Beast-Class Universal Skills, Data Analysis, Real Exporters & Durability
+    # -----------------------------------------------------------------------
+    @app.get("/skills")
+    def api_list_skills() -> list[dict[str, Any]]:
+        caps = provider_capabilities(runtime.vault)
+        return runtime.skills.list_skills(search_configured=caps["general_web_search_enabled"])
+
+    @app.post("/skills/validate")
+    def api_validate_skill(manifest: dict[str, Any]) -> dict[str, Any]:
+        try:
+            sk = runtime.skills.register_raw(manifest)
+            return {"valid": True, "skill": sk.to_dict()}
+        except SkillValidationError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/data/analyze")
+    def api_data_analyze(req: DataAnalyzeRequest) -> dict[str, Any]:
+        try:
+            return analyze_csv(req.content, group_by=req.group_by, value_col=req.value_col)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/data/chart")
+    def api_data_chart(req: DataChartRequest) -> dict[str, Any]:
+        try:
+            return generate_svg_chart(title=req.title, labels=req.labels, values=req.values, unit=req.unit)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/artifacts/export")
+    def api_export_artifact(req: ExportArtifactRequest) -> dict[str, Any]:
+        fmt = req.format.strip().lower().lstrip(".")
+        if fmt in UNSUPPORTED_EXPORT_FORMATS:
+            raise HTTPException(
+                422,
+                f"Unsupported export format '{fmt}'. No authorized provider configured; zero fake files generated.",
+            )
+        try:
+            if fmt == "pdf":
+                secs = req.sections or [{"heading": req.title, "body": req.content}]
+                return export_pdf(
+                    runtime.sandbox,
+                    relative_path=req.relative_path,
+                    title=req.title,
+                    sections=secs,
+                    citations=req.citations,
+                )
+            if fmt == "xlsx":
+                return export_xlsx(
+                    runtime.sandbox,
+                    relative_path=req.relative_path,
+                    sheet_name=req.sheet_name,
+                    headers=req.headers,
+                    rows=req.rows,
+                )
+            if fmt in {"slides_html", "slides"}:
+                return export_slides_html(
+                    runtime.sandbox,
+                    relative_path=req.relative_path,
+                    title=req.title,
+                    slides=req.slides,
+                )
+            if fmt in {"md", "txt", "json", "csv"}:
+                return generate_artifact(
+                    runtime.sandbox,
+                    relative_path=req.relative_path,
+                    title=req.title,
+                    content=req.content,
+                    fmt=fmt,
+                )
+            raise HTTPException(422, f"Unsupported export format '{fmt}'.")
+        except SandboxViolationError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/artifacts/revise")
+    def api_revise_artifact(req: ReviseArtifactRequest) -> dict[str, Any]:
+        try:
+            return revise_document_copy(
+                runtime.sandbox,
+                source_rel=req.source_path,
+                target_rel=req.target_path,
+                revised_content=req.revised_content,
+            )
+        except SandboxViolationError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/notes")
+    def api_list_notes(request: Request, q: str = Query("", max_length=120)) -> list[dict[str, Any]]:
+        return runtime.notes_store.list_notes(account_id=req_account(request), query=q)
+
+    @app.post("/notes")
+    def api_create_note(req: NoteCreateRequest, request: Request) -> dict[str, Any]:
+        try:
+            assert_no_credentials(req.content)
+        except CredentialStorageForbiddenError:
+            raise HTTPException(422, "sensitive_input") from None
+        return runtime.notes_store.create_note(
+            account_id=req_account(request), title=req.title, content=req.content, tags=req.tags
+        )
+
+    @app.patch("/notes/{note_id}")
+    def api_update_note(note_id: str, req: NotePatchRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.notes_store.update_note(
+                note_id,
+                account_id=req_account(request),
+                title=req.title,
+                content=req.content,
+                tags=req.tags,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "note_not_found") from exc
+        except PermissionError as exc:
+            raise HTTPException(403, "forbidden") from exc
+
+    @app.delete("/notes/{note_id}")
+    def api_delete_note(note_id: str, request: Request) -> dict[str, bool]:
+        try:
+            runtime.notes_store.delete_note(note_id, account_id=req_account(request))
+            return {"deleted": True}
+        except KeyError as exc:
+            raise HTTPException(404, "note_not_found") from exc
+        except PermissionError as exc:
+            raise HTTPException(403, "forbidden") from exc
+
+    @app.get("/conversations")
+    def api_list_conversations(
+        request: Request, include_archived: bool = Query(False)
+    ) -> list[dict[str, Any]]:
+        return runtime.notes_store.list_conversations(
+            account_id=req_account(request), include_archived=include_archived
+        )
+
+    @app.post("/conversations")
+    def api_create_conversation(req: ConversationCreateRequest, request: Request) -> dict[str, Any]:
+        return runtime.notes_store.create_conversation(
+            account_id=req_account(request), title=req.title, folder=req.folder
+        )
+
+    @app.patch("/conversations/{conversation_id}")
+    def api_update_conversation(
+        conversation_id: str, req: ConversationPatchRequest, request: Request
+    ) -> dict[str, Any]:
+        try:
+            return runtime.notes_store.update_conversation(
+                conversation_id,
+                account_id=req_account(request),
+                title=req.title,
+                folder=req.folder,
+                pinned=req.pinned,
+                archived=req.archived,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "conversation_not_found") from exc
+        except PermissionError as exc:
+            raise HTTPException(403, "forbidden") from exc
+
+    @app.get("/schedules")
+    def api_list_schedules(request: Request) -> list[dict[str, Any]]:
+        return runtime.sqlite.list_schedules(account_id=req_account(request))
+
+    @app.post("/schedules")
+    def api_create_schedule(req: ScheduleCreateRequest, request: Request) -> dict[str, Any]:
+        return runtime.sqlite.create_schedule(
+            account_id=req_account(request),
+            title=req.title,
+            timezone=req.timezone,
+            interval_minutes=req.interval_minutes,
+            start_at_utc=req.start_at_utc,
+            end_at_utc=req.end_at_utc,
+        )
+
+    @app.patch("/schedules/{schedule_id}")
+    def api_patch_schedule(schedule_id: str, req: SchedulePatchRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.sqlite.update_schedule_status(
+                schedule_id, account_id=req_account(request), status=req.status
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "schedule_not_found") from exc
+        except PermissionError as exc:
+            raise HTTPException(403, "forbidden") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.delete("/schedules/{schedule_id}")
+    def api_delete_schedule(schedule_id: str, request: Request) -> dict[str, bool]:
+        try:
+            runtime.sqlite.delete_schedule(schedule_id, account_id=req_account(request))
+            return {"deleted": True}
+        except KeyError as exc:
+            raise HTTPException(404, "schedule_not_found") from exc
+        except PermissionError as exc:
+            raise HTTPException(403, "forbidden") from exc
+
+    @app.post("/schedules/tick")
+    def api_tick_schedules(req: ScheduleTickRequest, request: Request) -> dict[str, Any]:
+        fired = runtime.sqlite.tick_schedules(now_utc=req.now_utc, account_id=req_account(request))
+        return {"fired": fired, "count": len(fired)}
+
+    @app.get("/notifications")
+    def api_list_notifications(request: Request) -> list[dict[str, Any]]:
+        return runtime.sqlite.list_notifications(account_id=req_account(request))
+
+    @app.post("/notifications/emit")
+    def api_emit_notification(req: NotificationEmitRequest, request: Request) -> dict[str, Any]:
+        return runtime.sqlite.emit_notification(
+            account_id=req_account(request),
+            dedup_key=req.dedup_key,
+            severity=req.severity,
+            message=req.message,
+        )
+
+    @app.post("/attachments/inspect")
+    def api_inspect_attachment(req: AttachmentInspectRequest) -> dict[str, Any]:
+        max_bytes = 5 * 1024 * 1024
+        if req.size_bytes > max_bytes:
+            raise HTTPException(413, "attachment_too_large")
+        is_image = req.content_type.lower().startswith("image/")
+        if req.require_vision or is_image:
+            selection = runtime.providers.select_model_for_task(require_vision=True)
+            if selection.get("error"):
+                return {
+                    "supported": False,
+                    "reason": "no_vision_model_configured",
+                    "message": "No vision-capable model is enabled and configured. Upload text/CSV/PDF or enable a vision model in Owner AI Vault.",
+                    "filename": req.filename,
+                }
+        return {
+            "supported": True,
+            "filename": req.filename,
+            "content_type": req.content_type,
+            "size_bytes": req.size_bytes,
+            "processing_destination": "local_sandbox",
+        }
+
+    @app.post("/answer/assist")
+    def api_answer_assist(req: AnswerAssistRequest) -> dict[str, Any]:
+        if req.task == "math":
+            try:
+                res = safe_calculate(req.prompt)
+                return {"task": "math", "exact": True, **res}
+            except CalculatorError as exc:
+                raise HTTPException(422, str(exc)) from exc
+        if req.task == "education":
+            return {
+                "task": "education",
+                "style": "step_by_step",
+                "prompt": req.prompt,
+                "explanation": f"Break '{req.prompt}' into known inputs, formula/rule, intermediate check, and final verification.",
+                "illustrative_only": True,
+                "note": "Check worked numerical steps deterministically with task='math'.",
+            }
+        if req.task == "quiz":
+            return {
+                "task": "quiz",
+                "topic": req.prompt,
+                "questions": [
+                    {"id": 1, "question": f"Define the core purpose of {req.prompt}.", "answer_key": "Original summary tied to your supplied notes."},
+                    {"id": 2, "question": f"Identify one limitation or assumption of {req.prompt}.", "answer_key": "Cite verified scope/constraints; avoid invented references."},
+                ],
+                "fabricated_citations": False,
+            }
+        if req.task == "plan_conflict":
+            conflicts: list[str] = []
+            seen_slots: dict[str, str] = {}
+            for ev in req.events:
+                slot = (ev.get("when") or "").strip()
+                title = (ev.get("title") or "Event").strip()
+                if slot and slot in seen_slots:
+                    conflicts.append(f"Conflict at '{slot}' between '{seen_slots[slot]}' and '{title}'.")
+                elif slot:
+                    seen_slots[slot] = title
+            return {
+                "task": "plan_conflict",
+                "conflicts": conflicts,
+                "has_conflict": bool(conflicts),
+                "writes_performed": 0,
+            }
+        if req.task == "troubleshoot":
+            err = (req.error_text or req.prompt).lower()
+            if "401" in err or "403" in err or "unauthorized" in err:
+                return {
+                    "task": "troubleshoot",
+                    "probable_cause": "credential_or_authorization_error",
+                    "next_step": "Verify provider status in Settings -> Owner AI Vault. Do NOT paste raw API keys into chat.",
+                    "requests_raw_secret": False,
+                }
+            if "429" in err or "dependency" in err or "maven" in err:
+                return {
+                    "task": "troubleshoot",
+                    "probable_cause": "dependency_or_rate_limit",
+                    "next_step": "Check exact registry status/cache and retry from an unrestricted host rather than wiping local config.",
+                    "requests_raw_secret": False,
+                }
+            return {
+                "task": "troubleshoot",
+                "probable_cause": "needs_exact_log_context",
+                "next_step": "Inspect version, environment, and the smallest reproducible error line without deleting configuration.",
+                "requests_raw_secret": False,
+            }
+        return {
+            "task": "creative",
+            "prompt": req.prompt,
+            "options": [
+                {"id": "A", "summary": "Concise practical framing", "tradeoff": "Fast to read, less narrative color."},
+                {"id": "B", "summary": "Structured story/storyboard framing", "tradeoff": "Clearer visual flow, longer draft."},
+            ],
+            "rendered_media_created": False,
+            "note": "Text concept only — no image/video provider invoked.",
+        }
+
+    @app.post("/state/backup")
+    def api_state_backup(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.sqlite.export_encrypted_backup()
+        except SQLiteIntegrityError as exc:
+            raise HTTPException(500, str(exc)) from exc
+
+    @app.post("/state/restore")
+    def api_state_restore(req: StateRestoreRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.sqlite.restore_encrypted_backup(req.backup_blob, req.sha256)
+        except SQLiteIntegrityError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.get("/diagnostics")
     def diagnostics(request: Request) -> dict[str, Any]:
         acct = req_account(request)
         acct_tasks = [t for t in runtime.orchestrator.tasks.values() if t.account_id == acct]
         return {
-            "version": "0.3.0",
+            "version": "0.4.0",
             "environment": runtime.config.env,
             "request_id": getattr(request.state, "request_id", ""),
             "checkpoint_ok": checkpoint_ok,
+            "sqlite_integrity_ok": runtime.sqlite.verify_integrity(),
             "memory_enabled": runtime.memory.memory_enabled,
             "task_count": len(acct_tasks),
             "reminder_count": sum(1 for r in reminders.values() if r["account_id"] == acct),
