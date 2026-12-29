@@ -9,10 +9,15 @@ from vayu_engine.config import VayuConfig
 
 def _make_runtime(tmp_path: Path):
     cfg = VayuConfig.from_env(data_dir_override=tmp_path)
-    return build_runtime(cfg)
+    rt = build_runtime(cfg)
+    for key in ["calendar.events", "apps.messaging", "files.sandbox", "memory.patterns"]:
+        rt.memory.set_permission(key, True)
+    return rt
 
 
-def test_send_message_requires_confirmation_and_supports_cross_device_approval(tmp_path: Path) -> None:
+def test_send_message_requires_confirmation_and_supports_cross_device_approval(
+    tmp_path: Path,
+) -> None:
     rt = _make_runtime(tmp_path)
     rt.memory.upsert_contact(name="John", preferred_channel="slack")
 
@@ -29,12 +34,12 @@ def test_send_message_requires_confirmation_and_supports_cross_device_approval(t
     completed = rt.orchestrator.resolve_confirmation(
         task_id=task.task_id, approved=True, device="desktop"
     )
-    assert completed.status == TaskStatus.COMPLETED
+    assert completed.status == TaskStatus.FAILED
     assert completed.origin_device == "android"
     assert completed.active_device == "desktop"
-    assert len(rt.tools.sent_messages) == 1
-    assert rt.tools.sent_messages[0]["channel"] == "Slack"
-    assert "John" in completed.summary
+    assert not rt.tools.sent_messages
+    assert "Nothing sent" in completed.summary
+    assert completed.steps[0].proposal.target_app == "Slack"
 
 
 def test_follow_up_command_updates_channel_in_same_context(tmp_path: Path) -> None:
@@ -114,7 +119,7 @@ def test_proactive_routine_suggestion_on_repeated_commands(tmp_path: Path) -> No
     last_task = None
     for _ in range(3):
         last_task = rt.orchestrator.submit_command(
-            text="Organize files in workspace",
+            text="List events",
             session_id="pat1",
             device="desktop",
         )

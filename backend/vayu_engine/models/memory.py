@@ -28,7 +28,10 @@ class CredentialStorageForbiddenError(ValueError):
 
 
 FORBIDDEN_MEMORY_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"\b(password|passcode|pin code|cvv|seed phrase|recovery phrase|private key)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(password|passcode|pin code|cvv|seed phrase|recovery phrase|private key)\b",
+        re.IGNORECASE,
+    ),
     re.compile(r"\b(?:\d[ -]*?){13,19}\b"),  # Payment card digit sequences
     re.compile(r"\b(sk_live_|pk_live_|ghp_|AIza)[A-Za-z0-9_\-]{10,}\b"),
 )
@@ -48,9 +51,7 @@ class UserPreference(BaseModel):
     key: str
     value: str
     is_sensitive: bool = False
-    updated_at: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class ContactNote(BaseModel):
@@ -59,9 +60,7 @@ class ContactNote(BaseModel):
     preferred_channel: str = "whatsapp"
     handle: str = ""
     relationship_notes: str = ""
-    updated_at: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class ProjectState(BaseModel):
@@ -70,9 +69,7 @@ class ProjectState(BaseModel):
     status: str = "active"
     workspace_folder: str = ""
     summary: str = ""
-    updated_at: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class RoutineStatus(str, Enum):
@@ -87,9 +84,7 @@ class Routine(BaseModel):
     command_template: str
     status: RoutineStatus = RoutineStatus.ACTIVE
     suggested_by_vayu: bool = False
-    created_at: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class PermissionGrant(BaseModel):
@@ -98,9 +93,7 @@ class PermissionGrant(BaseModel):
     description: str
     scope: str  # e.g. "android.microphone", "calendar.read_write", "files.sandbox"
     granted: bool = False
-    updated_at: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class RoutineSuggestion(BaseModel):
@@ -157,39 +150,46 @@ class MemoryStore:
     def _default_permissions() -> dict[str, PermissionGrant]:
         defaults = [
             PermissionGrant(
+                permission_id="memory.patterns",
+                title="Routine suggestions",
+                description="Remember repeated commands in encrypted storage.",
+                scope="memory.patterns",
+                granted=False,
+            ),
+            PermissionGrant(
                 permission_id="voice.microphone",
                 title="Microphone & Voice",
                 description="Used only while listening for your voice commands.",
                 scope="audio.capture",
-                granted=True,
+                granted=False,
             ),
             PermissionGrant(
                 permission_id="apps.messaging",
                 title="Messaging Dispatch",
                 description="Prepare messages in WhatsApp, Telegram, or Slack (always requires confirmation).",
                 scope="messaging.compose",
-                granted=True,
+                granted=False,
             ),
             PermissionGrant(
                 permission_id="calendar.events",
                 title="Calendar Management",
                 description="Create and review calendar events.",
                 scope="calendar.write",
-                granted=True,
+                granted=False,
             ),
             PermissionGrant(
                 permission_id="files.sandbox",
                 title="Sandbox File Organization",
                 description="Organize files inside Vayu's isolated workspace.",
                 scope="storage.sandbox",
-                granted=True,
+                granted=False,
             ),
             PermissionGrant(
                 permission_id="browser.research",
                 title="Allowlisted Web Research",
                 description="Read approved public documentation and research pages.",
                 scope="network.allowlist",
-                granted=True,
+                granted=False,
             ),
             PermissionGrant(
                 permission_id="android.accessibility",
@@ -346,6 +346,7 @@ class MemoryStore:
         self.preferences.clear()
         self.contacts.clear()
         self.projects.clear()
+        self.routines.clear()
         self.pattern_counts.clear()
         self._save()
 
@@ -378,10 +379,14 @@ class MemoryStore:
             "permissions": {k: v.model_dump() for k, v in self.permissions.items()},
             "pattern_counts": self.pattern_counts,
         }
-        self.db_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        temp = self.db_path.with_suffix(".tmp")
+        temp.write_bytes(self._fernet.encrypt(json.dumps(payload).encode()))
+        temp.replace(self.db_path)
 
     def _load(self) -> None:
-        raw = json.loads(self.db_path.read_text(encoding="utf-8"))
+        data = self.db_path.read_bytes()
+        legacy = data.lstrip().startswith(b"{")
+        raw = json.loads(data if legacy else self._fernet.decrypt(data))
         for k, v in raw.get("preferences", {}).items():
             item = dict(v)
             if item.get("is_sensitive"):
@@ -406,3 +411,6 @@ class MemoryStore:
             self.permissions[k] = PermissionGrant.model_validate(v)
 
         self.pattern_counts = dict(raw.get("pattern_counts", {}))
+        if legacy:
+            self.pattern_counts.clear()
+            self._save()

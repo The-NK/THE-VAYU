@@ -8,12 +8,18 @@ from vayu_engine.api.app import create_app
 from vayu_engine.config import VayuConfig
 
 
-def test_api_end_to_end_flows(tmp_path: Path) -> None:
+def test_api_end_to_end_flows(tmp_path: Path, monkeypatch) -> None:
+    import secrets
+
+    key = secrets.token_urlsafe(32)
+    monkeypatch.setenv("VAYU_PAIRING_KEY", key)
     app = create_app(VayuConfig.from_env(data_dir_override=tmp_path))
     client = TestClient(app)
 
     assert client.get("/health").status_code == 200
 
+    token = client.post("/pair", headers={"Authorization": "Bearer " + key}).json()["token"]
+    client.headers["Authorization"] = "Bearer " + token
     # Submit blocked banking request
     blocked_resp = client.post(
         "/commands",
@@ -39,7 +45,7 @@ def test_api_end_to_end_flows(tmp_path: Path) -> None:
         json={"approved": True, "device": "desktop"},
     )
     assert confirm_resp.status_code == 200
-    assert confirm_resp.json()["status"] == "completed"
+    assert confirm_resp.json()["status"] == "failed"
 
     sec = client.get("/security/status").json()
     assert sec["sandbox_active"] is True

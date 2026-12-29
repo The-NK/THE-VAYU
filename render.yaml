@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: vayu-engine
+    runtime: docker
+    region: singapore
+    plan: free
+    numInstances: 1
+    autoDeployTrigger: "off"
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: VAYU_PAIRING_KEY
+        sync: false
+      - key: VAYU_ENCRYPTION_KEY
+        sync: false
+      - key: VAYU_CORS_ORIGINS
+        sync: false

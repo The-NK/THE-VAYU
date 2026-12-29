@@ -75,12 +75,8 @@ class TaskSession(BaseModel):
     routine_suggestion: RoutineSuggestion | None = None
     tts_confirmation: dict[str, Any] | None = None
     context_snapshot: dict[str, Any] = Field(default_factory=dict)
-    created_at: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
-    updated_at: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class AgentOrchestrator:
@@ -145,7 +141,6 @@ class AgentOrchestrator:
             raw_input=raw_input,
             prior_ctx=prior_ctx,
         )
-        self.session_context[session_id] = updated_ctx
 
         # Step 4: Policy evaluation on every planned step
         planned_steps: list[PlannedStep] = []
@@ -191,17 +186,13 @@ class AgentOrchestrator:
             self.tasks[task.task_id] = task
             return task
 
+        self.session_context[session_id] = updated_ctx
         # Step 6: Confirmation gate check
         confirm_steps = [
-            s
-            for s in planned_steps
-            if s.decision.verdict == PolicyVerdict.REQUIRE_CONFIRMATION
+            s for s in planned_steps if s.decision.verdict == PolicyVerdict.REQUIRE_CONFIRMATION
         ]
         if confirm_steps:
-            prompts = [
-                s.decision.confirmation_prompt or s.proposal.summary
-                for s in confirm_steps
-            ]
+            prompts = [s.decision.confirmation_prompt or s.proposal.summary for s in confirm_steps]
             combined_prompt = " ".join(prompts)
             for cs in confirm_steps:
                 entry = self.audit.record(
@@ -301,6 +292,9 @@ class AgentOrchestrator:
         had_failure = False
 
         for step in task.steps:
+            if had_failure:
+                step.status = "skipped"
+                continue
             try:
                 exec_res = self._dispatch_step(step.proposal)
                 outcome = AuditOutcome.EXECUTED if exec_res.success else AuditOutcome.FAILED
@@ -328,9 +322,13 @@ class AgentOrchestrator:
                 if entry.reversible:
                     reversible_ids.append(entry.entry_id)
 
-            except (SandboxViolationError, PermissionError) as exc:
+            except (OSError, ValueError) as exc:
                 had_failure = True
-                err_msg = str(exc)
+                err_msg = (
+                    str(exc)
+                    if isinstance(exc, PermissionError)
+                    else "Invalid input or storage unavailable."
+                )
                 entry = self.audit.record(
                     session_id=task.session_id,
                     device=task.active_device,
@@ -350,9 +348,13 @@ class AgentOrchestrator:
                 summaries.append(err_msg)
 
         # Step 10: Pattern detection for proactive routine suggestion
-        suggestion = self.memory.record_pattern(task.normalized_input)
+        suggestion = (
+            self.memory.record_pattern(task.normalized_input)
+            if not had_failure and self.memory.permissions["memory.patterns"].granted
+            else None
+        )
 
-        task.status = TaskStatus.FAILED if (had_failure and not reversible_ids and len(summaries) == 1) else TaskStatus.COMPLETED
+        task.status = TaskStatus.FAILED if had_failure else TaskStatus.COMPLETED
         task.summary = " ".join(summaries)
         task.reversible_entry_ids = reversible_ids
         task.routine_suggestion = suggestion
@@ -364,6 +366,15 @@ class AgentOrchestrator:
         action = proposal.action_type.lower()
         params = proposal.parameters
 
+        if action == "list_events":
+            self.tools._require_permission("calendar.events")
+            return ToolExecutionResult(
+                True,
+                " • ".join(
+                    f"{e['title']} — {e['when']}" for e in self.tools.calendar_events.values()
+                )
+                or "No events in this Vayu session.",
+            )
         if action == "open_app":
             return self.tools.open_app(
                 app_name=proposal.target_app or "App",
@@ -402,8 +413,8 @@ class AgentOrchestrator:
             )
 
         return ToolExecutionResult(
-            success=True,
-            summary=f"Completed: {proposal.summary}",
+            success=False,
+            summary="Unsupported command. Try “Write note buy coffee” or “List events”.",
         )
 
     # -----------------------------------------------------------------------
@@ -420,6 +431,39 @@ class AgentOrchestrator:
         lower = text.lower()
         ctx = dict(prior_ctx)
 
+        parts = re.split(r"\s+(?:and\s+)?then\s+", text, flags=re.IGNORECASE)
+        if 1 < len(parts) <= 5:
+            plan = []
+            for part in parts:
+                actions, ctx = self._plan_actions(
+                    normalized_input=part, raw_input=part, prior_ctx=ctx
+                )
+                plan.extend(actions)
+            if all(a.action_type != "assistant_plan" for a in plan):
+                return plan, ctx
+            return [
+                ActionProposal(
+                    action_type="assistant_plan",
+                    summary="Unsupported step",
+                    raw_utterance=raw_input,
+                )
+            ], prior_ctx
+        if len(parts) > 5:
+            return [
+                ActionProposal(
+                    action_type="assistant_plan", summary="Too many steps", raw_utterance=raw_input
+                )
+            ], prior_ctx
+        if lower in ("list events", "show events", "what's on my calendar", "show my calendar"):
+            return [
+                ActionProposal(
+                    action_type="list_events",
+                    summary="List temporary events",
+                    raw_utterance=raw_input,
+                )
+            ], ctx
+        if lower in ("delete it", "delete that note") and ctx.get("last_note"):
+            text = "delete file " + ctx["last_note"]
         # 1. Catch explicit sensitive / blocked targets immediately in planning
         #    so PolicyEngine records them transparently.
         if any(
@@ -468,9 +512,7 @@ class AgentOrchestrator:
                 channel = "WhatsApp"
             if lower.startswith("say "):
                 body = text[4:].strip()
-            ctx.update(
-                {"last_recipient": recipient, "last_channel": channel, "last_body": body}
-            )
+            ctx.update({"last_recipient": recipient, "last_channel": channel, "last_body": body})
             return [
                 ActionProposal(
                     action_type="send_message",
@@ -483,7 +525,7 @@ class AgentOrchestrator:
             ], ctx
 
         # 3. Messaging intent: "Send a message to John on Slack saying Hey..."
-        msg_match = re.search(
+        msg_match = re.match(
             r"(?:send\s+(?:a\s+)?message\s+to|message|text)\s+([A-Za-z][A-Za-z0-9_ ]*?)"
             r"(?:\s+on\s+(WhatsApp|Telegram|Slack))?"
             r"(?:\s+(?:saying|that|:)\s+(.+))?$",
@@ -493,9 +535,8 @@ class AgentOrchestrator:
         if msg_match:
             recipient = msg_match.group(1).strip()
             contact = self.memory.find_contact(recipient)
-            channel = (
-                msg_match.group(2)
-                or (contact.preferred_channel.title() if contact else "WhatsApp")
+            channel = msg_match.group(2) or (
+                contact.preferred_channel.title() if contact else "WhatsApp"
             )
             body = (msg_match.group(3) or "Hi!").strip()
             ctx.update(
@@ -518,14 +559,14 @@ class AgentOrchestrator:
             ], ctx
 
         # 4. Calendar intent: "Schedule Design Review tomorrow at 10am" / "Create event..."
-        cal_match = re.search(
+        cal_match = re.match(
             r"(?:schedule|create(?:\s+calendar)?\s+event|book)\s+(.+?)(?:\s+(?:at|on|for)\s+(.+))?$",
             text,
             flags=re.IGNORECASE,
         )
         if cal_match:
             title = cal_match.group(1).strip()
-            when = (cal_match.group(2) or "tomorrow 10:00").strip()
+            when = (cal_match.group(2) or "unspecified").strip()
             is_shared = "team" in lower or "with " in lower
             ctx.update({"last_intent": "create_event", "last_event_title": title})
             return [
@@ -540,7 +581,7 @@ class AgentOrchestrator:
             ], ctx
 
         # 5. File deletion intent (confirmation gated + soft delete)
-        del_match = re.search(r"(?:delete|remove)\s+file\s+([^\s]+)", text, flags=re.IGNORECASE)
+        del_match = re.fullmatch(r"(?:delete|remove)\s+file\s+([^\s]+)", text, flags=re.IGNORECASE)
         if del_match:
             rel_path = del_match.group(1).strip()
             return [
@@ -566,23 +607,24 @@ class AgentOrchestrator:
                 )
             ], ctx
 
-        note_match = re.search(r"(?:create|save|write)\s+note\s+(.+)", text, flags=re.IGNORECASE)
+        note_match = re.match(r"(?:create|save|write)\s+note\s+(.+)", text, flags=re.IGNORECASE)
         if note_match:
             content = note_match.group(1).strip()
+            ctx["last_note"] = f"notes/{uuid.uuid4().hex}.md"
             return [
                 ActionProposal(
                     action_type="create_note",
                     target_app="Notes",
-                    target_path="notes/quick_note.md",
+                    target_path=ctx["last_note"],
                     summary="Save note to sandbox workspace",
                     raw_utterance=raw_input,
-                    parameters={"path": "notes/quick_note.md", "content": content},
+                    parameters={"path": ctx["last_note"], "content": content},
                 )
             ], ctx
 
         # 7. Browser research intent
         url_match = re.search(r"(https?://\S+)", text)
-        if url_match or "research" in lower or "browse" in lower:
+        if url_match:
             url = url_match.group(1) if url_match else "https://docs.python.org/3/"
             return [
                 ActionProposal(

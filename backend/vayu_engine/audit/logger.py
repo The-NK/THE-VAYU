@@ -30,9 +30,7 @@ class AuditOutcome(str, Enum):
 
 class AuditEntry(BaseModel):
     entry_id: str = Field(default_factory=lambda: f"aud_{uuid.uuid4().hex[:12]}")
-    timestamp: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     session_id: str
     device: str = "android"
     action_type: str
@@ -92,7 +90,15 @@ class AuditLogger:
             metadata=self._redact_sensitive(metadata or {}),
         )
         with self.log_path.open("a", encoding="utf-8") as fh:
-            fh.write(entry.model_dump_json() + "\n")
+            safe = entry.model_copy(
+                update={
+                    "session_id": "owner",
+                    "summary": action_type.replace("_", " "),
+                    "reason": rule_id,
+                    "metadata": {},
+                }
+            )
+            fh.write(safe.model_dump_json() + "\n")
         return entry
 
     def list_entries(self, limit: int = 100) -> list[AuditEntry]:
@@ -111,8 +117,14 @@ class AuditLogger:
             if e.outcome == AuditOutcome.REVERSED and e.reversal_token
         }
         for e in entries:
-            if e.reversal_token and e.reversal_token in reversed_tokens and e.outcome != AuditOutcome.REVERSED:
+            if (
+                e.reversal_token
+                and e.reversal_token in reversed_tokens
+                and e.outcome != AuditOutcome.REVERSED
+            ):
                 e.reversed_at = reversed_tokens[e.reversal_token]
+                e.reversible = False
+            if e.reversal_token not in self._reversers:
                 e.reversible = False
         return list(reversed(entries[-limit:]))
 
@@ -132,12 +144,13 @@ class AuditLogger:
                 "Reversal handler unavailable across process restart for this action."
             )
 
-        reversal_summary = reverser()
+        reverser()
+        self._reversers.pop(target.reversal_token)
         reversal_entry = AuditEntry(
             session_id=target.session_id,
             device=target.device,
             action_type=f"reverse:{target.action_type}",
-            summary=reversal_summary,
+            summary="Reversed " + target.action_type,
             verdict=PolicyVerdict.ALLOW,
             risk_level=RiskLevel.LOW,
             rule_id="AUDIT_REVERSAL",

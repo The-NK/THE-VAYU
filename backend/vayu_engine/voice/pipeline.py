@@ -16,9 +16,7 @@ from typing import Protocol
 
 
 class SpeechToTextProvider(Protocol):
-    def transcribe(
-        self, audio_bytes: bytes, *, vocabulary_hints: list[str]
-    ) -> str:
+    def transcribe(self, audio_bytes: bytes, *, vocabulary_hints: list[str]) -> str:
         """Convert PCM/WAV audio bytes into raw transcript text."""
         ...
 
@@ -47,9 +45,7 @@ class LocalPrivacySTTAdapter:
     it extracts the utterance deterministically without network egress.
     """
 
-    def transcribe(
-        self, audio_bytes: bytes, *, vocabulary_hints: list[str]
-    ) -> str:
+    def transcribe(self, audio_bytes: bytes, *, vocabulary_hints: list[str]) -> str:
         if not audio_bytes:
             return ""
         decoded = audio_bytes.decode("utf-8", errors="ignore").strip()
@@ -103,9 +99,7 @@ class VoicePipeline:
         start = time.perf_counter()
         hints = list(APP_CANONICAL_ALIASES.values()) + (contact_names or [])
         raw = self.stt.transcribe(audio_bytes, vocabulary_hints=hints)
-        normalized, corrected = self.normalize_utterance(
-            raw, contact_names=contact_names or []
-        )
+        normalized, corrected = self.normalize_utterance(raw, contact_names=contact_names or [])
         elapsed_ms = (time.perf_counter() - start) * 1000.0
         return VoiceTranscriptResult(
             raw_text=raw,
@@ -134,7 +128,7 @@ class VoicePipeline:
         # "Send message to John, actually no, send message to Maya"
         # "Message John -- wait, make that Maya"
         correction_split = re.split(
-            r"(?:,\s*|\s+)(?:actually\s+no|actually|wait\s+no|wait|no\s+wait|sorry|make\s+that|rather)[,\s]+",
+            r"(?:,\s*|\s+)(?:actually\s+no|actually|wait[,\s]+no|wait|no\s+wait|sorry|make\s+that|rather)[,\s]+",
             cleaned,
             maxsplit=1,
             flags=re.IGNORECASE,
@@ -145,27 +139,37 @@ class VoicePipeline:
             # if it's just a corrected noun/target (e.g. "Maya instead"), splice into prefix.
             if any(
                 replacement.lower().startswith(v)
-                for v in ("send", "open", "create", "schedule", "organize", "move", "delete", "search", "message")
+                for v in (
+                    "send",
+                    "open",
+                    "create",
+                    "schedule",
+                    "organize",
+                    "move",
+                    "delete",
+                    "search",
+                    "message",
+                )
             ):
                 cleaned = replacement
             else:
                 # Replace final token/recipient or time phrase in prefix
-                rep_clean = re.sub(r"\s+instead$", "", replacement, flags=re.IGNORECASE).strip()
-                cleaned = re.sub(r"\b\S+$", rep_clean, prefix)
+                rep_clean = re.sub(
+                    r"\s+instead$", "", replacement.rstrip(".!?"), flags=re.IGNORECASE
+                ).strip()
+                cleaned = re.sub(r"\b\S+$", lambda _: rep_clean, prefix.rstrip(".,…"))
             correction_applied = True
 
         # Canonicalize known app names
         for alias, canonical in APP_CANONICAL_ALIASES.items():
-            cleaned = re.sub(
-                rf"\b{re.escape(alias)}\b", canonical, cleaned, flags=re.IGNORECASE
-            )
+            cleaned = re.sub(rf"\b{re.escape(alias)}\b", canonical, cleaned, flags=re.IGNORECASE)
 
         # Canonicalize known contact names from user memory
         for contact in contact_names or []:
             if contact.strip():
                 cleaned = re.sub(
                     rf"\b{re.escape(contact.strip())}\b",
-                    contact.strip(),
+                    lambda _, name=contact: name.strip(),
                     cleaned,
                     flags=re.IGNORECASE,
                 )

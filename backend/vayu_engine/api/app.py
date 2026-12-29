@@ -5,11 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from vayu_engine.agent.orchestrator import AgentOrchestrator, TaskSession
+from vayu_engine.api.access import protect
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.config import VayuConfig
 from vayu_engine.models.memory import (
@@ -17,6 +20,7 @@ from vayu_engine.models.memory import (
     MemoryStore,
     Routine,
     RoutineStatus,
+    assert_no_credentials,
 )
 from vayu_engine.safety.policy_engine import PolicyEngine
 from vayu_engine.sandbox.executor import SandboxExecutor
@@ -24,51 +28,57 @@ from vayu_engine.tools.registry import ToolRegistry
 from vayu_engine.voice.pipeline import VoicePipeline
 
 
-class CommandRequest(BaseModel):
+class Input(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid", str_max_length=1500, str_min_length=1, str_strip_whitespace=True
+    )
+
+
+class CommandRequest(Input):
     text: str | None = None
     voice_transcript_hint: str | None = None
-    session_id: str = "default"
+    session_id: str = Field(default="default", pattern="^[a-zA-Z0-9_-]{1,64}$")
     device: str = Field(default="android", pattern="^(android|desktop)$")
 
 
-class ConfirmTaskRequest(BaseModel):
-    approved: bool
+class ConfirmTaskRequest(Input):
+    approved: StrictBool
     device: str = Field(default="desktop", pattern="^(android|desktop)$")
 
 
-class PreferenceRequest(BaseModel):
+class PreferenceRequest(Input):
     key: str
     value: str
     is_sensitive: bool = False
 
 
-class ContactRequest(BaseModel):
+class ContactRequest(Input):
     name: str
     preferred_channel: str = "whatsapp"
     handle: str = ""
     relationship_notes: str = ""
 
 
-class ProjectRequest(BaseModel):
+class ProjectRequest(Input):
     name: str
     status: str = "active"
     workspace_folder: str = ""
     summary: str = ""
 
 
-class CreateRoutineRequest(BaseModel):
+class CreateRoutineRequest(Input):
     name: str
     trigger: str
     command_template: str
     suggested_by_vayu: bool = False
 
 
-class UpdateRoutineRequest(BaseModel):
+class UpdateRoutineRequest(Input):
     status: RoutineStatus
 
 
-class UpdatePermissionRequest(BaseModel):
-    granted: bool
+class UpdatePermissionRequest(Input):
+    granted: StrictBool
 
 
 @dataclass
@@ -125,16 +135,45 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     )
     app.state.vayu = runtime
 
+    protect(app, runtime.config)
+    seen = {}
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request, exc):
+        return JSONResponse({"detail": "invalid_input"}, 422)
+
+    @app.delete("/tasks")
+    def clear():
+        runtime.orchestrator.tasks.clear()
+        runtime.orchestrator.session_context.clear()
+        return {"cleared": True}
+
+    @app.delete("/memory/{collection}/{key}")
+    def forget(collection: str, key: str):
+        fn = {
+            "preferences": runtime.memory.delete_preference,
+            "contacts": runtime.memory.delete_contact,
+            "projects": runtime.memory.delete_project,
+        }.get(collection)
+        if not fn or not fn(key):
+            raise HTTPException(404, "unknown_record")
+        return {"deleted": True}
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(runtime.config.cors_origins),
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["POST", "GET", "DELETE", "PATCH"],
+        expose_headers=["Server-Timing"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok", "agent": "vayu", "tagline": "The unseen force that moves the world."}
+        return {
+            "status": "ok",
+            "agent": "vayu",
+            "tagline": "The unseen force that moves the world.",
+        }
 
     @app.get("/security/status")
     def security_status() -> dict[str, Any]:
@@ -159,18 +198,37 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         }
 
     @app.post("/commands", response_model=TaskSession)
-    def submit_command(req: CommandRequest) -> TaskSession:
-        audio_bytes = (
-            req.voice_transcript_hint.encode("utf-8")
-            if req.voice_transcript_hint is not None
-            else None
-        )
-        return runtime.orchestrator.submit_command(
-            text=req.text,
-            audio_bytes=audio_bytes,
-            session_id=req.session_id,
-            device=req.device,
-        )
+    def submit_command(req: CommandRequest, request: Request) -> TaskSession:
+        if bool(req.text) == bool(req.voice_transcript_hint):
+            raise HTTPException(422, "one_command_required")
+        text = req.text or req.voice_transcript_hint
+        try:
+            assert_no_credentials(text)
+        except CredentialStorageForbiddenError:
+            raise HTTPException(422, "sensitive_input") from None
+        key = request.headers.get("idempotency-key")
+        agent = runtime.orchestrator
+        if key and len(key) > 100:
+            raise HTTPException(422, "invalid_key")
+        if key in seen:
+            task = agent.tasks.get(seen[key])
+            if not task or (text, req.session_id, req.device) != (
+                task.raw_input,
+                task.session_id,
+                task.origin_device,
+            ):
+                raise HTTPException(409, "key_reused")
+            return task
+        if len(agent.tasks) >= 200:
+            raise HTTPException(409, "clear_history")
+        if key:
+            if len(seen) >= 1024:
+                del seen[next(iter(seen))]
+            seen[key] = None
+        task = agent.submit_command(text=text, session_id=req.session_id, device=req.device)
+        if key:
+            seen[key] = task.task_id
+        return task
 
     @app.post("/tasks/{task_id}/confirm", response_model=TaskSession)
     def confirm_task(task_id: str, req: ConfirmTaskRequest) -> TaskSession:
@@ -195,13 +253,17 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return task
 
     @app.get("/audit", response_model=list[AuditEntry])
-    def list_audit(limit: int = 100) -> list[AuditEntry]:
+    def list_audit(limit: int = Query(100, ge=1, le=200)) -> list[AuditEntry]:
         return runtime.audit.list_entries(limit=limit)
 
     @app.post("/audit/{entry_id}/reverse", response_model=AuditEntry)
     def reverse_audit_entry(entry_id: str) -> AuditEntry:
         try:
-            return runtime.audit.reverse_action(entry_id)
+            result = runtime.audit.reverse_action(entry_id)
+            for task in runtime.orchestrator.tasks.values():
+                if entry_id in task.reversible_entry_ids:
+                    task.reversible_entry_ids.remove(entry_id)
+            return result
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except (ValueError, RuntimeError) as exc:

@@ -11,7 +11,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY pyproject.toml ./
 COPY vayu_engine ./vayu_engine
 
-RUN pip install --prefix=/install .
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca.pem \
+    if [ -f /run/secrets/ca.pem ]; then export PIP_CERT=/run/secrets/ca.pem; fi && pip install --prefix=/install .
 
 FROM python:3.12-slim AS runtime
 
@@ -36,6 +37,6 @@ USER vayu
 EXPOSE 8420
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8420/health', timeout=3)" || exit 1
+    CMD python3 -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.getenv('PORT', os.environ['VAYU_PORT'])+'/health', timeout=3)" || exit 1
 
-CMD ["uvicorn", "vayu_engine.api.app:app", "--host", "0.0.0.0", "--port", "8420"]
+CMD ["sh","-c","exec uvicorn vayu_engine.api.app:app --no-access-log --host 0.0.0.0 --port ${PORT:-$VAYU_PORT}"]

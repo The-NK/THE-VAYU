@@ -102,6 +102,12 @@ class SandboxExecutor:
         target.write_text(content, encoding="utf-8")
 
         def undo() -> str:
+            if (
+                self.resolve_safe_path(relative_path) != target
+                or not target.is_file()
+                or target.read_text(encoding="utf-8") != content
+            ):
+                raise ValueError("File changed since this action.")
             if existed and previous_content is not None:
                 target.write_text(previous_content, encoding="utf-8")
                 return f"Restored previous contents of '{relative_path}'."
@@ -125,10 +131,14 @@ class SandboxExecutor:
                 success=False,
                 message=f"Could not find '{source_rel}' in workspace.",
             )
+        if dst.exists() or not src.is_file():
+            raise SandboxViolationError("Move requires a file and unused destination.")
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(src), str(dst))
 
         def undo() -> str:
+            if src.exists() or not dst.is_file():
+                raise ValueError("Cannot undo move safely.")
             if dst.exists():
                 src.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(dst), str(src))
@@ -148,7 +158,7 @@ class SandboxExecutor:
     def soft_delete_file(self, relative_path: str) -> SandboxResult:
         """Stage deletion inside sandbox trash instead of permanent unlink."""
         target = self.resolve_safe_path(relative_path)
-        if not target.exists():
+        if not target.is_file():
             return SandboxResult(
                 success=False,
                 message=f"File '{relative_path}' does not exist.",
@@ -159,6 +169,12 @@ class SandboxExecutor:
         shutil.move(str(target), str(trash_path))
 
         def undo() -> str:
+            if (
+                target.exists()
+                or not trash_path.is_file()
+                or self.resolve_safe_path(relative_path) != target
+            ):
+                raise ValueError("Cannot restore safely.")
             if trash_path.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(trash_path), str(target))

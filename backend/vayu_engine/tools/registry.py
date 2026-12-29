@@ -42,17 +42,7 @@ class ToolRegistry:
             )
 
     def open_app(self, app_name: str, target_package: str | None = None) -> ToolExecutionResult:
-        record = {
-            "app": app_name,
-            "package": target_package or f"app://{app_name.lower().replace(' ', '_')}",
-        }
-        self.opened_apps.append(record)
-        return ToolExecutionResult(
-            success=True,
-            summary=f"Opened {app_name}.",
-            reversible=False,
-            artifacts=record,
-        )
+        return ToolExecutionResult(False, "Native launching is unavailable. No app opened.")
 
     def send_message(
         self,
@@ -62,20 +52,7 @@ class ToolRegistry:
         body: str,
     ) -> ToolExecutionResult:
         self._require_permission("apps.messaging")
-        msg_id = f"msg_{uuid.uuid4().hex[:10]}"
-        record = {
-            "message_id": msg_id,
-            "recipient": recipient,
-            "channel": channel,
-            "body": body,
-        }
-        self.sent_messages.append(record)
-        return ToolExecutionResult(
-            success=True,
-            summary=f"Message sent to {recipient} on {channel}.",
-            reversible=False,
-            artifacts=record,
-        )
+        return ToolExecutionResult(False, "Messaging provider unavailable. Nothing sent.")
 
     def create_calendar_event(
         self,
@@ -102,7 +79,7 @@ class ToolRegistry:
 
         return ToolExecutionResult(
             success=True,
-            summary=f"Event created: '{title}' at {when}.",
+            summary=f"Saved in Vayu’s temporary calendar only: '{title}' at {when}.",
             reversible=True,
             reversal_fn=undo,
             artifacts=event,
@@ -135,13 +112,13 @@ class ToolRegistry:
         moves: list[tuple[str, str]],
     ) -> ToolExecutionResult:
         self._require_permission("files.sandbox")
+        if not moves:
+            return ToolExecutionResult(False, "No file moves specified. Nothing changed.")
         completed: list[SandboxResult] = []
         failures: list[str] = []
 
         for src, dst in moves:
-            res = self.sandbox.execute_with_retry(
-                lambda s=src, d=dst: self.sandbox.move_file(s, d)
-            )
+            res = self.sandbox.execute_with_retry(lambda s=src, d=dst: self.sandbox.move_file(s, d))
             if res.success:
                 completed.append(res)
             else:
@@ -184,9 +161,7 @@ class ToolRegistry:
 
     def delete_sandbox_file(self, *, relative_path: str) -> ToolExecutionResult:
         self._require_permission("files.sandbox")
-        res = self.sandbox.execute_with_retry(
-            lambda: self.sandbox.soft_delete_file(relative_path)
-        )
+        res = self.sandbox.execute_with_retry(lambda: self.sandbox.soft_delete_file(relative_path))
         return ToolExecutionResult(
             success=res.success,
             summary=res.message,
@@ -200,7 +175,7 @@ class ToolRegistry:
         validated = self.sandbox.validate_url(url)
         return ToolExecutionResult(
             success=True,
-            summary=f"Validated and queued allowlisted research page: {validated}",
+            summary=f"Address checked only. No page fetched: {validated}",
             reversible=False,
             artifacts={"url": validated, "allowlisted": True},
         )

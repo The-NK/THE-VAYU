@@ -11,8 +11,9 @@ services:
     restart: unless-stopped
     environment:
       VAYU_ENV: ${VAYU_ENV:-production}
+      VAYU_PAIRING_KEY: ${VAYU_PAIRING_KEY:?Set a random pairing key}
       VAYU_DATA_DIR: /var/lib/vayu
-      VAYU_ENCRYPTION_KEY: ${VAYU_ENCRYPTION_KEY:-}
+      VAYU_ENCRYPTION_KEY: ${VAYU_ENCRYPTION_KEY:?Set a Fernet key}
       VAYU_ALLOWED_HOSTS: ${VAYU_ALLOWED_HOSTS:-en.wikipedia.org,docs.python.org,developer.android.com,tauri.app}
       VAYU_CORS_ORIGINS: ${VAYU_CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:1420,http://127.0.0.1:1420,tauri://localhost}
       VAYU_BATCH_CONFIRMATION_THRESHOLD: ${VAYU_BATCH_CONFIRMATION_THRESHOLD:-5}
