@@ -23,6 +23,9 @@ def protect(app, config):
     if "*" in origins:
         raise ValueError("Provide exact client origins")
 
+    app.state.lock = lock
+    app.state.valid = lambda auth: sessions.get(auth, 0) > time.monotonic()
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         def error(status, code):

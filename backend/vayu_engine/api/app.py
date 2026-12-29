@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
+import threading
+import time
 from dataclasses import dataclass
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from vayu_engine.agent.orchestrator import AgentOrchestrator, TaskSession
@@ -197,8 +201,56 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "allowed_research_hosts": list(runtime.config.allowed_hosts),
         }
 
+    @app.post("/commands/stream")
+    async def stream(req: CommandRequest, request: Request):
+        loop = asyncio.get_running_loop()
+        queue = asyncio.Queue()
+        cancel = threading.Event()
+
+        def progress(message):
+            loop.call_soon_threadsafe(queue.put_nowait, {"phase": message})
+            return not cancel.is_set()
+
+        async def produce():
+            async with app.state.lock:
+                start = time.perf_counter()
+                try:
+                    if not app.state.valid(request.headers.get("authorization")):
+                        raise HTTPException(401, "session_expired")
+                    if cancel.is_set():
+                        return
+                    task = await asyncio.to_thread(run, req, request, progress)
+                    queue.put_nowait(
+                        {
+                            "task": task.model_dump(mode="json"),
+                            "engine": round((time.perf_counter() - start) * 1000, 2),
+                        }
+                    )
+                except HTTPException as exc:
+                    queue.put_nowait({"error": exc.detail})
+                except (OSError, ValueError, RuntimeError):
+                    queue.put_nowait({"error": "Check history before retrying."})
+                finally:
+                    queue.put_nowait(None)
+
+        async def events():
+            worker = asyncio.create_task(produce())
+            try:
+                while (item := await queue.get()) is not None:
+                    yield json.dumps(item) + "\n"
+            finally:
+                cancel.set()
+                await asyncio.shield(worker)
+
+        return StreamingResponse(
+            events(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"}
+        )
+
     @app.post("/commands", response_model=TaskSession)
     def submit_command(req: CommandRequest, request: Request) -> TaskSession:
+        return run(req, request)
+
+    def run(req, request, progress=None):
         if bool(req.text) == bool(req.voice_transcript_hint):
             raise HTTPException(422, "one_command_required")
         text = req.text or req.voice_transcript_hint
@@ -225,7 +277,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             if len(seen) >= 1024:
                 del seen[next(iter(seen))]
             seen[key] = None
-        task = agent.submit_command(text=text, session_id=req.session_id, device=req.device)
+        task = agent.submit_command(
+            text=text, session_id=req.session_id, device=req.device, progress=progress
+        )
         if key:
             seen[key] = task.task_id
         return task
@@ -259,6 +313,19 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.post("/audit/{entry_id}/reverse", response_model=AuditEntry)
     def reverse_audit_entry(entry_id: str) -> AuditEntry:
         try:
+            target = next(
+                (e for e in runtime.audit.list_entries(1000) if e.entry_id == entry_id), None
+            )
+            if target:
+                scope = {
+                    "create_note": "files.sandbox",
+                    "delete_file": "files.sandbox",
+                    "organize_files": "files.sandbox",
+                    "create_event": "calendar.events",
+                    "delete_event": "calendar.events",
+                }.get(target.action_type)
+                if not scope or not runtime.memory.permissions[scope].granted:
+                    raise HTTPException(403, "permission_required")
             result = runtime.audit.reverse_action(entry_id)
             for task in runtime.orchestrator.tasks.values():
                 if entry_id in task.reversible_entry_ids:

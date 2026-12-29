@@ -106,6 +106,7 @@ class AgentOrchestrator:
         audio_bytes: bytes | None = None,
         session_id: str = "default",
         device: str = "android",
+        progress=None,
     ) -> TaskSession:
         """Execute steps 1-12 for a voice or text command."""
         contact_names = [c.name for c in self.memory.contacts.values()]
@@ -135,6 +136,8 @@ class AgentOrchestrator:
             return task
 
         # Step 3: Resolve intent using context + memory
+        if progress:
+            progress("Thinking")
         prior_ctx = self.session_context.get(session_id, {})
         proposals, updated_ctx = self._plan_actions(
             normalized_input=normalized_input,
@@ -238,7 +241,7 @@ class AgentOrchestrator:
             context_snapshot=updated_ctx,
         )
         self.tasks[task.task_id] = task
-        return self._execute_task_steps(task)
+        return self._execute_task_steps(task, progress)
 
     def resolve_confirmation(
         self, *, task_id: str, approved: bool, device: str = "desktop"
@@ -286,7 +289,7 @@ class AgentOrchestrator:
         task.status = TaskStatus.EXECUTING
         return self._execute_task_steps(task)
 
-    def _execute_task_steps(self, task: TaskSession) -> TaskSession:
+    def _execute_task_steps(self, task: TaskSession, progress=None) -> TaskSession:
         summaries: list[str] = []
         reversible_ids: list[str] = []
         had_failure = False
@@ -296,6 +299,12 @@ class AgentOrchestrator:
                 step.status = "skipped"
                 continue
             try:
+                if progress and not progress("Executing"):
+                    step.status = "cancelled"
+                    task.status = TaskStatus.CANCELLED
+                    task.reversible_entry_ids = reversible_ids
+                    task.summary = " ".join([*summaries, "Remaining steps cancelled."])
+                    return task
                 exec_res = self._dispatch_step(step.proposal)
                 outcome = AuditOutcome.EXECUTED if exec_res.success else AuditOutcome.FAILED
                 if not exec_res.success:
@@ -319,6 +328,8 @@ class AgentOrchestrator:
                 step.result_summary = exec_res.summary
                 step.audit_entry_id = entry.entry_id
                 summaries.append(exec_res.summary)
+                if progress:
+                    progress(exec_res.summary)
                 if entry.reversible:
                     reversible_ids.append(entry.entry_id)
 

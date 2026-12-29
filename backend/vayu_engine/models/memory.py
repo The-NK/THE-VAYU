@@ -32,6 +32,9 @@ FORBIDDEN_MEMORY_PATTERNS: tuple[re.Pattern[str], ...] = (
         r"\b(password|passcode|pin code|cvv|seed phrase|recovery phrase|private key)\b",
         re.IGNORECASE,
     ),
+    re.compile(
+        r"\b(?:otp|api[ _-]?key|access[ _-]?token|bearer|secret)\b|sk-[a-zA-Z0-9_-]{16,}", re.IGNORECASE
+    ),
     re.compile(r"\b(?:\d[ -]*?){13,19}\b"),  # Payment card digit sequences
     re.compile(r"\b(sk_live_|pk_live_|ghp_|AIza)[A-Za-z0-9_\-]{10,}\b"),
 )
@@ -228,7 +231,7 @@ class MemoryStore:
         handle: str = "",
         relationship_notes: str = "",
     ) -> ContactNote:
-        assert_no_credentials(f"{name} {handle} {relationship_notes}")
+        assert_no_credentials(f"{name} {preferred_channel} {handle} {relationship_notes}")
         contact = ContactNote(
             name=name.strip(),
             preferred_channel=preferred_channel.strip().lower(),
@@ -253,7 +256,7 @@ class MemoryStore:
     def upsert_project(
         self, *, name: str, status: str = "active", workspace_folder: str = "", summary: str = ""
     ) -> ProjectState:
-        assert_no_credentials(f"{name} {summary}")
+        assert_no_credentials(f"{name} {status} {workspace_folder} {summary}")
         proj = ProjectState(
             name=name.strip(),
             status=status.strip(),
@@ -280,7 +283,7 @@ class MemoryStore:
         command_template: str,
         suggested_by_vayu: bool = False,
     ) -> Routine:
-        assert_no_credentials(f"{name} {command_template}")
+        assert_no_credentials(f"{name} {trigger} {command_template}")
         routine = Routine(
             name=name.strip(),
             trigger=trigger.strip(),

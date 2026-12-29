@@ -8,6 +8,7 @@ Vayu did, why it did it, and whether it can be undone.
 from __future__ import annotations
 
 import uuid
+from collections import deque
 from collections.abc import Callable
 from datetime import UTC, datetime
 from enum import Enum
@@ -73,6 +74,8 @@ class AuditLogger:
         reversal_token = None
         if reversible and reversal_fn is not None:
             reversal_token = f"rev_{uuid.uuid4().hex[:12]}"
+            if len(self._reversers) >= 1000:
+                self._reversers.pop(next(iter(self._reversers)))
             self._reversers[reversal_token] = reversal_fn
 
         entry = AuditEntry(
@@ -106,7 +109,7 @@ class AuditLogger:
             return []
         entries: list[AuditEntry] = []
         with self.log_path.open("r", encoding="utf-8") as fh:
-            for line in fh:
+            for line in deque(fh, maxlen=limit):
                 line = line.strip()
                 if line:
                     entries.append(AuditEntry.model_validate_json(line))
