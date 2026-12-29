@@ -10,6 +10,7 @@ RUN npm ci
 
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
+COPY public ./public
 
 ARG VITE_VAYU_ENGINE_URL=http://127.0.0.1:8420
 ENV VITE_VAYU_ENGINE_URL=${VITE_VAYU_ENGINE_URL}

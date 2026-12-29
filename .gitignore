@@ -34,3 +34,4 @@ android/local.properties
 .idea/
 .vscode/
 *.egg-info/
+desktop/public/*.tar.gz
