@@ -1,4 +1,4 @@
-export type AgentMode = "ask" | "plan" | "agent";
+export type AgentMode = "ask" | "plan" | "agent" | "research";
 
 export type TaskStatus =
   | "planning"
@@ -195,4 +195,116 @@ export interface DiagnosticsSnapshot {
   paired_device_count: number;
   secrets_exposed: boolean;
   provider: ProviderStatus;
+}
+
+export interface SessionMe {
+  principal_id: string;
+  account_id: string;
+  role: "owner" | "user";
+  scopes: string[];
+  device_id: string;
+  reauth_fresh: boolean;
+  reauth_expires_in: number;
+}
+
+export interface CredentialMetadata {
+  credential_id: string;
+  provider: string;
+  label: string;
+  project_group: string;
+  quota_identity: string;
+  status: "enabled" | "disabled" | "revoked";
+  source: string;
+  masked_hint: string;
+  version: number;
+  has_secret: boolean;
+  reentry_required: boolean;
+  overlap_until?: string | null;
+  models: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CredentialPage {
+  items: CredentialMetadata[];
+  total: number;
+  offset: number;
+  limit: number;
+  has_more: boolean;
+}
+
+export interface CredentialImpact {
+  credential_id: string;
+  provider: string;
+  project_group: string;
+  affected_models: string[];
+  fallback_credentials_available: number;
+  falls_back_to_local: boolean;
+  warning: string;
+}
+
+export interface ModelSpec {
+  model_id: string;
+  label: string;
+  capabilities: string[];
+  cost_tier: string;
+  egress: string;
+  supports_vision: boolean;
+  supports_tools: boolean;
+  max_context_tokens: number;
+  available: boolean;
+  provider?: string;
+  enabled?: boolean;
+  configured?: boolean;
+  est_cost_per_1k_tokens_usd?: number;
+}
+
+export interface UsageSummary {
+  is_estimate: boolean;
+  estimated_spend_usd: number;
+  estimated_tokens: number;
+  event_count: number;
+  budget: {
+    monthly_limit_usd: number;
+    per_task_limit_usd: number;
+    alert_threshold_pct: number;
+    hard_stop: boolean;
+  };
+  utilization_pct: number;
+  alert_triggered: boolean;
+  error_counts: Record<string, number>;
+}
+
+export interface ResearchEvidence {
+  title: string;
+  url: string;
+  domain: string;
+  snippet: string;
+  published_at: string;
+  source_id: string;
+  trust_tier: string;
+  quarantined: boolean;
+  injection_flags: string[];
+}
+
+export interface ResearchResult {
+  research_id: string;
+  query: string;
+  source_mode: string;
+  status: string;
+  filters: { domain: string; freshness_days: number | null };
+  answer: {
+    text: string;
+    grounded: boolean;
+    claim_verification: {
+      verified_numbers: string[];
+      unverified_numbers: string[];
+    };
+  };
+  evidence: ResearchEvidence[];
+  conflict_detected: boolean;
+  injection_quarantined_count: number;
+  uncertainty_note?: string | null;
+  retrieved_at: string;
+  cached: boolean;
 }

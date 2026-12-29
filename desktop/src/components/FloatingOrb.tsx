@@ -206,7 +206,7 @@ export function FloatingOrb({
           </div>
 
           <div className="mode-switch compact" role="group" aria-label="Floating mode selector">
-            {(["ask", "plan", "agent"] as AgentMode[]).map((m) => (
+            {(["ask", "plan", "agent", "research"] as AgentMode[]).map((m) => (
               <button
                 key={m}
                 type="button"

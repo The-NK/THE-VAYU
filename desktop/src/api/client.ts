@@ -2,16 +2,23 @@ import type {
   AgentMode,
   AuditEntry,
   CapabilityTable,
+  CredentialImpact,
+  CredentialMetadata,
+  CredentialPage,
   DiagnosticsSnapshot,
   MemoryExport,
+  ModelSpec,
   PairedDevice,
   PermissionGrant,
   ProviderCheckResult,
   ProviderStatus,
   ReminderItem,
+  ResearchResult,
   Routine,
   SecurityStatus,
+  SessionMe,
   TaskSession,
+  UsageSummary,
 } from "../types";
 
 const BASE_URL =
@@ -230,4 +237,92 @@ export const vayuApi = {
     request<{ deleted: boolean }>(`/reminders/${id}`, { method: "DELETE" }),
   getCapabilities: () => request<CapabilityTable>("/capabilities"),
   getDiagnostics: () => request<DiagnosticsSnapshot>("/diagnostics"),
+  getSessionMe: () => request<SessionMe>("/session/me"),
+  ownerReauth: (pairing_key: string) =>
+    request<{ reauth_fresh: boolean; reauth_expires_in: number }>("/owner/reauth", {
+      method: "POST",
+      body: JSON.stringify({ pairing_key }),
+    }),
+  listModels: () => request<ModelSpec[]>("/models"),
+  ownerListCredentials: (params?: { q?: string; provider?: string; status?: string; offset?: number; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.provider) qs.set("provider", params.provider);
+    if (params?.status) qs.set("status", params.status);
+    qs.set("offset", String(params?.offset ?? 0));
+    qs.set("limit", String(params?.limit ?? 20));
+    return request<CredentialPage>(`/owner/credentials?${qs.toString()}`);
+  },
+  ownerAddCredential: (payload: {
+    provider: string;
+    label: string;
+    secret_value: string;
+    project_group?: string;
+    quota_identity?: string;
+  }) =>
+    request<CredentialMetadata>("/owner/credentials", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  ownerRotateCredential: (
+    credentialId: string,
+    payload: { new_secret_value: string; expected_version: number; overlap_seconds?: number },
+  ) =>
+    request<CredentialMetadata>(`/owner/credentials/${credentialId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  ownerSetCredentialStatus: (credentialId: string, status: "enabled" | "disabled" | "revoked", expected_version?: number) =>
+    request<CredentialMetadata>(`/owner/credentials/${credentialId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, ...(expected_version ? { expected_version } : {}) }),
+    }),
+  ownerCredentialImpact: (credentialId: string) =>
+    request<CredentialImpact>(`/owner/credentials/${credentialId}/impact`),
+  ownerDeleteCredential: (credentialId: string) =>
+    request<{ deleted: boolean; credential_id: string }>(`/owner/credentials/${credentialId}`, {
+      method: "DELETE",
+    }),
+  ownerTestCredential: (credentialId: string) =>
+    request<{ ok: boolean; status: string; message: string; latency_ms: number }>(
+      `/owner/credentials/${credentialId}/test`,
+      { method: "POST", body: JSON.stringify({}) },
+    ),
+  ownerGetCatalog: () => request<ModelSpec[]>("/owner/catalog"),
+  ownerToggleModel: (modelId: string, enabled: boolean) =>
+    request<ModelSpec>(`/owner/catalog/${encodeURIComponent(modelId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ enabled }),
+    }),
+  ownerGetUsage: () => request<UsageSummary>("/owner/usage"),
+  ownerUpdateBudget: (payload: {
+    monthly_limit_usd?: number;
+    per_task_limit_usd?: number;
+    alert_threshold_pct?: number;
+    hard_stop?: boolean;
+  }) =>
+    request<UsageSummary>("/owner/budget", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  ownerGetAudit: () =>
+    request<{
+      vault_events: Array<{ audit_id: string; timestamp: string; action: string; detail: string; provider?: string | null }>;
+      auth_failures: Array<{ event: string; principal_id: string; timestamp: string }>;
+    }>("/owner/audit"),
+  researchQuery: (payload: {
+    query: string;
+    domain_filter?: string;
+    freshness_days?: number;
+    limit?: number;
+    test_fixture?: string;
+  }) =>
+    request<ResearchResult>("/research/query", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  cancelResearch: (researchId: string) =>
+    request<{ research_id: string; status: string }>(`/research/${researchId}/cancel`, {
+      method: "POST",
+    }),
 };

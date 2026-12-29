@@ -23,8 +23,10 @@ import {
   Wind,
 } from "lucide-react";
 import { ApiError, pair, stream, vayuApi } from "./api/client";
+import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
 import { FloatingOrb, type OrbState } from "./components/FloatingOrb";
 import { OnboardingCard } from "./components/OnboardingCard";
+import { ResearchPanel } from "./components/ResearchPanel";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
 import { LOCALES } from "./i18n";
@@ -36,6 +38,7 @@ import type {
   ReminderItem,
   Routine,
   SecurityStatus,
+  SessionMe,
   TaskSession,
 } from "./types";
 import { useVoice } from "./voice";
@@ -112,6 +115,16 @@ export function App() {
   const [alarms, remind] = useState<{ due: number; text: string }[]>([]);
   const [now, clock] = useState(Date.now());
   const [showOnboarding, setShowOnboarding] = useState(() => !settings.onboardingCompleted);
+  const [session, setSession] = useState<SessionMe | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  async function refreshSession() {
+    try {
+      setSession(await vayuApi.getSessionMe());
+    } catch {
+      setSession(null);
+    }
+  }
 
   const dark =
     settings.theme === "dark" ? true : settings.theme === "light" ? false : systemDark;
@@ -163,6 +176,8 @@ export function App() {
 
   function reset() {
     connect(false);
+    setSession(null);
+    setPaletteOpen(false);
     setTasks([]);
     setAudit([]);
     setSecurity(null);
@@ -265,6 +280,15 @@ export function App() {
       ) {
         e.preventDefault();
         updateSettings({ ...settings, orbEnabled: !settings.orbEnabled });
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "p" &&
+        paired
+      ) {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
       }
     };
     const lost = () => setOffline(true);
@@ -464,6 +488,7 @@ export function App() {
               void run(async () => {
                 await pair(secret);
                 connect(true);
+                await refreshSession();
                 await load("command");
               });
             }}
@@ -592,7 +617,7 @@ export function App() {
                 </div>
                 <span className="grow" />
                 <div className="mode-switch" role="group" aria-label="Agent mode">
-                  {(["ask", "plan", "agent"] as AgentMode[]).map((m) => (
+                  {(["ask", "plan", "agent", "research"] as AgentMode[]).map((m) => (
                     <button
                       key={m}
                       type="button"
@@ -605,11 +630,19 @@ export function App() {
                             ? "Ask mode: strictly read-only."
                             : m === "plan"
                               ? "Plan mode: proposals only, zero execution."
-                              : "Agent mode: policy-gated execution.",
+                              : m === "research"
+                                ? "Research mode: grounded live search (read-only)."
+                                : "Agent mode: policy-gated execution.",
                         );
                       }}
                     >
-                      {m === "ask" ? copy.modeAsk : m === "plan" ? copy.modePlan : copy.modeAgent}
+                      {m === "ask"
+                        ? copy.modeAsk
+                        : m === "plan"
+                          ? copy.modePlan
+                          : m === "research"
+                            ? copy.modeResearch
+                            : copy.modeAgent}
                     </button>
                   ))}
                 </div>
@@ -726,9 +759,11 @@ export function App() {
                         : "Review before sending · English commands"}
                 </small>
                 <span className="grow" />
-                <kbd>Enter · Shift+Enter newline · Ctrl/⌘K</kbd>
+                <kbd>Enter · Shift+Enter newline · Ctrl/⌘K · Shift+P</kbd>
               </div>
             </section>
+
+            {mode === "research" && <ResearchPanel onNotice={notice} />}
 
             {link && (
               <article>
@@ -1194,9 +1229,32 @@ export function App() {
             onToggleMemoryEnabled={(enabled) =>
               change(() => vayuApi.setMemoryEnabled(enabled))
             }
+            session={session}
+            onSessionRefresh={refreshSession}
           />
         )}
       </main>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        actions={
+          [
+            { id: "mode-ask", label: "Switch to Ask mode (read-only)", category: "Mode", run: () => { setTab("command"); setMode("ask"); } },
+            { id: "mode-plan", label: "Switch to Plan mode (proposals)", category: "Mode", run: () => { setTab("command"); setMode("plan"); } },
+            { id: "mode-agent", label: "Switch to Agent mode (policy-gated)", category: "Mode", run: () => { setTab("command"); setMode("agent"); } },
+            { id: "mode-research", label: "Switch to Research mode (live search)", category: "Mode", run: () => { setTab("command"); setMode("research"); } },
+            { id: "nav-command", label: "Go to Assistant", category: "Tab", run: () => navigate("command") },
+            { id: "nav-live", label: "Go to Inspector", category: "Tab", run: () => navigate("live") },
+            { id: "nav-audit", label: "Go to Activity", category: "Tab", run: () => navigate("audit") },
+            { id: "nav-memory", label: "Go to Memory", category: "Tab", run: () => navigate("memory") },
+            { id: "nav-security", label: "Go to Permissions", category: "Tab", run: () => navigate("security") },
+            { id: "nav-settings", label: "Go to Settings", category: "Tab", run: () => navigate("settings") },
+            { id: "toggle-orb", label: settings.orbEnabled ? "Hide floating orb" : "Show floating orb", category: "View", run: () => updateSettings({ ...settings, orbEnabled: !settings.orbEnabled }) },
+            { id: "toggle-theme", label: dark ? "Switch to light theme" : "Switch to dark theme", category: "View", run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
+          ] as PaletteAction[]
+        }
+      />
 
       {settings.orbEnabled && (
         <FloatingOrb

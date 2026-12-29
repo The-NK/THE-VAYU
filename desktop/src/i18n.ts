@@ -7,6 +7,7 @@ export interface Copy {
   modeAsk: string;
   modePlan: string;
   modeAgent: string;
+  modeResearch: string;
   send: string;
   dictate: string;
   finishDictation: string;
@@ -26,6 +27,7 @@ const en: Copy = {
   modeAsk: "Ask",
   modePlan: "Plan",
   modeAgent: "Agent",
+  modeResearch: "Research",
   send: "Send",
   dictate: "Dictate",
   finishDictation: "Finish dictation",
@@ -46,6 +48,7 @@ const enXA: Copy = {
   modeAsk: "[Àsk (rèàd-ònlý)]",
   modePlan: "[Plàn (nò èxèc)]",
   modeAgent: "[Àgènt (gàtèd)]",
+  modeResearch: "[Rèsèàrch (wèb)]",
   send: "[Sènd còmmànd]",
   dictate: "[Dîctàtè nòw]",
   finishDictation: "[Fînîsh dîctàtîòn]",
@@ -66,6 +69,7 @@ const arXA: Copy = {
   modeAsk: "سؤال",
   modePlan: "خطة",
   modeAgent: "وكيل",
+  modeResearch: "بحث",
   send: "إرسال",
   dictate: "إملاء",
   finishDictation: "إنهاء",

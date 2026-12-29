@@ -5,6 +5,7 @@ import {
   Download,
   Eye,
   Info,
+  KeyRound,
   Mic,
   RefreshCw,
   Shield,
@@ -19,6 +20,7 @@ import type {
   PairedDevice,
   ProviderCheckResult,
   ProviderStatus,
+  SessionMe,
 } from "../types";
 import type { AudioDeviceOption } from "../voice";
 import {
@@ -33,6 +35,7 @@ import {
 } from "../settings";
 import type { DisplayLocale } from "../i18n";
 import { vayuApi } from "../api/client";
+import { OwnerAdminPanel } from "./OwnerAdminPanel";
 
 type Section =
   | "general"
@@ -40,21 +43,22 @@ type Section =
   | "appearance"
   | "floating"
   | "ai"
+  | "owner"
   | "tools"
   | "privacy"
   | "accessibility"
   | "about";
 
-const SECTIONS: Array<[Section, string, typeof Sliders]> = [
-  ["general", "General", Sliders],
-  ["voice", "Voice", Mic],
-  ["appearance", "Appearance", Eye],
-  ["floating", "Floating assistant", Sparkles],
-  ["ai", "AI", Cpu],
-  ["tools", "Tools & devices", Wrench],
-  ["privacy", "Privacy", Shield],
-  ["accessibility", "Accessibility", Accessibility],
-  ["about", "About", Info],
+const BASE_SECTIONS: Array<[Section, string, typeof Sliders, string]> = [
+  ["general", "General", Sliders, "language locale rtl mode onboarding reset"],
+  ["voice", "Voice", Mic, "microphone input output speech rate tts vosk mute"],
+  ["appearance", "Appearance", Eye, "theme dark light density font size contrast motion"],
+  ["floating", "Floating assistant", Sparkles, "orb position top overlay"],
+  ["ai", "AI", Cpu, "provider model latency cooldown"],
+  ["tools", "Tools & devices", Wrench, "pairing challenge revoke capabilities"],
+  ["privacy", "Privacy", Shield, "memory export wipe history notifications telemetry"],
+  ["accessibility", "Accessibility", Accessibility, "keyboard shortcuts contrast motion"],
+  ["about", "About", Info, "version diagnostics health request"],
 ];
 
 interface Props {
@@ -75,6 +79,8 @@ interface Props {
   onClearHistory: () => void;
   memoryEnabled: boolean;
   onToggleMemoryEnabled: (enabled: boolean) => void;
+  session?: SessionMe | null;
+  onSessionRefresh?: () => Promise<void>;
 }
 
 export function SettingsCenter({
@@ -95,14 +101,33 @@ export function SettingsCenter({
   onClearHistory,
   memoryEnabled,
   onToggleMemoryEnabled,
+  session = null,
+  onSessionRefresh,
 }: Props) {
   const [section, setSection] = useState<Section>("general");
+  const [navSearch, setNavSearch] = useState("");
   const [providers, setProviders] = useState<ProviderStatus | null>(null);
   const [checkResult, setCheckResult] = useState<ProviderCheckResult | null>(null);
   const [pairedDevices, setPairedDevices] = useState<PairedDevice[]>([]);
   const [challenge, setChallenge] = useState<{ code: string; expires_at: string } | null>(null);
   const [capabilities, setCapabilities] = useState<CapabilityTable | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsSnapshot | null>(null);
+
+  const allSections: Array<[Section, string, typeof Sliders, string]> =
+    session?.role === "owner"
+      ? [
+          ...BASE_SECTIONS.slice(0, 5),
+          ["owner", "Owner AI Vault", KeyRound, "api key secret credential vault catalog budget audit"],
+          ...BASE_SECTIONS.slice(5),
+        ]
+      : BASE_SECTIONS;
+
+  const q = navSearch.trim().toLowerCase();
+  const visibleSections = q
+    ? allSections.filter(
+        ([, label, , kw]) => label.toLowerCase().includes(q) || kw.includes(q),
+      )
+    : allSections;
 
   useEffect(() => {
     if (section === "ai") {
@@ -140,7 +165,15 @@ export function SettingsCenter({
   return (
     <div className="settings-layout">
       <nav className="settings-nav" aria-label="Settings sections">
-        {SECTIONS.map(([id, label, Icon]) => (
+        <input
+          type="search"
+          className="settings-search"
+          aria-label="Search settings"
+          placeholder="Search settings…"
+          value={navSearch}
+          onChange={(e) => setNavSearch(e.target.value)}
+        />
+        {visibleSections.map(([id, label, Icon]) => (
           <button
             key={id}
             type="button"
@@ -206,6 +239,7 @@ export function SettingsCenter({
                 <option value="ask">Ask</option>
                 <option value="plan">Plan</option>
                 <option value="agent">Agent</option>
+                <option value="research">Research</option>
               </select>
             </div>
             <div className="row setting-actions">
@@ -778,11 +812,22 @@ export function SettingsCenter({
           </>
         )}
 
+        {section === "owner" && session?.role === "owner" && (
+          <>
+            <h2>Owner AI Vault</h2>
+            <OwnerAdminPanel
+              session={session}
+              onSessionRefresh={onSessionRefresh || (async () => {})}
+              onNotice={onNotice}
+            />
+          </>
+        )}
+
         {section === "about" && (
           <>
             <h2>About &amp; Diagnostics</h2>
             <p className="vayu-muted">
-              Vayu v0.2.0 — Private, single-owner voice &amp; action assistant. Development
+              Vayu v0.3.0 — Private, single-owner voice &amp; action assistant. Development
               candidate; open release gates documented in <code>docs/verification.md</code>.
             </p>
             {diagnostics ? (

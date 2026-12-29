@@ -1,6 +1,6 @@
 import type { DisplayLocale } from "./i18n";
 
-export type AgentMode = "ask" | "plan" | "agent";
+export type AgentMode = "ask" | "plan" | "agent" | "research";
 export type ThemeChoice = "light" | "dark" | "system";
 export type DensityChoice = "comfortable" | "compact";
 export type TextScaleChoice = 100 | 115 | 130;
