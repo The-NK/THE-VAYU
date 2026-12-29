@@ -1,0 +1,101 @@
+"""Safe AST-based Decimal calculator — zero eval/exec, exact arithmetic."""
+
+from __future__ import annotations
+
+import ast
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+
+MAX_EXPR_LEN = 200
+MAX_EXPONENT = 100
+
+
+class CalculatorError(ValueError):
+    """Raised when an expression is unsafe or invalid."""
+
+
+def _to_decimal(val: float | str) -> Decimal:
+    try:
+        return Decimal(str(val))
+    except InvalidOperation as exc:
+        raise CalculatorError("invalid_number") from exc
+
+
+def _eval_node(node: ast.AST) -> Decimal:
+    if isinstance(node, ast.Expression):
+        return _eval_node(node.body)
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+            raise CalculatorError("unsupported_literal")
+        return _to_decimal(node.value)
+    if isinstance(node, ast.UnaryOp):
+        operand = _eval_node(node.operand)
+        if isinstance(node.op, ast.UAdd):
+            return operand
+        if isinstance(node.op, ast.USub):
+            return -operand
+        raise CalculatorError("unsupported_unary_operator")
+    if isinstance(node, ast.BinOp):
+        left = _eval_node(node.left)
+        right = _eval_node(node.right)
+        if isinstance(node.op, ast.Add):
+            return left + right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        if isinstance(node.op, ast.Mult):
+            return left * right
+        if isinstance(node.op, ast.Div):
+            if right == 0:
+                raise CalculatorError("division_by_zero")
+            return left / right
+        if isinstance(node.op, ast.FloorDiv):
+            if right == 0:
+                raise CalculatorError("division_by_zero")
+            return left // right
+        if isinstance(node.op, ast.Mod):
+            if right == 0:
+                raise CalculatorError("division_by_zero")
+            return left % right
+        if isinstance(node.op, ast.Pow):
+            if abs(right) > MAX_EXPONENT:
+                raise CalculatorError("exponent_too_large")
+            return left**right
+        raise CalculatorError("unsupported_operator")
+    if isinstance(node, ast.Call):
+        if not isinstance(node.func, ast.Name) or node.keywords:
+            raise CalculatorError("unsupported_function_call")
+        fn = node.func.id.lower()
+        args = [_eval_node(a) for a in node.args]
+        if fn == "abs" and len(args) == 1:
+            return abs(args[0])
+        if fn == "sqrt" and len(args) == 1:
+            if args[0] < 0:
+                raise CalculatorError("sqrt_negative")
+            return args[0].sqrt()
+        if fn == "round" and len(args) in (1, 2):
+            places = int(args[1]) if len(args) == 2 else 0
+            q = Decimal(1) if places <= 0 else Decimal("1." + "0" * places)
+            return args[0].quantize(q, rounding=ROUND_HALF_UP)
+        if fn == "sum" and args:
+            return sum(args, Decimal(0))
+        if fn == "min" and args:
+            return min(args)
+        if fn == "max" and args:
+            return max(args)
+        raise CalculatorError(f"unsupported_function:{fn}")
+    raise CalculatorError("unsupported_syntax")
+
+
+def safe_calculate(expression: str) -> dict[str, str]:
+    """Evaluate a pure mathematical expression using exact Decimal arithmetic."""
+    expr = (expression or "").strip()
+    if not expr or len(expr) > MAX_EXPR_LEN:
+        raise CalculatorError("invalid_expression_length")
+    try:
+        tree = ast.parse(expr, mode="eval")
+    except SyntaxError as exc:
+        raise CalculatorError("syntax_error") from exc
+    result = _eval_node(tree)
+    normalized = format(result.normalize(), "f") if result != 0 else "0"
+    if "." in normalized:
+        normalized = normalized.rstrip("0").rstrip(".")
+    return {"expression": expr, "result": normalized, "engine": "ast_decimal"}

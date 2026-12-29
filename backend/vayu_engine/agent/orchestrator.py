@@ -42,13 +42,16 @@ from vayu_engine.sandbox.executor import SandboxViolationError
 from vayu_engine.tools.registry import ToolExecutionResult, ToolRegistry
 from vayu_engine.voice.pipeline import VoicePipeline
 
-READ_ONLY_ACTIONS = frozenset({"list_events", "list_files", "read_file", "browse_research"})
+READ_ONLY_ACTIONS = frozenset(
+    {"list_events", "list_files", "read_file", "browse_research", "calculate", "inspect_code"}
+)
 
 
 class AgentMode(str, Enum):
     ASK = "ask"
     PLAN = "plan"
     AGENT = "agent"
+    RESEARCH = "research"
 
 
 class TaskStatus(str, Enum):
@@ -245,17 +248,61 @@ class AgentOrchestrator:
             self.tasks[task.task_id] = task
             return task
 
-        # --- Mode Gate: ASK (strictly read-only, zero side effects) ---
-        if mode == AgentMode.ASK:
+        # Assistant privilege isolation: chat cannot add, read, export, rotate, or revoke keys
+        if re.search(
+            r"\b(add|save|store|show|get|print|reveal|export|list|rotate|revoke|delete|remove)\b.*\b(api[\s_-]?key|openai[\s_-]?key|gemini[\s_-]?key|anthropic[\s_-]?key|vault\s+secret|pairing[\s_-]?key|master[\s_-]?key)\b",
+            normalized_input,
+            flags=re.IGNORECASE,
+        ):
+            msg = (
+                "Assistant privilege isolation: Vayu chat cannot read, add, rotate, export, or revoke "
+                "owner API keys or vault credentials. The owner must manage credentials directly inside "
+                "Settings -> Owner AI Vault after re-authentication."
+            )
+            entry = self.audit.record(
+                session_id=session_id,
+                device=device,
+                action_type="vault_admin_denied",
+                summary="Blocked chat attempt to access owner credential vault",
+                verdict=PolicyVerdict.HARD_BLOCK,
+                risk_level=RiskLevel.CRITICAL,
+                rule_id="ISOLATE_OWNER_VAULT",
+                outcome=AuditOutcome.BLOCKED,
+                reason=msg,
+                metadata={"raw_input": "[redacted_credential_request]"},
+            )
+            task = TaskSession(
+                session_id=session_id,
+                account_id=account_id,
+                mode=mode,
+                origin_device=device,
+                active_device=device,
+                raw_input="[redacted]",
+                normalized_input="[redacted]",
+                status=TaskStatus.BLOCKED,
+                summary=msg,
+                steps=[],
+                block_category=BlockCategory.PASSWORD_MANAGER,
+                context_snapshot=prior_ctx,
+                elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
+            )
+            task.reversible_entry_ids = []
+            _ = entry
+            self.tasks[task.task_id] = task
+            return task
+
+        # --- Mode Gate: ASK / RESEARCH (strictly read-only, zero side effects) ---
+        if mode in (AgentMode.ASK, AgentMode.RESEARCH):
             has_write = any(
                 s.proposal.action_type.lower() not in READ_ONLY_ACTIONS for s in planned_steps
             )
             if has_write:
+                mode_label = "Research" if mode == AgentMode.RESEARCH else "Ask"
                 for s in planned_steps:
                     s.status = "skipped"
-                    s.result_summary = "Skipped in Ask mode (read-only)."
+                    s.result_summary = f"Skipped in {mode_label} mode (read-only)."
                 summary = (
-                    "Ask mode is read-only — no action was executed. "
+                    f"{mode_label} mode is read-only — no action was executed. "
                     "Switch to Plan to review steps or Agent to run with policy checks."
                 )
                 task = TaskSession(
@@ -784,6 +831,18 @@ class AgentOrchestrator:
             return self.tools.browse_research(
                 url=str(params.get("url", proposal.target_domain or ""))
             )
+        if action == "calculate":
+            from vayu_engine.tools.calculator import CalculatorError, safe_calculate
+
+            expr = str(params.get("expression", ""))
+            try:
+                calc = safe_calculate(expr)
+                return ToolExecutionResult(
+                    True,
+                    f"{calc['expression']} = {calc['result']}",
+                )
+            except CalculatorError as exc:
+                return ToolExecutionResult(False, f"Calculation rejected: {exc}")
 
         return ToolExecutionResult(
             success=False,
@@ -827,6 +886,45 @@ class AgentOrchestrator:
                     action_type="assistant_plan", summary="Too many steps", raw_utterance=raw_input
                 )
             ], prior_ctx
+        # Search-then-action separation: split "search <q> and delete file <path>"
+        # so retrieval is read-only and deletion still stops at confirmation gate.
+        sta_match = re.fullmatch(
+            r"(?:search|research)\s+(.+?)\s+and\s+(delete\s+(?:file|note)\s+[^\s]+)",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if sta_match:
+            q_part, del_part = sta_match.group(1).strip(), sta_match.group(2).strip()
+            del_actions, ctx = self._plan_actions(
+                normalized_input=del_part, raw_input=del_part, prior_ctx=ctx
+            )
+            return [
+                ActionProposal(
+                    action_type="browse_research",
+                    target_domain="en.wikipedia.org",
+                    summary=f"Research '{q_part}' (read-only)",
+                    raw_utterance=raw_input,
+                    parameters={"url": "https://en.wikipedia.org", "query": q_part},
+                ),
+                *del_actions,
+            ], ctx
+
+        calc_match = re.fullmatch(
+            r"(?:calculate|compute|calc|what\s+is)\s+([0-9+\-*/().%\s,sqrtabminxound]+)",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if calc_match and any(op in calc_match.group(1) for op in "+-*/%("):
+            expr = calc_match.group(1).strip()
+            return [
+                ActionProposal(
+                    action_type="calculate",
+                    summary=f"Calculate {expr}",
+                    raw_utterance=raw_input,
+                    parameters={"expression": expr},
+                )
+            ], ctx
+
         if lower in ("list events", "show events", "what's on my calendar", "show my calendar"):
             return [
                 ActionProposal(

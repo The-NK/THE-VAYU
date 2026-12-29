@@ -33,8 +33,12 @@ from vayu_engine.models.memory import (
     assert_no_credentials,
 )
 from vayu_engine.providers.router import ProviderRouter
+from vayu_engine.providers.vault import OwnerCredentialVault, VaultConflictError, VaultError
+from vayu_engine.research.search import ResearchEngine, ResearchSecurityError
 from vayu_engine.safety.policy_engine import PolicyEngine
-from vayu_engine.sandbox.executor import SandboxExecutor
+from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
+from vayu_engine.tools.code_inspector import inspect_scoped_project
+from vayu_engine.tools.documents import analyze_document, generate_artifact
 from vayu_engine.tools.registry import ToolRegistry
 from vayu_engine.voice.pipeline import VoicePipeline
 
@@ -141,6 +145,81 @@ class UpdatePermissionRequest(Input):
     granted: StrictBool
 
 
+class AddCredentialRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    provider: str = Field(min_length=1, max_length=40)
+    label: str = Field(min_length=1, max_length=80)
+    secret_value: str = Field(min_length=12, max_length=512)
+    project_group: str = Field(default="default", max_length=64)
+    quota_identity: str = Field(default="unknown", max_length=64)
+    models: list[str] = Field(default_factory=list, max_length=20)
+
+
+class RotateCredentialRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    new_secret_value: str = Field(min_length=12, max_length=512)
+    expected_version: int = Field(ge=1)
+    overlap_seconds: int = Field(default=0, ge=0, le=86400)
+    label: str | None = Field(default=None, max_length=80)
+
+
+class CredentialStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: str = Field(pattern="^(enabled|disabled|revoked)$")
+    expected_version: int | None = Field(default=None, ge=1)
+
+
+class CredentialTestRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    simulated_status: int | None = Field(default=None, ge=100, le=599)
+
+
+class CatalogToggleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: StrictBool
+
+
+class BudgetUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    monthly_limit_usd: float | None = Field(default=None, ge=0, le=100000)
+    per_task_limit_usd: float | None = Field(default=None, ge=0, le=1000)
+    alert_threshold_pct: int | None = Field(default=None, ge=1, le=100)
+    hard_stop: StrictBool | None = None
+
+
+class ResearchQueryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=300)
+    domain_filter: str = Field(default="", max_length=120)
+    freshness_days: int | None = Field(default=None, ge=1, le=3650)
+    limit: int = Field(default=4, ge=1, le=8)
+    test_fixture: str | None = Field(default=None, max_length=40)
+    target_url: str | None = Field(default=None, max_length=500)
+    proposed_answer: str | None = Field(default=None, max_length=1000)
+
+
+class AnalyzeDocumentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    filename: str = Field(min_length=1, max_length=120)
+    content: str = Field(default="", max_length=12000)
+
+
+class GenerateArtifactRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    relative_path: str = Field(min_length=1, max_length=160)
+    title: str = Field(default="Vayu Artifact", max_length=120)
+    content: str = Field(default="", max_length=12000)
+    format: str = Field(default="md", pattern="^(md|txt|json|csv)$")
+
+
+class CodeInspectRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    project_name: str = Field(min_length=1, max_length=48)
+    action: str = Field(default="list", max_length=24)
+    relative_file: str | None = Field(default=None, max_length=160)
+    proposed_patch: str | None = Field(default=None, max_length=8000)
+
+
 @dataclass
 class VayuRuntime:
     config: VayuConfig
@@ -153,6 +232,8 @@ class VayuRuntime:
     orchestrator: AgentOrchestrator
     checkpoints: StateCheckpointStore
     providers: ProviderRouter
+    vault: OwnerCredentialVault
+    research: ResearchEngine
 
 
 def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
@@ -181,6 +262,10 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         active_model=cfg.llm_model,
         api_key_configured=bool(cfg.llm_api_key),
     )
+    vault = OwnerCredentialVault(cfg.data_dir / "owner_credentials.enc", memory._fernet)
+    vault.discover_env_credentials(actor_role="owner")
+    providers.sync_configured_from_vault(vault)
+    research = ResearchEngine()
     return VayuRuntime(
         config=cfg,
         policy=policy,
@@ -192,6 +277,8 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         orchestrator=orchestrator,
         checkpoints=checkpoints,
         providers=providers,
+        vault=vault,
+        research=research,
     )
 
 
@@ -201,7 +288,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     app = FastAPI(
         title="Vayu Agent Engine",
         description="The unseen force that moves the world.",
-        version="0.2.0",
+        version="0.3.0",
     )
     app.state.vayu = runtime
 
@@ -290,7 +377,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(runtime.config.cors_origins),
-        allow_methods=["POST", "GET", "DELETE", "PATCH"],
+        allow_methods=["POST", "GET", "DELETE", "PATCH", "PUT"],
         expose_headers=["Server-Timing"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
@@ -300,7 +387,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return {
             "status": "ok",
             "agent": "vayu",
-            "version": "0.2.0",
+            "version": "0.3.0",
             "tagline": "The unseen force that moves the world.",
         }
 
@@ -318,6 +405,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 {"id": "ask", "label": "Ask", "status": "available", "side_effects": "read_only"},
                 {"id": "plan", "label": "Plan", "status": "available", "side_effects": "proposal_only"},
                 {"id": "agent", "label": "Agent", "status": "available", "side_effects": "policy_gated"},
+                {"id": "research", "label": "Research", "status": "available", "side_effects": "read_only_grounded"},
             ],
             "tools": [
                 {"id": "files.sandbox", "label": "Sandbox notes & files", "status": "permission_required", "granted": runtime.memory.permissions["files.sandbox"].granted},
@@ -336,12 +424,282 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             ],
         }
 
+    @app.get("/models")
+    def list_models() -> list[dict[str, Any]]:
+        """User-safe list of enabled, configured models with zero admin metadata."""
+        return runtime.providers.user_visible_catalog()
+
+    # -----------------------------------------------------------------------
+    # Owner-only AI Credential Vault, Catalog, Quota & Spend Oversight
+    # -----------------------------------------------------------------------
+    @app.get("/owner/credentials")
+    def owner_list_credentials(
+        request: Request,
+        q: str = Query("", max_length=120),
+        provider: str = Query("", max_length=40),
+        status: str = Query("", max_length=24),
+        offset: int = Query(0, ge=0),
+        limit: int = Query(50, ge=1, le=200),
+    ) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=False)
+        return runtime.vault.list_metadata(
+            actor_role=info["role"],
+            query=q,
+            provider=provider,
+            status=status,
+            offset=offset,
+            limit=limit,
+        )
+
+    @app.get("/owner/credentials/backup")
+    def owner_backup_credentials(request: Request) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=True)
+        return runtime.vault.export_metadata_backup(actor_role=info["role"])
+
+    @app.post("/owner/credentials/restore")
+    def owner_restore_credentials(backup: dict[str, Any], request: Request) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            res = runtime.vault.restore_metadata_backup(
+                backup, actor_role=info["role"], actor_principal=info["principal_id"]
+            )
+            runtime.providers.sync_configured_from_vault(runtime.vault)
+            return res
+        except VaultError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/owner/credentials")
+    def owner_add_credential(req: AddCredentialRequest, request: Request) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            item = runtime.vault.add_credential(
+                actor_role=info["role"],
+                actor_principal=info["principal_id"],
+                provider=req.provider,
+                label=req.label,
+                secret_value=req.secret_value,
+                project_group=req.project_group,
+                quota_identity=req.quota_identity,
+                models=req.models,
+            )
+            runtime.providers.sync_configured_from_vault(runtime.vault)
+            return item
+        except VaultConflictError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except VaultError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.put("/owner/credentials/{credential_id}")
+    def owner_rotate_credential(
+        credential_id: str, req: RotateCredentialRequest, request: Request
+    ) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            item = runtime.vault.rotate_credential(
+                credential_id,
+                actor_role=info["role"],
+                actor_principal=info["principal_id"],
+                new_secret_value=req.new_secret_value,
+                expected_version=req.expected_version,
+                overlap_seconds=req.overlap_seconds,
+                label=req.label,
+            )
+            runtime.providers.sync_configured_from_vault(runtime.vault)
+            return item
+        except KeyError as exc:
+            raise HTTPException(404, "credential_not_found") from exc
+        except VaultConflictError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except VaultError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.patch("/owner/credentials/{credential_id}/status")
+    def owner_update_credential_status(
+        credential_id: str, req: CredentialStatusRequest, request: Request
+    ) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            item = runtime.vault.set_status(
+                credential_id,
+                actor_role=info["role"],
+                actor_principal=info["principal_id"],
+                status=req.status,
+                expected_version=req.expected_version,
+            )
+            runtime.providers.sync_configured_from_vault(runtime.vault)
+            return item
+        except KeyError as exc:
+            raise HTTPException(404, "credential_not_found") from exc
+        except VaultConflictError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except VaultError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/owner/credentials/{credential_id}/impact")
+    def owner_credential_impact(credential_id: str, request: Request) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=False)
+        try:
+            return runtime.vault.impact_preview(credential_id, actor_role=info["role"])
+        except KeyError as exc:
+            raise HTTPException(404, "credential_not_found") from exc
+
+    @app.delete("/owner/credentials/{credential_id}")
+    def owner_delete_credential(credential_id: str, request: Request) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            res = runtime.vault.delete_credential(
+                credential_id,
+                actor_role=info["role"],
+                actor_principal=info["principal_id"],
+            )
+            runtime.providers.sync_configured_from_vault(runtime.vault)
+            return res
+        except KeyError as exc:
+            raise HTTPException(404, "credential_not_found") from exc
+
+    @app.post("/owner/credentials/{credential_id}/test")
+    def owner_test_credential(
+        credential_id: str, req: CredentialTestRequest, request: Request
+    ) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=False)
+        try:
+            return runtime.vault.test_credential(
+                credential_id,
+                actor_role=info["role"],
+                actor_principal=info["principal_id"],
+                simulated_status=req.simulated_status,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "credential_not_found") from exc
+
+    @app.get("/owner/catalog")
+    def owner_get_catalog(request: Request) -> list[dict[str, Any]]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        return runtime.providers.owner_catalog()
+
+    @app.patch("/owner/catalog/{model_id}")
+    def owner_toggle_catalog_model(
+        model_id: str, req: CatalogToggleRequest, request: Request
+    ) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.set_model_enabled(model_id, req.enabled)
+        except KeyError as exc:
+            raise HTTPException(404, "model_not_found") from exc
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/owner/usage")
+    def owner_usage(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        return runtime.providers.usage_summary()
+
+    @app.patch("/owner/budget")
+    def owner_update_budget(req: BudgetUpdateRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.update_budget(
+                monthly_limit_usd=req.monthly_limit_usd,
+                per_task_limit_usd=req.per_task_limit_usd,
+                alert_threshold_pct=req.alert_threshold_pct,
+                hard_stop=req.hard_stop,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/owner/audit")
+    def owner_audit(request: Request, limit: int = Query(100, ge=1, le=500)) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=False)
+        return {
+            "vault_events": runtime.vault.admin_audit(actor_role=info["role"], limit=limit),
+            "auth_failures": list(app.state.auth_failures)[-50:],
+        }
+
+    # -----------------------------------------------------------------------
+    # Grounded Live Research, Document Analysis, Verified Artifacts & Code
+    # -----------------------------------------------------------------------
+    @app.post("/research/query")
+    def research_query(req: ResearchQueryRequest, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            return runtime.research.query(
+                account_id=acct,
+                query=req.query,
+                domain_filter=req.domain_filter,
+                freshness_days=req.freshness_days,
+                limit=req.limit,
+                test_fixture=req.test_fixture,
+                target_url=req.target_url,
+                proposed_answer=req.proposed_answer,
+            )
+        except ResearchSecurityError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/research/{research_id}")
+    def get_research(research_id: str, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            return runtime.research.get(research_id, account_id=acct)
+        except KeyError as exc:
+            raise HTTPException(404, "research_not_found") from exc
+        except PermissionError as exc:
+            raise HTTPException(403, "forbidden") from exc
+
+    @app.post("/research/{research_id}/cancel")
+    def cancel_research(research_id: str, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            return runtime.research.cancel(research_id, account_id=acct)
+        except PermissionError as exc:
+            raise HTTPException(403, "forbidden") from exc
+
+    @app.post("/artifacts/analyze")
+    def api_analyze_document(req: AnalyzeDocumentRequest) -> dict[str, Any]:
+        try:
+            return analyze_document(req.filename, req.content)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/artifacts/generate")
+    def api_generate_artifact(req: GenerateArtifactRequest) -> dict[str, Any]:
+        try:
+            return generate_artifact(
+                runtime.sandbox,
+                relative_path=req.relative_path,
+                title=req.title,
+                content=req.content,
+                fmt=req.format,
+            )
+        except SandboxViolationError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/code/inspect")
+    def api_inspect_code(req: CodeInspectRequest) -> dict[str, Any]:
+        try:
+            return inspect_scoped_project(
+                runtime.sandbox,
+                project_name=req.project_name,
+                action=req.action,
+                relative_file=req.relative_file,
+                proposed_patch=req.proposed_patch,
+            )
+        except (SandboxViolationError, PermissionError) as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.get("/diagnostics")
     def diagnostics(request: Request) -> dict[str, Any]:
         acct = req_account(request)
         acct_tasks = [t for t in runtime.orchestrator.tasks.values() if t.account_id == acct]
         return {
-            "version": "0.2.0",
+            "version": "0.3.0",
             "environment": runtime.config.env,
             "request_id": getattr(request.state, "request_id", ""),
             "checkpoint_ok": checkpoint_ok,

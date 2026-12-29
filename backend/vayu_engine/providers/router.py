@@ -65,6 +65,30 @@ class BucketState:
     latencies_ms: deque[float] = field(default_factory=lambda: deque(maxlen=50))
 
 
+@dataclass
+class ModelSpec:
+    model_id: str
+    provider: str
+    label: str
+    capabilities: list[str]
+    cost_tier: str
+    est_cost_per_1k_tokens_usd: float
+    egress: str
+    enabled: bool = True
+    configured: bool = False
+    supports_vision: bool = False
+    supports_tools: bool = True
+    max_context_tokens: int = 32768
+
+
+@dataclass
+class BudgetConfig:
+    monthly_limit_usd: float = 25.0
+    per_task_limit_usd: float = 0.50
+    alert_threshold_pct: int = 80
+    hard_stop: bool = False
+
+
 ALLOWED_PLAN_ACTIONS = frozenset(
     {
         "list_events",
@@ -78,12 +102,63 @@ ALLOWED_PLAN_ACTIONS = frozenset(
         "send_message",
         "browse_research",
         "open_app",
+        "calculate",
+        "analyze_document",
+        "generate_artifact",
+        "inspect_code",
     }
 )
 
 
+def _default_catalog(active_provider: str, api_key_configured: bool) -> dict[str, ModelSpec]:
+    return {
+        "vayu-local-rules-v1": ModelSpec(
+            model_id="vayu-local-rules-v1",
+            provider="deterministic_local",
+            label="Local Deterministic Engine",
+            capabilities=["text", "planning", "tools", "offline"],
+            cost_tier="free",
+            est_cost_per_1k_tokens_usd=0.0,
+            egress="local_only",
+            enabled=True,
+            configured=True,
+            supports_vision=False,
+            supports_tools=True,
+            max_context_tokens=16384,
+        ),
+        "gpt-4o-mini": ModelSpec(
+            model_id="gpt-4o-mini",
+            provider="openai_compatible",
+            label="GPT-4o mini (Cloud)",
+            capabilities=["text", "planning", "tools", "vision"],
+            cost_tier="low",
+            est_cost_per_1k_tokens_usd=0.0003,
+            egress="cloud",
+            enabled=False,
+            configured=(active_provider == "openai_compatible" and api_key_configured),
+            supports_vision=True,
+            supports_tools=True,
+            max_context_tokens=128000,
+        ),
+        "gemini-2.5-flash": ModelSpec(
+            model_id="gemini-2.5-flash",
+            provider="gemini",
+            label="Gemini 2.5 Flash (Cloud)",
+            capabilities=["text", "planning", "tools", "vision"],
+            cost_tier="low",
+            est_cost_per_1k_tokens_usd=0.00025,
+            egress="cloud",
+            enabled=False,
+            configured=(active_provider == "gemini" and api_key_configured),
+            supports_vision=True,
+            supports_tools=True,
+            max_context_tokens=1000000,
+        ),
+    }
+
+
 class ProviderRouter:
-    """Manages provider capability metadata, error classification, cooldowns, and metrics."""
+    """Manages provider capability metadata, error classification, cooldowns, quotas, and spend."""
 
     def __init__(
         self,
@@ -100,7 +175,17 @@ class ProviderRouter:
         self.api_key_configured = api_key_configured
         self.project_id = project_id
         self._buckets: dict[str, BucketState] = {}
+        self._project_cooldowns: dict[str, float] = {}
+        self._project_inflight: dict[str, int] = {}
+        self.max_concurrency_per_project: int = 4
         self.error_counts: dict[str, int] = {}
+        self.catalog: dict[str, ModelSpec] = _default_catalog(
+            self.active_provider, self.api_key_configured
+        )
+        self.budget = BudgetConfig()
+        self._estimated_spend_usd: float = 0.0
+        self._estimated_tokens: int = 0
+        self._usage_events: deque[dict[str, Any]] = deque(maxlen=200)
 
     def _bucket_key(self, provider: str, model: str, project_id: str | None = None) -> str:
         return f"{project_id or self.project_id}:{provider}:{model}"
@@ -124,10 +209,12 @@ class ProviderRouter:
         provider: str | None = None,
         model: str | None = None,
         project_id: str | None = None,
+        quota_identity: str = "known",
     ) -> tuple[ProviderErrorKind, int | None, str]:
         prov = provider or self.active_provider
         mod = model or self.active_model
-        b = self._bucket(self._bucket_key(prov, mod, project_id))
+        proj = project_id or self.project_id
+        b = self._bucket(self._bucket_key(prov, mod, proj))
         b.error_count += 1
         now = time.monotonic()
 
@@ -139,11 +226,28 @@ class ProviderRouter:
             kind = ProviderErrorKind.QUOTA_EXHAUSTED
             cooldown = max(retry_after or 3600, 60)
             b.cooldown_until = now + cooldown
+            # Propagate shared project cooldown when quota identity is shared or unknown.
+            if proj:
+                self._project_cooldowns[proj] = max(
+                    self._project_cooldowns.get(proj, 0.0), now + cooldown
+                )
+            if quota_identity == "unknown":
+                self._project_cooldowns[f"unknown:{prov}"] = max(
+                    self._project_cooldowns.get(f"unknown:{prov}", 0.0), now + min(cooldown, 300)
+                )
             msg = "Shared project/model quota exhausted. Task preserved; avoid retrying until cooldown ends."
         elif status_code == 429:
             kind = ProviderErrorKind.RATE_LIMITED
             cooldown = max(retry_after or 30, 1)
             b.cooldown_until = now + cooldown
+            if quota_identity == "unknown":
+                self._project_cooldowns[f"unknown:{prov}"] = max(
+                    self._project_cooldowns.get(f"unknown:{prov}", 0.0), now + cooldown
+                )
+            elif proj and proj != "local":
+                self._project_cooldowns[proj] = max(
+                    self._project_cooldowns.get(proj, 0.0), now + cooldown
+                )
             msg = f"Rate limited by provider. Retry after {cooldown}s."
         elif status_code in (502, 503, 504):
             kind = ProviderErrorKind.SERVICE_UNAVAILABLE
@@ -164,16 +268,38 @@ class ProviderRouter:
         return kind, cooldown, msg
 
     def is_in_cooldown(
-        self, provider: str | None = None, model: str | None = None, project_id: str | None = None
+        self,
+        provider: str | None = None,
+        model: str | None = None,
+        project_id: str | None = None,
+        quota_identity: str = "known",
     ) -> tuple[bool, int]:
-        key = self._bucket_key(provider or self.active_provider, model or self.active_model, project_id)
-        b = self._buckets.get(key)
-        if not b:
-            return False, 0
-        rem = b.cooldown_until - time.monotonic()
+        prov = provider or self.active_provider
+        mod = model or self.active_model
+        proj = project_id or self.project_id
+        now = time.monotonic()
+        rem = 0.0
+        b = self._buckets.get(self._bucket_key(prov, mod, proj))
+        if b:
+            rem = max(rem, b.cooldown_until - now)
+        if proj and proj in self._project_cooldowns:
+            rem = max(rem, self._project_cooldowns[proj] - now)
+        if quota_identity == "unknown" and f"unknown:{prov}" in self._project_cooldowns:
+            rem = max(rem, self._project_cooldowns[f"unknown:{prov}"] - now)
         if rem > 0:
             return True, int(rem) + 1
         return False, 0
+
+    def try_acquire_project_slot(self, project_id: str) -> bool:
+        cur = self._project_inflight.get(project_id, 0)
+        if cur >= self.max_concurrency_per_project:
+            return False
+        self._project_inflight[project_id] = cur + 1
+        return True
+
+    def release_project_slot(self, project_id: str) -> None:
+        cur = self._project_inflight.get(project_id, 0)
+        self._project_inflight[project_id] = max(0, cur - 1)
 
     def check_connection(
         self,
@@ -322,4 +448,149 @@ class ProviderRouter:
                     "configured": self.active_provider == "gemini" and self.api_key_configured,
                 },
             ],
+        }
+
+    def sync_configured_from_vault(self, vault: Any) -> None:
+        for spec in self.catalog.values():
+            if spec.provider == "deterministic_local":
+                spec.configured = True
+                continue
+            env_cfg = self.active_provider == spec.provider and self.api_key_configured
+            vault_cfg = vault.has_enabled_provider(spec.provider)
+            if spec.provider == "openai_compatible":
+                vault_cfg = vault_cfg or vault.has_enabled_provider("openai")
+            spec.configured = bool(env_cfg or vault_cfg)
+
+    def _serialize_model(self, spec: ModelSpec, *, include_admin: bool = False) -> dict[str, Any]:
+        item: dict[str, Any] = {
+            "model_id": spec.model_id,
+            "label": spec.label,
+            "capabilities": list(spec.capabilities),
+            "cost_tier": spec.cost_tier,
+            "egress": spec.egress,
+            "supports_vision": spec.supports_vision,
+            "supports_tools": spec.supports_tools,
+            "max_context_tokens": spec.max_context_tokens,
+            "available": bool(spec.enabled and spec.configured),
+        }
+        if include_admin:
+            item["provider"] = spec.provider
+            item["enabled"] = spec.enabled
+            item["configured"] = spec.configured
+            item["est_cost_per_1k_tokens_usd"] = spec.est_cost_per_1k_tokens_usd
+        return item
+
+    def user_visible_catalog(self) -> list[dict[str, Any]]:
+        """User-safe model list: enabled and configured only, zero admin metadata."""
+        return [
+            self._serialize_model(spec, include_admin=False)
+            for spec in self.catalog.values()
+            if spec.enabled and spec.configured
+        ]
+
+    def owner_catalog(self) -> list[dict[str, Any]]:
+        return [
+            self._serialize_model(spec, include_admin=True)
+            for spec in self.catalog.values()
+        ]
+
+    def set_model_enabled(self, model_id: str, enabled: bool) -> dict[str, Any]:
+        spec = self.catalog.get(model_id)
+        if not spec:
+            raise KeyError("model_not_found")
+        if model_id == "vayu-local-rules-v1" and not enabled:
+            raise ValueError("local_fallback_cannot_be_disabled")
+        spec.enabled = bool(enabled)
+        return self._serialize_model(spec, include_admin=True)
+
+    def select_model_for_task(
+        self, *, require_vision: bool = False, preferred_model: str | None = None
+    ) -> dict[str, Any]:
+        """Select a capability-compatible, enabled, configured model without silent downgrade."""
+        if preferred_model:
+            spec = self.catalog.get(preferred_model)
+            if not spec or not spec.enabled or not spec.configured:
+                raise ValueError("preferred_model_unavailable")
+            if require_vision and not spec.supports_vision:
+                raise ValueError("vision_not_supported_by_model")
+            return self._serialize_model(spec, include_admin=False)
+
+        candidates = [
+            s
+            for s in self.catalog.values()
+            if s.enabled and s.configured and (not require_vision or s.supports_vision)
+        ]
+        if not candidates:
+            if require_vision:
+                return {
+                    "selected": None,
+                    "error": "no_vision_model_configured",
+                    "message": "No vision-capable model is enabled and configured.",
+                }
+            raise ValueError("no_models_available")
+        return self._serialize_model(candidates[0], include_admin=False)
+
+    def check_task_budget(self, estimated_cost_usd: float) -> tuple[bool, str]:
+        if estimated_cost_usd > self.budget.per_task_limit_usd:
+            return False, f"Estimated task cost (${estimated_cost_usd:.4f}) exceeds per-task cap (${self.budget.per_task_limit_usd:.2f})."
+        projected = self._estimated_spend_usd + estimated_cost_usd
+        if self.budget.hard_stop and projected > self.budget.monthly_limit_usd:
+            return False, f"Monthly spend hard-stop reached (${self.budget.monthly_limit_usd:.2f})."
+        return True, "within_budget"
+
+    def record_usage_estimate(
+        self, *, model_id: str, tokens: int, cost_usd: float = 0.0
+    ) -> None:
+        self._estimated_tokens += max(0, tokens)
+        self._estimated_spend_usd += max(0.0, cost_usd)
+        self._usage_events.append(
+            {
+                "model_id": model_id,
+                "tokens": max(0, tokens),
+                "estimated_cost_usd": round(max(0.0, cost_usd), 6),
+                "timestamp": time.time(),
+            }
+        )
+
+    def update_budget(
+        self,
+        *,
+        monthly_limit_usd: float | None = None,
+        per_task_limit_usd: float | None = None,
+        alert_threshold_pct: int | None = None,
+        hard_stop: bool | None = None,
+    ) -> dict[str, Any]:
+        if monthly_limit_usd is not None:
+            if monthly_limit_usd < 0 or monthly_limit_usd > 100000:
+                raise ValueError("invalid_monthly_limit")
+            self.budget.monthly_limit_usd = round(monthly_limit_usd, 2)
+        if per_task_limit_usd is not None:
+            if per_task_limit_usd < 0 or per_task_limit_usd > 1000:
+                raise ValueError("invalid_per_task_limit")
+            self.budget.per_task_limit_usd = round(per_task_limit_usd, 4)
+        if alert_threshold_pct is not None:
+            if alert_threshold_pct < 1 or alert_threshold_pct > 100:
+                raise ValueError("invalid_alert_threshold")
+            self.budget.alert_threshold_pct = int(alert_threshold_pct)
+        if hard_stop is not None:
+            self.budget.hard_stop = bool(hard_stop)
+        return self.usage_summary()
+
+    def usage_summary(self) -> dict[str, Any]:
+        limit = self.budget.monthly_limit_usd
+        pct = round((self._estimated_spend_usd / limit) * 100, 2) if limit > 0 else 0.0
+        return {
+            "is_estimate": True,
+            "estimated_spend_usd": round(self._estimated_spend_usd, 6),
+            "estimated_tokens": self._estimated_tokens,
+            "event_count": len(self._usage_events),
+            "budget": {
+                "monthly_limit_usd": self.budget.monthly_limit_usd,
+                "per_task_limit_usd": self.budget.per_task_limit_usd,
+                "alert_threshold_pct": self.budget.alert_threshold_pct,
+                "hard_stop": self.budget.hard_stop,
+            },
+            "utilization_pct": pct,
+            "alert_triggered": pct >= self.budget.alert_threshold_pct,
+            "error_counts": dict(self.error_counts),
         }

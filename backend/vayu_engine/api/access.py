@@ -26,6 +26,24 @@ class RedeemChallengeRequest(BaseModel):
     platform: str = Field(default="browser", pattern="^(browser|desktop|android)$")
 
 
+class OwnerReauthRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pairing_key: str = Field(min_length=1, max_length=256)
+
+
+REAUTH_TTL_SECONDS = 900
+OWNER_SCOPES = ["*"]
+USER_SCOPES = ["assistant:use", "research:use", "artifacts:use", "code:inspect"]
+
+
+def _role_for_account(account_id: str) -> str:
+    return "owner" if account_id == "owner" else "user"
+
+
+def _scopes_for_role(role: str) -> list[str]:
+    return list(OWNER_SCOPES if role == "owner" else USER_SCOPES)
+
+
 def protect(app, config):
     key = os.getenv("VAYU_PAIRING_KEY", "")
     enabled = key.isascii() and len(key) >= 32
@@ -40,15 +58,17 @@ def protect(app, config):
         if ":" in item:
             acct, sec = item.split(":", 1)
             acct, sec = acct.strip(), sec.strip()
-            if acct and sec.isascii() and len(sec) >= 32:
+            if acct and acct != "owner" and sec.isascii() and len(sec) >= 32:
                 account_keys[acct] = sec
 
-    # token -> {"expires": float, "account_id": str, "device_id": str}
+    # token -> {"expires": float, "account_id": str, "principal_id": str, "role": str, "scopes": list[str], "device_id": str, "reauth_at": float}
     sessions: dict[str, dict] = {}
     # device_id -> metadata
     devices: dict[str, dict] = {}
     # code -> challenge metadata
     challenges: dict[str, dict] = {}
+    # sanitized auth failure trail (never stores secrets)
+    auth_failures: deque[dict] = deque(maxlen=100)
 
     attempts = deque()
     requests = deque()
@@ -56,6 +76,16 @@ def protect(app, config):
     origins = set(config.cors_origins)
     if "*" in origins:
         raise ValueError("Provide exact client origins")
+
+    def _record_auth_failure(event: str, request_id: str = "", principal_id: str = "anonymous") -> None:
+        auth_failures.append(
+            {
+                "event": event,
+                "principal_id": principal_id,
+                "request_id": request_id,
+                "timestamp": datetime.now(UTC).isoformat(),
+            }
+        )
 
     def session_info(auth: str | None) -> dict | None:
         if not auth:
@@ -89,19 +119,35 @@ def protect(app, config):
         devices[device_id] = dev
         return dev
 
-    def _issue_session(account_id: str, device_id: str) -> dict:
+    def _issue_session(account_id: str, device_id: str, *, fresh_reauth: bool = False) -> dict:
         for token in list(sessions):
             if sessions[token]["expires"] <= time.monotonic():
                 del sessions[token]
         if len(sessions) >= 16:
             raise HTTPException(429, "session_limit")
+        role = _role_for_account(account_id)
+        scopes = _scopes_for_role(role)
+        principal_id = f"prn_{account_id}"
         token = secrets.token_urlsafe(32)
+        now_mono = time.monotonic()
         sessions["Bearer " + token] = {
-            "expires": time.monotonic() + 3600,
+            "expires": now_mono + 3600,
             "account_id": account_id,
+            "principal_id": principal_id,
+            "role": role,
+            "scopes": scopes,
             "device_id": device_id,
+            "reauth_at": now_mono if (role == "owner" and fresh_reauth) else 0.0,
         }
-        return {"token": token, "expires_in": 3600, "device_id": device_id, "account_id": account_id}
+        return {
+            "token": token,
+            "expires_in": 3600,
+            "device_id": device_id,
+            "account_id": account_id,
+            "principal_id": principal_id,
+            "role": role,
+            "scopes": scopes,
+        }
 
     def _match_key(auth_header: str) -> str | None:
         for acct, secret in account_keys.items():
@@ -109,10 +155,38 @@ def protect(app, config):
                 return acct
         return None
 
+    def _reauth_remaining(info: dict) -> int:
+        if info.get("role") != "owner":
+            return 0
+        rem = (info.get("reauth_at", 0.0) + REAUTH_TTL_SECONDS) - time.monotonic()
+        return int(rem) if rem > 0 else 0
+
+    def require_owner(request: Request, *, require_fresh_reauth: bool = False) -> dict:
+        auth = request.headers.get("authorization", "")
+        info = session_info(auth)
+        req_id = getattr(request.state, "request_id", "")
+        if not info:
+            raise HTTPException(401, "pairing_required")
+        if info.get("role") != "owner":
+            _record_auth_failure("owner_access_denied", req_id, info.get("principal_id", "unknown"))
+            raise HTTPException(403, "owner_required")
+        if require_fresh_reauth and _reauth_remaining(info) <= 0:
+            _record_auth_failure("reauth_required", req_id, info.get("principal_id", "prn_owner"))
+            raise HTTPException(403, "reauth_required")
+        return info
+
+    def expire_reauth(auth: str) -> None:
+        info = sessions.get(auth)
+        if info:
+            info["reauth_at"] = 0.0
+
     app.state.lock = lock
     app.state.origins = origins
     app.state.valid = lambda auth: session_info(auth) is not None
     app.state.session_info = session_info
+    app.state.require_owner = require_owner
+    app.state.expire_reauth = expire_reauth
+    app.state.auth_failures = auth_failures
     app.state.devices = devices
     app.state.sessions = sessions
 
@@ -136,6 +210,9 @@ def protect(app, config):
             response = await call_next(request)
             response.headers["X-Request-ID"] = req_id
             return response
+        if path == "/auth/register":
+            _record_auth_failure("public_owner_bootstrap_attempt", req_id, "anonymous")
+            return error(403, "public_owner_bootstrap_forbidden")
         pairing = path == "/pair"
         redeeming = path == "/pairing/redeem"
         auth = request.headers.get("authorization", "")
@@ -156,18 +233,23 @@ def protect(app, config):
         if pairing:
             matched_account = _match_key(auth)
             if not matched_account:
+                _record_auth_failure("invalid_pairing_key", req_id, "anonymous")
                 return error(401, "invalid_pairing_key")
             request.state.pair_account = matched_account
         elif info:
             request.state.account_id = info["account_id"]
+            request.state.principal_id = info["principal_id"]
+            request.state.role = info["role"]
+            request.state.scopes = info["scopes"]
             request.state.device_id = info["device_id"]
         request.state.request_id = req_id
 
         if request.method in {"POST", "PATCH", "PUT", "DELETE"}:
             if request.headers.get("transfer-encoding"):
                 return error(413, "fixed_length_required")
+            max_len = 65536 if path.startswith("/owner/") else 16384
             length = request.headers.get("content-length", "0")
-            if not length.isdigit() or len(length) > 6 or int(length) > 16384:
+            if not length.isdigit() or len(length) > 6 or int(length) > max_len:
                 return error(413, "payload_too_large")
         async with lock:
             if not pairing and not redeeming and not session_info(auth):
@@ -178,11 +260,46 @@ def protect(app, config):
         response.headers["Server-Timing"] = f"engine;dur={(time.monotonic() - start) * 1000:.2f}"
         return response
 
+    @app.post("/auth/register")
+    async def block_public_register():
+        raise HTTPException(403, "public_owner_bootstrap_forbidden")
+
     @app.post("/pair")
     async def pair(request: Request):
         account_id = getattr(request.state, "pair_account", "owner")
         dev = _register_device(account_id, "Primary client", "browser")
-        return _issue_session(account_id, dev["device_id"])
+        return _issue_session(account_id, dev["device_id"], fresh_reauth=(account_id == "owner"))
+
+    @app.get("/session/me")
+    async def session_me(request: Request):
+        info = session_info(request.headers.get("authorization"))
+        if not info:
+            raise HTTPException(401, "pairing_required")
+        rem = _reauth_remaining(info)
+        return {
+            "principal_id": info["principal_id"],
+            "account_id": info["account_id"],
+            "role": info["role"],
+            "scopes": info["scopes"],
+            "device_id": info["device_id"],
+            "reauth_fresh": rem > 0,
+            "reauth_expires_in": rem,
+        }
+
+    @app.post("/owner/reauth")
+    async def owner_reauth(req: OwnerReauthRequest, request: Request):
+        info = require_owner(request, require_fresh_reauth=False)
+        req_id = getattr(request.state, "request_id", "")
+        if not secrets.compare_digest(req.pairing_key.encode(), key.encode()):
+            _record_auth_failure("owner_reauth_failed", req_id, info["principal_id"])
+            raise HTTPException(403, "invalid_reauth_credential")
+        info["reauth_at"] = time.monotonic()
+        return {
+            "reauth_fresh": True,
+            "reauth_expires_in": REAUTH_TTL_SECONDS,
+            "principal_id": info["principal_id"],
+            "role": info["role"],
+        }
 
     @app.post("/pairing/challenge")
     async def create_challenge(req: PairingChallengeRequest, request: Request):
@@ -218,7 +335,7 @@ def protect(app, config):
             raise HTTPException(403, "wrong_account")
         record["used"] = True
         dev = _register_device(record["account_id"], req.device_name, req.platform)
-        return _issue_session(record["account_id"], dev["device_id"])
+        return _issue_session(record["account_id"], dev["device_id"], fresh_reauth=False)
 
     @app.get("/devices")
     async def list_devices(request: Request):

@@ -407,7 +407,7 @@ def test_audio_validation_and_memory_opt_out_and_redaction(env_client):
 
     # Diagnostics & capabilities expose zero secrets
     caps = client.get("/capabilities").json()
-    assert len(caps["modes"]) == 3
+    assert {"ask", "plan", "agent", "research"}.issubset({m["id"] for m in caps["modes"]})
     diag = client.get("/diagnostics")
     assert diag.status_code == 200 and diag.headers.get("x-request-id")
     assert diag.json()["secrets_exposed"] is False
