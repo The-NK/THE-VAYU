@@ -180,6 +180,13 @@ fun AuditLogScreen(viewModel: CommandViewModel) {
 
 @Composable
 fun MemoryScreen(viewModel: CommandViewModel) {
+    val wipe = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (wipe.value) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { wipe.value = false },
+        title = { Text("Erase all memory and routines?") },
+        confirmButton = { Button(onClick = { wipe.value = false; viewModel.wipeAllMemory() }) { Text("Erase") } },
+        dismissButton = { Button(onClick = { wipe.value = false }) { Text("Cancel") } }
+    )
     val state by viewModel.uiState.collectAsState()
 
     Column(
@@ -202,7 +209,7 @@ fun MemoryScreen(viewModel: CommandViewModel) {
                 )
             }
             Button(
-                onClick = { viewModel.wipeAllMemory() },
+                onClick = { wipe.value = true },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VayuBlockCrimson.copy(alpha = 0.2f),
                     contentColor = VayuBlockCrimson
@@ -331,7 +338,7 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Shield, contentDescription = null, tint = VayuTealSafe)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Sandboxed Execution Active", style = MaterialTheme.typography.titleMedium)
+                    Text(if (sec.sandboxActive) "Sandbox active" else "Sandbox status unknown", style = MaterialTheme.typography.titleMedium)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -347,7 +354,7 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
         Spacer(modifier = Modifier.height(10.dp))
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(state.permissions, key = { it.permissionId }) { perm ->
+            items(state.permissions.filter { it.permissionId !in setOf("apps.messaging","android.accessibility") }, key = { it.permissionId }) { perm ->
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = VayuSurface,
@@ -362,7 +369,11 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                             Text(perm.title, style = MaterialTheme.typography.titleMedium)
                             Spacer(modifier = Modifier.height(2.dp))
-                            Text(perm.description, style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
+                            Text(when (perm.permissionId) {
+                                "calendar.events" -> "Save temporary Vayu events or confirm opening the calendar app."
+                                "browser.research" -> "Check allowlisted URLs only."
+                                else -> perm.description
+                            }, style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
                         }
                         Switch(
                             checked = perm.granted,

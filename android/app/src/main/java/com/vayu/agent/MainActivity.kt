@@ -1,10 +1,12 @@
 package com.vayu.agent
 
-import android.Manifest
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.material3.*
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.vayu.agent.data.VayuRepository
@@ -15,29 +17,52 @@ import com.vayu.agent.voice.VoiceInputManager
 
 class MainActivity : ComponentActivity() {
 
-    private val requestAudioPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+    private lateinit var viewModel: CommandViewModel
+
+    override fun onStop() {
+        viewModel.stopVoice()
+        super.onStop()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        requestAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
 
-        val voiceManager = VoiceInputManager(applicationContext)
-        val repository = VayuRepository()
-        val viewModel = ViewModelProvider(
+        viewModel = ViewModelProvider(
             this,
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return CommandViewModel(repository, voiceManager) as T
+                    return CommandViewModel(VayuRepository(), VoiceInputManager(applicationContext)) as T
                 }
             }
         )[CommandViewModel::class.java]
 
         setContent {
             VayuTheme(darkTheme = true) {
-                VayuNavHost(viewModel = viewModel)
+                val state = viewModel.uiState.collectAsState().value
+                if (state.paired) VayuNavHost(viewModel = viewModel)
+                else {
+                    val key = remember { mutableStateOf("") }
+                    AlertDialog(
+                        onDismissRequest = {},
+                        title = { Text("Pair your device") },
+                        text = {
+                            OutlinedTextField(
+                                value = key.value, onValueChange = { key.value = it },
+                                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                                singleLine = true, label = { Text("Pairing key") },
+                                supportingText = { Text(state.statusBanner ?: "Private HTTPS engine required") }
+                            )
+                        },
+                        confirmButton = {
+                            Button(enabled = !state.isThinking, onClick = {
+                                viewModel.pair(key.value.trim())
+                                key.value = ""
+                            }) { Text("Connect") }
+                        }
+                    )
+                }
             }
         }
     }

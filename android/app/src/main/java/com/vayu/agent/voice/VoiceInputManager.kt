@@ -47,7 +47,7 @@ class VoiceInputManager(private val context: Context) {
     }
 
     fun startListening(onFinalTranscript: (String) -> Unit) {
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+        if (android.os.Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
             _state.value = _state.value.copy(
                 lastError = "Speech recognition unavailable on this device. Use text input."
             )
@@ -55,7 +55,7 @@ class VoiceInputManager(private val context: Context) {
         }
 
         speechRecognizer?.destroy()
-        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
+        speechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context).apply {
             setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
                     _state.value = _state.value.copy(
@@ -121,13 +121,19 @@ class VoiceInputManager(private val context: Context) {
         speechRecognizer?.startListening(intent)
     }
 
+    fun cancel() {
+        speechRecognizer?.cancel()
+        tts?.stop()
+        _state.value = VoiceUiState()
+    }
+
     fun stopListening() {
         speechRecognizer?.stopListening()
         _state.value = _state.value.copy(isListening = false, normalizedAmplitude = 0f)
     }
 
     fun speakCalmConfirmation(message: String) {
-        if (ttsReady && message.isNotBlank()) {
+        if (ttsReady && tts?.voice?.isNetworkConnectionRequired == false && message.isNotBlank()) {
             tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "vayu_confirm")
         }
     }

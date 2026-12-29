@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class VayuUiState(
+    val paired: Boolean = false,
     val commandInput: String = "",
     val isThinking: Boolean = false,
     val activeTask: TaskFeedItem? = null,
@@ -40,8 +41,19 @@ class CommandViewModel(
 
     val voiceState = voiceManager?.state
 
-    init {
-        refreshDashboard()
+    fun pair(key: String) {
+        if (_uiState.value.isThinking) return
+        _uiState.value = VayuUiState(isThinking = true)
+        viewModelScope.launch {
+            val ok = repository.pair(key)
+            _uiState.value = VayuUiState(paired = ok, statusBanner = if (ok) null else "Pairing failed. Check HTTPS engine and key.")
+            if (ok) refreshDashboard()
+        }
+    }
+
+    fun stopVoice() {
+        voiceManager?.cancel()
+
     }
 
     fun updateCommandInput(value: String) {
@@ -50,7 +62,7 @@ class CommandViewModel(
 
     fun submitTextCommand() {
         val text = _uiState.value.commandInput.trim()
-        if (text.isEmpty()) return
+        if (_uiState.value.isThinking || text.isEmpty()) return
         _uiState.value = _uiState.value.copy(commandInput = "")
         dispatchCommand(text = text, isVoice = false)
     }
@@ -61,7 +73,7 @@ class CommandViewModel(
             manager.stopListening()
         } else {
             manager.startListening { transcript ->
-                dispatchCommand(text = transcript, isVoice = true)
+                updateCommandInput(transcript)
             }
         }
     }
@@ -116,7 +128,7 @@ class CommandViewModel(
 
     fun togglePermission(permissionId: String, granted: Boolean) {
         viewModelScope.launch {
-            repository.togglePermission(permissionId, granted)
+            if (!repository.togglePermission(permissionId, granted)) return@launch
             val updated = _uiState.value.permissions.map {
                 if (it.permissionId == permissionId) it.copy(granted = granted) else it
             }
@@ -126,7 +138,8 @@ class CommandViewModel(
 
     fun wipeAllMemory() {
         viewModelScope.launch {
-            repository.wipeAllMemory()
+            if (!repository.wipeAllMemory()) return@launch
+            refreshDashboard()
             _uiState.value = _uiState.value.copy(
                 memoryItems = emptyList(),
                 statusBanner = "All stored memory deleted."
@@ -151,6 +164,10 @@ class CommandViewModel(
     private suspend fun refreshAuditAndSecurity() {
         val audit = repository.fetchAuditLog()
         val security = repository.fetchSecurityStatus()
+        if (!repository.paired()) {
+            _uiState.value = VayuUiState(statusBanner = "Session expired. Pair again.")
+            return
+        }
         _uiState.value = _uiState.value.copy(
             auditEntries = audit,
             securityStatus = security

@@ -8,3 +8,6 @@ Reviewed FastAPI, policy, sandbox, JSON memory, audit, React/Vite, Tauri preflig
 
 ## Stream and browser
 24 engine tests passed including streamed results, confirmation replay and permission checks on undo. Chromium exercised a real local API, offline recovery, blocked actions, temporary reminders and permission grants. Axe found no issues on the two conversation views. Inspected both captures and shortened the mobile placeholder. Optional Vosk runs in a lazy worker. Audio fixture verification follows separately. pip 26.3.1 resolved the environment audit findings.
+
+## Android and permission regressions
+28 backend tests pass, including eight concurrent requests sharing one key, default denial, origin checks, revocation, undo, memory wipe and rate limits. Kotlin 2.0.21 compiled LocalSafetyGuard and JUnit passed all three guard tests. The Android app now requires HTTPS pairing, requests audio on tap, uses on-device recognition, edits transcripts before submission and removes fabricated fallback data. Calendar launching is a local confirmation only. Android SDK, emulator and hardware verification remain open.

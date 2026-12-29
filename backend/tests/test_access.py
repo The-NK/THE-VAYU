@@ -89,3 +89,72 @@ def test_revocation_and_undo(owner):
     owner.patch(path, json={"granted": True})
     assert owner.post(endpoint).is_success
     assert owner.post(endpoint).status_code == 400
+
+
+def test_competing_commands(owner, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with owner:
+        owner.patch("/permissions/files.sandbox", json={"granted": True})
+
+        def submit(_):
+            return owner.post(
+                "/commands/stream",
+                headers={"Idempotency-Key": "same"},
+                json={"text": "Write note singleton"},
+            ).text
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(submit, range(8)))
+        assert all('"status": "completed"' in result for result in results)
+        assert len(list(tmp_path.rglob("*.md"))) == 1
+        assert len(owner.get("/tasks").json()) == 1
+
+
+def test_research_and_file_guards(owner, tmp_path):
+    def run(text):
+        return owner.post("/commands", json={"text": text}).json()
+
+    assert run("Browse https://docs.python.org/")["status"] == "failed"
+    owner.patch("/permissions/browser.research", json={"granted": True})
+    assert "No page fetched" in run("Browse https://docs.python.org/")["summary"]
+    assert run("Browse https://example.org/")["status"] != "completed"
+    owner.patch("/permissions/files.sandbox", json={"granted": True})
+    task = run("Delete file .")
+    assert task["status"] == "awaiting_confirmation"
+    assert (
+        owner.post("/tasks/" + task["task_id"] + "/confirm", json={"approved": True}).json()[
+            "status"
+        ]
+        == "failed"
+    )
+    assert (tmp_path / "sandbox_workspace").is_dir()
+
+
+def test_private_data_and_rate_limit(owner):
+    assert owner.post("/memory/preferences", json={"key": "Color", "value": "Teal"}).is_success
+    assert owner.delete("/memory/preferences/color").is_success
+    assert owner.get("/memory").json()["preferences"] == []
+    assert (
+        owner.post(
+            "/memory/projects", json={"name": "Travel", "summary": "api key: confidential"}
+        ).status_code
+        == 400
+    )
+    assert owner.post(
+        "/routines", json={"name": "Inbox", "trigger": "morning", "command_template": "List events"}
+    ).is_success
+    assert owner.delete("/memory").is_success
+    assert not owner.get("/routines").json()
+    for _ in range(20):
+        response = owner.post("/pair")
+    assert response.status_code == 429
+
+
+def test_fail_closed(tmp_path, monkeypatch):
+    monkeypatch.delenv("VAYU_PAIRING_KEY", raising=False)
+    with pytest.raises(RuntimeError):
+        create_app(VayuConfig(data_dir=tmp_path, env="production"))
+    client = TestClient(create_app(VayuConfig(data_dir=tmp_path)))
+    assert client.post("/pair").status_code == 503
+    assert client.get("/memory").status_code == 503

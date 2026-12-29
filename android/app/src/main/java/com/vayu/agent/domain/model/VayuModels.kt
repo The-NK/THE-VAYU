@@ -11,6 +11,7 @@ enum class TaskStage {
     EXECUTING,
     COMPLETED,
     BLOCKED,
+    CANCELLED,
     FAILED
 }
 
@@ -81,9 +82,9 @@ data class PermissionItemUi(
 
 @Serializable
 data class SecurityDashboardUi(
-    val sandboxActive: Boolean = true,
-    val memoryEncrypted: Boolean = true,
-    val hardBlocksActive: Int = 5,
+    val sandboxActive: Boolean = false,
+    val memoryEncrypted: Boolean = false,
+    val hardBlocksActive: Int = 0,
     val blockedAttemptsLogged: Int = 0,
     val accessibilityScoped: Boolean = false
 )

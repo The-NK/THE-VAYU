@@ -38,13 +38,46 @@ import java.util.concurrent.TimeUnit
 class VayuRepository(
     private val baseUrl: String = BuildConfig.VAYU_ENGINE_BASE_URL
 ) {
+    @Volatile private var sessionToken: String? = null
     private val client = OkHttpClient.Builder()
+        .retryOnConnectionFailure(false)
+        .followRedirects(false)
+        .addInterceptor { chain ->
+            val request = chain.request()
+            if (!request.url.isHttps) throw java.io.IOException("HTTPS required")
+            val authorized = if (request.url.encodedPath == "/pair") request else {
+                val token = sessionToken ?: throw java.io.IOException("Pair first")
+                request.newBuilder().header("Authorization", "Bearer $token").build()
+            }
+            val response = chain.proceed(authorized)
+            if (!response.isSuccessful) {
+                if (response.code == 401) sessionToken = null
+                response.close()
+                throw java.io.IOException("Engine rejected request")
+            }
+            response
+        }
         .connectTimeout(4, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
         .build()
 
     private val json = Json { ignoreUnknownKeys = true }
     private val mediaJson = "application/json; charset=utf-8".toMediaType()
+
+    fun paired() = sessionToken != null
+
+    suspend fun pair(secret: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = Request.Builder().url("$baseUrl/pair")
+                .header("Authorization", "Bearer $secret")
+                .post("".toRequestBody(mediaJson)).build()
+            client.newCall(request).execute().use { response ->
+                val obj = json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
+                sessionToken = obj.getValue("token").jsonPrimitive.content
+                true
+            }
+        }.getOrDefault(false)
+    }
 
     suspend fun submitCommand(
         text: String,
@@ -76,6 +109,7 @@ class VayuRepository(
         runCatching {
             val req = Request.Builder()
                 .url("$baseUrl/commands")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .post(payload.toString().toRequestBody(mediaJson))
                 .build()
             client.newCall(req).execute().use { resp ->
@@ -83,22 +117,12 @@ class VayuRepository(
                 parseTaskSession(json.parseToJsonElement(body).jsonObject)
             }
         }.getOrElse {
-            // Graceful fallback preview when running standalone without backend
-            when (localVerdict) {
-                is LocalSafetyGuard.GuardResult.RequiresConfirmation -> TaskFeedItem(
-                    taskId = "offline_${UUID.randomUUID().toString().take(8)}",
-                    userInput = text,
-                    status = TaskStage.AWAITING_CONFIRMATION,
-                    summary = localVerdict.reason,
-                    confirmationPrompt = "Confirm action: $text"
-                )
-                else -> TaskFeedItem(
-                    taskId = "offline_${UUID.randomUUID().toString().take(8)}",
-                    userInput = text,
-                    status = TaskStage.FAILED,
-                    summary = "Vayu Engine offline at $baseUrl. Start the backend server to execute."
-                )
-            }
+            TaskFeedItem(
+                taskId = "offline_${UUID.randomUUID()}",
+                userInput = text,
+                status = TaskStage.FAILED,
+                summary = "Command unverified. Check activity before retrying."
+            )
         }
     }
 
@@ -121,12 +145,8 @@ class VayuRepository(
                 TaskFeedItem(
                     taskId = taskId,
                     userInput = "",
-                    status = if (approved) TaskStage.FAILED else TaskStage.COMPLETED,
-                    summary = if (approved) {
-                        "Could not reach Vayu Engine to finalize confirmation."
-                    } else {
-                        "Cancelled. No action taken."
-                    }
+                    status = TaskStage.FAILED,
+                    summary = "Confirmation unverified. Check activity."
                 )
             }
         }
@@ -157,24 +177,7 @@ class VayuRepository(
             client.newCall(req).execute().use { resp ->
                 json.decodeFromString<List<RoutineUi>>(resp.body?.string().orEmpty())
             }
-        }.getOrDefault(
-            listOf(
-                RoutineUi(
-                    routineId = "rtn_morning",
-                    name = "Morning Brief & Calendar",
-                    trigger = "Weekdays 08:15",
-                    commandTemplate = "Review today's calendar and top priorities",
-                    status = "active"
-                ),
-                RoutineUi(
-                    routineId = "rtn_inbox",
-                    name = "Workspace Tidy",
-                    trigger = "Fridays 17:30",
-                    commandTemplate = "Organize workspace files by project",
-                    status = "paused"
-                )
-            )
-        )
+        }.getOrDefault(emptyList())
     }
 
     suspend fun fetchPermissions(): List<PermissionItemUi> = withContext(Dispatchers.IO) {
@@ -183,31 +186,7 @@ class VayuRepository(
             client.newCall(req).execute().use { resp ->
                 json.decodeFromString<List<PermissionItemUi>>(resp.body?.string().orEmpty())
             }
-        }.getOrDefault(
-            listOf(
-                PermissionItemUi(
-                    permissionId = "voice.microphone",
-                    title = "Microphone & Voice",
-                    description = "Active only while listening for voice commands.",
-                    scope = "audio.capture",
-                    granted = true
-                ),
-                PermissionItemUi(
-                    permissionId = "apps.messaging",
-                    title = "Messaging Dispatch",
-                    description = "Draft & send messages in WhatsApp/Slack with explicit confirmation.",
-                    scope = "messaging.compose",
-                    granted = true
-                ),
-                PermissionItemUi(
-                    permissionId = "android.accessibility",
-                    title = "Scoped Accessibility Bridge",
-                    description = "Strictly blocked from banking, passwords, and 2FA.",
-                    scope = "android.accessibility",
-                    granted = false
-                )
-            )
-        )
+        }.getOrDefault(emptyList())
     }
 
     suspend fun togglePermission(permissionId: String, granted: Boolean): Boolean =
@@ -219,7 +198,7 @@ class VayuRepository(
                     .patch(payload.toString().toRequestBody(mediaJson))
                     .build()
                 client.newCall(req).execute().use { it.isSuccessful }
-            }.getOrDefault(true)
+            }.getOrDefault(false)
         }
 
     suspend fun fetchMemorySummary(): List<MemoryItemUi> = withContext(Dispatchers.IO) {
@@ -279,9 +258,9 @@ class VayuRepository(
             client.newCall(req).execute().use { resp ->
                 val obj = json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject
                 SecurityDashboardUi(
-                    sandboxActive = obj["sandbox_active"]?.jsonPrimitive?.booleanOrNull ?: true,
-                    memoryEncrypted = obj["memory_encrypted_at_rest"]?.jsonPrimitive?.booleanOrNull ?: true,
-                    hardBlocksActive = (obj["hard_blocks_enforced"] as? JsonArray)?.size ?: 5,
+                    sandboxActive = obj["sandbox_active"]?.jsonPrimitive?.booleanOrNull ?: false,
+                    memoryEncrypted = obj["memory_encrypted_at_rest"]?.jsonPrimitive?.booleanOrNull ?: false,
+                    hardBlocksActive = (obj["hard_blocks_enforced"] as? JsonArray)?.size ?: 0,
                     blockedAttemptsLogged = obj["blocked_attempts_logged"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
                 )
             }
@@ -289,13 +268,15 @@ class VayuRepository(
     }
 
     private fun parseTaskSession(obj: JsonObject): TaskFeedItem {
-        val rawStatus = obj["status"]?.jsonPrimitive?.content ?: "completed"
+        val rawStatus = obj["status"]?.jsonPrimitive?.content ?: "failed"
         val stage = when (rawStatus) {
             "awaiting_confirmation" -> TaskStage.AWAITING_CONFIRMATION
             "blocked" -> TaskStage.BLOCKED
             "executing" -> TaskStage.EXECUTING
             "failed" -> TaskStage.FAILED
-            else -> TaskStage.COMPLETED
+            "completed" -> TaskStage.COMPLETED
+            "cancelled" -> TaskStage.CANCELLED
+            else -> TaskStage.FAILED
         }
         val steps = obj["steps"]?.jsonArray?.map { el ->
             val stepObj = el.jsonObject

@@ -86,8 +86,40 @@ fun CommandScreen(
     val uiState by viewModel.uiState.collectAsState()
     val voiceState = viewModel.voiceState?.collectAsState()?.value
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val showCalendar = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val calendarGranted = uiState.permissions.any { it.permissionId == "calendar.events" && it.granted }
+    // This branch only consumes editable local input. Server results never drive intents.
+    val submit: () -> Unit = {
+        if (uiState.commandInput.trim().equals("open calendar", ignoreCase = true)) {
+            showCalendar.value = true
+        } else viewModel.submitTextCommand()
+    }
+    if (showCalendar.value) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { showCalendar.value = false },
+        title = { Text(if (calendarGranted) "Open the device calendar?" else "Enable Calendar Management in Safety first.") },
+        confirmButton = {
+            Button(onClick = {
+                showCalendar.value = false
+                if (calendarGranted) {
+                    val intent = android.content.Intent.makeMainSelectorActivity(
+                        android.content.Intent.ACTION_MAIN, android.content.Intent.CATEGORY_APP_CALENDAR
+                    )
+                    runCatching { context.startActivity(intent) }
+                        .onSuccess { viewModel.updateCommandInput("") }
+                        .onFailure { android.widget.Toast.makeText(context, "Calendar unavailable", android.widget.Toast.LENGTH_SHORT).show() }
+                }
+            }) { Text(if (calendarGranted) "Open" else "OK") }
+        },
+        dismissButton = { TextButton(onClick = { showCalendar.value = false }) { Text("Cancel") } }
+    )
+
     val isListening = voiceState?.isListening == true
     val amplitude = voiceState?.normalizedAmplitude ?: 0f
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { allowed -> if (allowed) viewModel.toggleVoiceListening() }
+    val voiceEnabled = uiState.permissions.any { it.permissionId == "voice.microphone" && it.granted }
 
     Column(
         modifier = Modifier
@@ -129,8 +161,13 @@ fun CommandScreen(
             isThinking = uiState.isThinking,
             amplitude = amplitude,
             partialTranscript = voiceState?.partialTranscript.orEmpty(),
-            onOrbClick = { viewModel.toggleVoiceListening() }
+            onOrbClick = {
+                if (isListening) viewModel.stopVoice()
+                else if (voiceEnabled) permission.launch(android.Manifest.permission.RECORD_AUDIO)
+            }
         )
+        if (!voiceEnabled) Text("Enable microphone access in Safety to dictate.")
+        voiceState?.lastError?.let { Text(it) }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -156,10 +193,10 @@ fun CommandScreen(
                 unfocusedTextColor = MaterialTheme.colorScheme.onSurface
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { viewModel.submitTextCommand() }),
+            keyboardActions = KeyboardActions(onSend = { submit() }),
             trailingIcon = {
                 IconButton(
-                    onClick = viewModel::submitTextCommand,
+                    onClick = submit,
                     enabled = uiState.commandInput.isNotBlank() && !uiState.isThinking
                 ) {
                     Icon(
@@ -176,8 +213,8 @@ fun CommandScreen(
         // 4. Calm Quick Intent Suggestions (Zero clutter)
         val quickPrompts = listOf(
             "Schedule Design Review tomorrow at 10am",
-            "Send message to Maya on Slack saying Running 10m late",
-            "Organize files in workspace"
+            "Open calendar",
+            "List events"
         )
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -188,7 +225,7 @@ fun CommandScreen(
                     shape = RoundedCornerShape(14.dp),
                     color = VayuSurface,
                     border = BorderStroke(1.dp, VayuBorder),
-                    modifier = Modifier.clickable { viewModel.dispatchCommand(prompt) }
+                    modifier = Modifier.clickable { viewModel.updateCommandInput(prompt) }
                 ) {
                     Text(
                         text = prompt,
