@@ -554,8 +554,8 @@ export function App() {
           <article role="status" key={a.due}>
             <Bell aria-hidden="true" />{" "}
             {now >= a.due ? "Due now" : new Date(a.due).toLocaleTimeString()} ·{" "}
-            {settings.privateNotifications ? "Reminder alert" : a.text} ·{" "}
-            {a.text} · Only in this tab{" "}
+            {settings.privateNotifications ? "Private reminder alert" : a.text} ·{" "}
+            Only in this tab{" "}
             <button onClick={() => remind(alarms.filter((_, j) => i !== j))}>
               Dismiss
             </button>

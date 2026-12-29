@@ -153,12 +153,69 @@ fun CommandScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(14.dp))
+
+        if (!uiState.onboardingDismissed) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = VayuSurfaceElevated,
+                border = BorderStroke(1.dp, VayuMistAccent.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Private assistant: text works right away; voice & overlay are optional.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = VayuTextSecondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = viewModel::dismissOnboarding) { Text("Skip") }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        // Mode selector (Ask / Plan / Agent)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            com.vayu.agent.domain.model.AgentMode.entries.forEach { mode ->
+                val selected = uiState.activeMode == mode
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (selected) VayuMistAccent else VayuSurface,
+                    border = BorderStroke(1.dp, if (selected) VayuMistAccent else VayuBorder),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { viewModel.setMode(mode) }
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = mode.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (selected) VayuObsidian else VayuTextSecondary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
 
         // 2. Central Voice Orb + Live Transcript / Thinking Indicator
         VoiceCommandHero(
             isListening = isListening,
             isThinking = uiState.isThinking,
+            reducedMotion = uiState.reducedMotion,
             amplitude = amplitude,
             partialTranscript = voiceState?.partialTranscript.orEmpty(),
             onOrbClick = {
@@ -272,6 +329,8 @@ fun CommandScreen(
                         task = task,
                         onApprove = { viewModel.resolveConfirmation(task.taskId, true) },
                         onDecline = { viewModel.resolveConfirmation(task.taskId, false) },
+                        onExecutePlan = { viewModel.executePlan(task.taskId) },
+                        onCancel = { viewModel.cancelTask(task.taskId) },
                         onUndo = { revId -> viewModel.reverseAuditAction(revId) },
                         onInspect = { onOpenTaskDetail(task.taskId) }
                     )
@@ -413,12 +472,15 @@ private fun TaskActivityCard(
     task: TaskFeedItem,
     onApprove: () -> Unit,
     onDecline: () -> Unit,
+    onExecutePlan: () -> Unit,
+    onCancel: () -> Unit,
     onUndo: (String) -> Unit,
     onInspect: () -> Unit
 ) {
     val borderColor = when (task.status) {
         TaskStage.BLOCKED -> VayuBlockCrimson.copy(alpha = 0.55f)
         TaskStage.AWAITING_CONFIRMATION -> VayuConfirmAmber.copy(alpha = 0.65f)
+        TaskStage.PLANNED -> VayuMistAccent.copy(alpha = 0.55f)
         TaskStage.COMPLETED -> VayuTealSafe.copy(alpha = 0.35f)
         else -> VayuBorder
     }
@@ -434,7 +496,7 @@ private fun TaskActivityCard(
         Column(modifier = Modifier.padding(16.dp)) {
             if (task.userInput.isNotBlank()) {
                 Text(
-                    text = "YOU · ${task.originDevice.uppercase()}",
+                    text = "YOU · ${task.originDevice.uppercase()} · ${task.mode.label.uppercase()}",
                     style = MaterialTheme.typography.labelMedium,
                     color = VayuTextMuted
                 )
@@ -451,6 +513,7 @@ private fun TaskActivityCard(
                 val (icon, tint, label) = when (task.status) {
                     TaskStage.BLOCKED -> Triple(Icons.Rounded.WarningAmber, VayuBlockCrimson, "SAFETY BLOCKED")
                     TaskStage.AWAITING_CONFIRMATION -> Triple(Icons.Rounded.WarningAmber, VayuConfirmAmber, "CONFIRMATION REQUIRED")
+                    TaskStage.PLANNED -> Triple(Icons.Rounded.Shield, VayuMistAccent, "PLANNED (NOT EXECUTED)")
                     TaskStage.COMPLETED -> Triple(Icons.Rounded.CheckCircle, VayuTealSafe, "COMPLETED")
                     else -> Triple(Icons.Rounded.Shield, VayuMistAccent, task.status.name)
                 }
@@ -466,6 +529,29 @@ private fun TaskActivityCard(
                 style = MaterialTheme.typography.bodyLarge,
                 color = VayuTextSecondary
             )
+
+            if (task.status == TaskStage.PLANNED) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = onExecutePlan,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VayuMistAccent,
+                            contentColor = VayuObsidian
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Run in Agent mode")
+                    }
+                    OutlinedButton(
+                        onClick = onCancel,
+                        border = BorderStroke(1.dp, VayuBorder),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Cancel", color = VayuTextSecondary)
+                    }
+                }
+            }
 
             if (task.status == TaskStage.AWAITING_CONFIRMATION) {
                 Spacer(modifier = Modifier.height(12.dp))

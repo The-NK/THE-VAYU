@@ -39,8 +39,8 @@ class MainActivity : ComponentActivity() {
         )[CommandViewModel::class.java]
 
         setContent {
-            VayuTheme(darkTheme = true) {
-                val state = viewModel.uiState.collectAsState().value
+            val state = viewModel.uiState.collectAsState().value
+            VayuTheme(darkTheme = state.darkTheme) {
                 if (state.paired) VayuNavHost(viewModel = viewModel)
                 else {
                     val key = remember { mutableStateOf("") }

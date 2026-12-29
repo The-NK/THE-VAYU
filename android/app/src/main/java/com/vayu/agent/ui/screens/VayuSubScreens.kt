@@ -385,5 +385,67 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val canDraw = android.provider.Settings.canDrawOverlays(context)
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = VayuSurface,
+            border = BorderStroke(1.dp, VayuBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Text("Display & Floating Orb", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Dark theme", style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
+                    Switch(checked = state.darkTheme, onCheckedChange = viewModel::setDarkTheme)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Reduced motion", style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
+                    Switch(checked = state.reducedMotion, onCheckedChange = viewModel::setReducedMotion)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = if (canDraw) {
+                        "Floating overlay permission granted. You can start or stop the orb anytime."
+                    } else {
+                        "Floating overlay permission not granted. Vayu stays usable inside this app without overlays."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = VayuTextSecondary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (canDraw) {
+                        Button(onClick = {
+                            context.startService(android.content.Intent(context, com.vayu.agent.service.VayuFloatingOrbService::class.java))
+                        }) { Text("Show orb") }
+                        TextButton(onClick = {
+                            context.startService(android.content.Intent(context, com.vayu.agent.service.VayuFloatingOrbService::class.java).apply {
+                                action = com.vayu.agent.service.VayuFloatingOrbService.ACTION_STOP
+                            })
+                        }) { Text("Stop orb") }
+                    } else {
+                        TextButton(onClick = {
+                            val intent = android.content.Intent(
+                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:${context.packageName}")
+                            )
+                            runCatching { context.startActivity(intent) }
+                        }) { Text("Grant overlay access") }
+                    }
+                }
+            }
+        }
     }
 }

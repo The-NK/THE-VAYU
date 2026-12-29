@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Optional floating orb overlay: requested only when user explicitly opts in -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:allowBackup="false"
@@ -22,6 +24,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Optional floating assistant orb service: checks canDrawOverlays on start and stops on revoke -->
+        <service
+            android:name=".service.VayuFloatingOrbService"
+            android:exported="false" />
 
         <!-- Scoped Accessibility Bridge: strictly blocks financial, password, and 2FA windows -->
         <service

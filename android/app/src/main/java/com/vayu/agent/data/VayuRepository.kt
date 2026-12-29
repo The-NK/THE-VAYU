@@ -82,7 +82,8 @@ class VayuRepository(
     suspend fun submitCommand(
         text: String,
         sessionId: String,
-        isVoice: Boolean
+        isVoice: Boolean,
+        mode: com.vayu.agent.domain.model.AgentMode = com.vayu.agent.domain.model.AgentMode.AGENT
     ): TaskFeedItem = withContext(Dispatchers.IO) {
         // Defense-in-depth: evaluate on-device BEFORE making any network call
         val localVerdict = LocalSafetyGuard.evaluateCommand(text)
@@ -92,6 +93,7 @@ class VayuRepository(
                 userInput = text,
                 status = TaskStage.BLOCKED,
                 summary = localVerdict.reason,
+                mode = mode,
                 blockReason = localVerdict.category
             )
         }
@@ -104,6 +106,7 @@ class VayuRepository(
             }
             put("session_id", sessionId)
             put("device", "android")
+            put("mode", mode.wire)
         }
 
         runCatching {
@@ -121,16 +124,26 @@ class VayuRepository(
                 taskId = "offline_${UUID.randomUUID()}",
                 userInput = text,
                 status = TaskStage.FAILED,
-                summary = "Command unverified. Check activity before retrying."
+                summary = "Command unverified. Check activity before retrying.",
+                mode = mode
             )
         }
     }
 
-    suspend fun resolveConfirmation(taskId: String, approved: Boolean): TaskFeedItem =
+    suspend fun resolveConfirmation(
+        taskId: String,
+        approved: Boolean,
+        approvalId: String? = null,
+        planVersion: Int? = null,
+        approvalDigest: String? = null
+    ): TaskFeedItem =
         withContext(Dispatchers.IO) {
             val payload = buildJsonObject {
                 put("approved", approved)
                 put("device", "android")
+                approvalId?.let { put("approval_id", it) }
+                planVersion?.let { put("plan_version", it) }
+                approvalDigest?.let { put("approval_digest", it) }
             }
             runCatching {
                 val req = Request.Builder()
@@ -150,6 +163,36 @@ class VayuRepository(
                 )
             }
         }
+
+    suspend fun executePlan(taskId: String): TaskFeedItem = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject { put("device", "android") }
+        runCatching {
+            val req = Request.Builder()
+                .url("$baseUrl/tasks/$taskId/execute")
+                .post(payload.toString().toRequestBody(mediaJson))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                parseTaskSession(json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject)
+            }
+        }.getOrElse {
+            TaskFeedItem(
+                taskId = taskId,
+                userInput = "",
+                status = TaskStage.FAILED,
+                summary = "Plan execution unverified. Check activity."
+            )
+        }
+    }
+
+    suspend fun cancelTask(taskId: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val req = Request.Builder()
+                .url("$baseUrl/tasks/$taskId/cancel")
+                .post("{}".toRequestBody(mediaJson))
+                .build()
+            client.newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+    }
 
     suspend fun fetchAuditLog(): List<AuditRecord> = withContext(Dispatchers.IO) {
         runCatching {
@@ -270,13 +313,20 @@ class VayuRepository(
     private fun parseTaskSession(obj: JsonObject): TaskFeedItem {
         val rawStatus = obj["status"]?.jsonPrimitive?.content ?: "failed"
         val stage = when (rawStatus) {
+            "planned" -> TaskStage.PLANNED
             "awaiting_confirmation" -> TaskStage.AWAITING_CONFIRMATION
             "blocked" -> TaskStage.BLOCKED
             "executing" -> TaskStage.EXECUTING
             "failed" -> TaskStage.FAILED
             "completed" -> TaskStage.COMPLETED
             "cancelled" -> TaskStage.CANCELLED
+            "uncertain" -> TaskStage.UNCERTAIN
             else -> TaskStage.FAILED
+        }
+        val mode = when (obj["mode"]?.jsonPrimitive?.content) {
+            "ask" -> com.vayu.agent.domain.model.AgentMode.ASK
+            "plan" -> com.vayu.agent.domain.model.AgentMode.PLAN
+            else -> com.vayu.agent.domain.model.AgentMode.AGENT
         }
         val steps = obj["steps"]?.jsonArray?.map { el ->
             val stepObj = el.jsonObject
@@ -300,6 +350,11 @@ class VayuRepository(
             userInput = obj["normalized_input"]?.jsonPrimitive?.content ?: "",
             status = stage,
             summary = obj["summary"]?.jsonPrimitive?.content ?: "",
+            mode = mode,
+            planVersion = obj["plan_version"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1,
+            approvalId = obj["approval_id"]?.jsonPrimitive?.content,
+            approvalDigest = obj["approval_digest"]?.jsonPrimitive?.content,
+            approvalExpiresAt = obj["approval_expires_at"]?.jsonPrimitive?.content,
             confirmationPrompt = obj["confirmation_prompt"]?.jsonPrimitive?.content,
             blockReason = obj["block_category"]?.jsonPrimitive?.content?.takeIf { it != "none" },
             reversibleEntryId = firstRev,

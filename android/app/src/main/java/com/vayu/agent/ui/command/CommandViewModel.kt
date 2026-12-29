@@ -3,6 +3,7 @@ package com.vayu.agent.ui.command
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayu.agent.data.VayuRepository
+import com.vayu.agent.domain.model.AgentMode
 import com.vayu.agent.domain.model.AuditRecord
 import com.vayu.agent.domain.model.MemoryItemUi
 import com.vayu.agent.domain.model.PermissionItemUi
@@ -18,6 +19,10 @@ import kotlinx.coroutines.launch
 
 data class VayuUiState(
     val paired: Boolean = false,
+    val activeMode: AgentMode = AgentMode.AGENT,
+    val darkTheme: Boolean = true,
+    val reducedMotion: Boolean = false,
+    val onboardingDismissed: Boolean = false,
     val commandInput: String = "",
     val isThinking: Boolean = false,
     val activeTask: TaskFeedItem? = null,
@@ -41,6 +46,22 @@ class CommandViewModel(
 
     val voiceState = voiceManager?.state
 
+    fun setMode(mode: AgentMode) {
+        _uiState.value = _uiState.value.copy(activeMode = mode)
+    }
+
+    fun setDarkTheme(dark: Boolean) {
+        _uiState.value = _uiState.value.copy(darkTheme = dark)
+    }
+
+    fun setReducedMotion(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(reducedMotion = enabled)
+    }
+
+    fun dismissOnboarding() {
+        _uiState.value = _uiState.value.copy(onboardingDismissed = true)
+    }
+
     fun pair(key: String) {
         if (_uiState.value.isThinking) return
         _uiState.value = VayuUiState(isThinking = true)
@@ -53,7 +74,6 @@ class CommandViewModel(
 
     fun stopVoice() {
         voiceManager?.cancel()
-
     }
 
     fun updateCommandInput(value: String) {
@@ -79,12 +99,14 @@ class CommandViewModel(
     }
 
     fun dispatchCommand(text: String, isVoice: Boolean = false) {
+        val mode = _uiState.value.activeMode
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isThinking = true, statusBanner = null)
             val result = repository.submitCommand(
                 text = text,
                 sessionId = _uiState.value.activeSessionId,
-                isVoice = isVoice
+                isVoice = isVoice,
+                mode = mode
             )
             val updatedFeed = (listOf(result) + _uiState.value.recentTasks).take(25)
             _uiState.value = _uiState.value.copy(
@@ -99,10 +121,45 @@ class CommandViewModel(
         }
     }
 
-    fun resolveConfirmation(taskId: String, approved: Boolean) {
+    fun executePlan(taskId: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isThinking = true)
-            val updated = repository.resolveConfirmation(taskId, approved)
+            val updated = repository.executePlan(taskId)
+            val updatedList = _uiState.value.recentTasks.map {
+                if (it.taskId == taskId) updated else it
+            }
+            _uiState.value = _uiState.value.copy(
+                isThinking = false,
+                activeTask = updated,
+                recentTasks = updatedList
+            )
+            refreshAuditAndSecurity()
+        }
+    }
+
+    fun cancelTask(taskId: String) {
+        viewModelScope.launch {
+            if (repository.cancelTask(taskId)) {
+                val updatedList = _uiState.value.recentTasks.map {
+                    if (it.taskId == taskId) it.copy(status = TaskStage.CANCELLED, summary = "Cancelled safely.") else it
+                }
+                _uiState.value = _uiState.value.copy(recentTasks = updatedList)
+            }
+            refreshAuditAndSecurity()
+        }
+    }
+
+    fun resolveConfirmation(taskId: String, approved: Boolean) {
+        val target = _uiState.value.recentTasks.find { it.taskId == taskId }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isThinking = true)
+            val updated = repository.resolveConfirmation(
+                taskId = taskId,
+                approved = approved,
+                approvalId = target?.approvalId,
+                planVersion = target?.planVersion,
+                approvalDigest = target?.approvalDigest
+            )
             val updatedList = _uiState.value.recentTasks.map {
                 if (it.taskId == taskId) updated else it
             }

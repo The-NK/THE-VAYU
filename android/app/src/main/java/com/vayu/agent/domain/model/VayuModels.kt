@@ -3,16 +3,24 @@ package com.vayu.agent.domain.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+enum class AgentMode(val wire: String, val label: String) {
+    ASK("ask", "Ask"),
+    PLAN("plan", "Plan"),
+    AGENT("agent", "Agent")
+}
+
 enum class TaskStage {
     IDLE,
     LISTENING,
     THINKING,
+    PLANNED,
     AWAITING_CONFIRMATION,
     EXECUTING,
     COMPLETED,
     BLOCKED,
     CANCELLED,
-    FAILED
+    FAILED,
+    UNCERTAIN
 }
 
 @Serializable
@@ -31,6 +39,11 @@ data class TaskFeedItem(
     val userInput: String,
     val status: TaskStage,
     val summary: String,
+    val mode: AgentMode = AgentMode.AGENT,
+    val planVersion: Int = 1,
+    val approvalId: String? = null,
+    val approvalDigest: String? = null,
+    val approvalExpiresAt: String? = null,
     val confirmationPrompt: String? = null,
     val blockReason: String? = null,
     val reversibleEntryId: String? = null,
