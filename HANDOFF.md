@@ -17,5 +17,12 @@ Both production images built using a temporary CA mount. The engine passed its D
 
 The recorded five-word Vosk phrase passed after allowing longer local finalization. Warm recognition reused the loaded model and Escape ended a second capture. General dictation misheard both synthetic calendar commands. The test edited one transcript before submission and verified a completed calendar query. Added a separate restricted grammar for common English commands. Full software and device acceptance remains open.
 
-## Final local checkpoint
-Quick commands correctly transcribed both synthetic calendar queries, submitted each after review and produced completed results. The first click through result took 14.21 s and 12.43 s respectively. Subsequent mic startup took 250 ms and 164 ms. Details and outstanding gates are in docs/verification.md. See docs/deployment.md for isolation and setup. All checkpoints are local on vayu/private-voice. Nothing was pushed or deployed.
+## Voice verification
+Quick commands correctly transcribed both synthetic calendar queries, submitted each after review and produced completed results. The first click through result took 14.21 s and 12.43 s respectively. Subsequent mic startup took 250 ms and 164 ms. Details and outstanding gates are in docs/verification.md. See docs/deployment.md for isolation and setup.
+
+## Continue from this branch
+Use `vayu/private-voice`. The last implementation and documentation checkpoint is `cfd008a`. Start with README.md and docs/verification.md. For offline English dictation, run `sh prepare-speech.sh` in desktop before building. The model is excluded from Git.
+
+The floating voice orb is a design concept only. The proposed overlay sits above other apps, can be dragged and collapsed, and opens a microphone panel with a live waveform, Finish and Cancel. The current web client has in-page controls. No system-wide overlay or wake word is implemented.
+
+Keep SRIT untouched. Do not deploy publicly, purchase services or enable sensitive integrations without approval.
