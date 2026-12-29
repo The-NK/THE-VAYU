@@ -33,6 +33,7 @@ export function useVoice(
   notice: (s: string) => void,
 ) {
   const [lang, setLang] = useState("en-US");
+  const quick = lang === "quick";
   const [phase, set] = useState("");
   const [timing, time] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -59,11 +60,13 @@ export function useVoice(
     const voice = synth
       ?.getVoices()
       .find(
-        (v) => v.localService && v.lang.split("-")[0] === lang.split("-")[0],
+        (v) =>
+          v.localService &&
+          v.lang.split("-")[0] === (quick ? "en-US" : lang).split("-")[0],
       );
     if (!voice) return notice("No local playback voice for this language.");
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang;
+    u.lang = quick ? "en-US" : lang;
     u.voice = voice;
     u.onstart = () => set("Speaking");
     u.onend = () => set("");
@@ -82,7 +85,7 @@ export function useVoice(
       return notice(
         "Speech recognition is unavailable here. Use the keyboard.",
       );
-    const cancel=new AbortController()
+    const cancel = new AbortController();
     let active = true,
       frame = 0,
       timer = 0;
@@ -92,7 +95,7 @@ export function useVoice(
     function finish(message = "") {
       if (!active) return;
       active = false;
-      cancel.abort()
+      cancel.abort();
       clearTimeout(timer);
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
@@ -109,12 +112,30 @@ export function useVoice(
       90000,
     );
     try {
-      const installed=lang==="en-US"&&await fetch("/english.tar.gz",{method:"HEAD",signal:cancel.signal}).then(r=>r.ok&&!r.headers.get("content-type")?.includes("text/html")).catch(()=>false)
-      if(!active)return
-      if(installed)set("Loading local speech")
-      const capture=installed?await (await import("./local")).prepare(cancel.signal):null
-      if(!Provider&&!capture)return finish("Speech unavailable here. Type a command.")
-      const local = !!capture ||
+      const installed =
+        (quick || lang === "en-US") &&
+        (await fetch("/english.tar.gz", {
+          method: "HEAD",
+          signal: cancel.signal,
+        })
+          .then(
+            (r) =>
+              r.ok && !r.headers.get("content-type")?.includes("text/html"),
+          )
+          .catch(() => false));
+      if (!active) return;
+      if (quick && !installed)
+        return finish(
+          "Quick commands require the local English model. Select another language or type.",
+        );
+      if (installed) set("Loading local speech");
+      const capture = installed
+        ? await (await import("./local")).prepare(cancel.signal, quick)
+        : null;
+      if (!Provider && !capture)
+        return finish("Speech unavailable here. Type a command.");
+      const local =
+        !!capture ||
         (await Provider?.available?.({
           langs: [lang],
           processLocally: true,
@@ -139,52 +160,70 @@ export function useVoice(
         return;
       }
       set("Listening");
-      clearTimeout(timer)
-      timer=window.setTimeout(()=>finish("Recording limit reached. Review the draft."),30000)
-      audio = new AudioContext(capture?{sampleRate:16000}:{});
-      await audio.resume()
-      if(!active)return
+      clearTimeout(timer);
+      timer = window.setTimeout(
+        () => finish("Recording limit reached. Review the draft."),
+        30000,
+      );
+      audio = new AudioContext(capture ? { sampleRate: 16000 } : {});
+      await audio.resume();
+      if (!active) return;
       const analyser = audio.createAnalyser();
       analyser.fftSize = 1024;
-      const source=audio.createMediaStreamSource(stream);source.connect(analyser);
+      const source = audio.createMediaStreamSource(stream);
+      source.connect(analyser);
       const samples = new Float32Array(analyser.fftSize);
       let last = 0,
         first = 0,
         floor = 0.006,
         ending = false;
-      let finalize=()=>rec?.stop()
-      function result(text:string,final:boolean){
-        if(!active)return
-        if(text)draft(text)
-        if(final){
-          if(last)time(Math.round(performance.now()-last)+" ms from last detected sound to final text")
-          finish(text?"":"No final speech detected. Check the draft.")
+      let finalize = () => rec?.stop();
+      function result(text: string, final: boolean) {
+        if (!active) return;
+        if (text) draft(text);
+        if (final) {
+          if (last)
+            time(
+              Math.round(performance.now() - last) +
+                " ms from last detected sound to final text",
+            );
+          finish(text ? "" : "No final speech detected. Check the draft.");
         }
       }
-      if(capture){
-        finalize=await capture(audio,source,result,()=>finish("Local recognition failed."))
-      }else if(Provider){
-        rec=new Provider()
-        if(local)rec.processLocally=true
-        rec.lang=lang
-        rec.interimResults=true
-        rec.onresult=e=>{
-         const results=Array.from(e.results)
-         result(results.map(r=>r[0].transcript).join(" ").trim(),!!results.at(-1)?.isFinal)
-        }
-        rec.onerror=e=>finish("Recognition stopped · "+e.error+". Type or try again.")
-        rec.onend=()=>finish()
-        rec.start()
+      if (capture) {
+        finalize = await capture(audio, source, result, () =>
+          finish("Local recognition failed."),
+        );
+      } else if (Provider) {
+        rec = new Provider();
+        if (local) rec.processLocally = true;
+        rec.lang = lang;
+        rec.interimResults = true;
+        rec.onresult = (e) => {
+          const results = Array.from(e.results);
+          result(
+            results
+              .map((r) => r[0].transcript)
+              .join(" ")
+              .trim(),
+            !!results.at(-1)?.isFinal,
+          );
+        };
+        rec.onerror = (e) =>
+          finish("Recognition stopped · " + e.error + ". Type or try again.");
+        rec.onend = () => finish();
+        rec.start();
       }
       end.current = () => {
         if (!active || ending) return;
         ending = true;
         set("Understanding");
         finalize();
+        if (capture) stream?.getTracks().forEach((t) => t.stop());
         clearTimeout(timer);
         timer = window.setTimeout(
           () => finish("No final transcript. Check the draft."),
-          4000,
+          capture ? 20000 : 4000,
         );
       };
       function draw() {

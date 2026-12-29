@@ -81,7 +81,17 @@ export interface SecurityStatus {
 }
 
 export interface MemoryExport {
+  routines: Routine[];
   preferences: Array<{ pref_id: string; key: string; value: string }>;
-  contacts: Array<{ contact_id: string; name: string; preferred_channel: string }>;
-  projects: Array<{ project_id: string; name: string; status: string; summary: string }>;
+  contacts: Array<{
+    contact_id: string;
+    name: string;
+    preferred_channel: string;
+  }>;
+  projects: Array<{
+    project_id: string;
+    name: string;
+    status: string;
+    summary: string;
+  }>;
 }

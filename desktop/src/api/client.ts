@@ -11,7 +11,7 @@ const BASE_URL =
   import.meta.env.VITE_VAYU_ENGINE_URL || "http://127.0.0.1:8420";
 
 let bearer = "";
-const conversation = crypto.randomUUID();
+let conversation = crypto.randomUUID();
 export class ApiError extends Error {
   constructor(
     public code: number,
@@ -60,6 +60,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export async function pair(key: string) {
   const response = await send("/pair", { method: "POST" }, key);
   bearer = (await response.json()).token;
+  conversation = crypto.randomUUID();
 }
 export async function stream(
   text: string,

@@ -64,10 +64,42 @@ jobs:
           rustc --test desktop/src-tauri/src/safety.rs -o /tmp/vayu_rust_safety_test
           /tmp/vayu_rust_safety_test
 
+  browser:
+    name: Private browser integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Exercise built client against disposable loopback engine
+        working-directory: desktop
+        run: |
+          pip install ../backend jsonschema pyyaml
+          curl -fsSL --retry 2 https://render.com/schema/render.yaml.json -o "$RUNNER_TEMP/schema.json"
+          python -c "import json,yaml,jsonschema; jsonschema.validate(yaml.safe_load(open('../render.yaml')),json.load(open('$RUNNER_TEMP/schema.json')))"
+          npm ci
+          npm run build
+          export CHROME="$(command -v google-chrome)"
+          export VAYU_PAIRING_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe())')"
+          export VAYU_DATA_DIR="$(mktemp -d)"
+          export CLIENT=http://127.0.0.1:8080
+          uvicorn vayu_engine.api.app:app --port 8420 --no-access-log &
+          engine=$!
+          python -m http.server 8080 --bind 127.0.0.1 --directory dist &
+          web=$!
+          trap 'kill "$engine" "$web"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8420/health
+          node smoke.mjs
+          node boundaries.mjs
+
   docker:
     name: Container Build & Publish (GHCR)
     runs-on: ubuntu-latest
-    needs: [backend, desktop]
+    needs: [backend, desktop, browser]
     permissions:
       contents: read
       packages: write

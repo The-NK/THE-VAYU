@@ -11,3 +11,8 @@ Reviewed FastAPI, policy, sandbox, JSON memory, audit, React/Vite, Tauri preflig
 
 ## Android and permission regressions
 28 backend tests pass, including eight concurrent requests sharing one key, default denial, origin checks, revocation, undo, memory wipe and rate limits. Kotlin 2.0.21 compiled LocalSafetyGuard and JUnit passed all three guard tests. The Android app now requires HTTPS pairing, requests audio on tap, uses on-device recognition, edits transcripts before submission and removes fabricated fallback data. Calendar launching is a local confirmation only. Android SDK, emulator and hardware verification remain open.
+
+## Voice and container checks
+Both production images built using a temporary CA mount. The engine passed its Docker health check on PORT 9372. Nginx initially could not read a mode-0600 configuration, then the loopback probe inherited a proxy. Fixed the config mode and static ownership and disabled proxy use for the probe. The read-only web container passed Docker health. The real Chromium permission-denial, cancellation, approval, reversal, filtering and logout checks passed. Both Rust preflight tests passed.
+
+The recorded five-word Vosk phrase passed after allowing longer local finalization. Warm recognition reused the loaded model and Escape ended a second capture. General dictation misheard both synthetic calendar commands. The test edited one transcript before submission and verified a completed calendar query. Added a separate restricted grammar for common English commands. Full software and device acceptance remains open.

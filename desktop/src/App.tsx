@@ -76,6 +76,7 @@ export function App() {
     preferences: [],
     contacts: [],
     projects: [],
+    routines: [],
   });
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [permissions, setPermissions] = useState<PermissionGrant[]>([]);
@@ -103,12 +104,21 @@ export function App() {
   const activeTask = tasks[0];
   const granted = (id: string) =>
     permissions.some((p) => p.permission_id === id && p.granted);
+  useEffect(() => {
+    if (!paired) return;
+    const expiry = window.setTimeout(() => {
+      cancel();
+      reset();
+      notice("Session expired. Pair again.");
+    }, 3600000);
+    return () => clearTimeout(expiry);
+  }, [paired]);
   function reset() {
     connect(false);
     setTasks([]);
     setAudit([]);
     setSecurity(null);
-    setMemory({ preferences: [], contacts: [], projects: [] });
+    setMemory({ preferences: [], contacts: [], projects: [], routines: [] });
     setPermissions([]);
     setRoutines([]);
     setInput("");
@@ -156,8 +166,9 @@ export function App() {
     if (page === "command" || page === "security")
       setPermissions(await vayuApi.listPermissions());
     if (page === "memory") {
-      setMemory(await vayuApi.getMemory());
-      setRoutines(await vayuApi.listRoutines());
+      const data = await vayuApi.getMemory();
+      setMemory(data);
+      setRoutines(data.routines);
     }
   }
   function change(fn: () => Promise<unknown>) {
@@ -169,6 +180,7 @@ export function App() {
   function navigate(page: Tab) {
     if (running.current) return;
     voice.stop();
+    preview("");
     setTab(page);
     void run(() => load(page));
   }
@@ -207,7 +219,17 @@ export function App() {
   }, [alarms]);
   function submit() {
     const text = input.trim();
-    if (!text || busy) return;
+    if (
+      !text ||
+      busy ||
+      [
+        "Checking microphone",
+        "Loading local speech",
+        "Listening",
+        "Understanding",
+      ].includes(voice.phase)
+    )
+      return;
     voice.stop();
     notice("");
     preview("");
@@ -227,6 +249,12 @@ export function App() {
     const term = text.match(/^search (?:for )?(.+)$/i);
     const app = text.match(/^open (maps|calendar|youtube)$/i);
     if (term || app) {
+      if (
+        /\b(password|otp|pin|secret|token|bank|wallet|crypto|payment|bitcoin|authenticator)\b/i.test(
+          text,
+        )
+      )
+        return notice("Sensitive searches are disabled.");
       if (!granted("browser.research"))
         return notice("Enable browser links in Permissions first.");
       preview(
@@ -433,6 +461,12 @@ export function App() {
                       );
                     notice("");
                     preview("");
+                    if (
+                      input.trim() &&
+                      !confirm("Replace the current draft with dictation?")
+                    )
+                      return;
+                    setInput("");
                     void voice.listen();
                   }}
                 >
@@ -474,6 +508,7 @@ export function App() {
                   value={voice.lang}
                   onChange={(e) => voice.setLang(e.target.value)}
                 >
+                  <option value="quick">Quick commands · EN</option>
                   {[
                     "en-US",
                     "en-IN",
@@ -486,7 +521,11 @@ export function App() {
                     <option key={l}>{l}</option>
                   ))}
                 </select>
-                <small>Review before sending · English commands</small>
+                <small>
+                  {voice.lang === "quick"
+                    ? "List events · Show my calendar · Open Maps, Calendar or YouTube"
+                    : "Review before sending · English commands"}
+                </small>
                 <span className="grow" />
                 <kbd>Ctrl / ⌘ K</kbd>
               </div>
@@ -629,11 +668,13 @@ export function App() {
                           change(() => vayuApi.reverseAudit(id))
                         }
                       >
-                        <RotateCcw /> Undo {t.reversible_entry_ids.length>1?i+1:""}
+                        <RotateCcw /> Undo{" "}
+                        {t.reversible_entry_ids.length > 1 ? i + 1 : ""}
                       </button>
                     ))}
                     {t === activeTask &&
                       t.status === "completed" &&
+                      t.reversible_entry_ids.length > 0 &&
                       t.steps.at(-1)?.proposal.action_type ===
                         "create_note" && (
                         <button
