@@ -1,42 +1,33 @@
-# Vayu System Architecture & Security Boundary Specification
+# Architecture and feature inventory
 
-## 1. Design Philosophy
+## Request path
 
-Vayu is built around one architectural rule: **the LLM or planner never possesses ambient authority.**
+React keeps the editable draft, session token and tab reminders in memory. Only submitting a draft sends text to FastAPI. Local reminders and external-link previews bypass the engine. An explicit link click shares the query with the named site. These actions never enter engine history or its audit. The microphone visualization samples the live MediaStream through Web Audio. The static contour illustration carries no voice data.
 
-Every action proposed by natural language understanding passes through deterministic policy verification (`PolicyEngine`), capability scoping (`SandboxExecutor`), explicit user confirmation when high-impact, and immutable audit recording (`AuditLogger`).
+For US English with the model installed, an AudioWorklet passes 16 kHz mono blocks to a Vosk WebAssembly worker. The acoustic model can stay warm for two minutes. Capture stops on completion, Escape, navigation, tab hiding or the recording deadline. Other locales try browser-local recognition before asking permission for provider processing. The recognition service may use a separate microphone stream. Noise suppression, automatic gain and echo cancellation are device requests. An adaptive RMS threshold and silence window supplement provider endpoint detection. Playback uses installed local speech synthesis voices only. The Python transcript adapter handles text fixtures, with no backend audio recognition.
 
----
+The API authenticates the owner session before routing. POST /commands/stream sends newline-delimited phase, step result and final task records. POST /commands returns a single JSON task. Deterministic normalization and planning precede policy checks across every step. Hard blocks stop the whole plan. Confirmation pauses the plan until an explicit decision. Scoped adapters check grants during execution. A failure skips later steps. Cancellation can stop remaining steps and cannot retract an action already running. Review history after any interruption. No LLM interprets retrieved content. No client supplies executable code, arbitrary tool parameters or host paths.
 
-## 2. Twelve-Step Execution Pipeline
+## Capabilities
 
-1. **Ingest**: Receive voice audio frames or typed text along with active device metadata (`android` or `desktop`) and session ID.
-2. **Transcribe & Normalize**: If voice, stream through the low-latency STT adapter with user vocabulary hints (contacts, app names). Normalize filler words and self-corrections (e.g., *"Wait, send it to Maya instead"*).
-3. **Resolve Intent & Context**: Combine current utterance, active session turns, encrypted user memory (frequent contacts, preferred apps, active projects), and device capabilities.
-4. **Safety & Policy Evaluation**: Run deterministic rules against the intent, target app/package/domain, action type, and volume.
-5. **Hard Block Gate**: If blocked (payment, banking, crypto, password manager, authenticator, unapproved install, system security tampering), terminate immediately, log the blocked attempt, and explain calmly without workarounds.
-6. **Confirmation Gate**: If high-impact (outbound message, deletion/overwrite, shared resource mutation, batch > threshold), pause the task in `AWAITING_CONFIRMATION`, persist a structured preview, and wait for explicit user approval.
-7. **Structured Action Planning**: Emit an ordered `ActionPlan` of typed, minimal-privilege `ActionStep` nodes with expected outcomes and rollback strategies.
-8. **Sandboxed Execution**: Dispatch each step through `SandboxExecutor`, enforcing workspace directory jails, network host allowlists, timeouts, and transient retries.
-9. **Outcome Verification**: Verify post-conditions (e.g., file moved to expected path, calendar event ID returned, message dispatch receipt).
-10. **Memory Update**: Store non-sensitive preference updates or project context (actively scrubbed for secrets/credentials). Detect repeated behavior patterns to propose optional routines.
-11. **Audit Recording**: Persist an append-only `AuditEntry` containing actor, intent, policy verdict, redacted parameters, outcome, and reversal handle.
-12. **Concise Response**: Deliver a calm, verifiable summary (*"Message sent to John via Slack"*, *"Moved 14 PDFs to Documents/Invoices — Undo available"*).
+| Surface | Available behavior | Boundary |
+|---|---|---|
+| Assistant | Editable interim text, language picker, pause/resume playback, interruption, keyboard shortcuts, themes, reduced motion, history and search | English command grammar. No open-ended conversation, translation, wake word or automatic background listening |
+| Notes | Write a unique Markdown note, soft-delete a sandbox file after approval, undo if safe | Files live on the engine. No general filesystem access or automatic file organization |
+| Calendar | Schedule, list and undo temporary events | Time is a label. No calendar provider, invitations or durable scheduling |
+| Reminders | In-tab alert for seconds, minutes or hours up to one day. Dismiss to cancel | No system notifications. Closing or refreshing the tab loses alerts. Browser throttling can delay them |
+| Search and apps | Preview DuckDuckGo queries and fixed Maps, YouTube or Calendar links. Open by clicking | Server checks supplied URLs against an allowlist without fetching. No browser automation or verification of a destination |
+| Context | Up to five steps separated by “then”, note references, messaging follow-ups, corrections such as “Call Ravi… wait, no, Maya instead” | The corrected call is unsupported. Messages are preview only. No SMS, Slack, WhatsApp or Telegram delivery |
+| Inspector and activity | Latest structured task, policy outcomes, redacted audit, scoped reversal | Audit is append-only application data, without tamper evidence. Undo closures expire on restart or eviction |
+| Memory | Store, edit and delete preferences. View and delete contacts/projects. API upserts and export. Wipe all memory and routines | Preferences are records. No universal application of preferences. Optional pattern learning stores repeated commands encrypted. Disable future collection via Permissions and wipe to remove old counts |
+| Routines | Create and delete via API. Inspect and toggle saved status | No scheduler executes routines |
+| Android source | HTTPS pairing, local safety check, on-device speech on supported API 31+ devices, transcript editing, explicit device calendar launch prompt | Requires OS permissions and an installed calendar handler. No remote launch or accessibility automation. App unverified |
+| Tauri source | Local React shell with Rust target preflight | No privileged execution. WebView, model worker CSP and packaging unverified |
 
----
+## Trust and recovery
 
-## 3. Defense-in-Depth Safety Boundaries
+Each deployment has one owner. The pairing key exchanges for an in-memory bearer valid for one hour. DELETE /pairing revokes that session. Sixteen simultaneous sessions, twenty pairing requests and 240 private requests per minute are process-wide bounds. Health is public. Use exact CORS origins and HTTPS off loopback. No cookie authentication. A hostile client with an owner token can change grants. Device labels and conversation IDs are context, never identity.
 
-| Layer | Component | Responsibility |
-| --- | --- | --- |
-| **Client Pre-Flight (Android)** | `LocalSafetyGuard.kt` & `VayuAccessibilityBridge.kt` | Rejects blocked package names and sensitive UI windows before inspecting screen nodes or dispatching intents. |
-| **Client Pre-Flight (Desktop)** | `src-tauri/src/safety.rs` | Blocks forbidden URLs, financial binaries, and system credential stores inside the Rust IPC host. |
-| **Backend Policy Engine** | `policy_engine.py` | Authoritative classification (`ALLOW`, `REQUIRE_CONFIRMATION`, `HARD_BLOCK`) with domain, package, keyword, and batch-size rules. |
-| **Execution Sandbox** | `executor.py` | Path traversal prevention (`realpath` jail), host allowlisting, soft-delete trash staging for reversal. |
-| **Memory Guard** | `memory.py` | Pattern-based secret rejection + symmetric field encryption (`Fernet`). |
+One process serializes state mutations. Clients should reuse Idempotency-Key for the same submission only. The most recent 1,024 keys and up to 200 tasks live in RAM. Clearing history drops context and pending plans. Replay protection cannot survive restarts. Confirmations are single-use. Safe reads retry once on connection failure. Writes require user review on uncertain outcomes. File undo checks for conflicts. Neither file writes nor audit appends form a distributed transaction.
 
----
-
-## 4. Cross-Platform Continuity
-
-Tasks live in a shared backend session model (`TaskSession`). A user can initiate a multi-step research and scheduling workflow via voice on Android while commuting, pause at a confirmation card, and review the full side-by-side plan and audit trail on the Desktop workspace to approve and complete execution.
+Memory uses a Fernet-encrypted file replaced atomically. Back up the data and key before upgrading. The legacy loader preserves grants, clears plaintext pattern counts and migrates the file. Earlier audit files can contain unredacted text. Review and secure old volumes before reuse. Current audit writes retain action types, outcomes, rule IDs, timestamps and reversal identifiers. Keep access logs off, protect monitoring exports and never rely on regex secret detection as a data-loss prevention system.
