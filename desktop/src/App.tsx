@@ -117,6 +117,8 @@ export function App() {
   const [showOnboarding, setShowOnboarding] = useState(() => !settings.onboardingCompleted);
   const [session, setSession] = useState<SessionMe | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [hidePrivate, setHidePrivate] = useState(false);
+  const [taskFilter, setTaskFilter] = useState<"all" | "active" | "completed">("all");
 
   async function refreshSession() {
     try {
@@ -823,8 +825,38 @@ export function App() {
               </section>
             )}
 
-            <div className="row">
+            <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
               <h2>{copy.conversation}</h2>
+              <button
+                type="button"
+                aria-label="New topic"
+                onClick={() => {
+                  setInput("");
+                  preview("");
+                  retry.current = { text: "", id: "" };
+                  notice("Started a fresh topic context.");
+                  field.current?.focus();
+                }}
+              >
+                New topic
+              </button>
+              <button
+                type="button"
+                aria-pressed={hidePrivate}
+                aria-label="Hide private previews"
+                onClick={() => setHidePrivate((v) => !v)}
+              >
+                {hidePrivate ? "Show previews" : "Hide previews"}
+              </button>
+              <select
+                aria-label="Filter tasks by status"
+                value={taskFilter}
+                onChange={(e) => setTaskFilter(e.target.value as "all" | "active" | "completed")}
+              >
+                <option value="all">All tasks</option>
+                <option value="active">Active / pending</option>
+                <option value="completed">Completed</option>
+              </select>
               <span className="grow" />
               <label>
                 <Search aria-hidden="true" />
@@ -848,6 +880,11 @@ export function App() {
               </button>
             </div>
             <small>{[voice.timing, metric].filter(Boolean).join(" · ")}</small>
+            {hidePrivate && (
+              <div className="review-box" role="status">
+                <strong>Private previews hidden.</strong> Sensitive task history is masked on shared screens.
+              </div>
+            )}
             {!tasks.length && (
               <div className="empty">
                 <AudioLines aria-hidden="true" />
@@ -857,7 +894,14 @@ export function App() {
                 </p>
               </div>
             )}
-            {tasks
+            {!hidePrivate && tasks
+              .filter((t) =>
+                taskFilter === "all"
+                  ? true
+                  : taskFilter === "completed"
+                    ? t.status === "completed"
+                    : t.status !== "completed",
+              )
               .filter((t) =>
                 (t.normalized_input + t.summary)
                   .toLowerCase()
@@ -1244,14 +1288,16 @@ export function App() {
             { id: "mode-plan", label: "Switch to Plan mode (proposals)", category: "Mode", run: () => { setTab("command"); setMode("plan"); } },
             { id: "mode-agent", label: "Switch to Agent mode (policy-gated)", category: "Mode", run: () => { setTab("command"); setMode("agent"); } },
             { id: "mode-research", label: "Switch to Research mode (live search)", category: "Mode", run: () => { setTab("command"); setMode("research"); } },
-            { id: "nav-command", label: "Go to Assistant", category: "Tab", run: () => navigate("command") },
+            { id: "nav-command", label: "Go to Assistant", category: "Tab", shortcut: "Ctrl+K", run: () => navigate("command") },
             { id: "nav-live", label: "Go to Inspector", category: "Tab", run: () => navigate("live") },
             { id: "nav-audit", label: "Go to Activity", category: "Tab", run: () => navigate("audit") },
             { id: "nav-memory", label: "Go to Memory", category: "Tab", run: () => navigate("memory") },
             { id: "nav-security", label: "Go to Permissions", category: "Tab", run: () => navigate("security") },
             { id: "nav-settings", label: "Go to Settings", category: "Tab", run: () => navigate("settings") },
-            { id: "toggle-orb", label: settings.orbEnabled ? "Hide floating orb" : "Show floating orb", category: "View", run: () => updateSettings({ ...settings, orbEnabled: !settings.orbEnabled }) },
+            { id: "new-topic", label: "Start new topic", category: "Workspace", run: () => { setTab("command"); setInput(""); preview(""); retry.current = { text: "", id: "" }; notice("Started a fresh topic context."); } },
+            { id: "toggle-orb", label: settings.orbEnabled ? "Hide floating orb" : "Show floating orb", category: "View", shortcut: "Ctrl+Shift+V", run: () => updateSettings({ ...settings, orbEnabled: !settings.orbEnabled }) },
             { id: "toggle-theme", label: dark ? "Switch to light theme" : "Switch to dark theme", category: "View", run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
+            { id: "native-launch", label: "Launch local OS app", category: "Native", disabled: true, disabledReason: "Requires paired native desktop or Android companion.", run: () => {} },
           ] as PaletteAction[]
         }
       />

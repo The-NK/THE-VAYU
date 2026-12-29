@@ -307,4 +307,43 @@ export interface ResearchResult {
   uncertainty_note?: string | null;
   retrieved_at: string;
   cached: boolean;
+  revision_id?: number;
+  preset?: "quick" | "standard" | "deep";
+  scope?: string;
+  outline?: string[];
+  coverage_gaps?: string[];
+  stop_reason?: string;
+  pinned_source_ids?: string[];
+  excluded_source_ids?: string[];
+}
+
+export interface ResearchProviderInfo {
+  id: string;
+  label: string;
+  scope: string;
+  configured: boolean;
+  general_web_search: boolean;
+  notes: string;
+}
+
+export interface ResearchProviderCapabilities {
+  general_web_search_enabled: boolean;
+  active_scope: string;
+  limitation_notice?: string | null;
+  presets: Record<string, { max_results: number; max_calls: number }>;
+  providers: ResearchProviderInfo[];
+}
+
+export interface FetchedUrlResult {
+  source_id?: string;
+  url: string;
+  final_url?: string;
+  domain?: string;
+  retrieval_status: string;
+  title?: string;
+  main_text?: string;
+  sections?: Array<{ locator: string; heading: string; text: string }>;
+  sha256?: string;
+  error?: string;
+  retrieved_at: string;
 }

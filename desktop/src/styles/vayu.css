@@ -1000,10 +1000,15 @@ h1.page-title {
   color: var(--ink);
 }
 .palette-item:hover,
-.palette-item:focus-visible {
+.palette-item:focus-visible,
+.palette-item.selected {
   background: var(--wash);
   border-color: var(--border);
   color: var(--accent);
+}
+.palette-item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 

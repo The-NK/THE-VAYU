@@ -6,6 +6,7 @@ import type {
   CredentialMetadata,
   CredentialPage,
   DiagnosticsSnapshot,
+  FetchedUrlResult,
   MemoryExport,
   ModelSpec,
   PairedDevice,
@@ -13,6 +14,7 @@ import type {
   ProviderCheckResult,
   ProviderStatus,
   ReminderItem,
+  ResearchProviderCapabilities,
   ResearchResult,
   Routine,
   SecurityStatus,
@@ -315,12 +317,30 @@ export const vayuApi = {
     domain_filter?: string;
     freshness_days?: number;
     limit?: number;
+    preset?: "quick" | "standard" | "deep";
     test_fixture?: string;
+    force_refresh?: boolean;
   }) =>
     request<ResearchResult>("/research/query", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  researchProviders: () => request<ResearchProviderCapabilities>("/research/providers"),
+  researchFetchUrl: (url: string) =>
+    request<FetchedUrlResult>("/research/fetch-url", {
+      method: "POST",
+      body: JSON.stringify({ url }),
+    }),
+  researchUpdateSources: (
+    researchId: string,
+    payload: { pin_ids?: string[]; exclude_ids?: string[] },
+  ) =>
+    request<ResearchResult>(`/research/${researchId}/sources`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getVersion: () =>
+    request<{ api_version: string; compatible: boolean; features?: string[] }>("/version"),
   cancelResearch: (researchId: string) =>
     request<{ research_id: string; status: string }>(`/research/${researchId}/cancel`, {
       method: "POST",

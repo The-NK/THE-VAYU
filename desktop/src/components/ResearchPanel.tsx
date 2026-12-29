@@ -1,7 +1,24 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, ExternalLink, Globe, ShieldCheck, Square } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Globe,
+  Info,
+  Link2,
+  Pin,
+  RefreshCw,
+  ShieldCheck,
+  Square,
+  XCircle,
+} from "lucide-react";
 import { vayuApi } from "../api/client";
-import type { ResearchResult } from "../types";
+import type {
+  FetchedUrlResult,
+  ResearchProviderCapabilities,
+  ResearchResult,
+} from "../types";
 
 const FILTER_KEY = "vayu.research.filters.v1";
 
@@ -12,6 +29,7 @@ interface Props {
 
 export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   const [query, setQuery] = useState(initialQuery);
+  const [preset, setPreset] = useState<"quick" | "standard" | "deep">("standard");
   const [domainFilter, setDomainFilter] = useState(() => {
     try {
       return JSON.parse(sessionStorage.getItem(FILTER_KEY) || "{}").domainFilter || "";
@@ -27,12 +45,23 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
     }
   });
   const [loading, setLoading] = useState(false);
+  const [caps, setCaps] = useState<ResearchProviderCapabilities | null>(null);
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [pinnedIds, setPinnedIds] = useState<string[]>([]);
+  const [excludedIds, setExcludedIds] = useState<string[]>([]);
+  const [directUrl, setDirectUrl] = useState("");
+  const [fetchedDoc, setFetchedDoc] = useState<FetchedUrlResult | null>(null);
+  const [fetchingUrl, setFetchingUrl] = useState(false);
 
   useEffect(() => {
     if (initialQuery) setQuery(initialQuery);
   }, [initialQuery]);
+
+  useEffect(() => {
+    vayuApi.researchProviders().then(setCaps).catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {
@@ -50,12 +79,16 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
     try {
       const res = await vayuApi.researchQuery({
         query: q,
+        preset,
         domain_filter: domainFilter.trim(),
         ...(freshnessDays ? { freshness_days: Number(freshnessDays) } : {}),
-        limit: 4,
+        limit: preset === "quick" ? 2 : preset === "deep" ? 6 : 4,
       });
       setResult(res);
       setActiveId(res.research_id);
+      setPinnedIds(res.pinned_source_ids || []);
+      setExcludedIds(res.excluded_source_ids || []);
+      setDrawerOpen(true);
       if (res.status === "unavailable") {
         onNotice("Search provider unavailable. No fabricated answer generated.");
       }
@@ -63,6 +96,37 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
       onNotice(err instanceof Error ? err.message : "Research query failed.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function resynthesize(nextPinned: string[], nextExcluded: string[]) {
+    if (!result) return;
+    try {
+      const updated = await vayuApi.researchUpdateSources(result.research_id, {
+        pin_ids: nextPinned,
+        exclude_ids: nextExcluded,
+      });
+      setResult(updated);
+      setPinnedIds(updated.pinned_source_ids || nextPinned);
+      setExcludedIds(updated.excluded_source_ids || nextExcluded);
+      onNotice(`Re-synthesized answer (revision ${updated.revision_id || 2}).`);
+    } catch (err) {
+      onNotice(err instanceof Error ? err.message : "Could not re-synthesize.");
+    }
+  }
+
+  async function handleFetchUrl(e: React.FormEvent) {
+    e.preventDefault();
+    const u = directUrl.trim();
+    if (!u || fetchingUrl) return;
+    setFetchingUrl(true);
+    try {
+      const doc = await vayuApi.researchFetchUrl(u);
+      setFetchedDoc(doc);
+    } catch (err) {
+      onNotice(err instanceof Error ? err.message : "URL fetch blocked or failed.");
+    } finally {
+      setFetchingUrl(false);
     }
   }
 
@@ -81,12 +145,31 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
 
   return (
     <section className="vayu-card research-panel" aria-label="Grounded Research">
-      <div className="row" style={{ marginBottom: 8 }}>
+      <div className="row" style={{ marginBottom: 4 }}>
         <Globe aria-hidden="true" />
         <h2 style={{ margin: 0 }}>Grounded live research</h2>
         <span className="grow" />
         <span className="badge">SSRF-guarded · HTTPS only</span>
       </div>
+
+      {caps && (
+        <div className="review-box" role="status" aria-label="Search provider availability">
+          <div className="row">
+            <Info aria-hidden="true" />
+            <strong>
+              {caps.general_web_search_enabled
+                ? "General web search enabled"
+                : "General web search: not configured"}
+            </strong>
+            <span className="badge">{caps.active_scope.replaceAll("_", " ")}</span>
+          </div>
+          {caps.limitation_notice && (
+            <div className="vayu-muted" style={{ fontSize: 12, marginTop: 4 }}>
+              {caps.limitation_notice}
+            </div>
+          )}
+        </div>
+      )}
 
       <form onSubmit={runSearch} className="research-form">
         <div className="row">
@@ -99,13 +182,22 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
             required
             style={{ flex: 1 }}
           />
+          <select
+            aria-label="Research preset"
+            value={preset}
+            onChange={(e) => setPreset(e.target.value as "quick" | "standard" | "deep")}
+          >
+            <option value="quick">Quick (2)</option>
+            <option value="standard">Standard (4)</option>
+            <option value="deep">Deep (outline)</option>
+          </select>
           <input
             type="text"
             aria-label="Domain filter"
             placeholder="Domain (e.g. wikipedia.org)"
             value={domainFilter}
             onChange={(e) => setDomainFilter(e.target.value)}
-            style={{ width: 170 }}
+            style={{ width: 165 }}
           />
           <select
             aria-label="Freshness filter"
@@ -128,8 +220,43 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
         </div>
       </form>
 
+      <form onSubmit={handleFetchUrl} className="research-form" style={{ marginTop: 4 }}>
+        <div className="row">
+          <Link2 aria-hidden="true" />
+          <input
+            type="url"
+            aria-label="Public HTTPS URL"
+            placeholder="Or read a public HTTPS doc URL directly (e.g. https://docs.python.org/3/)"
+            value={directUrl}
+            onChange={(e) => setDirectUrl(e.target.value)}
+            style={{ flex: 1 }}
+          />
+          <button type="submit" disabled={fetchingUrl || !directUrl.trim()}>
+            {fetchingUrl ? "Reading…" : "Read URL"}
+          </button>
+        </div>
+      </form>
+
+      {fetchedDoc && (
+        <div className="review-box" aria-label="Retrieved URL preview">
+          <div className="row">
+            <strong>{fetchedDoc.title || fetchedDoc.url}</strong>
+            <span className="badge">{fetchedDoc.retrieval_status}</span>
+            <span className="grow" />
+            <button type="button" onClick={() => setFetchedDoc(null)}>
+              Close
+            </button>
+          </div>
+          {fetchedDoc.error ? (
+            <p className="vayu-muted">{fetchedDoc.error}</p>
+          ) : (
+            <p className="vayu-muted">{(fetchedDoc.main_text || "").slice(0, 320)}…</p>
+          )}
+        </div>
+      )}
+
       {result && (
-        <div className="research-results" style={{ marginTop: 14 }}>
+        <div className="research-results" style={{ marginTop: 10 }}>
           <div className="review-box">
             <div className="row">
               {result.answer.grounded ? (
@@ -139,10 +266,16 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
               )}
               <strong>Answer</strong>
               <span className="badge">{result.status}</span>
+              <span className="badge">rev {result.revision_id || 1}</span>
               {result.cached && <span className="badge">cached</span>}
               {result.conflict_detected && <span className="badge">conflict detected</span>}
             </div>
             <p>{result.answer.text}</p>
+            {result.outline && result.outline.length > 0 && (
+              <div className="vayu-muted" style={{ fontSize: 12 }}>
+                <strong>Outline:</strong> {result.outline.join(" · ")}
+              </div>
+            )}
             {result.uncertainty_note && (
               <p className="vayu-muted">
                 <strong>Note:</strong> {result.uncertainty_note}
@@ -150,32 +283,89 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
             )}
           </div>
 
-          <h3 style={{ marginTop: 14 }}>
-            Retrieved evidence ({result.evidence.length})
-          </h3>
-          {result.evidence.length === 0 ? (
-            <p className="vayu-muted">No verified citations returned.</p>
-          ) : (
-            <div className="evidence-list">
-              {result.evidence.map((ev, idx) => (
-                <article key={`${ev.source_id}-${idx}`} className="review-box">
-                  <div className="row">
-                    <strong>{ev.title}</strong>
-                    <span className="grow" />
-                    <span className="badge">{ev.domain}</span>
-                    {ev.quarantined && <span className="badge">quarantined</span>}
-                  </div>
-                  <p className="vayu-muted">{ev.snippet}</p>
-                  <div className="row" style={{ fontSize: 12 }}>
-                    <span>Published: {new Date(ev.published_at).toLocaleDateString()}</span>
-                    <span className="grow" />
-                    <a href={ev.url} target="_blank" rel="noreferrer">
-                      Source <ExternalLink aria-hidden="true" />
-                    </a>
-                  </div>
-                </article>
-              ))}
-            </div>
+          <div className="row" style={{ marginTop: 12 }}>
+            <h3 style={{ margin: 0 }}>
+              Retrieved evidence ({result.evidence.length})
+            </h3>
+            <span className="grow" />
+            <button
+              type="button"
+              aria-expanded={drawerOpen}
+              onClick={() => setDrawerOpen((v) => !v)}
+            >
+              {drawerOpen ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+              {drawerOpen ? "Hide evidence drawer" : "Show evidence drawer"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void resynthesize(pinnedIds, excludedIds)}
+            >
+              <RefreshCw aria-hidden="true" /> Re-synthesize
+            </button>
+          </div>
+
+          {drawerOpen && (
+            result.evidence.length === 0 ? (
+              <p className="vayu-muted">No verified citations returned.</p>
+            ) : (
+              <div className="evidence-list" aria-label="Evidence drawer">
+                {result.evidence.map((ev, idx) => {
+                  const sid = ev.source_id || String(idx);
+                  const isPinned = pinnedIds.includes(sid);
+                  const isExcluded = excludedIds.includes(sid);
+                  return (
+                    <article
+                      key={`${sid}-${idx}`}
+                      className="review-box"
+                      style={{ opacity: isExcluded ? 0.55 : 1 }}
+                    >
+                      <div className="row">
+                        <strong>{ev.title}</strong>
+                        <span className="grow" />
+                        <span className="badge">{ev.domain}</span>
+                        {isPinned && <span className="badge">pinned</span>}
+                        {isExcluded && <span className="badge">excluded</span>}
+                        {ev.quarantined && <span className="badge">quarantined</span>}
+                      </div>
+                      <p className="vayu-muted">{ev.snippet}</p>
+                      <div className="row" style={{ fontSize: 12 }}>
+                        <span>Published: {new Date(ev.published_at).toLocaleDateString()}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextP = isPinned
+                              ? pinnedIds.filter((x) => x !== sid)
+                              : [...pinnedIds, sid];
+                            const nextE = excludedIds.filter((x) => x !== sid);
+                            setPinnedIds(nextP);
+                            setExcludedIds(nextE);
+                          }}
+                        >
+                          <Pin aria-hidden="true" /> {isPinned ? "Unpin" : "Pin"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextE = isExcluded
+                              ? excludedIds.filter((x) => x !== sid)
+                              : [...excludedIds, sid];
+                            const nextP = pinnedIds.filter((x) => x !== sid);
+                            setExcludedIds(nextE);
+                            setPinnedIds(nextP);
+                          }}
+                        >
+                          <XCircle aria-hidden="true" /> {isExcluded ? "Include" : "Exclude"}
+                        </button>
+                        <span className="grow" />
+                        <a href={ev.url} target="_blank" rel="noreferrer">
+                          Source <ExternalLink aria-hidden="true" />
+                        </a>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )
           )}
         </div>
       )}

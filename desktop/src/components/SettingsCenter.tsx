@@ -827,7 +827,7 @@ export function SettingsCenter({
           <>
             <h2>About &amp; Diagnostics</h2>
             <p className="vayu-muted">
-              Vayu v0.3.0 — Private, single-owner voice &amp; action assistant. Development
+              Vayu v0.4.0 — Private, single-owner voice &amp; action assistant. Development
               candidate; open release gates documented in <code>docs/verification.md</code>.
             </p>
             {diagnostics ? (
