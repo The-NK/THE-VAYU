@@ -1,0 +1,98 @@
+"""Environment-driven configuration for Vayu Engine.
+
+Safety note:
+- No credentials or API keys are ever hardcoded in this module.
+- All paths used by the sandbox are resolved relative to an explicit data root
+  so agent file operations cannot escape into host system directories.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class VayuConfig:
+    """Immutable runtime configuration loaded from environment variables."""
+
+    env: str = "development"
+    host: str = "127.0.0.1"
+    port: int = 8420
+    data_dir: Path = field(default_factory=lambda: Path("./.vayu_data").resolve())
+    encryption_key: str | None = None
+    allowed_hosts: tuple[str, ...] = (
+        "en.wikipedia.org",
+        "docs.python.org",
+        "developer.android.com",
+        "tauri.app",
+    )
+    cors_origins: tuple[str, ...] = (
+        "http://localhost:1420",
+        "http://127.0.0.1:1420",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        "tauri://localhost",
+    )
+    batch_confirmation_threshold: int = 5
+    voice_latency_budget_ms: int = 450
+    llm_provider: str = "deterministic_local"
+    llm_model: str = ""
+    llm_api_key: str = ""
+
+    @property
+    def sandbox_workspace_dir(self) -> Path:
+        return (self.data_dir / "sandbox_workspace").resolve()
+
+    @property
+    def sandbox_trash_dir(self) -> Path:
+        return (self.data_dir / "sandbox_trash").resolve()
+
+    @property
+    def audit_log_path(self) -> Path:
+        return (self.data_dir / "audit_log.jsonl").resolve()
+
+    @property
+    def memory_db_path(self) -> Path:
+        return (self.data_dir / "memory_store.json").resolve()
+
+    @classmethod
+    def from_env(cls, data_dir_override: Path | None = None) -> VayuConfig:
+        raw_dir = data_dir_override or Path(os.getenv("VAYU_DATA_DIR", "./.vayu_data"))
+        data_dir = raw_dir.expanduser().resolve()
+
+        raw_hosts = os.getenv(
+            "VAYU_ALLOWED_HOSTS",
+            "en.wikipedia.org,docs.python.org,developer.android.com,tauri.app",
+        )
+        allowed_hosts = tuple(
+            h.strip().lower() for h in raw_hosts.split(",") if h.strip()
+        )
+
+        raw_cors = os.getenv(
+            "VAYU_CORS_ORIGINS",
+            "http://localhost:1420,http://127.0.0.1:1420,http://localhost:8080,http://127.0.0.1:8080,tauri://localhost",
+        )
+        cors_origins = tuple(o.strip() for o in raw_cors.split(",") if o.strip())
+
+        raw_key = os.getenv("VAYU_ENCRYPTION_KEY", "").strip() or None
+
+        return cls(
+            env=os.getenv("VAYU_ENV", "development"),
+            host=os.getenv("VAYU_HOST", "127.0.0.1"),
+            port=int(os.getenv("VAYU_PORT", "8420")),
+            data_dir=data_dir,
+            encryption_key=raw_key,
+            allowed_hosts=allowed_hosts,
+            cors_origins=cors_origins,
+            batch_confirmation_threshold=int(
+                os.getenv("VAYU_BATCH_CONFIRMATION_THRESHOLD", "5")
+            ),
+            voice_latency_budget_ms=int(
+                os.getenv("VAYU_VOICE_LATENCY_BUDGET_MS", "450")
+            ),
+            llm_provider=os.getenv("VAYU_LLM_PROVIDER", "deterministic_local"),
+            llm_model=os.getenv("VAYU_LLM_MODEL", ""),
+            llm_api_key=os.getenv("VAYU_LLM_API_KEY", ""),
+        )

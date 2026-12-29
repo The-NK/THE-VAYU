@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.vayu_data/
+*.db
+*.sqlite3
+*.key
+
+# Env & Secrets
+.env
+.env.*
+!.env.example
+
+# Node / Desktop
+desktop/node_modules/
+desktop/dist/
+desktop/src-tauri/target/
+
+# Android
+android/.gradle/
+android/build/
+android/*/build/
+android/local.properties
+*.jks
+*.keystore
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/

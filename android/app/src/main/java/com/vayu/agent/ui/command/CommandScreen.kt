@@ -1,0 +1,471 @@
+package com.vayu.agent.ui.command
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Undo
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import com.vayu.agent.domain.model.TaskFeedItem
+import com.vayu.agent.domain.model.TaskStage
+import com.vayu.agent.ui.theme.VayuBlockCrimson
+import com.vayu.agent.ui.theme.VayuBorder
+import com.vayu.agent.ui.theme.VayuConfirmAmber
+import com.vayu.agent.ui.theme.VayuMistAccent
+import com.vayu.agent.ui.theme.VayuObsidian
+import com.vayu.agent.ui.theme.VayuSurface
+import com.vayu.agent.ui.theme.VayuSurfaceElevated
+import com.vayu.agent.ui.theme.VayuTealSafe
+import com.vayu.agent.ui.theme.VayuTextMuted
+import com.vayu.agent.ui.theme.VayuTextSecondary
+
+@Composable
+fun CommandScreen(
+    viewModel: CommandViewModel,
+    onOpenSecurityDashboard: () -> Unit,
+    onOpenTaskDetail: (String) -> Unit
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val voiceState = viewModel.voiceState?.collectAsState()?.value
+
+    val isListening = voiceState?.isListening == true
+    val amplitude = voiceState?.normalizedAmplitude ?: 0f
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(VayuObsidian)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        // 1. Minimalist Header + Live Security Status Pill
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "VAYU",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "The unseen force that moves the world",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = VayuTextMuted
+                )
+            }
+
+            SecurityStatusPill(
+                sandboxActive = uiState.securityStatus.sandboxActive,
+                onClick = onOpenSecurityDashboard
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // 2. Central Voice Orb + Live Transcript / Thinking Indicator
+        VoiceCommandHero(
+            isListening = isListening,
+            isThinking = uiState.isThinking,
+            amplitude = amplitude,
+            partialTranscript = voiceState?.partialTranscript.orEmpty(),
+            onOrbClick = { viewModel.toggleVoiceListening() }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // 3. Minimalist Text Input Bar (Equally powerful for silent precision)
+        OutlinedTextField(
+            value = uiState.commandInput,
+            onValueChange = viewModel::updateCommandInput,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = {
+                Text(
+                    text = "Tell Vayu what to handle...",
+                    color = VayuTextMuted
+                )
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(20.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = VayuSurface,
+                unfocusedContainerColor = VayuSurface,
+                focusedBorderColor = VayuMistAccent,
+                unfocusedBorderColor = VayuBorder,
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+            ),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { viewModel.submitTextCommand() }),
+            trailingIcon = {
+                IconButton(
+                    onClick = viewModel::submitTextCommand,
+                    enabled = uiState.commandInput.isNotBlank() && !uiState.isThinking
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ArrowUpward,
+                        contentDescription = "Send command",
+                        tint = if (uiState.commandInput.isNotBlank()) VayuMistAccent else VayuTextMuted
+                    )
+                }
+            }
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 4. Calm Quick Intent Suggestions (Zero clutter)
+        val quickPrompts = listOf(
+            "Schedule Design Review tomorrow at 10am",
+            "Send message to Maya on Slack saying Running 10m late",
+            "Organize files in workspace"
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 2.dp)
+        ) {
+            items(quickPrompts) { prompt ->
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = VayuSurface,
+                    border = BorderStroke(1.dp, VayuBorder),
+                    modifier = Modifier.clickable { viewModel.dispatchCommand(prompt) }
+                ) {
+                    Text(
+                        text = prompt,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = VayuTextSecondary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        // 5. Recent Activity & Action Confirmation Feed
+        Text(
+            text = "RECENT ACTIVITY",
+            style = MaterialTheme.typography.labelMedium,
+            color = VayuTextMuted
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        if (uiState.recentTasks.isEmpty()) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = VayuSurface,
+                border = BorderStroke(1.dp, VayuBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Ready. Tap the orb or type an outcome — Vayu will verify safety policies before acting.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = VayuTextSecondary,
+                    modifier = Modifier.padding(20.dp)
+                )
+            }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                items(uiState.recentTasks, key = { it.taskId }) { task ->
+                    TaskActivityCard(
+                        task = task,
+                        onApprove = { viewModel.resolveConfirmation(task.taskId, true) },
+                        onDecline = { viewModel.resolveConfirmation(task.taskId, false) },
+                        onUndo = { revId -> viewModel.reverseAuditAction(revId) },
+                        onInspect = { onOpenTaskDetail(task.taskId) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SecurityStatusPill(
+    sandboxActive: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = VayuSurfaceElevated,
+        border = BorderStroke(1.dp, if (sandboxActive) VayuTealSafe.copy(alpha = 0.45f) else VayuConfirmAmber),
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Shield,
+                contentDescription = "Security dashboard",
+                tint = if (sandboxActive) VayuTealSafe else VayuConfirmAmber,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = if (sandboxActive) "Sandbox Armed" else "Check Safety",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun VoiceCommandHero(
+    isListening: Boolean,
+    isThinking: Boolean,
+    amplitude: Float,
+    partialTranscript: String,
+    onOrbClick: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "vayu_orb_pulse")
+    val idleBreath by infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "breath"
+    )
+    val activeScale by animateFloatAsState(
+        targetValue = if (isListening) 1.08f + (amplitude * 0.14f) else idleBreath,
+        label = "orb_scale"
+    )
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(132.dp)
+                .scale(activeScale)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        colors = if (isListening) {
+                            listOf(VayuTealSafe.copy(alpha = 0.28f), Color.Transparent)
+                        } else {
+                            listOf(VayuMistAccent.copy(alpha = 0.20f), Color.Transparent)
+                        }
+                    )
+                )
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (isListening) VayuTealSafe else VayuSurfaceElevated,
+                border = BorderStroke(
+                    width = 1.5.dp,
+                    color = if (isListening) VayuTealSafe else VayuMistAccent.copy(alpha = 0.65f)
+                ),
+                modifier = Modifier
+                    .size(92.dp)
+                    .semantics { contentDescription = "Voice command button" }
+                    .clickable(onClick = onOrbClick)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    when {
+                        isThinking -> CircularProgressIndicator(
+                            color = VayuMistAccent,
+                            strokeWidth = 2.5.dp,
+                            modifier = Modifier.size(30.dp)
+                        )
+                        isListening -> Icon(
+                            imageVector = Icons.Rounded.GraphicEq,
+                            contentDescription = "Listening",
+                            tint = VayuObsidian,
+                            modifier = Modifier.size(36.dp)
+                        )
+                        else -> Icon(
+                            imageVector = Icons.Rounded.Mic,
+                            contentDescription = "Speak to Vayu",
+                            tint = VayuMistAccent,
+                            modifier = Modifier.size(34.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        AnimatedVisibility(visible = isListening || isThinking || partialTranscript.isNotBlank()) {
+            Text(
+                text = when {
+                    isListening && partialTranscript.isNotBlank() -> "\"$partialTranscript\""
+                    isListening -> "Listening quietly..."
+                    isThinking -> "Planning & verifying safety policy..."
+                    else -> partialTranscript
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isListening) VayuTealSafe else VayuMistAccent
+            )
+        }
+    }
+}
+
+@Composable
+private fun TaskActivityCard(
+    task: TaskFeedItem,
+    onApprove: () -> Unit,
+    onDecline: () -> Unit,
+    onUndo: (String) -> Unit,
+    onInspect: () -> Unit
+) {
+    val borderColor = when (task.status) {
+        TaskStage.BLOCKED -> VayuBlockCrimson.copy(alpha = 0.55f)
+        TaskStage.AWAITING_CONFIRMATION -> VayuConfirmAmber.copy(alpha = 0.65f)
+        TaskStage.COMPLETED -> VayuTealSafe.copy(alpha = 0.35f)
+        else -> VayuBorder
+    }
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = VayuSurface,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onInspect)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            if (task.userInput.isNotBlank()) {
+                Text(
+                    text = "YOU · ${task.originDevice.uppercase()}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = VayuTextMuted
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = task.userInput,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val (icon, tint, label) = when (task.status) {
+                    TaskStage.BLOCKED -> Triple(Icons.Rounded.WarningAmber, VayuBlockCrimson, "SAFETY BLOCKED")
+                    TaskStage.AWAITING_CONFIRMATION -> Triple(Icons.Rounded.WarningAmber, VayuConfirmAmber, "CONFIRMATION REQUIRED")
+                    TaskStage.COMPLETED -> Triple(Icons.Rounded.CheckCircle, VayuTealSafe, "COMPLETED")
+                    else -> Triple(Icons.Rounded.Shield, VayuMistAccent, task.status.name)
+                }
+                Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = label, style = MaterialTheme.typography.labelMedium, color = tint)
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = task.summary,
+                style = MaterialTheme.typography.bodyLarge,
+                color = VayuTextSecondary
+            )
+
+            if (task.status == TaskStage.AWAITING_CONFIRMATION) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = onApprove,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VayuTealSafe,
+                            contentColor = VayuObsidian
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Approve & Execute")
+                    }
+                    OutlinedButton(
+                        onClick = onDecline,
+                        border = BorderStroke(1.dp, VayuBorder),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Cancel", color = VayuTextSecondary)
+                    }
+                }
+            }
+
+            task.reversibleEntryId?.let { revId ->
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = { onUndo(revId) }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Undo,
+                        contentDescription = "Undo action",
+                        tint = VayuMistAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Reverse Action", color = VayuMistAccent)
+                }
+            }
+        }
+    }
+}

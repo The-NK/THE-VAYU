@@ -1,0 +1,89 @@
+package com.vayu.agent.domain.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+enum class TaskStage {
+    IDLE,
+    LISTENING,
+    THINKING,
+    AWAITING_CONFIRMATION,
+    EXECUTING,
+    COMPLETED,
+    BLOCKED,
+    FAILED
+}
+
+@Serializable
+data class TaskStepUi(
+    val stepId: String,
+    val actionType: String,
+    val summary: String,
+    val status: String,
+    val verdict: String,
+    val riskLevel: String
+)
+
+@Serializable
+data class TaskFeedItem(
+    val taskId: String,
+    val userInput: String,
+    val status: TaskStage,
+    val summary: String,
+    val confirmationPrompt: String? = null,
+    val blockReason: String? = null,
+    val reversibleEntryId: String? = null,
+    val originDevice: String = "android",
+    val timestampLabel: String = "Just now",
+    val steps: List<TaskStepUi> = emptyList()
+)
+
+@Serializable
+data class AuditRecord(
+    @SerialName("entry_id") val entryId: String,
+    val timestamp: String,
+    val device: String,
+    @SerialName("action_type") val actionType: String,
+    val summary: String,
+    val verdict: String,
+    @SerialName("risk_level") val riskLevel: String,
+    val outcome: String,
+    val reason: String,
+    val reversible: Boolean = false
+)
+
+@Serializable
+data class MemoryItemUi(
+    val id: String,
+    val category: String,
+    val title: String,
+    val detail: String,
+    val encryptedAtRest: Boolean = true
+)
+
+@Serializable
+data class RoutineUi(
+    @SerialName("routine_id") val routineId: String,
+    val name: String,
+    val trigger: String,
+    @SerialName("command_template") val commandTemplate: String,
+    val status: String = "active"
+)
+
+@Serializable
+data class PermissionItemUi(
+    @SerialName("permission_id") val permissionId: String,
+    val title: String,
+    val description: String,
+    val scope: String,
+    val granted: Boolean
+)
+
+@Serializable
+data class SecurityDashboardUi(
+    val sandboxActive: Boolean = true,
+    val memoryEncrypted: Boolean = true,
+    val hardBlocksActive: Int = 5,
+    val blockedAttemptsLogged: Int = 0,
+    val accessibilityScoped: Boolean = false
+)

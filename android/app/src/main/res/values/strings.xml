@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vayu</string>
+    <string name="tagline">The unseen force that moves the world.</string>
+    <string name="accessibility_service_label">Vayu Scoped Action Bridge</string>
+    <string name="accessibility_service_description">
+        Allows Vayu to assist inside user-approved productivity and messaging apps.
+        Strictly blocked from banking, payments, password managers, and authenticators.
+    </string>
+</resources>

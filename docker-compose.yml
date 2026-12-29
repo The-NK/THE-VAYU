@@ -1,0 +1,59 @@
+# Vayu — Local & Self-Hosted Production Compose Stack
+# Runs the sandboxed orchestration backend and unprivileged web command center.
+# Note: Never commit a real VAYU_ENCRYPTION_KEY or LLM API key; pass via .env or secrets manager.
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vayu-backend
+    restart: unless-stopped
+    environment:
+      VAYU_ENV: ${VAYU_ENV:-production}
+      VAYU_DATA_DIR: /var/lib/vayu
+      VAYU_ENCRYPTION_KEY: ${VAYU_ENCRYPTION_KEY:-}
+      VAYU_ALLOWED_HOSTS: ${VAYU_ALLOWED_HOSTS:-en.wikipedia.org,docs.python.org,developer.android.com,tauri.app}
+      VAYU_CORS_ORIGINS: ${VAYU_CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:1420,http://127.0.0.1:1420,tauri://localhost}
+      VAYU_BATCH_CONFIRMATION_THRESHOLD: ${VAYU_BATCH_CONFIRMATION_THRESHOLD:-5}
+      VAYU_VOICE_LATENCY_BUDGET_MS: ${VAYU_VOICE_LATENCY_BUDGET_MS:-450}
+      VAYU_LLM_PROVIDER: ${VAYU_LLM_PROVIDER:-deterministic_local}
+      VAYU_LLM_MODEL: ${VAYU_LLM_MODEL:-}
+      VAYU_LLM_API_KEY: ${VAYU_LLM_API_KEY:-}
+    ports:
+      - "127.0.0.1:8420:8420"
+    volumes:
+      - vayu_data:/var/lib/vayu
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  desktop-web:
+    build:
+      context: ./desktop
+      dockerfile: Dockerfile
+      args:
+        VITE_VAYU_ENGINE_URL: ${VITE_VAYU_ENGINE_URL:-http://127.0.0.1:8420}
+    container_name: vayu-desktop-web
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+      - /var/cache/nginx:size=16m,noexec,nosuid
+      - /var/run:size=8m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  vayu_data:

@@ -1,0 +1,188 @@
+"""Sandboxed Execution Environment for Vayu.
+
+Security invariants:
+- All filesystem operations are confined strictly within `workspace_dir`.
+  Path traversal (`../`), absolute external paths, and symlinks pointing
+  outside the jail raise `SandboxViolationError`.
+- Deletions stage files inside `trash_dir` so actions remain reversible.
+- Network requests/browser navigation are checked against `allowed_hosts`.
+- Transient I/O failures are retried gracefully with bounded attempts.
+"""
+
+from __future__ import annotations
+
+import shutil
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TypeVar
+from urllib.parse import urlparse
+
+T = TypeVar("T")
+
+
+class SandboxViolationError(PermissionError):
+    """Raised when an action attempts to escape sandbox boundaries."""
+
+
+@dataclass
+class SandboxResult:
+    success: bool
+    message: str
+    reversible: bool = False
+    reversal_fn: Callable[[], str] | None = None
+    data: dict[str, object] | None = None
+
+
+class SandboxExecutor:
+    """Enforces filesystem, network, and execution isolation."""
+
+    def __init__(
+        self,
+        workspace_dir: Path,
+        trash_dir: Path,
+        allowed_hosts: tuple[str, ...],
+        max_retries: int = 2,
+    ) -> None:
+        self.workspace_dir = workspace_dir.resolve()
+        self.trash_dir = trash_dir.resolve()
+        self.allowed_hosts = tuple(h.lower() for h in allowed_hosts)
+        self.max_retries = max_retries
+
+        self.workspace_dir.mkdir(parents=True, exist_ok=True)
+        self.trash_dir.mkdir(parents=True, exist_ok=True)
+
+    def resolve_safe_path(self, relative_path: str) -> Path:
+        """Resolve a path strictly inside `workspace_dir`."""
+        cleaned = relative_path.strip()
+        if not cleaned:
+            raise SandboxViolationError("Path cannot be empty.")
+
+        candidate = Path(cleaned)
+        if candidate.is_absolute():
+            # Only permit absolute paths that already live inside workspace_dir
+            resolved = candidate.resolve()
+        else:
+            resolved = (self.workspace_dir / candidate).resolve()
+
+        if resolved != self.workspace_dir and self.workspace_dir not in resolved.parents:
+            raise SandboxViolationError(
+                f"Access outside sandbox workspace is blocked: '{relative_path}'"
+            )
+        return resolved
+
+    def validate_url(self, raw_url: str) -> str:
+        """Verify URL scheme and host against sandbox network allowlist."""
+        parsed = urlparse(raw_url.strip())
+        if parsed.scheme not in {"https", "http"}:
+            raise SandboxViolationError(
+                f"Unsupported URL scheme '{parsed.scheme}'. Only HTTP/HTTPS allowed."
+            )
+        hostname = (parsed.hostname or "").lower()
+        if not hostname:
+            raise SandboxViolationError("URL must specify a valid hostname.")
+
+        if not any(
+            hostname == allowed or hostname.endswith(f".{allowed}")
+            for allowed in self.allowed_hosts
+        ):
+            raise SandboxViolationError(
+                f"Host '{hostname}' is not in Vayu's sandbox network allowlist."
+            )
+        return raw_url.strip()
+
+    def write_file(self, relative_path: str, content: str) -> SandboxResult:
+        target = self.resolve_safe_path(relative_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        existed = target.exists()
+        previous_content = target.read_text(encoding="utf-8") if existed else None
+
+        target.write_text(content, encoding="utf-8")
+
+        def undo() -> str:
+            if existed and previous_content is not None:
+                target.write_text(previous_content, encoding="utf-8")
+                return f"Restored previous contents of '{relative_path}'."
+            if target.exists():
+                target.unlink()
+            return f"Removed newly created file '{relative_path}'."
+
+        return SandboxResult(
+            success=True,
+            message=f"Saved '{relative_path}' inside sandbox workspace.",
+            reversible=True,
+            reversal_fn=undo,
+            data={"path": str(target.relative_to(self.workspace_dir))},
+        )
+
+    def move_file(self, source_rel: str, dest_rel: str) -> SandboxResult:
+        src = self.resolve_safe_path(source_rel)
+        dst = self.resolve_safe_path(dest_rel)
+        if not src.exists():
+            return SandboxResult(
+                success=False,
+                message=f"Could not find '{source_rel}' in workspace.",
+            )
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), str(dst))
+
+        def undo() -> str:
+            if dst.exists():
+                src.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(dst), str(src))
+            return f"Moved '{dest_rel}' back to '{source_rel}'."
+
+        return SandboxResult(
+            success=True,
+            message=f"Moved '{source_rel}' to '{dest_rel}'.",
+            reversible=True,
+            reversal_fn=undo,
+            data={
+                "source": source_rel,
+                "destination": dest_rel,
+            },
+        )
+
+    def soft_delete_file(self, relative_path: str) -> SandboxResult:
+        """Stage deletion inside sandbox trash instead of permanent unlink."""
+        target = self.resolve_safe_path(relative_path)
+        if not target.exists():
+            return SandboxResult(
+                success=False,
+                message=f"File '{relative_path}' does not exist.",
+            )
+
+        trash_name = f"{uuid.uuid4().hex[:8]}_{target.name}"
+        trash_path = (self.trash_dir / trash_name).resolve()
+        shutil.move(str(target), str(trash_path))
+
+        def undo() -> str:
+            if trash_path.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(trash_path), str(target))
+            return f"Restored '{relative_path}' from sandbox trash."
+
+        return SandboxResult(
+            success=True,
+            message=f"Moved '{relative_path}' to sandbox trash (reversible).",
+            reversible=True,
+            reversal_fn=undo,
+            data={"trash_item": trash_name},
+        )
+
+    def execute_with_retry(self, fn: Callable[[], T]) -> T:
+        """Retry transient runtime failures with short exponential backoff."""
+        last_exc: Exception | None = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                return fn()
+            except SandboxViolationError:
+                raise
+            except OSError as exc:
+                last_exc = exc
+                if attempt < self.max_retries:
+                    time.sleep(0.02 * (attempt + 1))
+        assert last_exc is not None
+        raise last_exc
