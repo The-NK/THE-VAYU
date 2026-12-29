@@ -1,0 +1,111 @@
+export type DisplayLocale = "en" | "en-XA" | "ar-XA";
+
+export interface Copy {
+  pairTitle: string;
+  pairSubtitle: string;
+  connect: string;
+  modeAsk: string;
+  modePlan: string;
+  modeAgent: string;
+  send: string;
+  dictate: string;
+  finishDictation: string;
+  cancel: string;
+  approvePlan: string;
+  settingsTitle: string;
+  conversation: string;
+  searchPlaceholder: string;
+  floatingOrb: string;
+  resetAppearance: string;
+}
+
+const en: Copy = {
+  pairTitle: "Pair your device",
+  pairSubtitle: "Enter the pairing key from your private Vayu engine.",
+  connect: "Connect",
+  modeAsk: "Ask",
+  modePlan: "Plan",
+  modeAgent: "Agent",
+  send: "Send",
+  dictate: "Dictate",
+  finishDictation: "Finish dictation",
+  cancel: "Cancel",
+  approvePlan: "Approve plan",
+  settingsTitle: "Settings",
+  conversation: "Conversation",
+  searchPlaceholder: "Search",
+  floatingOrb: "Floating orb",
+  resetAppearance: "Reset appearance only",
+};
+
+// Synthetic long-string pseudo-locale for AT-015 overflow verification
+const enXA: Copy = {
+  pairTitle: "[Pàîr ýöür prîvàtè Vàyü dèvîcè nòw]",
+  pairSubtitle: "[Èntèr thè sècürè pàîrîng kèý fròm ýöür prîvàtè Vàyü èngînè.]",
+  connect: "[Cònnèct sècürèlý]",
+  modeAsk: "[Àsk (rèàd-ònlý)]",
+  modePlan: "[Plàn (nò èxèc)]",
+  modeAgent: "[Àgènt (gàtèd)]",
+  send: "[Sènd còmmànd]",
+  dictate: "[Dîctàtè nòw]",
+  finishDictation: "[Fînîsh dîctàtîòn]",
+  cancel: "[Càncèl àctîòn]",
+  approvePlan: "[Àppròvè èxècütîòn plàn]",
+  settingsTitle: "[Sèttîngs & prèfèrèncès]",
+  conversation: "[Cònvèrsàtîòn hîstòrý]",
+  searchPlaceholder: "[Sèàrch hîstòrý]",
+  floatingOrb: "[Flòàtîng àssîstànt òrb]",
+  resetAppearance: "[Rèsèt àppèàràncè prèfèrèncès ònlý]",
+};
+
+// RTL layout test catalog (marks untested human translations honestly)
+const arXA: Copy = {
+  pairTitle: "ربط جهازك الخاص",
+  pairSubtitle: "أدخل مفتاح الربط الخاص بمحرك Vayu.",
+  connect: "اتصال",
+  modeAsk: "سؤال",
+  modePlan: "خطة",
+  modeAgent: "وكيل",
+  send: "إرسال",
+  dictate: "إملاء",
+  finishDictation: "إنهاء",
+  cancel: "إلغاء",
+  approvePlan: "اعتماد الخطة",
+  settingsTitle: "الإعدادات",
+  conversation: "المحادثة",
+  searchPlaceholder: "بحث",
+  floatingOrb: "الكرة العائمة",
+  resetAppearance: "إعادة ضبط المظهر فقط",
+};
+
+export const LOCALES: Record<DisplayLocale, Copy> = {
+  en,
+  "en-XA": enXA,
+  "ar-XA": arXA,
+};
+
+export function formatLocalTime(iso: string, locale: DisplayLocale): string {
+  const loc = locale === "ar-XA" ? "ar" : "en";
+  try {
+    return new Intl.DateTimeFormat(loc, {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+export function formatDateTime(iso: string, locale: DisplayLocale, timeZone?: string): string {
+  const loc = locale === "ar-XA" ? "ar" : "en";
+  try {
+    return new Intl.DateTimeFormat(loc, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: timeZone || undefined,
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}

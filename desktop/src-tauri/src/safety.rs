@@ -1,7 +1,9 @@
 //! Rust-side pre-flight safety guard for Vayu Desktop.
 //!
 //! Enforces minimal-privilege boundaries inside the native host process
-//! before any desktop command or URL launch can execute.
+//! before any desktop command, path access, or URL launch can execute.
+
+use std::path::{Component, Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DesktopSafetyVerdict {
@@ -21,6 +23,9 @@ const BLOCKED_FINANCIAL_TOKENS: &[&str] = &[
     "stripe.com",
     "transfer funds",
     "send money",
+    "google pay",
+    "phonepe",
+    "paytm",
 ];
 
 const BLOCKED_CREDENTIAL_TOKENS: &[&str] = &[
@@ -32,6 +37,24 @@ const BLOCKED_CREDENTIAL_TOKENS: &[&str] = &[
     "keychain",
     "authenticator",
     "authy",
+    "duo mobile",
+    "proton pass",
+];
+
+const BLOCKED_SECURITY_TOKENS: &[&str] = &[
+    "disable firewall",
+    "disable defender",
+    "modify sudoers",
+    "enable usb debugging",
+    "chmod 777",
+    "install apk",
+];
+
+const ALLOWED_APP_IDS: &[&str] = &[
+    "calendar",
+    "notes",
+    "calculator",
+    "maps",
 ];
 
 pub fn evaluate_desktop_target(target: &str) -> DesktopSafetyVerdict {
@@ -51,7 +74,55 @@ pub fn evaluate_desktop_target(target: &str) -> DesktopSafetyVerdict {
         };
     }
 
+    if BLOCKED_SECURITY_TOKENS.iter().any(|tok| lower.contains(tok)) {
+        return DesktopSafetyVerdict::HardBlocked {
+            category: "system_security",
+            reason: "Vayu Desktop strictly blocks system security tampering and unapproved installs.",
+        };
+    }
+
     DesktopSafetyVerdict::Allowed
+}
+
+/// Validates a relative path stays strictly inside `jail_root` (rejects traversal & absolute paths).
+pub fn validate_sandbox_path(jail_root: &Path, requested: &str) -> Result<PathBuf, &'static str> {
+    let trimmed = requested.trim();
+    if trimmed.is_empty() {
+        return Err("empty_path");
+    }
+    let rel = Path::new(trimmed);
+    if rel.is_absolute() {
+        return Err("absolute_path_denied");
+    }
+    for comp in rel.components() {
+        match comp {
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => {
+                return Err("path_traversal_denied");
+            }
+            _ => {}
+        }
+    }
+    let joined = jail_root.join(rel);
+    if let (Ok(canon_root), Ok(canon_target)) = (jail_root.canonicalize(), joined.canonicalize()) {
+        if !canon_target.starts_with(&canon_root) {
+            return Err("symlink_escape_denied");
+        }
+        return Ok(canon_target);
+    }
+    Ok(joined)
+}
+
+/// Allowlist gate for local app launch requests.
+pub fn validate_app_target(app_id: &str) -> Result<&'static str, &'static str> {
+    let lower = app_id.trim().to_lowercase();
+    if !matches!(evaluate_desktop_target(&lower), DesktopSafetyVerdict::Allowed) {
+        return Err("hard_blocked_app");
+    }
+    ALLOWED_APP_IDS
+        .iter()
+        .copied()
+        .find(|allowed| *allowed == lower)
+        .ok_or("unsupported_app")
 }
 
 #[cfg(test)]
@@ -68,6 +139,10 @@ mod tests {
             evaluate_desktop_target("1Password.app"),
             DesktopSafetyVerdict::HardBlocked { category: "credential_vault", .. }
         ));
+        assert!(matches!(
+            evaluate_desktop_target("disable firewall"),
+            DesktopSafetyVerdict::HardBlocked { category: "system_security", .. }
+        ));
     }
 
     #[test]
@@ -76,5 +151,21 @@ mod tests {
             evaluate_desktop_target("https://docs.python.org/3/"),
             DesktopSafetyVerdict::Allowed
         );
+    }
+
+    #[test]
+    fn rejects_path_traversal_and_absolute_paths() {
+        let root = std::env::temp_dir();
+        assert_eq!(validate_sandbox_path(&root, "../etc/passwd"), Err("path_traversal_denied"));
+        assert_eq!(validate_sandbox_path(&root, "/etc/passwd"), Err("absolute_path_denied"));
+        assert_eq!(validate_sandbox_path(&root, "   "), Err("empty_path"));
+        assert!(validate_sandbox_path(&root, "notes/todo.md").is_ok());
+    }
+
+    #[test]
+    fn allowlists_supported_apps_only() {
+        assert_eq!(validate_app_target("calendar"), Ok("calendar"));
+        assert_eq!(validate_app_target("1password"), Err("hard_blocked_app"));
+        assert_eq!(validate_app_target("powershell.exe"), Err("unsupported_app"));
     }
 }

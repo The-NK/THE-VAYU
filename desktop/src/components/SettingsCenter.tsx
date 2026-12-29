@@ -1,0 +1,804 @@
+import { useEffect, useState } from "react";
+import {
+  Accessibility,
+  Cpu,
+  Download,
+  Eye,
+  Info,
+  Mic,
+  RefreshCw,
+  Shield,
+  Sliders,
+  Sparkles,
+  Trash2,
+  Wrench,
+} from "lucide-react";
+import type {
+  CapabilityTable,
+  DiagnosticsSnapshot,
+  PairedDevice,
+  ProviderCheckResult,
+  ProviderStatus,
+} from "../types";
+import type { AudioDeviceOption } from "../voice";
+import {
+  resetAppearanceOnly,
+  resetVoiceOnly,
+  defaultSettings,
+  type AgentMode,
+  type DensityChoice,
+  type TextScaleChoice,
+  type ThemeChoice,
+  type VayuSettings,
+} from "../settings";
+import type { DisplayLocale } from "../i18n";
+import { vayuApi } from "../api/client";
+
+type Section =
+  | "general"
+  | "voice"
+  | "appearance"
+  | "floating"
+  | "ai"
+  | "tools"
+  | "privacy"
+  | "accessibility"
+  | "about";
+
+const SECTIONS: Array<[Section, string, typeof Sliders]> = [
+  ["general", "General", Sliders],
+  ["voice", "Voice", Mic],
+  ["appearance", "Appearance", Eye],
+  ["floating", "Floating assistant", Sparkles],
+  ["ai", "AI", Cpu],
+  ["tools", "Tools & devices", Wrench],
+  ["privacy", "Privacy", Shield],
+  ["accessibility", "Accessibility", Accessibility],
+  ["about", "About", Info],
+];
+
+interface Props {
+  settings: VayuSettings;
+  onUpdate: (next: VayuSettings) => void;
+  speechLang: string;
+  onSpeechLangChange: (lang: string) => void;
+  devices: AudioDeviceOption[];
+  voices: SpeechSynthesisVoice[];
+  micLevel: number;
+  micActive: boolean;
+  onTestMic: () => void;
+  onRefreshDevices: () => void;
+  onSpeakSample: (text: string) => void;
+  onRevisitOnboarding: () => void;
+  onNotice: (msg: string) => void;
+  onWipeMemory: () => void;
+  onClearHistory: () => void;
+  memoryEnabled: boolean;
+  onToggleMemoryEnabled: (enabled: boolean) => void;
+}
+
+export function SettingsCenter({
+  settings,
+  onUpdate,
+  speechLang,
+  onSpeechLangChange,
+  devices,
+  voices,
+  micLevel,
+  micActive,
+  onTestMic,
+  onRefreshDevices,
+  onSpeakSample,
+  onRevisitOnboarding,
+  onNotice,
+  onWipeMemory,
+  onClearHistory,
+  memoryEnabled,
+  onToggleMemoryEnabled,
+}: Props) {
+  const [section, setSection] = useState<Section>("general");
+  const [providers, setProviders] = useState<ProviderStatus | null>(null);
+  const [checkResult, setCheckResult] = useState<ProviderCheckResult | null>(null);
+  const [pairedDevices, setPairedDevices] = useState<PairedDevice[]>([]);
+  const [challenge, setChallenge] = useState<{ code: string; expires_at: string } | null>(null);
+  const [capabilities, setCapabilities] = useState<CapabilityTable | null>(null);
+  const [diagnostics, setDiagnostics] = useState<DiagnosticsSnapshot | null>(null);
+
+  useEffect(() => {
+    if (section === "ai") {
+      vayuApi.getProviders().then(setProviders).catch(() => {});
+    } else if (section === "tools") {
+      vayuApi.listDevices().then(setPairedDevices).catch(() => {});
+      vayuApi.getCapabilities().then(setCapabilities).catch(() => {});
+    } else if (section === "about") {
+      vayuApi.getDiagnostics().then(setDiagnostics).catch(() => {});
+    }
+  }, [section]);
+
+  const audioInputs = devices.filter((d) => d.kind === "audioinput");
+  const audioOutputs = devices.filter((d) => d.kind === "audiooutput");
+
+  const set = <K extends keyof VayuSettings>(k: K, v: VayuSettings[K]) =>
+    onUpdate({ ...settings, [k]: v });
+
+  async function handleExport() {
+    try {
+      const data = await vayuApi.exportMemory();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "vayu-personal-export.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      onNotice("Exported personal data JSON.");
+    } catch {
+      onNotice("Export failed. Check engine connection.");
+    }
+  }
+
+  return (
+    <div className="settings-layout">
+      <nav className="settings-nav" aria-label="Settings sections">
+        {SECTIONS.map(([id, label, Icon]) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={section === id ? "true" : undefined}
+            className={section === id ? "active" : ""}
+            onClick={() => setSection(id)}
+          >
+            <Icon aria-hidden="true" />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <section className="vayu-card settings-panel">
+        {section === "general" && (
+          <>
+            <h2>General</h2>
+            <div className="setting-row">
+              <div>
+                <strong>Display language</strong>
+                <div className="vayu-muted">
+                  Independent of speech language. Pseudo-locales test wrapping &amp; RTL.
+                </div>
+              </div>
+              <select
+                aria-label="Display language"
+                value={settings.displayLocale}
+                onChange={(e) => {
+                  const loc = e.target.value as DisplayLocale;
+                  onUpdate({ ...settings, displayLocale: loc, rtl: loc === "ar-XA" });
+                }}
+              >
+                <option value="en">English (en)</option>
+                <option value="en-XA">Long strings test (en-XA)</option>
+                <option value="ar-XA">Arabic RTL test (ar-XA · partial)</option>
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Right-to-left (RTL) layout</strong>
+                <div className="vayu-muted">Mirrors workspace flow for RTL languages.</div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="RTL layout"
+                checked={settings.rtl}
+                onChange={(e) => set("rtl", e.target.checked)}
+              />
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Default agent mode</strong>
+                <div className="vayu-muted">Ask (read-only), Plan (proposal), or Agent (gated).</div>
+              </div>
+              <select
+                aria-label="Default mode"
+                value={settings.defaultMode}
+                onChange={(e) => set("defaultMode", e.target.value as AgentMode)}
+              >
+                <option value="ask">Ask</option>
+                <option value="plan">Plan</option>
+                <option value="agent">Agent</option>
+              </select>
+            </div>
+            <div className="row setting-actions">
+              <button type="button" onClick={onRevisitOnboarding}>
+                Revisit onboarding
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm("Reset all device-local preferences? Server memory stays untouched.")) {
+                    onUpdate(defaultSettings());
+                    onNotice("Local preferences reset.");
+                  }
+                }}
+              >
+                Reset local preferences
+              </button>
+            </div>
+          </>
+        )}
+
+        {section === "voice" && (
+          <>
+            <h2>Voice</h2>
+            <p className="vayu-muted">
+              Processing:{" "}
+              <strong>
+                {speechLang === "quick" || speechLang === "en-US"
+                  ? "Local Vosk WASM when model installed (browser fallback asks consent)."
+                  : "Browser speech recognition (explicit consent required if cloud)."}
+              </strong>
+            </p>
+            <div className="setting-row">
+              <div>
+                <strong>Microphone input</strong>
+                <div className="vayu-muted">Switch input cleanly without stale streams.</div>
+              </div>
+              <div className="row">
+                <select
+                  aria-label="Microphone device"
+                  value={settings.inputDeviceId}
+                  onChange={(e) => set("inputDeviceId", e.target.value)}
+                >
+                  <option value="">System default</option>
+                  {audioInputs.map((d) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+                <button type="button" aria-label="Refresh audio devices" onClick={onRefreshDevices}>
+                  <RefreshCw aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Output device</strong>
+                <div className="vayu-muted">
+                  {audioOutputs.length
+                    ? "Detected outputs (routing depends on browser support)."
+                    : "Browser does not expose output device switching."}
+                </div>
+              </div>
+              <select
+                aria-label="Output device"
+                disabled={!audioOutputs.length}
+                value={settings.outputDeviceId}
+                onChange={(e) => set("outputDeviceId", e.target.value)}
+              >
+                <option value="">System default</option>
+                {audioOutputs.map((d) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Microphone test</strong>
+                <div className="vayu-muted">Real RMS signal meter from live input.</div>
+              </div>
+              <div className="row">
+                <button type="button" onClick={onTestMic}>
+                  <Mic aria-hidden="true" /> {micActive ? "Testing…" : "Test mic"}
+                </button>
+                <div className="meter-bar" style={{ width: 120 }} aria-label="Settings mic meter">
+                  <div
+                    className="meter-fill"
+                    style={{ width: `${Math.round(Math.min(1, micLevel) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Speech recognition language</strong>
+                <div className="vayu-muted">Independent of display language.</div>
+              </div>
+              <select
+                aria-label="Voice language setting"
+                value={speechLang}
+                onChange={(e) => onSpeechLangChange(e.target.value)}
+              >
+                <option value="quick">Quick commands · EN</option>
+                {["en-US", "en-IN", "hi-IN", "ta-IN", "es-ES", "fr-FR", "de-DE"].map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Mute microphone &amp; playback</strong>
+                <div className="vayu-muted">Prevents listening and spoken output immediately.</div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Mute voice"
+                checked={settings.micMuted}
+                onChange={(e) => set("micMuted", e.target.checked)}
+              />
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Hands-free mode (opt-in)</strong>
+                <div className="vayu-muted">
+                  Push-to-talk is default. Hands-free shows a persistent mic indicator when active.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Hands-free opt-in"
+                checked={settings.voiceMode === "hands_free"}
+                onChange={(e) => {
+                  if (e.target.checked) {
+                    if (
+                      confirm(
+                        "Enable optional hands-free mode? Vayu still requires clicking voice to start and shows an active mic indicator.",
+                      )
+                    ) {
+                      onUpdate({
+                        ...settings,
+                        voiceMode: "hands_free",
+                        handsFreeConsented: true,
+                      });
+                    }
+                  } else {
+                    onUpdate({ ...settings, voiceMode: "push_to_talk", handsFreeConsented: false });
+                  }
+                }}
+              />
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Noise suppression request</strong>
+                <div className="vayu-muted">
+                  Requested from OS/browser audio driver (no synthetic fake filter).
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Noise suppression"
+                checked={settings.noiseSuppression}
+                onChange={(e) => set("noiseSuppression", e.target.checked)}
+              />
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Local TTS voice</strong>
+                <div className="vayu-muted">
+                  {voices.length
+                    ? `${voices.length} local voice(s) available`
+                    : "No local TTS voices reported by browser."}
+                </div>
+              </div>
+              <select
+                aria-label="TTS voice"
+                value={settings.voiceUri}
+                disabled={!voices.length}
+                onChange={(e) => set("voiceUri", e.target.value)}
+              >
+                <option value="">Default local voice</option>
+                {voices.map((v) => (
+                  <option key={v.voiceURI} value={v.voiceURI}>
+                    {v.name} ({v.lang})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Playback speed ({settings.voiceRate.toFixed(2)}×)</strong>
+                <div className="vayu-muted">Applies to local speech synthesis playback.</div>
+              </div>
+              <input
+                type="range"
+                aria-label="Playback speed"
+                min="0.75"
+                max="1.5"
+                step="0.05"
+                value={settings.voiceRate}
+                onChange={(e) => set("voiceRate", Number(e.target.value))}
+              />
+            </div>
+            <div className="row setting-actions">
+              <button
+                type="button"
+                onClick={() => onSpeakSample("Vayu voice playback check.")}
+              >
+                Test playback
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdate(resetVoiceOnly(settings));
+                  onNotice("Voice preferences reset.");
+                }}
+              >
+                Reset voice settings
+              </button>
+            </div>
+          </>
+        )}
+
+        {section === "appearance" && (
+          <>
+            <h2>Appearance</h2>
+            <div className="setting-row">
+              <div>
+                <strong>Theme</strong>
+                <div className="vayu-muted">Persists per device. System follows OS changes live.</div>
+              </div>
+              <select
+                aria-label="Theme mode"
+                value={settings.theme}
+                onChange={(e) => set("theme", e.target.value as ThemeChoice)}
+              >
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Layout density</strong>
+                <div className="vayu-muted">Switch between comfortable and compact spacing.</div>
+              </div>
+              <select
+                aria-label="Density"
+                value={settings.density}
+                onChange={(e) => set("density", e.target.value as DensityChoice)}
+              >
+                <option value="comfortable">Comfortable</option>
+                <option value="compact">Compact</option>
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Text scale</strong>
+                <div className="vayu-muted">Enlarge UI text without clipping actions.</div>
+              </div>
+              <select
+                aria-label="Text scale"
+                value={String(settings.textScale)}
+                onChange={(e) => set("textScale", Number(e.target.value) as TextScaleChoice)}
+              >
+                <option value="100">100%</option>
+                <option value="115">115%</option>
+                <option value="130">130%</option>
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>High contrast</strong>
+                <div className="vayu-muted">Strengthens borders and foreground contrast ratios.</div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="High contrast"
+                checked={settings.highContrast}
+                onChange={(e) => set("highContrast", e.target.checked)}
+              />
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Reduced motion</strong>
+                <div className="vayu-muted">Disables continuous orb rings and transitions.</div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Reduced motion"
+                checked={settings.reducedMotion}
+                onChange={(e) => set("reducedMotion", e.target.checked)}
+              />
+            </div>
+            <div className="row setting-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdate(resetAppearanceOnly(settings));
+                  onNotice("Appearance reset. Privacy, voice, and permissions unchanged.");
+                }}
+              >
+                Reset appearance only
+              </button>
+            </div>
+          </>
+        )}
+
+        {section === "floating" && (
+          <>
+            <h2>Floating assistant</h2>
+            <div className="setting-row">
+              <div>
+                <strong>Show floating voice orb</strong>
+                <div className="vayu-muted">
+                  Draggable assistant shortcut sharing the active draft &amp; mode.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Show floating orb"
+                checked={settings.orbEnabled}
+                onChange={(e) => set("orbEnabled", e.target.checked)}
+              />
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Always on top (Desktop native)</strong>
+                <div className="vayu-muted">
+                  Available in the Tauri Windows/desktop host only. Browser previews float in-page.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Always on top"
+                checked={settings.orbAlwaysOnTop}
+                onChange={(e) => set("orbAlwaysOnTop", e.target.checked)}
+              />
+            </div>
+            <div className="row setting-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  set("orbPosition", null);
+                  onNotice("Orb position reset to bottom-right work area.");
+                }}
+              >
+                Reset orb position
+              </button>
+            </div>
+          </>
+        )}
+
+        {section === "ai" && (
+          <>
+            <h2>AI provider</h2>
+            <p className="vayu-muted">
+              Server-side credentials stay on the engine and are never bundled into this client.
+            </p>
+            {providers ? (
+              <div className="provider-list">
+                <div className="setting-row">
+                  <div>
+                    <strong>Active provider</strong>
+                    <div className="vayu-muted">
+                      {providers.active_provider} · {providers.active_model}
+                    </div>
+                  </div>
+                  <span className="badge">
+                    {providers.in_cooldown
+                      ? `Cooldown (${providers.cooldown_remaining_seconds}s)`
+                      : "Ready"}
+                  </span>
+                </div>
+                <div className="setting-row">
+                  <div>
+                    <strong>Measured latency</strong>
+                    <div className="vayu-muted">
+                      Samples: {providers.latency.samples} · p50:{" "}
+                      {providers.latency.p50_ms ?? "—"} ms · p95:{" "}
+                      {providers.latency.p95_ms ?? "—"} ms
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await vayuApi.checkProvider();
+                      setCheckResult(res);
+                    }}
+                  >
+                    Check connection
+                  </button>
+                </div>
+                {checkResult && (
+                  <div className="review-box">
+                    <strong>Status: {checkResult.status}</strong> ({checkResult.latency_ms} ms)
+                    <p className="vayu-muted">{checkResult.message}</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="vayu-muted">Loading provider status…</p>
+            )}
+          </>
+        )}
+
+        {section === "tools" && (
+          <>
+            <h2>Tools &amp; paired devices</h2>
+            <div className="row setting-actions">
+              <button
+                type="button"
+                onClick={async () => {
+                  const chg = await vayuApi.createChallenge(120);
+                  setChallenge(chg);
+                }}
+              >
+                Create pairing challenge
+              </button>
+            </div>
+            {challenge && (
+              <div className="review-box">
+                <p>
+                  Single-use challenge code (expires{" "}
+                  {new Date(challenge.expires_at).toLocaleTimeString()}):{" "}
+                  <code className="mono">{challenge.code}</code>
+                </p>
+              </div>
+            )}
+            <h3>Paired devices</h3>
+            {pairedDevices.map((d) => (
+              <div className="setting-row" key={d.device_id}>
+                <div>
+                  <strong>
+                    {d.device_name} ({d.platform})
+                  </strong>
+                  <div className="vayu-muted">
+                    {d.revoked ? "Revoked" : "Active"} · Last seen{" "}
+                    {new Date(d.last_seen).toLocaleTimeString()}
+                  </div>
+                </div>
+                {!d.revoked && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await vayuApi.revokeDevice(d.device_id);
+                      setPairedDevices(await vayuApi.listDevices());
+                    }}
+                  >
+                    Revoke
+                  </button>
+                )}
+              </div>
+            ))}
+            <h3>Capability inventory</h3>
+            {capabilities?.tools.map((t) => (
+              <div className="setting-row" key={t.id}>
+                <div>
+                  <strong>{t.label}</strong>
+                  <div className="vayu-muted">{t.reason || t.status.replaceAll("_", " ")}</div>
+                </div>
+                <span className="badge">
+                  {t.status === "unavailable"
+                    ? "Unavailable"
+                    : t.granted
+                      ? "Granted"
+                      : "Permission required"}
+                </span>
+              </div>
+            ))}
+          </>
+        )}
+
+        {section === "privacy" && (
+          <>
+            <h2>Privacy center</h2>
+            <p className="vayu-muted">
+              Only submitted text is sent to your configured engine. Raw audio is never sent to
+              FastAPI. Notes and audit logs stay in your engine’s isolated data directory. Deleting
+              local history does not erase notes, trash, or audit records.
+            </p>
+            <div className="setting-row">
+              <div>
+                <strong>Enable durable memory</strong>
+                <div className="vayu-muted">
+                  When off, Vayu refuses to save new preferences, contacts, or projects.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Enable durable memory"
+                checked={memoryEnabled}
+                onChange={(e) => onToggleMemoryEnabled(e.target.checked)}
+              />
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Opt out of optional telemetry</strong>
+                <div className="vayu-muted">On by default. Only local redacted diagnostics run.</div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Telemetry opt-out"
+                checked={settings.telemetryOptOut}
+                onChange={(e) => set("telemetryOptOut", e.target.checked)}
+              />
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Keep unsent draft on error</strong>
+                <div className="vayu-muted">Preserves text in memory if offline or interrupted.</div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Keep drafts on error"
+                checked={settings.retainDraftsOnError}
+                onChange={(e) => set("retainDraftsOnError", e.target.checked)}
+              />
+            </div>
+            <div className="row setting-actions">
+              <button type="button" onClick={handleExport}>
+                <Download aria-hidden="true" /> Export personal data
+              </button>
+              <button type="button" onClick={onClearHistory}>
+                <Trash2 aria-hidden="true" /> Clear session history
+              </button>
+              <button type="button" className="danger" onClick={onWipeMemory}>
+                Wipe memory
+              </button>
+            </div>
+          </>
+        )}
+
+        {section === "accessibility" && (
+          <>
+            <h2>Accessibility</h2>
+            <p className="vayu-muted">
+              Every orb and task status exposes a text label alongside its icon. Keyboard shortcuts:
+            </p>
+            <ul className="shortcut-list">
+              <li>
+                <kbd>Ctrl / ⌘ K</kbd> — Focus command composer
+              </li>
+              <li>
+                <kbd>Enter</kbd> / <kbd>Shift + Enter</kbd> — Submit / insert newline
+              </li>
+              <li>
+                <kbd>Escape</kbd> — Stop voice capture or cancel active stream
+              </li>
+              <li>
+                <kbd>Ctrl / ⌘ Shift V</kbd> — Toggle floating voice orb
+              </li>
+            </ul>
+            <div className="setting-row">
+              <div>
+                <strong>Reduced motion</strong>
+                <div className="vayu-muted">Suppress decorative motion across all surfaces.</div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Accessibility reduced motion"
+                checked={settings.reducedMotion}
+                onChange={(e) => set("reducedMotion", e.target.checked)}
+              />
+            </div>
+          </>
+        )}
+
+        {section === "about" && (
+          <>
+            <h2>About &amp; Diagnostics</h2>
+            <p className="vayu-muted">
+              Vayu v0.2.0 — Private, single-owner voice &amp; action assistant. Development
+              candidate; open release gates documented in <code>docs/verification.md</code>.
+            </p>
+            {diagnostics ? (
+              <div className="review-box mono">
+                <div>Version: {diagnostics.version}</div>
+                <div>Environment: {diagnostics.environment}</div>
+                <div>Request ID: {diagnostics.request_id}</div>
+                <div>Checkpoints healthy: {String(diagnostics.checkpoint_ok)}</div>
+                <div>Memory enabled: {String(diagnostics.memory_enabled)}</div>
+                <div>Tasks: {diagnostics.task_count} · Reminders: {diagnostics.reminder_count}</div>
+                <div>Active paired devices: {diagnostics.paired_device_count}</div>
+                <div>Secrets exposed: {String(diagnostics.secrets_exposed)}</div>
+              </div>
+            ) : (
+              <p className="vayu-muted">Loading diagnostics…</p>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -1,7 +1,14 @@
 import type {
+  AgentMode,
   AuditEntry,
+  CapabilityTable,
+  DiagnosticsSnapshot,
   MemoryExport,
+  PairedDevice,
   PermissionGrant,
+  ProviderCheckResult,
+  ProviderStatus,
+  ReminderItem,
   Routine,
   SecurityStatus,
   TaskSession,
@@ -67,13 +74,19 @@ export async function stream(
   key: string,
   signal: AbortSignal,
   phase: (s: string) => void,
+  mode: AgentMode = "agent",
 ) {
   const start = performance.now();
   const response = await send("/commands/stream", {
     method: "POST",
     signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     headers: { "Idempotency-Key": key },
-    body: JSON.stringify({ text, device: "desktop", session_id: conversation }),
+    body: JSON.stringify({
+      text,
+      device: "desktop",
+      session_id: conversation,
+      mode,
+    }),
   });
   const reader = response
     .body!.pipeThrough(new TextDecoderStream())
@@ -116,12 +129,50 @@ export const vayuApi = {
     request("/memory/" + kind + "/" + encodeURIComponent(key), {
       method: "DELETE",
     }),
-  confirmTask: (taskId: string, approved: boolean) =>
+  setMemoryEnabled: (enabled: boolean) =>
+    request<{ memory_enabled: boolean }>("/memory/settings", {
+      method: "PATCH",
+      body: JSON.stringify({ enabled }),
+    }),
+  exportMemory: () => request<MemoryExport>("/memory/export"),
+  confirmTask: (
+    taskId: string,
+    approved: boolean,
+    binding?: {
+      approval_id?: string | null;
+      plan_version?: number;
+      approval_digest?: string | null;
+    },
+  ) =>
     request<TaskSession>(`/tasks/${taskId}/confirm`, {
       method: "POST",
-      body: JSON.stringify({ approved, device: "desktop" }),
+      body: JSON.stringify({
+        approved,
+        device: "desktop",
+        ...(binding?.approval_id ? { approval_id: binding.approval_id } : {}),
+        ...(binding?.plan_version ? { plan_version: binding.plan_version } : {}),
+        ...(binding?.approval_digest
+          ? { approval_digest: binding.approval_digest }
+          : {}),
+      }),
     }),
-
+  editTaskPlan: (
+    taskId: string,
+    payload: { step_index?: number; recipient?: string; summary?: string },
+  ) =>
+    request<TaskSession>(`/tasks/${taskId}/plan`, {
+      method: "PATCH",
+      body: JSON.stringify({ ...payload, device: "desktop" }),
+    }),
+  executePlan: (taskId: string) =>
+    request<TaskSession>(`/tasks/${taskId}/execute`, {
+      method: "POST",
+      body: JSON.stringify({ device: "desktop" }),
+    }),
+  cancelTask: (taskId: string) =>
+    request<TaskSession>(`/tasks/${taskId}/cancel`, { method: "POST" }),
+  verifyTask: (taskId: string) =>
+    request<TaskSession>(`/tasks/${taskId}/verify`, { method: "POST" }),
   listTasks: () => request<TaskSession[]>("/tasks"),
   listAudit: () => request<AuditEntry[]>("/audit?limit=100"),
   reverseAudit: (entryId: string) =>
@@ -142,4 +193,41 @@ export const vayuApi = {
       method: "PATCH",
       body: JSON.stringify({ granted }),
     }),
+  getProviders: () => request<ProviderStatus>("/providers/status"),
+  checkProvider: (provider?: string) =>
+    request<ProviderCheckResult>("/providers/check", {
+      method: "POST",
+      body: JSON.stringify(provider ? { provider } : {}),
+    }),
+  listDevices: () => request<PairedDevice[]>("/devices"),
+  createChallenge: (ttl_seconds = 120) =>
+    request<{
+      challenge_id: string;
+      code: string;
+      account_id: string;
+      expires_at: string;
+    }>("/pairing/challenge", {
+      method: "POST",
+      body: JSON.stringify({ ttl_seconds }),
+    }),
+  revokeDevice: (deviceId: string) =>
+    request<{ revoked: boolean; device_id: string }>(`/devices/${deviceId}`, {
+      method: "DELETE",
+    }),
+  listReminders: () => request<ReminderItem[]>("/reminders"),
+  createReminder: (payload: {
+    title: string;
+    due_at: string;
+    timezone: string;
+    private?: boolean;
+    idempotency_key?: string;
+  }) =>
+    request<ReminderItem>("/reminders", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteReminder: (id: string) =>
+    request<{ deleted: boolean }>(`/reminders/${id}`, { method: "DELETE" }),
+  getCapabilities: () => request<CapabilityTable>("/capabilities"),
+  getDiagnostics: () => request<DiagnosticsSnapshot>("/diagnostics"),
 };

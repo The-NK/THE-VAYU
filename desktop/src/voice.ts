@@ -28,22 +28,87 @@ const win = window as Window & {
 };
 const Provider = win.SpeechRecognition || win.webkitSpeechRecognition;
 
+export interface AudioDeviceOption {
+  deviceId: string;
+  label: string;
+  kind: MediaDeviceKind;
+}
+
+export interface VoiceOptions {
+  inputDeviceId?: string;
+  rate?: number;
+  voiceUri?: string;
+  muted?: boolean;
+  noiseSuppression?: boolean;
+}
+
 export function useVoice(
   draft: (s: string) => void,
   notice: (s: string) => void,
+  options: VoiceOptions = {},
 ) {
   const [lang, setLang] = useState("en-US");
   const quick = lang === "quick";
   const [phase, set] = useState("");
   const [timing, time] = useState("");
+  const [level, setLevel] = useState(0);
+  const [micActive, setMicActive] = useState(false);
+  const [devices, setDevices] = useState<AudioDeviceOption[]>([]);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [speechError, setSpeechError] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
   const cleanup = useRef(() => {});
   const end = useRef(() => {});
+  const ttsGen = useRef(0);
+
+  async function refreshDevices() {
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    try {
+      const list = await navigator.mediaDevices.enumerateDevices();
+      setDevices(
+        list
+          .filter((d) => d.kind === "audioinput" || d.kind === "audiooutput")
+          .map((d, i) => ({
+            deviceId: d.deviceId,
+            kind: d.kind,
+            label:
+              d.label ||
+              (d.kind === "audioinput"
+                ? `Microphone ${i + 1}`
+                : `Speaker ${i + 1}`),
+          })),
+      );
+    } catch {
+      // Permission not yet granted or unsupported API
+    }
+  }
+
+  useEffect(() => {
+    void refreshDevices();
+    const md = navigator.mediaDevices;
+    md?.addEventListener?.("devicechange", refreshDevices);
+    const loadVoices = () => {
+      if (window.speechSynthesis) {
+        setVoices(window.speechSynthesis.getVoices().filter((v) => v.localService));
+      }
+    };
+    loadVoices();
+    window.speechSynthesis?.addEventListener?.("voiceschanged", loadVoices);
+    return () => {
+      md?.removeEventListener?.("devicechange", refreshDevices);
+      window.speechSynthesis?.removeEventListener?.("voiceschanged", loadVoices);
+    };
+  }, []);
+
   function stop() {
+    ttsGen.current += 1;
     cleanup.current();
     window.speechSynthesis?.cancel();
+    setLevel(0);
+    setMicActive(false);
     set("");
   }
+
   useEffect(() => {
     const hide = () => {
       if (document.hidden) stop();
@@ -54,33 +119,113 @@ export function useVoice(
       stop();
     };
   }, []);
+
   function speak(text: string) {
     stop();
+    setSpeechError("");
+    if (options.muted) return notice("Audio output is muted.");
     const synth = window.speechSynthesis;
-    const voice = synth
-      ?.getVoices()
-      .find(
-        (v) =>
-          v.localService &&
-          v.lang.split("-")[0] === (quick ? "en-US" : lang).split("-")[0],
+    if (!synth) {
+      setSpeechError("Speech synthesis unavailable in this browser.");
+      return notice("No local playback voice available. Text remains readable.");
+    }
+    const localVoices = synth.getVoices().filter((v) => v.localService);
+    const chosen =
+      (options.voiceUri && localVoices.find((v) => v.voiceURI === options.voiceUri)) ||
+      localVoices.find(
+        (v) => v.lang.split("-")[0] === (quick ? "en-US" : lang).split("-")[0],
       );
-    if (!voice) return notice("No local playback voice for this language.");
+    if (!chosen) {
+      setSpeechError("No local playback voice for this language.");
+      return notice("No local playback voice for this language.");
+    }
+    const gen = ++ttsGen.current;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = quick ? "en-US" : lang;
-    u.voice = voice;
-    u.onstart = () => set("Speaking");
-    u.onend = () => set("");
+    u.voice = chosen;
+    u.rate = Math.min(1.5, Math.max(0.75, options.rate ?? 1));
+    u.onstart = () => {
+      if (gen === ttsGen.current) set("Speaking");
+    };
+    u.onend = () => {
+      if (gen === ttsGen.current) set("");
+    };
     u.onerror = () => {
-      set("");
-      notice("Playback interrupted.");
+      if (gen === ttsGen.current) {
+        set("");
+        setSpeechError("Playback interrupted.");
+        notice("Playback interrupted. Text remains available.");
+      }
     };
     cleanup.current = () => {
       u.onstart = u.onerror = u.onend = null;
     };
     synth.speak(u);
   }
+
+  async function testMicrophone(durationMs = 3500) {
+    stop();
+    if (!navigator.mediaDevices?.getUserMedia) {
+      return notice("Microphone API unavailable in this browser.");
+    }
+    let active = true;
+    let frame = 0;
+    let stream: MediaStream | undefined;
+    let audio: AudioContext | undefined;
+    const finishTest = () => {
+      if (!active) return;
+      active = false;
+      cancelAnimationFrame(frame);
+      stream?.getTracks().forEach((t) => t.stop());
+      void audio?.close();
+      setMicActive(false);
+      setLevel(0);
+      set("");
+    };
+    cleanup.current = finishTest;
+    set("Testing mic");
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          ...(options.inputDeviceId ? { deviceId: { exact: options.inputDeviceId } } : {}),
+          noiseSuppression: options.noiseSuppression ?? true,
+          echoCancellation: true,
+          autoGainControl: true,
+        },
+      });
+      setMicActive(true);
+      void refreshDevices();
+      audio = new AudioContext();
+      await audio.resume();
+      const analyser = audio.createAnalyser();
+      analyser.fftSize = 512;
+      audio.createMediaStreamSource(stream).connect(analyser);
+      const buf = new Float32Array(analyser.fftSize);
+      const endAt = performance.now() + durationMs;
+      const tick = () => {
+        if (!active) return;
+        analyser.getFloatTimeDomainData(buf);
+        const rms = Math.sqrt(buf.reduce((a, x) => a + x * x, 0) / buf.length);
+        setLevel(Math.min(1, rms * 5));
+        if (performance.now() >= endAt) finishTest();
+        else frame = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (e) {
+      finishTest();
+      notice(
+        e instanceof DOMException && e.name === "NotAllowedError"
+          ? "Microphone access denied. Check browser permissions."
+          : "Microphone test failed. Check device availability.",
+      );
+    }
+  }
+
   async function listen() {
     stop();
+    if (options.muted) {
+      return notice("Microphone is muted in Voice settings.");
+    }
     if (!navigator.mediaDevices?.getUserMedia)
       return notice(
         "Speech recognition is unavailable here. Use the keyboard.",
@@ -101,6 +246,8 @@ export function useVoice(
       stream?.getTracks().forEach((track) => track.stop());
       void audio?.close();
       rec?.abort();
+      setMicActive(false);
+      setLevel(0);
       set("");
       if (message) notice(message);
     }
@@ -150,7 +297,8 @@ export function useVoice(
         return finish();
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          noiseSuppression: true,
+          ...(options.inputDeviceId ? { deviceId: { exact: options.inputDeviceId } } : {}),
+          noiseSuppression: options.noiseSuppression ?? true,
           echoCancellation: true,
           autoGainControl: true,
         },
@@ -159,6 +307,14 @@ export function useVoice(
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
+      // Handle mid-capture disconnect or permission revocation (AT-020)
+      stream.getTracks().forEach((track) => {
+        track.addEventListener("ended", () => {
+          finish("Microphone disconnected or permission revoked. Capture stopped.");
+        });
+      });
+      void refreshDevices();
+      setMicActive(true);
       set("Listening");
       clearTimeout(timer);
       timer = window.setTimeout(
@@ -232,6 +388,7 @@ export function useVoice(
         const rms = Math.sqrt(
           samples.reduce((a, x) => a + x * x, 0) / samples.length,
         );
+        setLevel(Math.min(1, rms * 5.2));
         const now = performance.now();
         if (rms > Math.max(0.012, floor * 2.6)) {
           last = now;
@@ -262,6 +419,13 @@ export function useVoice(
     lang,
     setLang,
     phase,
+    level,
+    micActive,
+    devices,
+    voices,
+    speechError,
+    refreshDevices,
+    testMicrophone,
     canvas,
     listen,
     stop,

@@ -1,0 +1,314 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowUp,
+  CheckCircle2,
+  Loader2,
+  Mic,
+  MicOff,
+  Pause,
+  ShieldAlert,
+  Sparkles,
+  Square,
+  Volume2,
+  WifiOff,
+  Wind,
+  X,
+} from "lucide-react";
+import type { AgentMode } from "../types";
+import { clampOrbPosition } from "../settings";
+
+export type OrbState =
+  | "idle"
+  | "listening"
+  | "transcribing"
+  | "thinking"
+  | "planning"
+  | "awaiting_approval"
+  | "executing"
+  | "speaking"
+  | "paused"
+  | "completed"
+  | "offline"
+  | "error";
+
+interface Props {
+  state: OrbState;
+  level: number;
+  mode: AgentMode;
+  onModeChange: (m: AgentMode) => void;
+  draft: string;
+  onDraftChange: (v: string) => void;
+  onSubmit: () => void;
+  onDictate: () => void;
+  onStop: () => void;
+  onMuteToggle: () => void;
+  muted: boolean;
+  onHide: () => void;
+  position: { x: number; y: number } | null;
+  onPositionChange: (p: { x: number; y: number }) => void;
+  reducedMotion: boolean;
+  busy: boolean;
+  micActive: boolean;
+  noticeText: string;
+}
+
+const STATE_META: Record<OrbState, { label: string; tone: string }> = {
+  idle: { label: "Ready", tone: "idle" },
+  listening: { label: "Listening", tone: "active" },
+  transcribing: { label: "Transcribing", tone: "active" },
+  thinking: { label: "Thinking", tone: "working" },
+  planning: { label: "Planning", tone: "working" },
+  awaiting_approval: { label: "Approval needed", tone: "warn" },
+  executing: { label: "Executing", tone: "working" },
+  speaking: { label: "Speaking", tone: "active" },
+  paused: { label: "Paused", tone: "idle" },
+  completed: { label: "Completed", tone: "ok" },
+  offline: { label: "Offline", tone: "error" },
+  error: { label: "Error", tone: "error" },
+};
+
+function OrbIcon({ state }: { state: OrbState }) {
+  switch (state) {
+    case "listening":
+    case "transcribing":
+      return <Mic aria-hidden="true" />;
+    case "thinking":
+    case "executing":
+      return <Loader2 aria-hidden="true" className="spin" />;
+    case "planning":
+      return <Sparkles aria-hidden="true" />;
+    case "awaiting_approval":
+      return <ShieldAlert aria-hidden="true" />;
+    case "speaking":
+      return <Volume2 aria-hidden="true" />;
+    case "paused":
+      return <Pause aria-hidden="true" />;
+    case "completed":
+      return <CheckCircle2 aria-hidden="true" />;
+    case "offline":
+      return <WifiOff aria-hidden="true" />;
+    case "error":
+      return <AlertTriangle aria-hidden="true" />;
+    default:
+      return <Wind aria-hidden="true" />;
+  }
+}
+
+export function FloatingOrb({
+  state,
+  level,
+  mode,
+  onModeChange,
+  draft,
+  onDraftChange,
+  onSubmit,
+  onDictate,
+  onStop,
+  onMuteToggle,
+  muted,
+  onHide,
+  position,
+  onPositionChange,
+  reducedMotion,
+  busy,
+  micActive,
+  noticeText,
+}: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const dragRef = useRef<{
+    dx: number;
+    dy: number;
+    moved: boolean;
+    active: boolean;
+  }>({ dx: 0, dy: 0, moved: false, active: false });
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const orbBtnRef = useRef<HTMLButtonElement>(null);
+
+  const pos = position ?? {
+    x: Math.max(16, window.innerWidth - 88),
+    y: Math.max(16, window.innerHeight - 96),
+  };
+  const safePos = clampOrbPosition(pos);
+
+  useEffect(() => {
+    const onResize = () => {
+      onPositionChange(clampOrbPosition(safePos));
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [safePos.x, safePos.y]);
+
+  useEffect(() => {
+    if (expanded) requestAnimationFrame(() => inputRef.current?.focus());
+  }, [expanded]);
+
+  const meta = STATE_META[state];
+  const ringScale =
+    state === "listening" && !reducedMotion
+      ? 1 + Math.min(0.45, Math.max(0.06, level * 0.48))
+      : 1;
+
+  // Keep panel inside viewport horizontally and vertically
+  const panelLeft = safePos.x > window.innerWidth / 2 ? "auto" : "0";
+  const panelRight = safePos.x > window.innerWidth / 2 ? "0" : "auto";
+  const panelBottom = safePos.y > window.innerHeight / 2 ? "76px" : "auto";
+  const panelTop = safePos.y > window.innerHeight / 2 ? "auto" : "76px";
+
+  return (
+    <div
+      className="orb-root"
+      style={{ left: safePos.x, top: safePos.y }}
+      data-orb-state={state}
+      data-orb-tone={meta.tone}
+    >
+      {expanded && (
+        <section
+          className="orb-panel"
+          role="dialog"
+          aria-label="Vayu floating assistant"
+          style={{ left: panelLeft, right: panelRight, bottom: panelBottom, top: panelTop }}
+        >
+          <div className="row orb-panel-head">
+            <span className="orb-status-pill" aria-live="polite">
+              <OrbIcon state={state} />
+              {meta.label}
+              {micActive && " · Mic ON"}
+            </span>
+            <span className="grow" />
+            <button
+              type="button"
+              aria-label={muted ? "Unmute microphone" : "Mute microphone"}
+              onClick={onMuteToggle}
+            >
+              {muted ? <MicOff /> : <Mic />}
+            </button>
+            <button
+              type="button"
+              aria-label="Collapse floating panel"
+              onClick={() => {
+                setExpanded(false);
+                requestAnimationFrame(() => orbBtnRef.current?.focus());
+              }}
+            >
+              <X />
+            </button>
+          </div>
+
+          <div className="mode-switch compact" role="group" aria-label="Floating mode selector">
+            {(["ask", "plan", "agent"] as AgentMode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                className={mode === m ? "active" : ""}
+                onClick={() => onModeChange(m)}
+              >
+                {m[0].toUpperCase() + m.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          {micActive && (
+            <div className="meter-bar" aria-label="Live microphone signal level">
+              <div
+                className="meter-fill"
+                style={{ width: `${Math.round(Math.min(1, level) * 100)}%` }}
+              />
+            </div>
+          )}
+
+          {noticeText && <p className="orb-note">{noticeText}</p>}
+
+          <textarea
+            ref={inputRef}
+            aria-label="Floating command draft"
+            rows={2}
+            placeholder={`Type a ${mode} command…`}
+            value={draft}
+            disabled={busy}
+            onChange={(e) => onDraftChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                onSubmit();
+              }
+              if (e.key === "Escape") {
+                setExpanded(false);
+                orbBtnRef.current?.focus();
+              }
+            }}
+          />
+
+          <div className="row orb-actions">
+            <button
+              type="button"
+              onClick={micActive ? onStop : onDictate}
+              disabled={busy && !micActive}
+            >
+              {micActive ? <Square /> : <Mic />}
+              {micActive ? "Stop" : "Voice"}
+            </button>
+            <button type="button" onClick={onHide}>
+              Hide orb
+            </button>
+            <span className="grow" />
+            <button
+              type="button"
+              className="primary"
+              disabled={busy || !draft.trim() || state === "listening"}
+              onClick={onSubmit}
+            >
+              <ArrowUp />
+              Send
+            </button>
+          </div>
+          <small className="orb-hint">
+            In-page preview · System-wide overlay requires Tauri or Android native.
+          </small>
+        </section>
+      )}
+
+      <div className="orb-anchor">
+        <span
+          className="orb-ring"
+          aria-hidden="true"
+          style={{ transform: `scale(${ringScale})` }}
+        />
+        <button
+          ref={orbBtnRef}
+          type="button"
+          className="orb-btn"
+          aria-expanded={expanded}
+          aria-label={`Vayu floating orb: ${meta.label}${micActive ? ", microphone active" : ""}. Drag to move or press to ${expanded ? "collapse" : "expand"}.`}
+          onPointerDown={(e) => {
+            dragRef.current = {
+              dx: e.clientX - safePos.x,
+              dy: e.clientY - safePos.y,
+              moved: false,
+              active: true,
+            };
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!dragRef.current.active) return;
+            const nx = e.clientX - dragRef.current.dx;
+            const ny = e.clientY - dragRef.current.dy;
+            if (Math.abs(nx - safePos.x) > 4 || Math.abs(ny - safePos.y) > 4) {
+              dragRef.current.moved = true;
+            }
+            onPositionChange(clampOrbPosition({ x: nx, y: ny }));
+          }}
+          onPointerUp={() => {
+            const wasMove = dragRef.current.moved;
+            dragRef.current.active = false;
+            dragRef.current.moved = false;
+            if (!wasMove) setExpanded((v) => !v);
+          }}
+        >
+          <OrbIcon state={state} />
+        </button>
+      </div>
+    </div>
+  );
+}

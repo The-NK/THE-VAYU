@@ -1,15 +1,26 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod safety;
+mod window;
 
-use safety::{evaluate_desktop_target, DesktopSafetyVerdict};
+use safety::{evaluate_desktop_target, validate_app_target, DesktopSafetyVerdict};
 use serde::Serialize;
+use window::{clamp_position_to_work_area, OrbPosition, WorkArea};
 
 #[derive(Serialize)]
 struct SafetyCheckResponse {
     allowed: bool,
     category: Option<String>,
     reason: Option<String>,
+}
+
+#[derive(Serialize)]
+struct NativeCapabilities {
+    platform: &'static str,
+    floating_orb: bool,
+    always_on_top: bool,
+    arbitrary_shell: bool,
+    unrestricted_fs: bool,
 }
 
 #[tauri::command]
@@ -28,9 +39,40 @@ fn preflight_safety_check(target: String) -> SafetyCheckResponse {
     }
 }
 
+#[tauri::command]
+fn check_app_allowed(app_id: String) -> Result<&'static str, &'static str> {
+    validate_app_target(&app_id)
+}
+
+#[tauri::command]
+fn clamp_orb_position(x: i32, y: i32, width: i32, height: i32) -> OrbPosition {
+    clamp_position_to_work_area(
+        OrbPosition { x, y },
+        64,
+        16,
+        WorkArea { x: 0, y: 0, width, height },
+    )
+}
+
+#[tauri::command]
+fn get_native_capabilities() -> NativeCapabilities {
+    NativeCapabilities {
+        platform: std::env::consts::OS,
+        floating_orb: true,
+        always_on_top: true,
+        arbitrary_shell: false,
+        unrestricted_fs: false,
+    }
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![preflight_safety_check])
+        .invoke_handler(tauri::generate_handler![
+            preflight_safety_check,
+            check_app_allowed,
+            clamp_orb_position,
+            get_native_capabilities
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Vayu desktop application");
 }

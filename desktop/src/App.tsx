@@ -1,40 +1,61 @@
-import { useVoice } from "./voice";
+import { useEffect, useRef, useState } from "react";
 import {
-  AudioLines,
   Activity,
+  ArrowUp,
+  AudioLines,
+  Bell,
+  CalendarDays,
+  Globe,
   History,
   Layers,
-  ShieldCheck,
-  Wind,
-  Sun,
-  Moon,
-  Mic,
-  ArrowUp,
-  Search,
   LogOut,
-  Volume2,
-  Square,
-  Trash2,
-  RotateCcw,
+  Mic,
+  Moon,
   PenLine,
-  CalendarDays,
-  Bell,
-  Globe,
   RefreshCw,
+  Search,
+  Settings as SettingsIcon,
+  ShieldCheck,
+  Sparkles,
+  Square,
+  Sun,
+  Trash2,
+  Wind,
 } from "lucide-react";
+import { ApiError, pair, stream, vayuApi } from "./api/client";
+import { FloatingOrb, type OrbState } from "./components/FloatingOrb";
+import { OnboardingCard } from "./components/OnboardingCard";
+import { SettingsCenter } from "./components/SettingsCenter";
+import { TaskCard } from "./components/TaskCard";
+import { LOCALES } from "./i18n";
+import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from "./settings";
+import type {
+  AuditEntry,
+  MemoryExport,
+  PermissionGrant,
+  ReminderItem,
+  Routine,
+  SecurityStatus,
+  TaskSession,
+} from "./types";
+import { useVoice } from "./voice";
+
 const tabs = [
   ["command", "Assistant", AudioLines],
   ["live", "Inspector", Activity],
   ["audit", "Activity", History],
   ["memory", "Memory", Layers],
   ["security", "Permissions", ShieldCheck],
+  ["settings", "Settings", SettingsIcon],
 ] as const;
+
 const ideas = [
   ["Take a note", "Write note ", PenLine],
   ["Plan an event", "Schedule Focus at 14:00", CalendarDays],
   ["Remind me", "Remind me in 10 minutes to stretch", Bell],
   ["Search the web", "Search for ", Globe],
 ] as const;
+
 const landscape = (
   <svg
     className="wind"
@@ -54,21 +75,16 @@ const landscape = (
     ))}
   </svg>
 );
-import { useEffect, useRef, useState } from "react";
-import { vayuApi, pair, stream, ApiError } from "./api/client";
-import type {
-  AuditEntry,
-  MemoryExport,
-  PermissionGrant,
-  Routine,
-  SecurityStatus,
-  TaskSession,
-} from "./types";
 
-type Tab = "command" | "live" | "audit" | "memory" | "security";
+type Tab = "command" | "live" | "audit" | "memory" | "security" | "settings";
 
 export function App() {
+  const [settings, setSettings] = useState<VayuSettings>(() => loadSettings());
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
   const [tab, setTab] = useState<Tab>("command");
+  const [mode, setMode] = useState<AgentMode>(() => settings.defaultMode);
   const [input, setInput] = useState("");
   const [tasks, setTasks] = useState<TaskSession[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
@@ -77,33 +93,64 @@ export function App() {
     contacts: [],
     projects: [],
     routines: [],
+    memory_enabled: true,
   });
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [permissions, setPermissions] = useState<PermissionGrant[]>([]);
   const [security, setSecurity] = useState<SecurityStatus | null>(null);
-  const [paired, connect] = useState(false),
-    [busy, setBusy] = useState(false),
-    [offline, setOffline] = useState(!navigator.onLine);
-  const [dark, theme] = useState(
-    matchMedia("(prefers-color-scheme: dark)").matches,
-  );
-  const [message, notice] = useState(""),
-    [phase, status] = useState(""),
-    [query, search] = useState(""),
-    [metric, measure] = useState("");
-  const [pref, key] = useState(""),
-    [value, edit] = useState("");
-  const [link, preview] = useState(""),
-    [alarms, remind] = useState<{ due: number; text: string }[]>([]);
+  const [reminders, setReminders] = useState<ReminderItem[]>([]);
+  const [paired, connect] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [offline, setOffline] = useState(!navigator.onLine);
+  const [message, notice] = useState("");
+  const [phase, status] = useState("");
+  const [query, search] = useState("");
+  const [metric, measure] = useState("");
+  const [pref, key] = useState("");
+  const [value, edit] = useState("");
+  const [link, preview] = useState("");
+  const [alarms, remind] = useState<{ due: number; text: string }[]>([]);
   const [now, clock] = useState(Date.now());
-  const voice = useVoice(setInput, notice);
-  const field = useRef<HTMLInputElement>(null),
-    work = useRef<AbortController | null>(null),
-    running = useRef(false);
+  const [showOnboarding, setShowOnboarding] = useState(() => !settings.onboardingCompleted);
+
+  const dark =
+    settings.theme === "dark" ? true : settings.theme === "light" ? false : systemDark;
+  const copy = LOCALES[settings.displayLocale] || LOCALES.en;
+
+  const voice = useVoice(setInput, notice, {
+    inputDeviceId: settings.inputDeviceId,
+    rate: settings.voiceRate,
+    voiceUri: settings.voiceUri,
+    muted: settings.micMuted,
+    noiseSuppression: settings.noiseSuppression,
+  });
+
+  const field = useRef<HTMLTextAreaElement>(null);
+  const work = useRef<AbortController | null>(null);
+  const running = useRef(false);
   const retry = useRef({ text: "", id: "" });
   const activeTask = tasks[0];
+
   const granted = (id: string) =>
     permissions.some((p) => p.permission_id === id && p.granted);
+
+  function updateSettings(next: VayuSettings) {
+    setSettings(next);
+    saveSettings(next);
+  }
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const listener = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener?.("change", listener);
+    return () => mq.removeEventListener?.("change", listener);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dir = settings.rtl ? "rtl" : "ltr";
+    document.documentElement.lang = settings.displayLocale === "ar-XA" ? "ar" : "en";
+  }, [settings.rtl, settings.displayLocale]);
+
   useEffect(() => {
     if (!paired) return;
     const expiry = window.setTimeout(() => {
@@ -113,12 +160,14 @@ export function App() {
     }, 3600000);
     return () => clearTimeout(expiry);
   }, [paired]);
+
   function reset() {
     connect(false);
     setTasks([]);
     setAudit([]);
     setSecurity(null);
-    setMemory({ preferences: [], contacts: [], projects: [], routines: [] });
+    setReminders([]);
+    setMemory({ preferences: [], contacts: [], projects: [], routines: [], memory_enabled: true });
     setPermissions([]);
     setRoutines([]);
     setInput("");
@@ -131,6 +180,7 @@ export function App() {
     setTab("command");
     retry.current = { text: "", id: "" };
   }
+
   async function run(fn: () => Promise<void>) {
     if (running.current) return;
     running.current = true;
@@ -158,25 +208,33 @@ export function App() {
       work.current = null;
     }
   }
+
   async function load(page = tab) {
-    if (page === "command" || page === "live")
+    if (page === "command" || page === "live") {
       setTasks(await vayuApi.listTasks());
+    }
+    if (page === "command") {
+      vayuApi.listReminders().then(setReminders).catch(() => {});
+    }
     if (page === "audit") setAudit(await vayuApi.listAudit());
     if (page === "security") setSecurity(await vayuApi.getSecurityStatus());
-    if (page === "command" || page === "security")
+    if (page === "command" || page === "security") {
       setPermissions(await vayuApi.listPermissions());
-    if (page === "memory") {
+    }
+    if (page === "memory" || page === "settings") {
       const data = await vayuApi.getMemory();
       setMemory(data);
       setRoutines(data.routines);
     }
   }
+
   function change(fn: () => Promise<unknown>) {
     void run(async () => {
       await fn();
       await load();
     });
   }
+
   function navigate(page: Tab) {
     if (running.current) return;
     voice.stop();
@@ -184,11 +242,13 @@ export function App() {
     setTab(page);
     void run(() => load(page));
   }
+
   function cancel() {
     work.current?.abort();
     voice.stop();
     preview("");
   }
+
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
       if (e.key === "Escape") cancel();
@@ -196,6 +256,15 @@ export function App() {
         e.preventDefault();
         navigate("command");
         requestAnimationFrame(() => field.current?.focus());
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "v" &&
+        paired
+      ) {
+        e.preventDefault();
+        updateSettings({ ...settings, orbEnabled: !settings.orbEnabled });
       }
     };
     const lost = () => setOffline(true);
@@ -211,12 +280,26 @@ export function App() {
       window.removeEventListener("offline", lost);
       window.removeEventListener("online", back);
     };
-  }, [paired, tab]);
+  }, [paired, tab, settings]);
+
   useEffect(() => {
     if (!alarms.length) return;
     const id = setInterval(() => clock(Date.now()), 1000);
     return () => clearInterval(id);
   }, [alarms]);
+
+  function startDictation() {
+    if (voice.phase === "Listening") return voice.end.current();
+    if (!granted("voice.microphone")) {
+      return notice("Enable Microphone & Voice in Permissions first.");
+    }
+    notice("");
+    preview("");
+    if (input.trim() && !confirm("Replace the current draft with dictation?")) return;
+    setInput("");
+    void voice.listen();
+  }
+
   function submit() {
     const text = input.trim();
     if (
@@ -242,7 +325,20 @@ export function App() {
         ({ s: 1000, m: 60000, h: 3600000 }[reminder[2][0].toLowerCase()] || 0);
       if (!duration || duration > 86400000)
         return notice("Choose a time between one second and 24 hours.");
-      remind([...alarms, { due: Date.now() + duration, text: reminder[3] }]);
+      const dueMs = Date.now() + duration;
+      remind([...alarms, { due: dueMs, text: reminder[3] }]);
+      if (!offline && mode === "agent") {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+        vayuApi
+          .createReminder({
+            title: reminder[3],
+            due_at: new Date(dueMs).toISOString(),
+            timezone: tz,
+            private: settings.privateNotifications,
+          })
+          .then((item) => setReminders((prev) => [...prev, item]))
+          .catch(() => {});
+      }
       setInput("");
       return;
     }
@@ -271,14 +367,16 @@ export function App() {
     void run(async () => {
       const controller = new AbortController();
       work.current = controller;
-      if (retry.current.text !== text)
+      if (retry.current.text !== text) {
         retry.current = { text, id: crypto.randomUUID() };
-      status("Understanding");
+      }
+      status(mode === "plan" ? "Planning" : mode === "ask" ? "Thinking" : "Understanding");
       const result = await stream(
         text,
         retry.current.id,
         controller.signal,
         status,
+        mode,
       );
       retry.current = { text: "", id: "" };
       setTasks((old) => [
@@ -291,29 +389,72 @@ export function App() {
           Math.max(0, result.total - result.engine).toFixed(0) +
           " ms transport & browser",
       );
+      if (settings.autoSpeak && result.task.summary && !settings.micMuted) {
+        voice.speak(result.task.summary);
+      }
       setInput("");
     });
   }
+
+  // Derive authoritative floating orb state from real session state (R11.04)
+  const orbState: OrbState = offline
+    ? "offline"
+    : voice.phase === "Listening" || voice.phase === "Testing mic"
+      ? "listening"
+      : voice.phase === "Understanding"
+        ? "transcribing"
+        : voice.phase === "Speaking"
+          ? "speaking"
+          : voice.phase === "Paused"
+            ? "paused"
+            : busy
+              ? mode === "plan"
+                ? "planning"
+                : phase === "Executing"
+                  ? "executing"
+                  : "thinking"
+              : activeTask?.status === "awaiting_confirmation"
+                ? "awaiting_approval"
+                : activeTask?.status === "failed" || activeTask?.status === "blocked"
+                  ? "error"
+                  : activeTask?.status === "completed"
+                    ? "completed"
+                    : "idle";
+
+  const rootAttrs = {
+    "data-dark": dark,
+    "data-density": settings.density,
+    "data-text-scale": String(settings.textScale),
+    "data-contrast": settings.highContrast ? "high" : "normal",
+    "data-reduced-motion": settings.reducedMotion ? "true" : "false",
+  };
+
   const toggle = (
-    <button aria-label="Switch theme" onClick={() => theme(!dark)}>
-      {dark ? <Sun /> : <Moon />}
+    <button
+      aria-label="Switch theme"
+      onClick={() => updateSettings({ ...settings, theme: dark ? "light" : "dark" })}
+    >
+      {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
     </button>
   );
+
   const brand = (
     <strong className="brand">
-      <Wind />
+      <Wind aria-hidden="true" />
       VAYU
     </strong>
   );
+
   const alert = message && <p role="alert">{message}</p>;
+
   if (!paired)
     return (
-      <main className="gate" data-dark={dark}>
+      <main className="gate" {...rootAttrs}>
         <section className="hero">
           {landscape}
           {brand}
-          <h1>Pair your device</h1>
-          <p>Enter the pairing key from your private Vayu engine.</p>
+          <h1>{copy.pairTitle}</h1>
+          <p>{copy.pairSubtitle}</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -336,7 +477,7 @@ export function App() {
               placeholder="Pairing key"
             />
             <button className="primary" disabled={busy}>
-              {busy ? "Connecting…" : "Connect"}
+              {busy ? "Connecting…" : copy.connect}
             </button>
           </form>
           {alert}
@@ -347,11 +488,12 @@ export function App() {
         {toggle}
       </main>
     );
+
   return (
-    <div className="shell" data-dark={dark}>
+    <div className="shell" {...rootAttrs}>
       <aside>
         {brand}
-        <nav>
+        <nav aria-label="Primary navigation">
           {tabs.map(([id, label, Icon]) => (
             <button
               key={id}
@@ -359,13 +501,13 @@ export function App() {
               aria-current={tab === id ? "page" : undefined}
               onClick={() => navigate(id)}
             >
-              <Icon />
-              {label}
+              <Icon aria-hidden="true" />
+              <span>{label}</span>
             </button>
           ))}
         </nav>
         <footer>
-          <ShieldCheck /> Single-owner session
+          <ShieldCheck aria-hidden="true" /> Single-owner session
         </footer>
       </aside>
       <main>
@@ -374,11 +516,18 @@ export function App() {
           <span className="grow" />
           <small>{offline ? "Offline" : busy ? "Working…" : "Paired"}</small>
           <button
+            aria-label="Toggle floating orb"
+            title={copy.floatingOrb}
+            onClick={() => updateSettings({ ...settings, orbEnabled: !settings.orbEnabled })}
+          >
+            <Sparkles aria-hidden="true" />
+          </button>
+          <button
             aria-label="Refresh"
             disabled={busy}
             onClick={() => navigate(tab)}
           >
-            <RefreshCw />
+            <RefreshCw aria-hidden="true" />
           </button>
           {toggle}
           <button
@@ -395,34 +544,85 @@ export function App() {
                 });
             }}
           >
-            <LogOut />
+            <LogOut aria-hidden="true" />
           </button>
         </header>
+
         {alert}
+
         {alarms.map((a, i) => (
           <article role="status" key={a.due}>
-            <Bell />{" "}
+            <Bell aria-hidden="true" />{" "}
             {now >= a.due ? "Due now" : new Date(a.due).toLocaleTimeString()} ·{" "}
+            {settings.privateNotifications ? "Reminder alert" : a.text} ·{" "}
             {a.text} · Only in this tab{" "}
             <button onClick={() => remind(alarms.filter((_, j) => i !== j))}>
               Dismiss
             </button>
           </article>
         ))}
+
         {tab === "command" && (
           <>
+            {showOnboarding && (
+              <OnboardingCard
+                onFinish={() => {
+                  setShowOnboarding(false);
+                  updateSettings({ ...settings, onboardingCompleted: true });
+                }}
+                onSkip={() => {
+                  setShowOnboarding(false);
+                  updateSettings({ ...settings, onboardingCompleted: true });
+                }}
+                onTestMic={() => void voice.testMicrophone()}
+                micLevel={voice.level}
+                micActive={voice.micActive}
+                onTrySample={(sample) => {
+                  setInput(sample);
+                  field.current?.focus();
+                }}
+              />
+            )}
+
             <section className="hero">
               {landscape}
-              <div className="label">
-                <AudioLines /> VOICE ASSISTANT
+              <div className="row hero-top">
+                <div className="label">
+                  <AudioLines aria-hidden="true" /> VOICE ASSISTANT
+                </div>
+                <span className="grow" />
+                <div className="mode-switch" role="group" aria-label="Agent mode">
+                  {(["ask", "plan", "agent"] as AgentMode[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={mode === m}
+                      className={mode === m ? "active" : ""}
+                      onClick={() => {
+                        setMode(m);
+                        notice(
+                          m === "ask"
+                            ? "Ask mode: strictly read-only."
+                            : m === "plan"
+                              ? "Plan mode: proposals only, zero execution."
+                              : "Agent mode: policy-gated execution.",
+                        );
+                      }}
+                    >
+                      {m === "ask" ? copy.modeAsk : m === "plan" ? copy.modePlan : copy.modeAgent}
+                    </button>
+                  ))}
+                </div>
               </div>
+
               <h1 aria-live="polite">
                 {voice.phase || phase || "What’s on your mind?"}
               </h1>
+
               {voice.phase && (
                 <div className="row">
                   <button onClick={voice.stop}>
-                    <Square /> Stop
+                    <Square aria-hidden="true" /> Stop
                   </button>
                   {voice.phase === "Speaking" && (
                     <button onClick={voice.pause}>Pause</button>
@@ -432,6 +632,7 @@ export function App() {
                   )}
                 </div>
               )}
+
               {["Listening", "Understanding"].includes(voice.phase) && (
                 <canvas
                   width="480"
@@ -440,6 +641,7 @@ export function App() {
                   ref={voice.canvas}
                 />
               )}
+
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -449,31 +651,17 @@ export function App() {
                 <button
                   className="mic"
                   aria-label={
-                    voice.phase === "Listening" ? "Finish dictation" : "Dictate"
+                    voice.phase === "Listening" ? copy.finishDictation : copy.dictate
                   }
                   type="button"
                   disabled={busy}
-                  onClick={() => {
-                    if (voice.phase === "Listening") return voice.end.current();
-                    if (!granted("voice.microphone"))
-                      return notice(
-                        "Enable Microphone & Voice in Permissions first.",
-                      );
-                    notice("");
-                    preview("");
-                    if (
-                      input.trim() &&
-                      !confirm("Replace the current draft with dictation?")
-                    )
-                      return;
-                    setInput("");
-                    void voice.listen();
-                  }}
+                  onClick={startDictation}
                 >
-                  <Mic />
+                  <Mic aria-hidden="true" />
                 </button>
-                <input
+                <textarea
                   ref={field}
+                  rows={1}
                   aria-label="Command"
                   placeholder="Type a command"
                   value={input}
@@ -484,23 +672,30 @@ export function App() {
                     setInput(e.target.value);
                     preview("");
                   }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      submit();
+                    }
+                  }}
                 />
                 {work.current ? (
                   <button type="button" onClick={cancel}>
-                    Cancel
+                    {copy.cancel}
                   </button>
                 ) : (
                   <button
-                    aria-label="Send"
+                    aria-label={copy.send}
                     className="primary"
                     disabled={
                       busy || !input.trim() || voice.phase === "Listening"
                     }
                   >
-                    <ArrowUp />
+                    <ArrowUp aria-hidden="true" />
                   </button>
                 )}
               </form>
+
               <div className="row fine">
                 <select
                   aria-label="Speech language"
@@ -522,14 +717,19 @@ export function App() {
                   ))}
                 </select>
                 <small>
-                  {voice.lang === "quick"
-                    ? "List events · Show my calendar · Open Maps, Calendar or YouTube"
-                    : "Review before sending · English commands"}
+                  {mode === "ask"
+                    ? "Read-only answers"
+                    : mode === "plan"
+                      ? "Proposal only · no mutation"
+                      : voice.lang === "quick"
+                        ? "List events · Show my calendar · Open Maps, Calendar or YouTube"
+                        : "Review before sending · English commands"}
                 </small>
                 <span className="grow" />
-                <kbd>Ctrl / ⌘ K</kbd>
+                <kbd>Enter · Shift+Enter newline · Ctrl/⌘K</kbd>
               </div>
             </section>
+
             {link && (
               <article>
                 Share this address with an external site?{" "}
@@ -545,6 +745,7 @@ export function App() {
                 <button onClick={cancel}>Cancel</button>
               </article>
             )}
+
             <div className="ideas">
               {ideas.map(([name, text, Icon]) => (
                 <button
@@ -557,19 +758,44 @@ export function App() {
                     field.current?.focus();
                   }}
                 >
-                  <Icon />
+                  <Icon aria-hidden="true" />
                   {name}
                 </button>
               ))}
             </div>
+
+            {reminders.length > 0 && (
+              <section className="vayu-card reminders-card">
+                <h3>Scheduled reminders</h3>
+                {reminders.map((r) => (
+                  <div className="setting-row" key={r.reminder_id}>
+                    <div>
+                      <strong>{r.title}</strong>
+                      <div className="vayu-muted">
+                        {new Date(r.due_at_utc).toLocaleString()} ({r.timezone}) · {r.status}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        change(() => vayuApi.deleteReminder(r.reminder_id))
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </section>
+            )}
+
             <div className="row">
-              <h2>Conversation</h2>
+              <h2>{copy.conversation}</h2>
               <span className="grow" />
               <label>
-                <Search />
+                <Search aria-hidden="true" />
                 <input
                   aria-label="Search history"
-                  placeholder="Search"
+                  placeholder={copy.searchPlaceholder}
                   value={query}
                   onChange={(e) => search(e.target.value)}
                 />
@@ -583,13 +809,13 @@ export function App() {
                   ) && change(vayuApi.clear)
                 }
               >
-                <Trash2 />
+                <Trash2 aria-hidden="true" />
               </button>
             </div>
             <small>{[voice.timing, metric].filter(Boolean).join(" · ")}</small>
             {!tasks.length && (
               <div className="empty">
-                <AudioLines />
+                <AudioLines aria-hidden="true" />
                 <b>No commands yet</b>
                 <p>
                   Choose a suggestion above. Manage tool access in Permissions.
@@ -603,94 +829,53 @@ export function App() {
                   .includes(query.toLowerCase()),
               )
               .map((t) => (
-                <article key={t.task_id}>
-                  <div className="row">
-                    <small>{new Date(t.created_at).toLocaleTimeString()}</small>
-                    <span className="grow" />
-                    <small>{t.status.replaceAll("_", " ")}</small>
-                  </div>
-                  <h3>{t.normalized_input}</h3>
-                  <p>{t.summary}</p>
-                  {t.status === "awaiting_confirmation" && (
-                    <>
-                      <ol>
-                        {t.steps.map((s) => (
-                          <li key={s.step_id}>{s.proposal.summary}</li>
-                        ))}
-                      </ol>
-                      {t.steps.some(
-                        (s) => s.proposal.action_type === "send_message",
-                      ) ? (
-                        <p>Preview only · Messaging unavailable</p>
-                      ) : (
-                        <button
-                          disabled={busy}
-                          className="primary"
-                          onClick={() =>
-                            change(() => vayuApi.confirmTask(t.task_id, true))
-                          }
-                        >
-                          Approve plan
-                        </button>
-                      )}
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          change(() => vayuApi.confirmTask(t.task_id, false))
-                        }
-                      >
-                        Cancel
-                      </button>
-                    </>
-                  )}
-                  <div className="row">
-                    <button
-                      aria-label="Read aloud"
-                      onClick={() => voice.speak(t.summary)}
-                    >
-                      <Volume2 />
-                    </button>
-                    <button
-                      onClick={() => {
-                        setInput(t.normalized_input);
-                        preview("");
-                        field.current?.focus();
-                      }}
-                    >
-                      Edit
-                    </button>
-                    {t.reversible_entry_ids.map((id, i) => (
-                      <button
-                        key={id}
-                        disabled={busy}
-                        onClick={() =>
-                          confirm("Undo this step?") &&
-                          change(() => vayuApi.reverseAudit(id))
-                        }
-                      >
-                        <RotateCcw /> Undo{" "}
-                        {t.reversible_entry_ids.length > 1 ? i + 1 : ""}
-                      </button>
-                    ))}
-                    {t === activeTask &&
-                      t.status === "completed" &&
-                      t.reversible_entry_ids.length > 0 &&
-                      t.steps.at(-1)?.proposal.action_type ===
-                        "create_note" && (
-                        <button
-                          onClick={() => {
-                            setInput("Delete that note");
-                            field.current?.focus();
-                          }}
-                        >
-                          Delete that note
-                        </button>
-                      )}
-                  </div>
-                </article>
+                <TaskCard
+                  key={t.task_id}
+                  task={t}
+                  isLatest={t === activeTask}
+                  busy={busy}
+                  locale={settings.displayLocale}
+                  onSpeak={voice.speak}
+                  onEditDraft={(txt) => {
+                    setInput(txt);
+                    preview("");
+                    field.current?.focus();
+                  }}
+                  onApprove={(task) =>
+                    change(() =>
+                      vayuApi.confirmTask(task.task_id, true, {
+                        approval_id: task.approval_id,
+                        plan_version: task.plan_version,
+                        approval_digest: task.approval_digest,
+                      }),
+                    )
+                  }
+                  onDecline={(task) =>
+                    change(() =>
+                      vayuApi.confirmTask(task.task_id, false, {
+                        approval_id: task.approval_id,
+                      }),
+                    )
+                  }
+                  onExecutePlan={(tid) => change(() => vayuApi.executePlan(tid))}
+                  onEditStepRecipient={(tid, recipient) =>
+                    change(() => vayuApi.editTaskPlan(tid, { recipient }))
+                  }
+                  onCancelTask={(tid) => change(() => vayuApi.cancelTask(tid))}
+                  onVerifyTask={(tid) => change(() => vayuApi.verifyTask(tid))}
+                  onUndo={(id) =>
+                    confirm("Undo this step?") &&
+                    change(() => vayuApi.reverseAudit(id))
+                  }
+                  onDeleteThatNote={() => {
+                    setInput("Delete that note");
+                    field.current?.focus();
+                  }}
+                />
               ))}
           </>
         )}
+
         {tab === "live" && (
           <section className="vayu-card">
             <h2 style={{ marginTop: 0 }}>Latest plan</h2>
@@ -784,6 +969,7 @@ export function App() {
               <p className="vayu-muted">
                 Preferences: {memory.preferences.length} · Contacts:{" "}
                 {memory.contacts.length} · Projects: {memory.projects.length}
+                {memory.memory_enabled === false ? " · Collection paused" : ""}
               </p>
               <form
                 onSubmit={(e) => {
@@ -855,7 +1041,7 @@ export function App() {
                   <button
                     onClick={() =>
                       confirm("Delete contact?") &&
-                      change(() => vayuApi.forget("contacts", c.name))
+                      change(() => vayuApi.forget("contacts", c.contact_id))
                     }
                   >
                     Delete
@@ -949,7 +1135,7 @@ export function App() {
                         {perm.permission_id === "browser.research"
                           ? "Review search, Maps, Calendar or YouTube links before opening."
                           : perm.permission_id === "calendar.events"
-                            ? "Temporary Vayu calendar only. Events disappear on restart."
+                            ? "Durable Vayu calendar & reminders (encrypted checkpoints)."
                             : perm.description}
                       </div>
                     </div>
@@ -971,7 +1157,77 @@ export function App() {
             </div>
           </section>
         )}
+
+        {tab === "settings" && (
+          <SettingsCenter
+            settings={settings}
+            onUpdate={updateSettings}
+            speechLang={voice.lang}
+            onSpeechLangChange={voice.setLang}
+            devices={voice.devices}
+            voices={voice.voices}
+            micLevel={voice.level}
+            micActive={voice.micActive}
+            onTestMic={() => void voice.testMicrophone()}
+            onRefreshDevices={() => void voice.refreshDevices()}
+            onSpeakSample={voice.speak}
+            onRevisitOnboarding={() => {
+              setShowOnboarding(true);
+              setTab("command");
+            }}
+            onNotice={notice}
+            onWipeMemory={() => {
+              if (
+                confirm("Delete preferences, projects, contacts, patterns and routines?")
+              ) {
+                change(vayuApi.wipeMemory);
+              }
+            }}
+            onClearHistory={() => {
+              if (
+                confirm("Clear all session conversations and pending plans?")
+              ) {
+                change(vayuApi.clear);
+              }
+            }}
+            memoryEnabled={memory.memory_enabled !== false}
+            onToggleMemoryEnabled={(enabled) =>
+              change(() => vayuApi.setMemoryEnabled(enabled))
+            }
+          />
+        )}
       </main>
+
+      {settings.orbEnabled && (
+        <FloatingOrb
+          state={orbState}
+          level={voice.level}
+          mode={mode}
+          onModeChange={setMode}
+          draft={input}
+          onDraftChange={(v) => {
+            voice.stop();
+            setInput(v);
+            preview("");
+          }}
+          onSubmit={submit}
+          onDictate={startDictation}
+          onStop={voice.stop}
+          onMuteToggle={() =>
+            updateSettings({ ...settings, micMuted: !settings.micMuted })
+          }
+          muted={settings.micMuted}
+          onHide={() => updateSettings({ ...settings, orbEnabled: false })}
+          position={settings.orbPosition}
+          onPositionChange={(p) =>
+            updateSettings({ ...settings, orbPosition: p })
+          }
+          reducedMotion={settings.reducedMotion}
+          busy={busy}
+          micActive={voice.micActive}
+          noticeText={message}
+        />
+      )}
     </div>
   );
 }

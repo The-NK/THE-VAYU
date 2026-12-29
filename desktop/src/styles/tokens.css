@@ -1,0 +1,109 @@
+/* Vayu Design System Tokens — Graphite, Pearl, Restrained Cyan/Teal */
+:root {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", monospace;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 22px;
+  --space-6: 30px;
+
+  --motion-fast: 150ms;
+  --motion-normal: 220ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --density-pad: 22px;
+  --density-gap: 12px;
+  --text-scale: 1;
+}
+
+[data-density="compact"] {
+  --density-pad: 14px;
+  --density-gap: 8px;
+}
+
+[data-text-scale="115"] {
+  --text-scale: 1.15;
+}
+
+[data-text-scale="130"] {
+  --text-scale: 1.3;
+}
+
+[data-dark] {
+  color-scheme: light;
+  --bg: #f5f7f6;
+  --card: #ffffff;
+  --card-elevated: #f0f5f3;
+  --ink: #152e2c;
+  --sub: #47605c;
+  --border: #cfdcd8;
+  --accent: #0f6354;
+  --accent-strong: #0b4f43;
+  --wash: #dff1ea;
+  --shade: #c7e8df;
+  --warn: #942e12;
+  --warn-wash: #fdece6;
+  --amber: #8a5506;
+  --amber-wash: #fdf3de;
+  --shadow-soft: 0 12px 32px rgba(13, 66, 53, 0.09);
+  --shadow-orb: 0 14px 40px rgba(11, 79, 67, 0.24);
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 100dvh;
+}
+
+[data-dark="true"] {
+  color-scheme: dark;
+  --bg: #0c1618;
+  --card: #132124;
+  --card-elevated: #192b2e;
+  --ink: #eef8f3;
+  --sub: #adc2bd;
+  --border: #2c4345;
+  --accent: #71e3c3;
+  --accent-strong: #94edd4;
+  --wash: #16332f;
+  --shade: #15403b;
+  --warn: #ffb99e;
+  --warn-wash: #3a1f1a;
+  --amber: #ffd180;
+  --amber-wash: #382b14;
+  --shadow-soft: 0 14px 36px rgba(0, 0, 0, 0.35);
+  --shadow-orb: 0 16px 44px rgba(0, 0, 0, 0.52);
+}
+
+[data-contrast="high"][data-dark="false"] {
+  --ink: #081211;
+  --sub: #223633;
+  --border: #4a635e;
+  --accent: #07473b;
+  --warn: #741f08;
+}
+
+[data-contrast="high"][data-dark="true"] {
+  --bg: #050a0b;
+  --card: #0c1416;
+  --ink: #ffffff;
+  --sub: #dcebe7;
+  --border: #6a8a8d;
+  --accent: #8cf5d7;
+  --warn: #ffcbb8;
+}
+
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
