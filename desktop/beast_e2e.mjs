@@ -92,8 +92,10 @@ try {
 
   await page.keyboard.press("Escape");
   await page.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "hidden" });
-  const focusedLabel = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") || "");
-  assert.equal(focusedLabel, "Command", "Escape should restore focus to composer without executing");
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "Command",
+    { timeout: 3000 },
+  );
   console.log("  OK AT-219 Escape closes palette & restores focus");
 
   // Navigate to Research mode via palette ArrowDown/Enter

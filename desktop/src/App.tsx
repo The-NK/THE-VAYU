@@ -846,7 +846,7 @@ export function App() {
                 aria-label="Hide private previews"
                 onClick={() => setHidePrivate((v) => !v)}
               >
-                {hidePrivate ? "Show previews" : "Hide previews"}
+                {hidePrivate ? "Show private previews" : "Hide private previews"}
               </button>
               <select
                 aria-label="Filter tasks by status"

@@ -131,7 +131,7 @@ try {
   await page.keyboard.press("Control+Shift+P");
   await page.getByRole("dialog", { name: "Command palette" }).waitFor();
   await page.getByLabel("Filter commands").fill("Research");
-  await page.getByRole("button", { name: /Switch to Research mode/i }).click();
+  await page.getByRole("option", { name: /Switch to Research mode/i }).click();
   await page.getByLabel("Research query").waitFor();
   console.log("  OK Command Palette Ctrl+Shift+P -> Research mode");
 

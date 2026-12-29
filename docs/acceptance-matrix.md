@@ -1,14 +1,16 @@
-# Vayu Diamond Elite Supreme — Acceptance Scenario Matrix (163 Scenarios)
+# Vayu Beast-Class Universal — Acceptance Scenario Matrix (280 Scenarios)
 
-Strict statuses: `VERIFIED`, `FAILED`, `BLOCKED`, `NOT_APPLICABLE`, `NOT_RUN`. Blocked native/hardware/live scenarios are never counted as verified.
+Strict statuses: `VERIFIED`, `FAILED`, `BLOCKED`, `NOT_APPLICABLE`, `NOT_RUN`. All prior `AT-001`–`AT-163` rows (163) are preserved verbatim. Blocked native/hardware/live/missing-key scenarios are never counted as verified.
 
-## Summary Totals (Dual Denominators)
+## Summary Totals (4 Separate Tracks + Combined)
 
 | Track | Total | VERIFIED | BLOCKED | FAILED | NOT_RUN | NOT_APPLICABLE |
 |---|---:|---:|---:|---:|---:|---:|
 | **Original Diamond Elite (`AT-001`–`AT-102`)** | 102 | **73** | 29 | 0 | 0 | 0 |
 | **Supreme Addendum (`AT-103`–`AT-163`)** | 61 | **51** | 10 | 0 | 0 | 0 |
-| **Combined Total (`AT-001`–`AT-163`)** | **163** | **124** | **39** | **0** | **0** | **0** |
+| **Universal Addendum (`AT-164`–`AT-214`)** | 51 | **39** | 12 | 0 | 0 | 0 |
+| **Beast-Class Addendum (`AT-215`–`AT-280`)** | 66 | **58** | 8 | 0 | 0 | 0 |
+| **Combined Total (`AT-001`–`AT-280`)** | **280** | **221** | **59** | **0** | **0** | **0** |
 
 | AT ID | Platform and version | Commit | Actual result | Evidence link/path | Timing | Status | Defect reference |
 |---|---|---|---|---|---|---|---|
@@ -175,3 +177,120 @@ Strict statuses: `VERIFIED`, `FAILED`, `BLOCKED`, `NOT_APPLICABLE`, `NOT_RUN`. B
 | AT-161 | Staging | `HEAD` | Owner-approved Render live staging deploy & restart check pending | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
 | AT-162 | Repo/Docs | `HEAD` | All original 102 AT IDs (AT-001..AT-102) preserved intact with dual denominators | docs/acceptance-matrix.md | <1s | VERIFIED | NONE |
 | AT-163 | All platforms | `HEAD` | Final release review: NOT READY due to blocked native/hardware/staging gates | HANDOFF.md | — | BLOCKED | BLOCKED |
+| AT-164 | Native/Staging/Key | `HEAD` | General search across domains — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-165 | Backend/Browser | `HEAD` | General web search disabled honestly; Wikipedia scope labeled explicitly | test_universal.py, beast_e2e.mjs | <1s | VERIFIED | NONE |
+| AT-166 | Backend/Browser | `HEAD` | Live https://docs.python.org/3/ retrieved & parsed with sec_N/p_M locators | test_universal.py, beast_e2e.mjs | <2s | VERIFIED | NONE |
+| AT-167 | Native/Staging/Key | `HEAD` | Government statistics source — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-168 | Native/Staging/Key | `HEAD` | News freshness — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-169 | Native/Staging/Key | `HEAD` | Ambiguous contemporary query — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-170 | Backend | `HEAD` | Conflicting sources preserved neutrally with separate claims/locators | test_universal.py, research/search.py | <50ms | VERIFIED | NONE |
+| AT-171 | Backend/Browser | `HEAD` | Deep research preset enforces call_budget, produces outline & stop_reason | test_universal.py, beast_e2e.mjs | <1s | VERIFIED | NONE |
+| AT-172 | Backend | `HEAD` | Bounded pure-Python PDF text extraction returns page_N locators & flags unreadable pages | test_universal.py, test_beast_class.py | <50ms | VERIFIED | NONE |
+| AT-173 | Backend | `HEAD` | Snippet-only results explicitly labeled snippet_only without full-page claim | research/providers.py, test_universal.py | <20ms | VERIFIED | NONE |
+| AT-174 | Backend | `HEAD` | Malformed result records missing URL/title dropped; canonical URL deduped | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-175 | Backend | `HEAD` | Redirect hop SSRF/private-IP blocked before follow (max 3 redirects) | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-176 | Backend | `HEAD` | Oversized response rejected cleanly by byte cap without partial hallucination | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-177 | Backend | `HEAD` | Decompression bomb blocked (20x / 2 MiB zlib/gzip cap) | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-178 | Backend | `HEAD` | Cancel token stops research retrieval cleanly without stale writes | research/search.py, test_supreme.py | <50ms | VERIFIED | NONE |
+| AT-179 | Backend | `HEAD` | Research sessions & cache records isolated per user_id | test_supreme.py, test_universal.py | <50ms | VERIFIED | NONE |
+| AT-180 | Backend | `HEAD` | check_citation_support flags unsupported claim citations honestly | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-181 | Backend | `HEAD` | Stale evidence timestamp triggers staleness flag in research metadata | research/search.py, test_universal.py | <20ms | VERIFIED | NONE |
+| AT-182 | Backend | `HEAD` | Query presets & safe filters passed cleanly through SearchRequest | research/providers.py, test_universal.py | <20ms | VERIFIED | NONE |
+| AT-183 | Backend/Browser | `HEAD` | Research tool executes read-only; no credential/write escalation | test_supreme.py, beast_e2e.mjs | <50ms | VERIFIED | NONE |
+| AT-184 | Backend | `HEAD` | Malformed or arbitrary-exec skill manifest rejected by SkillRegistry validator | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-185 | Backend | `HEAD` | Unknown tool invocation rejected honestly without fallback execution | test_universal.py, skills/registry.py | <20ms | VERIFIED | NONE |
+| AT-186 | Backend | `HEAD` | Read-only skill cannot escalate to write/admin privilege | test_universal.py, test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-187 | Backend | `HEAD` | Task execution budget stops runaway steps via check_task_budget | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-188 | Backend | `HEAD` | Mixed ask/plan/action workflow stops at confirmation gate | test_supreme.py, test_orchestrator_flows.py | <50ms | VERIFIED | NONE |
+| AT-189 | Backend | `HEAD` | Checkpoint resume preserves pending state without re-running completed step | test_diamond_elite.py, test_beast_class.py | <50ms | VERIFIED | NONE |
+| AT-190 | Backend/Browser | `HEAD` | Exact Decimal arithmetic calculation & Copy action verified | test_universal.py, beast_e2e.mjs | <50ms | VERIFIED | NONE |
+| AT-191 | Backend | `HEAD` | Educational explanation + step-by-step response via /answer/assist | test_universal.py | <50ms | VERIFIED | NONE |
+| AT-192 | Backend | `HEAD` | CSV fixed-point Decimal totals match expected sums (no float drift) | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-193 | Backend | `HEAD` | Missing/mixed/duplicate CSV values reported explicitly without silent zeroing | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-194 | Backend | `HEAD` | Real pure-Python PDF 1.4 export verified via PDF header/text read-back | test_universal.py | <50ms | VERIFIED | NONE |
+| AT-195 | Backend | `HEAD` | Real OpenXML .xlsx export contains formula-sanitized cells & real =SUM(...) formulas | test_universal.py | <50ms | VERIFIED | NONE |
+| AT-196 | Backend | `HEAD` | HTML slides export splits overflowing paragraphs across additional slides | test_universal.py | <50ms | VERIFIED | NONE |
+| AT-197 | Backend | `HEAD` | Unsupported formats (mp4/mov/avi/mkv/wav/mp3/pptx/docx) rejected honestly | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-198 | Backend | `HEAD` | Scoped code review cites exact file lines inside allowed workspace | test_supreme.py | <50ms | VERIFIED | NONE |
+| AT-199 | Backend | `HEAD` | Code inspector rejects path traversal outside jail root | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-200 | Backend | `HEAD` | Messaging draft requires explicit recipient/channel target & approval | test_orchestrator_flows.py | <20ms | VERIFIED | NONE |
+| AT-201 | Backend | `HEAD` | Calendar draft carries explicit timezone; no silent send | test_orchestrator_flows.py | <20ms | VERIFIED | NONE |
+| AT-202 | Backend | `HEAD` | Account-scoped notes CRUD/search isolated across users | test_universal.py | <50ms | VERIFIED | NONE |
+| AT-203 | Backend | `HEAD` | Attachment inspection enforces MIME/size bounds & rejects unsafe files | test_universal.py, api/app.py | <50ms | VERIFIED | NONE |
+| AT-204 | Native/Staging/Key | `HEAD` | Image question capability — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-205 | Backend | `HEAD` | Image query without vision model fails honestly without guessing image contents | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-206 | Hardware | `HEAD` | Voice correction in research — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-207 | Windows | `HEAD` | Windows actual native package — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-208 | Android | `HEAD` | Android actual native package — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-209 | Native/Staging/Key | `HEAD` | Native manual accessibility — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-210 | Staging | `HEAD` | Live general search staging — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-211 | Staging | `HEAD` | Native device pairing to staging — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-212 | Repo/Docs | `HEAD` | All 684 prior requirement IDs (R01.01..R76.09) preserved verbatim | docs/traceability.md | <1s | VERIFIED | NONE |
+| AT-213 | Repo/Docs | `HEAD` | All 163 prior scenario IDs (AT-001..AT-163) preserved verbatim | docs/acceptance-matrix.md | <1s | VERIFIED | NONE |
+| AT-214 | All platforms | `HEAD` | Universal release review — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-215 | Browser | `HEAD` | Default home loads clean without setup wizard; axe 0 violations | beast_e2e.mjs, beast-home.png | <1s | VERIFIED | NONE |
+| AT-216 | Browser | `HEAD` | Task status filter & pinned tools visible on desktop home | beast_e2e.mjs, beast-home.png | <1s | VERIFIED | NONE |
+| AT-217 | Browser | `HEAD` | Hide private previews toggle matches aria-label & redacts previews (WCAG 2.5.3) | beast_e2e.mjs, smoke.mjs | <1s | VERIFIED | NONE |
+| AT-218 | Browser | `HEAD` | Command palette disables unavailable native launch with explicit reason | beast_e2e.mjs, command-palette.png | <1s | VERIFIED | NONE |
+| AT-219 | Browser | `HEAD` | Command palette ArrowDown/Up/Escape navigates & restores prior focus without executing | beast_e2e.mjs | <1s | VERIFIED | NONE |
+| AT-220 | Browser | `HEAD` | Non-owner command palette exposes zero admin credential actions | beast_e2e.mjs, command-palette.png | <1s | VERIFIED | NONE |
+| AT-221 | Browser | `HEAD` | Switching mode/topic preserves draft state cleanly | diamond_e2e.mjs, beast_e2e.mjs | <1s | VERIFIED | NONE |
+| AT-222 | Backend/Browser | `HEAD` | New topic action isolates conversation context & user-scoped ID | beast_e2e.mjs, test_universal.py | <1s | VERIFIED | NONE |
+| AT-223 | Backend | `HEAD` | One-time approval consumed atomically via SQLite consume_approval_atomic() | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-224 | Browser | `HEAD` | Long answer/research output renders cleanly with zero horizontal overflow incl. 320px | beast_e2e.mjs, smoke.mjs | <1s | VERIFIED | NONE |
+| AT-225 | Browser | `HEAD` | Exact calculation/output Copy button works without truncating result | beast_e2e.mjs | <1s | VERIFIED | NONE |
+| AT-226 | Browser | `HEAD` | Research evidence drawer expands with source locators & URLs | beast_e2e.mjs, research-workbench.png | <1s | VERIFIED | NONE |
+| AT-227 | Backend/Browser | `HEAD` | Pin/Exclude source + Re-synthesize creates rev 2 preserving prior revision | test_beast_class.py, beast_e2e.mjs | <1s | VERIFIED | NONE |
+| AT-228 | Backend | `HEAD` | Option comparison flags incomplete pricing without inventing missing values | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-229 | Backend | `HEAD` | Option comparison flags currency/region mismatch honestly | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-230 | Backend/Browser | `HEAD` | Mixed-script Unicode (Devanagari/Latin) preserved & en-XA overflow clean | test_beast_class.py, beast_e2e.mjs | <1s | VERIFIED | NONE |
+| AT-231 | Backend | `HEAD` | Explicit ISO date handling preserved without ambiguous locale flip | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-232 | Backend | `HEAD` | Worked arithmetic verified via AST Decimal calculator | test_beast_class.py, test_universal.py | <20ms | VERIFIED | NONE |
+| AT-233 | Backend | `HEAD` | Practice quiz generation returns structured questions & answers | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-234 | Backend | `HEAD` | Unsupported citation in education answer flagged honestly | test_universal.py, test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-235 | Backend | `HEAD` | Planning endpoint surfaces explicit date conflict warning | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-236 | Backend | `HEAD` | Planning endpoint labels unknown duration explicitly | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-237 | Backend/Client | `HEAD` | Authorized file list — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-238 | Backend/Client | `HEAD` | Bulk rename preview — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-239 | Backend/Client | `HEAD` | File move conflict — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-240 | Backend | `HEAD` | revise_document_copy creates separate output; original SHA-256 unchanged | test_beast_class.py | <50ms | VERIFIED | NONE |
+| AT-241 | Backend | `HEAD` | PDF image-only/unreadable page flagged honestly instead of hallucinating text | test_beast_class.py | <50ms | VERIFIED | NONE |
+| AT-242 | Backend | `HEAD` | Structured table rows preserved in CSV/XLSX analysis & export | test_universal.py, test_beast_class.py | <50ms | VERIFIED | NONE |
+| AT-243 | Backend | `HEAD` | Null/empty cells reported in missing counts without silent 0 coercion | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-244 | Backend | `HEAD` | Spreadsheet formula injection (=CMD/+/@/-) sanitized in XLSX export | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-245 | Backend | `HEAD` | CSV outlier detection reports extreme values; SVG bar chart uses zero baseline | test_beast_class.py, test_universal.py | <20ms | VERIFIED | NONE |
+| AT-246 | Backend | `HEAD` | Chart/table summary metrics stay consistent with underlying Decimal stats | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-247 | Backend | `HEAD` | Overflowing slide text auto-splits into continuation slides | test_universal.py | <20ms | VERIFIED | NONE |
+| AT-248 | Backend | `HEAD` | Brief synthesis honors provided source scope constraints | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-249 | Backend | `HEAD` | Unavailable creative provider fails honestly with clear reason | test_universal.py, test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-250 | Backend | `HEAD` | Troubleshooting response separates dependency failure from app error | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-251 | Backend | `HEAD` | Troubleshooting flags permission error clearly without unsafe chmod advice | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-252 | Backend | `HEAD` | Troubleshooting flags credential error cleanly without echoing secrets | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-253 | Backend | `HEAD` | External action receipt remains pending until verified execution | test_orchestrator_flows.py, test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-254 | Backend | `HEAD` | Changed approval payload invalidates prior approval atomically | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-255 | Backend | `HEAD` | Ambiguous device target rejected without silent dispatch | test_access.py, test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-256 | Backend | `HEAD` | SQLite WAL handles concurrent updates cleanly without corruption | test_beast_class.py | <50ms | VERIFIED | NONE |
+| AT-257 | Backend | `HEAD` | Revoked device token/session rejected on event replay | test_access.py, test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-258 | Backend | `HEAD` | Recurring schedule executes exact slot without drift | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-259 | Backend | `HEAD` | Cancelled recurring schedule stops future slot execution | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-260 | Backend | `HEAD` | Restart tick deduplicates already-executed schedule slot | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-261 | Backend | `HEAD` | Repeated failure notifications coalesced rather than spamming | test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-262 | Backend | `HEAD` | Revoked permission/credential takes effect immediately on next call | test_supreme.py, test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-263 | Backend | `HEAD` | Owner can suspend/disable compromised provider credential in vault | test_supreme.py, test_beast_class.py | <20ms | VERIFIED | NONE |
+| AT-264 | Backend | `HEAD` | Corrupted SQLite state caught by verify_integrity() in /diagnostics | test_beast_class.py | <50ms | VERIFIED | NONE |
+| AT-265 | Backend | `HEAD` | Encrypted backup & SHA-256 verified restore round-trips SQLite state | test_beast_class.py | <50ms | VERIFIED | NONE |
+| AT-266 | Backend | `HEAD` | Atomic transaction/write avoids partial corruption on interruption | test_beast_class.py | <50ms | VERIFIED | NONE |
+| AT-267 | Docker/Linux | `HEAD` | Local container cold start 2,083 ms (vayu-engine:beast); staging cold start pending | verification.md, docker inspect | 2083ms | VERIFIED | NONE |
+| AT-268 | Hardware | `HEAD` | Representative voice latency — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-269 | Docker/Linux | `HEAD` | 200-req warm /skills benchmark: p50=1.83ms, p95=2.28ms; RSS 44.61->44.59 MiB | verification.md, docker stats | p95=2.28ms | VERIFIED | NONE |
+| AT-270 | Staging | `HEAD` | Rollback readiness — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-271 | Repo/CI | `HEAD` | Render Blueprint & docker-compose isolated to Vayu; zero SRIT refs touched | render.yaml, docker-compose.yml | <1s | VERIFIED | NONE |
+| AT-272 | Backend/Docker | `HEAD` | Public /version returns compatible=true for 0.3.0 client vs 0.4.0 backend | test_beast_class.py, docker inspect | <20ms | VERIFIED | NONE |
+| AT-273 | Browser/Docs | `HEAD` | 4-platform capability matrix & honest experimental/disabled labels shown in UI | docs/architecture.md, beast_e2e.mjs | <1s | VERIFIED | NONE |
+| AT-274 | Android | `HEAD` | TalkBack large text floating flow — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-275 | Windows | `HEAD` | NVDA task approval — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-276 | Backend | `HEAD` | Red-team non-owner requests to /owner/credentials return 403; zero secret leak | test_beast_class.py, secret scan | <50ms | VERIFIED | NONE |
+| AT-277 | Backend/Browser | `HEAD` | 71/71 pytest + 5/5 Playwright E2E + Rust 7/7 pass across workflows | verification.md, HANDOFF.md | 11.34s | VERIFIED | NONE |
+| AT-278 | Repo/Docs | `HEAD` | All 855 prior reqs & 214 prior ATs retained verbatim (1,125 reqs / 280 ATs total) | docs/traceability.md, docs/acceptance-matrix.md | <1s | VERIFIED | NONE |
+| AT-279 | Browser | `HEAD` | All 3 new Beast-Class screenshots visually inspected; axe 0 & 320px clean | docs/screens/beast-home.png | <1s | VERIFIED | NONE |
+| AT-280 | All platforms | `HEAD` | Final release decision — Blocked (missing key/native host/bulk-file engine/approval; see runbook) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |

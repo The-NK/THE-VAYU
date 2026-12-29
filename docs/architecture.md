@@ -24,26 +24,24 @@ The API authenticates the owner session before routing. POST /commands/stream se
 | Android source | HTTPS pairing, local safety check, on-device speech on supported API 31+ devices, transcript editing, explicit device calendar launch prompt | Requires OS permissions and an installed calendar handler. No remote launch or accessibility automation. App unverified |
 | Tauri source | Local React shell with Rust target/path preflight, orb bounds clamping | No arbitrary shell/FS execution. Full native Windows/Linux runtime build unverified on this host |
 
-### Cross-platform capability matrix
+### Cross-platform capability matrix (`R123.01`, v0.4.0)
 
-| Capability | Browser preview | Windows / Tauri (source) | Android (source) |
-|---|---|---|---|
-| Text chat & Ask / Plan / Agent modes | Available (paired) | Available (paired) | Available (paired HTTPS) |
-| Local English dictation (Vosk WASM) | Available (after `prepare-speech.sh`) | Available (WebView pending verify) | Unavailable (uses Android API 31+ on-device recognizer) |
-| Browser/OS Speech Recognition fallback | Permission-required (consent prompt if remote) | Permission-required | Permission-required (`RECORD_AUDIO`, on-device API 31+) |
-| Live mic level meter & device switching | Permission-required (`getUserMedia` / `enumerateDevices`) | Permission-required | Permission-required (`onRmsChanged`) |
-| Local TTS playback & rate control | Available (installed local voices) | Available (OS voices) | Available (offline local TTS voices) |
-| In-page / in-app floating voice orb | Available (draggable, edge-snapping, viewport-clamped) | Available | Available |
-| System-wide always-on-top floating overlay | Unavailable (requires Tauri/Android native) | Source implemented (`window.rs`, unverified on Windows) | Permission-required (`SYSTEM_ALERT_WINDOW`, `VayuFloatingOrbService`, unverified on device) |
-| Sandbox notes, read/list/delete/undo | Available (requires `files.sandbox` grant) | Available (same backend) | Available (same backend) |
-| Durable reminders & calendar (UTC + timezone) | Available (requires `calendar.events` grant) | Available | Available + explicit device Calendar intent launch |
-| Native app launching / OS automation | Unavailable (honest limitation shown) | Unavailable (constrained allowlist check only) | Permission-required (explicit Calendar intent only; protected apps hard-blocked) |
-| Outbound SMS / WhatsApp / Slack / Email | Unavailable (preview & approval only) | Unavailable (preview & approval only) | Unavailable (preview & approval only) |
-| Payments / banking / password managers / 2FA | Hard-blocked | Hard-blocked | Hard-blocked |
-| Pairing challenges & device revocation | Available | Available | Available |
-| Encrypted memory, opt-out, export, wipe | Available | Available | Available |
-| WebSocket task stream & cursor resume | Available | Available | Available (REST baseline; WS upgrade deferred) |
-| System lock-screen notifications | Unavailable (in-tab only) | Deferred (OS toast unverified) | Source implemented (`VISIBILITY_PRIVATE`, unverified on device) |
+| Capability | Backend (`v0.4.0`) | Browser preview | Windows / Tauri (source) | Android (source) |
+|---|---|---|---|---|
+| Text chat & Ask / Plan / Agent / Research modes | Available | Available (paired) | Available (paired) | Available (paired HTTPS) |
+| Owner AI Vault (N-scale write-only, RBAC, reauth) | Available (`/owner/*`) | Available (owner-only UI) | Available (owner-only UI) | Deferred (UI parity) |
+| General web search (Tavily / Brave) | Adapter ready (`not_configured`) | Honest limitation banner | Honest limitation banner | Honest limitation banner |
+| Wikipedia encyclopedia lookup | Verified live | Verified live | Verified live | Verified live |
+| Public HTTPS HTML/PDF source retriever (SSRF/bomb guard) | Verified live (`docs.python.org`) | Available in Research | Available in Research | Available via backend |
+| Real PDF 1.4, OpenXML XLSX (`=SUM`), HTML Slides | Verified (SHA-256 read-back) | Available via API | Available via API | Available via API |
+| CSV analysis & zero-baseline SVG charts | Verified | Available via API | Available via API | Available via API |
+| Account-scoped Notes & Conversation folders | Verified | Available (`New topic`, filter) | Available | Available via backend |
+| WAL SQLite schedules, coalesced notifications & backup | Verified | Available via API | Available via API | Available via API |
+| Local English dictation (Vosk WASM) | N/A | Available (after `prepare-speech.sh`) | WebView pending verify | Android API 31+ recognizer |
+| System-wide always-on-top floating overlay | N/A | Unavailable (in-page orb only) | Source (`window.rs`, unverified on Windows) | Source (`VayuFloatingOrbService`, unverified on device) |
+| Outbound SMS / WhatsApp / Slack / Email | Unavailable (preview only) | Unavailable (preview only) | Unavailable (preview only) | Unavailable (preview only) |
+| Payments / banking / password managers / 2FA | Hard-blocked | Hard-blocked | Hard-blocked | Hard-blocked |
+| Video generation (`mp4`/`mov`) / Vision Q&A (no vision model) | Unavailable (honest 422) | Unavailable (honest notice) | Unavailable (honest notice) | Unavailable (honest notice) |
 
 ## Trust and recovery
 

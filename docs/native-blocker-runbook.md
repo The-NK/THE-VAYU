@@ -104,15 +104,31 @@ shasum -a 256 app/build/outputs/apk/debug/app-debug.apk
 1. Confirm `render.yaml` targets only the separate Vayu service (`vayu-engine`, `region: singapore`, `autoDeployTrigger: "off"`).
 2. Configure secrets strictly in Render dashboard (never in Git): `VAYU_PAIRING_KEY` (≥32 chars ASCII), `VAYU_ENCRYPTION_KEY` (Fernet), `VAYU_CORS_ORIGINS` (exact HTTPS client origin), optional `VAYU_SECONDARY_KEYS`.
 3. Trigger manual deploy of `vayu-engine` and verify:
-   - `GET https://<vayu-host>/health` → HTTP 200, `version: "0.3.0"`
+   - `GET https://<vayu-host>/health` → HTTP 200, `version: "0.4.0"`
    - `GET https://<vayu-host>/ready` → HTTP 200, `checkpoint_ok: true`
+   - `GET https://<vayu-host>/version` → HTTP 200, `api_version: "0.4.0"`
    - `GET https://<vayu-host>/tasks` (no auth) → HTTP 401
    - `POST https://<vayu-host>/auth/register` → HTTP 403 `public_owner_bootstrap_forbidden`
    - `GET https://<vayu-host>/owner/credentials` (with non-owner token) → HTTP 403 `owner_required`
 4. Capture response headers confirming `Cache-Control: no-store`, `X-Request-ID`, and TLS termination.
+5. **Rollback Drill (`AT-270`)**: Pin previous Render image/commit (`caec208` / `v0.3.0`), trigger manual rollback in Vayu staging only, confirm `/health` returns `200`, then restore `v0.4.0` candidate.
 
 ---
 
-## 6. Deferred Optional / Future Scope Items
-- **`AT-162`**: Real outbound WhatsApp/Email/Slack sending (requires owner-configured provider credentials & explicit approval).
-- **`AT-163`**: Multi-provider paid cloud LLM live smoke tests (OpenAI / Gemini / Anthropic — intentionally skipped to avoid unauthorized spend; local deterministic engine + offline validation active).
+## 6. Owner-Authorized General Web Search Key (`AT-164`, `AT-210`)
+**Why blocked in this VM:** No owner-provided `TAVILY_API_KEY` or `BRAVE_API_KEY` is configured. Wikipedia lookup and direct public HTTPS URL retrieval (`docs.python.org`) are verified live, but are honestly labeled **`encyclopedia_and_direct_url_only`** — NOT general web search.
+
+**Steps after owner provides key in Settings → Owner AI Vault (or server env):**
+1. Add `TAVILY_API_KEY` or `BRAVE_API_KEY` strictly via the owner vault (never in Git or chat).
+2. Confirm `GET /research/providers` reports `"general_web_search_enabled": true`.
+3. Execute 3 unrelated cross-domain queries (science, public policy, software documentation) and verify non-Wikipedia URLs, retrieval dates, and cited claims.
+4. Capture redacted query logs and zero secret leakage.
+
+---
+
+## 7. Remaining Open / Deferred Release Review Gates
+- **`AT-163`, `AT-214`, `AT-280`**: Final cross-platform release review — stays **`NOT READY`** until all applicable mandatory gates above pass and the owner signs off.
+- **`AT-204`**: Vision image Q&A (requires owner-configured vision-capable model; UI currently refuses honestly with `no_vision_model_configured`).
+- **`AT-206`, `AT-268`**: Physical microphone research correction & representative voice latency corpus.
+- **`AT-237`–`AT-239`**: Native OS filesystem bulk rename/move collision tests outside backend sandbox.
+- **Note on Render free tier**: Ephemeral filesystem and sleeping apply on Render free tier; do NOT rely on free-tier sleeping for reliable always-on recurring schedules (`R116.08`).
