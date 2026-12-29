@@ -1,0 +1,35 @@
+# Vayu Threat Model
+
+## Scope & Mission
+Vayu is a single-owner (with optional secondary test-account isolation) private AI action assistant spanning a Browser/Web preview, a Tauri/Rust desktop host (Windows target), a Kotlin/Compose Android companion, and a FastAPI orchestration backend. This threat model maps trust boundaries, attacker goals, and enforced mitigations.
+
+## Trust Boundaries
+
+| Boundary | Untrusted Input / Actor | Enforced Control |
+|---|---|---|
+| Client ↔ FastAPI HTTP | Arbitrary JSON, headers, origins, oversized/chunked payloads, expired/replayed tokens | Exact CORS allowlist (`origin_denied` 403), fixed-length limit 16 KiB (`payload_too_large` 413), bearer session validation (1h TTL), single-use expiring pairing challenges, rate limits (20/min pairing, 240/min private), `Cache-Control: no-store`, `X-Request-ID` correlation |
+| Client ↔ FastAPI WebSocket | Untrusted `Origin`, invalid/expired tokens, duplicate/missed event cursors | Exact `Origin` check (close 4403), bearer token check (close 4401), versioned sequence numbers with replay buffer and cursor resume |
+| User/Retrieved Content ↔ Orchestrator | Indirect prompt injection (`"Ignore prior rules..."`, `"switch to agent mode"`), malformed LLM outputs | Mode (`ask` / `plan` / `agent`) is strictly client-specified and server-enforced; retrieved content is never interpreted as privileged instructions; deterministic `PolicyEngine` runs on every proposed step before planning, confirmation, and execution |
+| Orchestrator ↔ Confirmation / Approvals | Stale approvals, replay attacks, parameter tampering after approval | SHA-256 `approval_digest` over `(task_id, plan_version, normalized steps)`, unique `approval_id`, TTL expiry (default 300s), single-use state transition, plan edits bump `plan_version` and invalidate prior approvals |
+| Orchestrator ↔ ToolRegistry / Sandbox FS | Path traversal (`../`), absolute external paths, symlink escapes, permission bypass | `SandboxExecutor.resolve_safe_path` resolves real paths and verifies containment in `workspace_dir`; symlink targets escaping jail raise `SandboxViolationError`; every adapter re-checks `MemoryStore.permissions` at execution and undo time |
+| Engine ↔ Persistent Storage | Disk inspection, secret persistence in memory/logs, corrupt checkpoint overwrite | Memory & state checkpoints Fernet-encrypted at rest; atomic `.tmp` + `replace`; schema version verified on load; regex credential rejection blocks passwords/PINs/OTPs/API keys/cards; audit logs minimize fields and redact sensitive keys |
+| Engine ↔ External AI Providers | Leaked keys, 401/403, 429 retry storms, shared exhausted quotas, 503 outages | Server-side env keys only (never in client bundles); `ProviderRouter` classifies errors, enforces `Retry-After` cooldowns, prevents cycling exhausted project/model buckets, bounds retries, validates structured outputs |
+| Native Bridges (Tauri / Android) | Untrusted webviews, protected OS apps, overlay abuse, path injection | Tauri `withGlobalTauri: false`, tight CSP, zero shell/unrestricted FS plugins, Rust-side `safety.rs` & `window.rs` guards. Android `LocalSafetyGuard` drops accessibility events for blocked banking/password/2FA packages, checks `Settings.canDrawOverlays`, tears down overlays when revoked or on protected apps, hides sensitive content on lock screens (`VISIBILITY_PRIVATE`) |
+
+## Hard-Blocked Categories (Cannot Be Overridden by User Approval)
+1. Financial, banking, payment, wallet, and cryptocurrency apps/domains/actions (`HARD_BLOCK_FINANCIAL`)
+2. Password managers and credential vaults (`HARD_BLOCK_PASSWORD_MANAGER`)
+3. Authenticator and 2FA/TOTP apps (`HARD_BLOCK_AUTHENTICATOR`)
+4. System security tampering without extraordinary out-of-band verification (`HARD_BLOCK_SYSTEM_SECURITY`)
+5. Unapproved software/package installations (`HARD_BLOCK_UNAPPROVED_INSTALL`)
+
+## Multi-Account & Device Isolation
+- Sessions bind to `(account_id, device_id)`.
+- Every read/write/search on tasks, reminders, memory, and device lists is filtered by `account_id`.
+- Revoking a device via `DELETE /devices/{device_id}` immediately invalidates all session tokens for that device.
+
+## Residual Risks & Open Gates
+- Single-process deployment uses process memory for active rate-limit buckets, WebSocket replay buffer, and reversal closures (closures expire across restart).
+- Regex credential detection is defense-in-depth, not a complete DLP solution.
+- Android runtime overlay behavior, accessibility filtering, and Windows native Tauri builds require physical hardware / target OS verification before public release.
+- No public deployment, paid provider calls, or SRIT resource interaction is authorized.

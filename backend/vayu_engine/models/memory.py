@@ -121,6 +121,7 @@ class MemoryStore:
         self.routines: dict[str, Routine] = {}
         self.permissions: dict[str, PermissionGrant] = self._default_permissions()
         self.pattern_counts: dict[str, int] = {}
+        self.memory_enabled: bool = True
 
         if self.db_path.exists():
             self._load()
@@ -205,8 +206,15 @@ class MemoryStore:
         return {p.permission_id: p for p in defaults}
 
     # --- Preferences ---
+    def set_memory_enabled(self, enabled: bool) -> bool:
+        self.memory_enabled = bool(enabled)
+        self._save()
+        return self.memory_enabled
+
     def set_preference(self, key: str, value: str, is_sensitive: bool = False) -> UserPreference:
         assert_no_credentials(f"{key} {value}")
+        if not self.memory_enabled and key.strip().lower() not in self.preferences:
+            raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new preferences.")
         pref = UserPreference(key=key.strip(), value=value.strip(), is_sensitive=is_sensitive)
         self.preferences[pref.key.lower()] = pref
         self._save()
@@ -232,21 +240,52 @@ class MemoryStore:
         relationship_notes: str = "",
     ) -> ContactNote:
         assert_no_credentials(f"{name} {preferred_channel} {handle} {relationship_notes}")
+        clean_name = name.strip()
+        clean_channel = preferred_channel.strip().lower()
+        clean_handle = handle.strip()
+        if not self.memory_enabled:
+            raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new contacts.")
+        # Allow distinct contacts with the same display name if handles differ (disambiguation).
+        existing_key = None
+        for k, existing in self.contacts.items():
+            if existing.name.lower() == clean_name.lower() and (
+                not clean_handle or existing.handle.lower() == clean_handle.lower()
+            ):
+                existing_key = k
+                break
         contact = ContactNote(
-            name=name.strip(),
-            preferred_channel=preferred_channel.strip().lower(),
-            handle=handle.strip(),
+            name=clean_name,
+            preferred_channel=clean_channel,
+            handle=clean_handle,
             relationship_notes=relationship_notes.strip(),
         )
-        self.contacts[contact.name.lower()] = contact
+        storage_key = existing_key or (
+            clean_name.lower()
+            if clean_name.lower() not in self.contacts
+            else f"{clean_name.lower()}::{contact.contact_id}"
+        )
+        self.contacts[storage_key] = contact
         self._save()
         return contact
 
     def find_contact(self, name: str) -> ContactNote | None:
-        return self.contacts.get(name.strip().lower())
+        matches = self.find_contacts(name)
+        return matches[0] if matches else None
+
+    def find_contacts(self, name: str) -> list[ContactNote]:
+        target = name.strip().lower()
+        return [c for c in self.contacts.values() if c.name.lower() == target]
 
     def delete_contact(self, name: str) -> bool:
-        removed = self.contacts.pop(name.strip().lower(), None)
+        target = name.strip().lower()
+        removed = self.contacts.pop(target, None)
+        if not removed:
+            match_key = next(
+                (k for k, c in self.contacts.items() if c.name.lower() == target or c.contact_id == name),
+                None,
+            )
+            if match_key:
+                removed = self.contacts.pop(match_key, None)
         if removed:
             self._save()
             return True
@@ -338,6 +377,9 @@ class MemoryStore:
     # --- Export & Wipe ---
     def export_all(self) -> dict[str, Any]:
         return {
+            "schema_version": 1,
+            "exported_at": datetime.now(UTC).isoformat(),
+            "memory_enabled": self.memory_enabled,
             "preferences": [p.model_dump() for p in self.preferences.values()],
             "contacts": [c.model_dump() for c in self.contacts.values()],
             "projects": [p.model_dump() for p in self.projects.values()],
@@ -356,6 +398,7 @@ class MemoryStore:
     # --- Persistence with Field-Level Encryption ---
     def _save(self) -> None:
         payload = {
+            "memory_enabled": self.memory_enabled,
             "preferences": {
                 k: {
                     **v.model_dump(),
@@ -390,6 +433,7 @@ class MemoryStore:
         data = self.db_path.read_bytes()
         legacy = data.lstrip().startswith(b"{")
         raw = json.loads(data if legacy else self._fernet.decrypt(data))
+        self.memory_enabled = bool(raw.get("memory_enabled", True))
         for k, v in raw.get("preferences", {}).items():
             item = dict(v)
             if item.get("is_sensitive"):

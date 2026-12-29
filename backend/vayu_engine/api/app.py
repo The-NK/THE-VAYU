@@ -3,22 +3,28 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
+import struct
 import threading
 import time
+import uuid
+from collections import deque
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
-from vayu_engine.agent.orchestrator import AgentOrchestrator, TaskSession
+from vayu_engine.agent.orchestrator import AgentMode, AgentOrchestrator, TaskSession
 from vayu_engine.api.access import protect
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.config import VayuConfig
+from vayu_engine.models.checkpoints import CheckpointError, StateCheckpointStore
 from vayu_engine.models.memory import (
     CredentialStorageForbiddenError,
     MemoryStore,
@@ -26,6 +32,7 @@ from vayu_engine.models.memory import (
     RoutineStatus,
     assert_no_credentials,
 )
+from vayu_engine.providers.router import ProviderRouter
 from vayu_engine.safety.policy_engine import PolicyEngine
 from vayu_engine.sandbox.executor import SandboxExecutor
 from vayu_engine.tools.registry import ToolRegistry
@@ -43,11 +50,60 @@ class CommandRequest(Input):
     voice_transcript_hint: str | None = None
     session_id: str = Field(default="default", pattern="^[a-zA-Z0-9_-]{1,64}$")
     device: str = Field(default="android", pattern="^(android|desktop)$")
+    mode: AgentMode = AgentMode.AGENT
 
 
 class ConfirmTaskRequest(Input):
     approved: StrictBool
     device: str = Field(default="desktop", pattern="^(android|desktop)$")
+    approval_id: str | None = Field(default=None, max_length=64)
+    plan_version: int | None = Field(default=None, ge=1)
+    approval_digest: str | None = Field(default=None, max_length=128)
+
+
+class EditPlanRequest(Input):
+    step_index: int = Field(default=0, ge=0, le=10)
+    recipient: str | None = Field(default=None, max_length=120)
+    summary: str | None = Field(default=None, max_length=300)
+    parameters: dict[str, Any] | None = None
+    device: str = Field(default="desktop", pattern="^(android|desktop)$")
+
+
+class ExecutePlanRequest(Input):
+    device: str = Field(default="desktop", pattern="^(android|desktop)$")
+
+
+class ProviderCheckRequest(Input):
+    provider: str | None = Field(default=None, max_length=64)
+    simulated_status: int | None = Field(default=None, ge=100, le=599)
+    retry_after: int | None = Field(default=None, ge=1, le=86400)
+    quota_exhausted: StrictBool = False
+
+
+class ReminderRequest(Input):
+    title: str = Field(min_length=1, max_length=200)
+    due_at: str = Field(min_length=10, max_length=64)
+    timezone: str = Field(default="UTC", min_length=1, max_length=64)
+    private: StrictBool = True
+    idempotency_key: str | None = Field(default=None, max_length=100)
+
+
+class ReminderPatchRequest(Input):
+    title: str | None = Field(default=None, max_length=200)
+    due_at: str | None = Field(default=None, max_length=64)
+    timezone: str | None = Field(default=None, max_length=64)
+    status: str | None = Field(default=None, pattern="^(scheduled|completed|cancelled|failed)$")
+    private: StrictBool | None = None
+
+
+class MemorySettingsRequest(Input):
+    enabled: StrictBool
+
+
+class AudioValidateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content_type: str = Field(default="audio/wav", max_length=64)
+    audio_base64: str = Field(min_length=1, max_length=12000)
 
 
 class PreferenceRequest(Input):
@@ -95,6 +151,8 @@ class VayuRuntime:
     tools: ToolRegistry
     voice: VoicePipeline
     orchestrator: AgentOrchestrator
+    checkpoints: StateCheckpointStore
+    providers: ProviderRouter
 
 
 def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
@@ -117,6 +175,12 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         tools=tools,
         voice=voice,
     )
+    checkpoints = StateCheckpointStore(cfg.data_dir / "state_checkpoint.enc", memory._fernet)
+    providers = ProviderRouter(
+        active_provider=cfg.llm_provider,
+        active_model=cfg.llm_model,
+        api_key_configured=bool(cfg.llm_api_key),
+    )
     return VayuRuntime(
         config=cfg,
         policy=policy,
@@ -126,6 +190,8 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         tools=tools,
         voice=voice,
         orchestrator=orchestrator,
+        checkpoints=checkpoints,
+        providers=providers,
     )
 
 
@@ -135,21 +201,79 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     app = FastAPI(
         title="Vayu Agent Engine",
         description="The unseen force that moves the world.",
-        version="0.1.0",
+        version="0.2.0",
     )
     app.state.vayu = runtime
 
     protect(app, runtime.config)
-    seen = {}
+    seen: dict[str, str | None] = {}
+    reminders: dict[str, dict[str, Any]] = {}
+    event_log: deque[dict[str, Any]] = deque(maxlen=200)
+    event_seq = 0
+    ws_subscribers: list[tuple[asyncio.Queue, str]] = []
+
+    # Load durable checkpoint safely without overwriting valid files on error
+    checkpoint_ok = True
+    try:
+        loaded = runtime.checkpoints.load()
+        for tid, raw_task in loaded["tasks"].items():
+            try:
+                runtime.orchestrator.tasks[tid] = TaskSession.model_validate(raw_task)
+            except ValueError:
+                continue
+        seen.update(loaded["idempotency"])
+        runtime.tools.calendar_events.update(loaded["calendar_events"])
+        reminders.update(loaded["reminders"])
+        runtime.orchestrator.session_context.update(loaded["session_context"])
+    except CheckpointError:
+        checkpoint_ok = False
+
+    def persist_state() -> None:
+        runtime.checkpoints.save(
+            tasks={k: v.model_dump(mode="json") for k, v in list(runtime.orchestrator.tasks.items())[-200:]},
+            idempotency=seen,
+            calendar_events=runtime.tools.calendar_events,
+            reminders=reminders,
+            session_context=runtime.orchestrator.session_context,
+        )
+
+    def emit_event(event_type: str, task_id: str, account_id: str, payload: dict[str, Any]) -> None:
+        nonlocal event_seq
+        event_seq += 1
+        evt = {
+            "version": "1.0",
+            "seq": event_seq,
+            "type": event_type,
+            "task_id": task_id,
+            "account_id": account_id,
+            "timestamp": datetime.now(UTC).isoformat(),
+            "payload": payload,
+        }
+        event_log.append(evt)
+        for q, sub_acct in ws_subscribers:
+            if sub_acct == account_id:
+                try:
+                    q.put_nowait(evt)
+                except asyncio.QueueFull:
+                    pass
+
+    def req_account(request: Request) -> str:
+        return getattr(request.state, "account_id", "owner")
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
         return JSONResponse({"detail": "invalid_input"}, 422)
 
     @app.delete("/tasks")
-    def clear():
-        runtime.orchestrator.tasks.clear()
-        runtime.orchestrator.session_context.clear()
+    def clear(request: Request):
+        acct = req_account(request)
+        if acct == "owner":
+            runtime.orchestrator.tasks.clear()
+            runtime.orchestrator.session_context.clear()
+        else:
+            for tid in [k for k, t in runtime.orchestrator.tasks.items() if t.account_id == acct]:
+                del runtime.orchestrator.tasks[tid]
+        persist_state()
         return {"cleared": True}
 
     @app.delete("/memory/{collection}/{key}")
@@ -176,8 +300,234 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return {
             "status": "ok",
             "agent": "vayu",
+            "version": "0.2.0",
             "tagline": "The unseen force that moves the world.",
         }
+
+    @app.get("/ready")
+    def ready() -> dict[str, Any]:
+        return {
+            "status": "ready" if checkpoint_ok else "degraded",
+            "checkpoint_ok": checkpoint_ok,
+        }
+
+    @app.get("/capabilities")
+    def capabilities() -> dict[str, Any]:
+        return {
+            "modes": [
+                {"id": "ask", "label": "Ask", "status": "available", "side_effects": "read_only"},
+                {"id": "plan", "label": "Plan", "status": "available", "side_effects": "proposal_only"},
+                {"id": "agent", "label": "Agent", "status": "available", "side_effects": "policy_gated"},
+            ],
+            "tools": [
+                {"id": "files.sandbox", "label": "Sandbox notes & files", "status": "permission_required", "granted": runtime.memory.permissions["files.sandbox"].granted},
+                {"id": "calendar.events", "label": "Calendar & reminders", "status": "permission_required", "granted": runtime.memory.permissions["calendar.events"].granted},
+                {"id": "voice.microphone", "label": "Microphone & voice", "status": "permission_required", "granted": runtime.memory.permissions["voice.microphone"].granted},
+                {"id": "browser.research", "label": "Allowlisted browser links", "status": "permission_required", "granted": runtime.memory.permissions["browser.research"].granted},
+                {"id": "apps.messaging", "label": "Outbound messaging", "status": "unavailable", "reason": "No messaging provider connected. Preview only."},
+                {"id": "native.launch", "label": "Local OS app launch", "status": "unavailable", "reason": "Requires paired native companion."},
+            ],
+            "hard_blocks": [
+                "financial_and_banking",
+                "password_managers",
+                "authenticator_2fa",
+                "system_security_settings",
+                "unapproved_installs",
+            ],
+        }
+
+    @app.get("/diagnostics")
+    def diagnostics(request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        acct_tasks = [t for t in runtime.orchestrator.tasks.values() if t.account_id == acct]
+        return {
+            "version": "0.2.0",
+            "environment": runtime.config.env,
+            "request_id": getattr(request.state, "request_id", ""),
+            "checkpoint_ok": checkpoint_ok,
+            "memory_enabled": runtime.memory.memory_enabled,
+            "task_count": len(acct_tasks),
+            "reminder_count": sum(1 for r in reminders.values() if r["account_id"] == acct),
+            "calendar_event_count": len(runtime.tools.calendar_events),
+            "provider": runtime.providers.status_snapshot(),
+            "paired_device_count": sum(
+                1 for d in app.state.devices.values() if d["account_id"] == acct and not d["revoked"]
+            ),
+            "secrets_exposed": False,
+        }
+
+    @app.get("/providers/status")
+    def providers_status() -> dict[str, Any]:
+        return runtime.providers.status_snapshot()
+
+    @app.post("/providers/check")
+    def providers_check(req: ProviderCheckRequest) -> dict[str, Any]:
+        res = runtime.providers.check_connection(
+            provider=req.provider,
+            simulated_status=req.simulated_status,
+            retry_after=req.retry_after,
+            quota_exhausted=req.quota_exhausted,
+        )
+        return {
+            "provider": res.provider,
+            "model": res.model,
+            "ok": res.ok,
+            "status": res.status,
+            "error_kind": res.error_kind.value,
+            "message": res.message,
+            "latency_ms": res.latency_ms,
+            "retry_after_seconds": res.retry_after_seconds,
+            "attempts": res.attempts,
+        }
+
+    @app.post("/voice/validate")
+    def validate_audio(req: AudioValidateRequest) -> dict[str, Any]:
+        if req.content_type.lower() not in {"audio/wav", "audio/x-wav", "audio/pcm", "audio/webm"}:
+            raise HTTPException(422, "invalid_audio_format")
+        try:
+            raw = base64.b64decode(req.audio_base64, validate=True)
+        except Exception as exc:
+            raise HTTPException(422, "invalid_audio_encoding") from exc
+        if len(raw) < 44 or raw[:4] != b"RIFF" or raw[8:12] != b"WAVE":
+            raise HTTPException(422, "invalid_audio_format")
+        channels, sample_rate = struct.unpack("<HI", raw[22:28])
+        if channels not in (1, 2) or sample_rate not in (8000, 16000, 22050, 24000, 44100, 48000):
+            raise HTTPException(422, "unsupported_audio_parameters")
+        return {
+            "valid": True,
+            "channels": channels,
+            "sample_rate": sample_rate,
+            "byte_length": len(raw),
+            "stored": False,
+        }
+
+    @app.get("/reminders")
+    def list_reminders(request: Request) -> list[dict[str, Any]]:
+        acct = req_account(request)
+        return sorted(
+            [r for r in reminders.values() if r["account_id"] == acct],
+            key=lambda r: r["due_at_utc"],
+        )
+
+    @app.post("/reminders")
+    def create_reminder(req: ReminderRequest, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            assert_no_credentials(req.title)
+        except CredentialStorageForbiddenError:
+            raise HTTPException(422, "sensitive_input") from None
+        try:
+            parsed_dt = datetime.fromisoformat(req.due_at)
+            if parsed_dt.tzinfo is None:
+                from zoneinfo import ZoneInfo
+
+                parsed_dt = parsed_dt.replace(tzinfo=ZoneInfo(req.timezone))
+            due_utc = parsed_dt.astimezone(UTC).isoformat()
+        except Exception as exc:
+            raise HTTPException(422, "invalid_datetime_or_timezone") from exc
+        if req.idempotency_key:
+            existing = next(
+                (
+                    r
+                    for r in reminders.values()
+                    if r["account_id"] == acct and r.get("idempotency_key") == req.idempotency_key
+                ),
+                None,
+            )
+            if existing:
+                return existing
+        rid = f"rem_{uuid.uuid4().hex[:10]}"
+        item = {
+            "reminder_id": rid,
+            "account_id": acct,
+            "title": req.title.strip(),
+            "due_at_input": req.due_at,
+            "due_at_utc": due_utc,
+            "timezone": req.timezone,
+            "private": req.private,
+            "status": "scheduled",
+            "idempotency_key": req.idempotency_key,
+            "created_at": datetime.now(UTC).isoformat(),
+            "delivery": "durable_in_app",
+        }
+        reminders[rid] = item
+        persist_state()
+        return item
+
+    @app.patch("/reminders/{reminder_id}")
+    def update_reminder(
+        reminder_id: str, req: ReminderPatchRequest, request: Request
+    ) -> dict[str, Any]:
+        acct = req_account(request)
+        item = reminders.get(reminder_id)
+        if not item or item["account_id"] != acct:
+            raise HTTPException(404, "reminder_not_found")
+        if req.title is not None:
+            item["title"] = req.title.strip()
+        if req.due_at is not None:
+            tz_name = req.timezone or item["timezone"]
+            try:
+                dt = datetime.fromisoformat(req.due_at)
+                if dt.tzinfo is None:
+                    from zoneinfo import ZoneInfo
+
+                    dt = dt.replace(tzinfo=ZoneInfo(tz_name))
+                item["due_at_input"] = req.due_at
+                item["due_at_utc"] = dt.astimezone(UTC).isoformat()
+                item["timezone"] = tz_name
+            except Exception as exc:
+                raise HTTPException(422, "invalid_datetime_or_timezone") from exc
+        if req.status is not None:
+            item["status"] = req.status
+        if req.private is not None:
+            item["private"] = req.private
+        persist_state()
+        return item
+
+    @app.delete("/reminders/{reminder_id}")
+    def delete_reminder(reminder_id: str, request: Request) -> dict[str, bool]:
+        acct = req_account(request)
+        item = reminders.get(reminder_id)
+        if not item or item["account_id"] != acct:
+            raise HTTPException(404, "reminder_not_found")
+        del reminders[reminder_id]
+        persist_state()
+        return {"deleted": True}
+
+    @app.websocket("/ws/tasks")
+    async def ws_tasks(ws: WebSocket):
+        origin = ws.headers.get("origin")
+        if origin and origin not in app.state.origins:
+            await ws.close(code=4403, reason="origin_denied")
+            return
+        token = ws.query_params.get("token") or ""
+        auth_header = ws.headers.get("authorization") or (f"Bearer {token}" if token else "")
+        info = app.state.session_info(auth_header)
+        if not info:
+            await ws.close(code=4401, reason="pairing_required")
+            return
+        await ws.accept()
+        acct = info["account_id"]
+        last_seq_raw = ws.query_params.get("last_seq", "0")
+        last_seq = int(last_seq_raw) if last_seq_raw.isdigit() else 0
+        q: asyncio.Queue = asyncio.Queue(maxsize=100)
+        ws_subscribers.append((q, acct))
+        try:
+            # Replay missed events after cursor for this account only
+            for evt in list(event_log):
+                if evt["account_id"] == acct and evt["seq"] > last_seq:
+                    await ws.send_json(evt)
+            while True:
+                try:
+                    evt = await asyncio.wait_for(q.get(), timeout=20.0)
+                    await ws.send_json(evt)
+                except TimeoutError:
+                    await ws.send_json({"version": "1.0", "type": "ping", "seq": event_seq})
+        except WebSocketDisconnect:
+            pass
+        finally:
+            if (q, acct) in ws_subscribers:
+                ws_subscribers.remove((q, acct))
 
     @app.get("/security/status")
     def security_status() -> dict[str, Any]:
@@ -220,10 +570,12 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     if cancel.is_set():
                         return
                     task = await asyncio.to_thread(run, req, request, progress)
+                    dur = round((time.perf_counter() - start) * 1000, 2)
+                    runtime.providers.record_latency("deterministic_local", "vayu-local-rules-v1", dur)
                     queue.put_nowait(
                         {
                             "task": task.model_dump(mode="json"),
-                            "engine": round((time.perf_counter() - start) * 1000, 2),
+                            "engine": dur,
                         }
                     )
                 except HTTPException as exc:
@@ -250,7 +602,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def submit_command(req: CommandRequest, request: Request) -> TaskSession:
         return run(req, request)
 
-    def run(req, request, progress=None):
+    def run(req: CommandRequest, request: Request, progress=None):
+        acct = req_account(request)
         if bool(req.text) == bool(req.voice_transcript_hint):
             raise HTTPException(422, "one_command_required")
         text = req.text or req.voice_transcript_hint
@@ -262,8 +615,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         agent = runtime.orchestrator
         if key and len(key) > 100:
             raise HTTPException(422, "invalid_key")
-        if key in seen:
-            task = agent.tasks.get(seen[key])
+        scoped_key = f"{acct}:{key}" if key else None
+        if scoped_key and scoped_key in seen:
+            task = agent.tasks.get(seen[scoped_key] or "")
             if not task or (text, req.session_id, req.device) != (
                 task.raw_input,
                 task.session_id,
@@ -273,37 +627,146 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             return task
         if len(agent.tasks) >= 200:
             raise HTTPException(409, "clear_history")
-        if key:
+        if scoped_key:
             if len(seen) >= 1024:
                 del seen[next(iter(seen))]
-            seen[key] = None
+            seen[scoped_key] = None
         task = agent.submit_command(
-            text=text, session_id=req.session_id, device=req.device, progress=progress
+            text=text,
+            session_id=req.session_id,
+            device=req.device,
+            mode=req.mode,
+            account_id=acct,
+            progress=progress,
         )
-        if key:
-            seen[key] = task.task_id
+        if scoped_key:
+            seen[scoped_key] = task.task_id
+        persist_state()
+        emit_event(
+            "task.updated",
+            task.task_id,
+            acct,
+            {"status": task.status.value, "mode": task.mode.value, "plan_version": task.plan_version},
+        )
         return task
 
     @app.post("/tasks/{task_id}/confirm", response_model=TaskSession)
-    def confirm_task(task_id: str, req: ConfirmTaskRequest) -> TaskSession:
+    def confirm_task(task_id: str, req: ConfirmTaskRequest, request: Request) -> TaskSession:
+        acct = req_account(request)
+        existing = runtime.orchestrator.tasks.get(task_id)
+        if existing and existing.account_id != acct:
+            raise HTTPException(status_code=403, detail="forbidden")
         try:
-            return runtime.orchestrator.resolve_confirmation(
-                task_id=task_id, approved=req.approved, device=req.device
+            task = runtime.orchestrator.resolve_confirmation(
+                task_id=task_id,
+                approved=req.approved,
+                device=req.device,
+                approval_id=req.approval_id,
+                plan_version=req.plan_version,
+                approval_digest=req.approval_digest,
             )
+            persist_state()
+            emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
+            return task
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.patch("/tasks/{task_id}/plan", response_model=TaskSession)
+    def edit_task_plan(task_id: str, req: EditPlanRequest, request: Request) -> TaskSession:
+        acct = req_account(request)
+        existing = runtime.orchestrator.tasks.get(task_id)
+        if existing and existing.account_id != acct:
+            raise HTTPException(status_code=403, detail="forbidden")
+        try:
+            task = runtime.orchestrator.edit_plan(
+                task_id=task_id,
+                step_index=req.step_index,
+                recipient=req.recipient,
+                summary=req.summary,
+                parameters=req.parameters,
+                device=req.device,
+            )
+            persist_state()
+            emit_event(
+                "task.plan_updated",
+                task.task_id,
+                acct,
+                {"status": task.status.value, "plan_version": task.plan_version},
+            )
+            return task
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (ValueError, IndexError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/tasks/{task_id}/execute", response_model=TaskSession)
+    def execute_task_plan(task_id: str, req: ExecutePlanRequest, request: Request) -> TaskSession:
+        acct = req_account(request)
+        existing = runtime.orchestrator.tasks.get(task_id)
+        if existing and existing.account_id != acct:
+            raise HTTPException(status_code=403, detail="forbidden")
+        try:
+            task = runtime.orchestrator.execute_plan(task_id=task_id, device=req.device)
+            persist_state()
+            emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
+            return task
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @app.post("/tasks/{task_id}/cancel", response_model=TaskSession)
+    def cancel_task_route(task_id: str, request: Request) -> TaskSession:
+        acct = req_account(request)
+        existing = runtime.orchestrator.tasks.get(task_id)
+        if existing and existing.account_id != acct:
+            raise HTTPException(status_code=403, detail="forbidden")
+        try:
+            task = runtime.orchestrator.cancel_task(task_id=task_id)
+            persist_state()
+            emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
+            return task
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/tasks/{task_id}/verify", response_model=TaskSession)
+    def verify_task_route(task_id: str, request: Request) -> TaskSession:
+        acct = req_account(request)
+        existing = runtime.orchestrator.tasks.get(task_id)
+        if existing and existing.account_id != acct:
+            raise HTTPException(status_code=403, detail="forbidden")
+        try:
+            task = runtime.orchestrator.verify_task(task_id=task_id)
+            persist_state()
+            return task
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     @app.get("/tasks", response_model=list[TaskSession])
-    def list_tasks() -> list[TaskSession]:
-        return list(reversed(list(runtime.orchestrator.tasks.values())))
+    def list_tasks(request: Request, q: str = Query("", max_length=120)) -> list[TaskSession]:
+        acct = req_account(request)
+        items = [t for t in runtime.orchestrator.tasks.values() if t.account_id == acct]
+        if q.strip():
+            needle = q.strip().lower()
+            items = [
+                t
+                for t in items
+                if needle in t.normalized_input.lower() or needle in t.summary.lower()
+            ]
+        return list(reversed(items))
 
     @app.get("/tasks/{task_id}", response_model=TaskSession)
-    def get_task(task_id: str) -> TaskSession:
+    def get_task(task_id: str, request: Request) -> TaskSession:
+        acct = req_account(request)
         task = runtime.orchestrator.tasks.get(task_id)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found")
+        if task.account_id != acct:
+            raise HTTPException(status_code=403, detail="forbidden")
         return task
 
     @app.get("/audit", response_model=list[AuditEntry])
@@ -330,6 +793,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             for task in runtime.orchestrator.tasks.values():
                 if entry_id in task.reversible_entry_ids:
                     task.reversible_entry_ids.remove(entry_id)
+            persist_state()
             return result
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -344,6 +808,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def export_memory() -> dict[str, Any]:
         return runtime.memory.export_all()
 
+    @app.patch("/memory/settings")
+    def update_memory_settings(req: MemorySettingsRequest) -> dict[str, bool]:
+        enabled = runtime.memory.set_memory_enabled(req.enabled)
+        return {"memory_enabled": enabled}
+
     @app.post("/memory/preferences")
     def set_preference(req: PreferenceRequest) -> dict[str, Any]:
         try:
@@ -352,6 +821,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             ).model_dump()
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     @app.post("/memory/contacts")
     def upsert_contact(req: ContactRequest) -> dict[str, Any]:
@@ -364,6 +835,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             ).model_dump()
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     @app.post("/memory/projects")
     def upsert_project(req: ProjectRequest) -> dict[str, Any]:

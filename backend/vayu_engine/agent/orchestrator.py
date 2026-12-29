@@ -17,9 +17,12 @@ Implements the end-to-end autonomous agent flow:
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
+import time
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Any
 
@@ -39,15 +42,25 @@ from vayu_engine.sandbox.executor import SandboxViolationError
 from vayu_engine.tools.registry import ToolExecutionResult, ToolRegistry
 from vayu_engine.voice.pipeline import VoicePipeline
 
+READ_ONLY_ACTIONS = frozenset({"list_events", "list_files", "read_file", "browse_research"})
+
+
+class AgentMode(str, Enum):
+    ASK = "ask"
+    PLAN = "plan"
+    AGENT = "agent"
+
 
 class TaskStatus(str, Enum):
     PLANNING = "planning"
+    PLANNED = "planned"
     AWAITING_CONFIRMATION = "awaiting_confirmation"
     EXECUTING = "executing"
     COMPLETED = "completed"
     BLOCKED = "blocked"
     CANCELLED = "cancelled"
     FAILED = "failed"
+    UNCERTAIN = "uncertain"
 
 
 class PlannedStep(BaseModel):
@@ -62,6 +75,15 @@ class PlannedStep(BaseModel):
 class TaskSession(BaseModel):
     task_id: str = Field(default_factory=lambda: f"tsk_{uuid.uuid4().hex[:10]}")
     session_id: str
+    account_id: str = "owner"
+    mode: AgentMode = AgentMode.AGENT
+    plan_version: int = 1
+    approval_id: str | None = None
+    approval_digest: str | None = None
+    approval_expires_at: str | None = None
+    correlation_id: str = Field(default_factory=lambda: f"cor_{uuid.uuid4().hex[:10]}")
+    elapsed_ms: float | None = None
+    checkpoint_version: int = 1
     origin_device: str = "android"
     active_device: str = "android"
     raw_input: str
@@ -79,6 +101,27 @@ class TaskSession(BaseModel):
     updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
+def compute_approval_digest(task_id: str, plan_version: int, steps: list[PlannedStep]) -> str:
+    """Bind approval deterministically to exact task, version, targets, recipients, and params."""
+    canonical = {
+        "task_id": task_id,
+        "plan_version": plan_version,
+        "steps": [
+            {
+                "action_type": s.proposal.action_type,
+                "target_app": s.proposal.target_app,
+                "target_package": s.proposal.target_package,
+                "target_path": s.proposal.target_path,
+                "recipient": s.proposal.recipient,
+                "parameters": s.proposal.parameters,
+            }
+            for s in steps
+        ],
+    }
+    raw = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
 class AgentOrchestrator:
     """Coordinates intent planning, policy gating, sandboxed execution, and cross-device continuity."""
 
@@ -90,12 +133,14 @@ class AgentOrchestrator:
         audit: AuditLogger,
         tools: ToolRegistry,
         voice: VoicePipeline,
+        approval_ttl_seconds: int = 300,
     ) -> None:
         self.policy = policy
         self.memory = memory
         self.audit = audit
         self.tools = tools
         self.voice = voice
+        self.approval_ttl_seconds = approval_ttl_seconds
         self.tasks: dict[str, TaskSession] = {}
         self.session_context: dict[str, dict[str, Any]] = {}
 
@@ -106,9 +151,12 @@ class AgentOrchestrator:
         audio_bytes: bytes | None = None,
         session_id: str = "default",
         device: str = "android",
+        mode: AgentMode = AgentMode.AGENT,
+        account_id: str = "owner",
         progress=None,
     ) -> TaskSession:
-        """Execute steps 1-12 for a voice or text command."""
+        """Execute steps 1-12 for a voice or text command respecting Ask/Plan/Agent modes."""
+        started = time.perf_counter()
         contact_names = [c.name for c in self.memory.contacts.values()]
 
         # Step 1 & 2: Receive and transcribe/normalize
@@ -122,23 +170,28 @@ class AgentOrchestrator:
                 raw_input, contact_names=contact_names
             )
 
+        # Step 1-2 empty check
         if not normalized_input:
             task = TaskSession(
                 session_id=session_id,
+                account_id=account_id,
+                mode=mode,
                 origin_device=device,
                 active_device=device,
                 raw_input=raw_input,
                 normalized_input="",
                 status=TaskStatus.FAILED,
                 summary="I didn't catch a command. Please speak or type what you'd like Vayu to do.",
+                elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
             )
             self.tasks[task.task_id] = task
             return task
 
-        # Step 3: Resolve intent using context + memory
+        # Step 3: Resolve intent using context + memory (account-scoped key)
         if progress:
             progress("Thinking")
-        prior_ctx = self.session_context.get(session_id, {})
+        ctx_key = f"{account_id}:{session_id}"
+        prior_ctx = self.session_context.get(ctx_key, self.session_context.get(session_id, {}))
         proposals, updated_ctx = self._plan_actions(
             normalized_input=normalized_input,
             raw_input=raw_input,
@@ -151,7 +204,7 @@ class AgentOrchestrator:
             decision = self.policy.evaluate(proposal)
             planned_steps.append(PlannedStep(proposal=proposal, decision=decision))
 
-        # Step 5: Hard block check (any blocked step halts the entire plan)
+        # Step 5: Hard block check (any blocked step halts the entire plan in ALL modes)
         blocked_step = next(
             (s for s in planned_steps if s.decision.verdict == PolicyVerdict.HARD_BLOCK),
             None,
@@ -173,6 +226,8 @@ class AgentOrchestrator:
             blocked_step.audit_entry_id = entry.entry_id
             task = TaskSession(
                 session_id=session_id,
+                account_id=account_id,
+                mode=mode,
                 origin_device=device,
                 active_device=device,
                 raw_input=raw_input,
@@ -185,11 +240,120 @@ class AgentOrchestrator:
                     blocked_step.decision.reason
                 ),
                 context_snapshot=updated_ctx,
+                elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
             )
             self.tasks[task.task_id] = task
             return task
 
+        # --- Mode Gate: ASK (strictly read-only, zero side effects) ---
+        if mode == AgentMode.ASK:
+            has_write = any(
+                s.proposal.action_type.lower() not in READ_ONLY_ACTIONS for s in planned_steps
+            )
+            if has_write:
+                for s in planned_steps:
+                    s.status = "skipped"
+                    s.result_summary = "Skipped in Ask mode (read-only)."
+                summary = (
+                    "Ask mode is read-only — no action was executed. "
+                    "Switch to Plan to review steps or Agent to run with policy checks."
+                )
+                task = TaskSession(
+                    session_id=session_id,
+                    account_id=account_id,
+                    mode=mode,
+                    origin_device=device,
+                    active_device=device,
+                    raw_input=raw_input,
+                    normalized_input=normalized_input,
+                    status=TaskStatus.COMPLETED,
+                    summary=summary,
+                    steps=planned_steps,
+                    context_snapshot=prior_ctx,
+                    elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
+                )
+                self.tasks[task.task_id] = task
+                return task
+            task = TaskSession(
+                session_id=session_id,
+                account_id=account_id,
+                mode=mode,
+                origin_device=device,
+                active_device=device,
+                raw_input=raw_input,
+                normalized_input=normalized_input,
+                status=TaskStatus.EXECUTING,
+                summary="Reading safely...",
+                steps=planned_steps,
+                context_snapshot=prior_ctx,
+            )
+            self.tasks[task.task_id] = task
+            result = self._execute_task_steps(task, progress)
+            result.elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+            return result
+
+        # --- Mode Gate: PLAN (proposal & editable steps only, zero execution) ---
+        if mode == AgentMode.PLAN:
+            for s in planned_steps:
+                s.status = "planned"
+                s.result_summary = "Planned only — not executed."
+            step_lines = "; ".join(
+                f"{idx + 1}. {s.proposal.summary} ({s.decision.verdict.value})"
+                for idx, s in enumerate(planned_steps)
+            )
+            summary = f"Plan ready ({len(planned_steps)} step(s)). No actions executed yet: {step_lines}"
+            task = TaskSession(
+                session_id=session_id,
+                account_id=account_id,
+                mode=mode,
+                origin_device=device,
+                active_device=device,
+                raw_input=raw_input,
+                normalized_input=normalized_input,
+                status=TaskStatus.PLANNED,
+                summary=summary,
+                steps=planned_steps,
+                context_snapshot=updated_ctx,
+                elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
+            )
+            self.tasks[task.task_id] = task
+            return task
+
+        self.session_context[ctx_key] = updated_ctx
         self.session_context[session_id] = updated_ctx
+
+        # Ambiguous contact disambiguation check (no execution until clarified)
+        ambiguous_step = next(
+            (s for s in planned_steps if s.proposal.parameters.get("ambiguous_contacts")),
+            None,
+        )
+        if ambiguous_step is not None:
+            candidates = ambiguous_step.proposal.parameters["ambiguous_contacts"]
+            desc = ", ".join(
+                f"{c['name']} ({c['channel']}{': ' + c['handle'] if c['handle'] else ''})"
+                for c in candidates
+            )
+            prompt = f"Multiple contacts match that name: {desc}. Edit the step to specify which recipient before approving."
+            ambiguous_step.status = "awaiting_confirmation"
+            task = TaskSession(
+                session_id=session_id,
+                account_id=account_id,
+                mode=mode,
+                origin_device=device,
+                active_device=device,
+                raw_input=raw_input,
+                normalized_input=normalized_input,
+                status=TaskStatus.AWAITING_CONFIRMATION,
+                summary=prompt,
+                steps=planned_steps,
+                confirmation_prompt=prompt,
+                context_snapshot=updated_ctx,
+                elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
+            )
+            self._issue_approval(task)
+            self.tasks[task.task_id] = task
+            return task
+
         # Step 6: Confirmation gate check
         confirm_steps = [
             s for s in planned_steps if s.decision.verdict == PolicyVerdict.REQUIRE_CONFIRMATION
@@ -214,6 +378,8 @@ class AgentOrchestrator:
 
             task = TaskSession(
                 session_id=session_id,
+                account_id=account_id,
+                mode=mode,
                 origin_device=device,
                 active_device=device,
                 raw_input=raw_input,
@@ -224,13 +390,17 @@ class AgentOrchestrator:
                 confirmation_prompt=combined_prompt,
                 tts_confirmation=self.voice.prepare_confirmation_speech(combined_prompt),
                 context_snapshot=updated_ctx,
+                elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
             )
+            self._issue_approval(task)
             self.tasks[task.task_id] = task
             return task
 
         # Steps 7-12: Execute safe plan immediately
         task = TaskSession(
             session_id=session_id,
+            account_id=account_id,
+            mode=mode,
             origin_device=device,
             active_device=device,
             raw_input=raw_input,
@@ -241,20 +411,208 @@ class AgentOrchestrator:
             context_snapshot=updated_ctx,
         )
         self.tasks[task.task_id] = task
-        return self._execute_task_steps(task, progress)
+        result = self._execute_task_steps(task, progress)
+        result.elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+        return result
+
+    def _issue_approval(self, task: TaskSession) -> None:
+        task.approval_id = f"apr_{uuid.uuid4().hex[:12]}"
+        task.approval_digest = compute_approval_digest(task.task_id, task.plan_version, task.steps)
+        task.approval_expires_at = (
+            datetime.now(UTC) + timedelta(seconds=self.approval_ttl_seconds)
+        ).isoformat()
+
+    def edit_plan(
+        self,
+        *,
+        task_id: str,
+        step_index: int = 0,
+        recipient: str | None = None,
+        summary: str | None = None,
+        parameters: dict[str, Any] | None = None,
+        device: str = "desktop",
+    ) -> TaskSession:
+        """Edit a planned or awaiting-confirmation step; invalidates any prior approval."""
+        task = self.tasks.get(task_id)
+        if task is None:
+            raise KeyError(f"Task '{task_id}' not found.")
+        if task.status not in (TaskStatus.PLANNED, TaskStatus.AWAITING_CONFIRMATION):
+            raise ValueError("Only planned or awaiting-confirmation tasks can be edited.")
+        if step_index < 0 or step_index >= len(task.steps):
+            raise IndexError("Invalid step index.")
+
+        step = task.steps[step_index]
+        if recipient is not None:
+            step.proposal.recipient = recipient.strip()
+            if step.proposal.action_type == "send_message":
+                body = step.proposal.parameters.get("body", "")
+                chan = step.proposal.target_app or "WhatsApp"
+                step.proposal.summary = f'"{body}" via {chan}'
+                step.proposal.parameters.pop("ambiguous_contacts", None)
+        if summary is not None:
+            step.proposal.summary = summary.strip()
+        if parameters is not None:
+            step.proposal.parameters.update(parameters)
+
+        # Re-evaluate safety policy on the edited proposal.
+        step.decision = self.policy.evaluate(step.proposal)
+        task.plan_version += 1
+        task.active_device = device
+        task.updated_at = datetime.now(UTC).isoformat()
+
+        if step.decision.verdict == PolicyVerdict.HARD_BLOCK:
+            step.status = "blocked"
+            task.status = TaskStatus.BLOCKED
+            task.block_category = step.decision.block_category
+            task.summary = step.decision.reason
+            task.approval_id = None
+            task.approval_digest = None
+            task.approval_expires_at = None
+            return task
+
+        if task.status == TaskStatus.AWAITING_CONFIRMATION:
+            # Invalidate old approval and issue a fresh one bound to the new version/digest.
+            self._issue_approval(task)
+            prompts = [
+                s.decision.confirmation_prompt or s.proposal.summary
+                for s in task.steps
+                if s.decision.verdict == PolicyVerdict.REQUIRE_CONFIRMATION
+            ]
+            task.confirmation_prompt = " ".join(prompts) or step.proposal.summary
+            task.summary = f"Plan updated (v{task.plan_version}). Re-approval required: {task.confirmation_prompt}"
+        else:
+            task.summary = f"Plan updated (v{task.plan_version}). Still unexecuted."
+        return task
+
+    def execute_plan(self, *, task_id: str, device: str = "desktop") -> TaskSession:
+        """Promote a PLANNED task into Agent execution with full policy & confirmation gates."""
+        task = self.tasks.get(task_id)
+        if task is None:
+            raise KeyError(f"Task '{task_id}' not found.")
+        if task.status != TaskStatus.PLANNED:
+            raise ValueError(f"Task '{task_id}' is not in planned state.")
+        task.mode = AgentMode.AGENT
+        task.active_device = device
+        task.updated_at = datetime.now(UTC).isoformat()
+        for step in task.steps:
+            step.decision = self.policy.evaluate(step.proposal)
+            if step.decision.verdict == PolicyVerdict.HARD_BLOCK:
+                step.status = "blocked"
+                task.status = TaskStatus.BLOCKED
+                task.block_category = step.decision.block_category
+                task.summary = step.decision.reason
+                return task
+        confirm_steps = [
+            s for s in task.steps if s.decision.verdict == PolicyVerdict.REQUIRE_CONFIRMATION
+        ]
+        if confirm_steps:
+            for cs in confirm_steps:
+                cs.status = "awaiting_confirmation"
+            prompts = [s.decision.confirmation_prompt or s.proposal.summary for s in confirm_steps]
+            task.confirmation_prompt = " ".join(prompts)
+            task.summary = task.confirmation_prompt
+            task.status = TaskStatus.AWAITING_CONFIRMATION
+            self._issue_approval(task)
+            return task
+        task.status = TaskStatus.EXECUTING
+        return self._execute_task_steps(task)
+
+    def cancel_task(self, *, task_id: str, device: str = "desktop") -> TaskSession:
+        """Cancel a non-terminal task safely without invoking remaining executors."""
+        task = self.tasks.get(task_id)
+        if task is None:
+            raise KeyError(f"Task '{task_id}' not found.")
+        if task.status in (TaskStatus.COMPLETED, TaskStatus.CANCELLED, TaskStatus.BLOCKED):
+            return task
+        task.active_device = device
+        task.updated_at = datetime.now(UTC).isoformat()
+        for step in task.steps:
+            if step.status in ("pending", "planned", "awaiting_confirmation"):
+                step.status = "cancelled"
+        task.status = TaskStatus.CANCELLED
+        task.approval_id = None
+        task.approval_digest = None
+        task.approval_expires_at = None
+        task.summary = "Cancelled at safe boundary. No further actions were executed."
+        self.audit.record(
+            session_id=task.session_id,
+            device=device,
+            action_type="cancel_task",
+            summary=f"Cancelled task {task.task_id}",
+            verdict=PolicyVerdict.ALLOW,
+            risk_level=RiskLevel.LOW,
+            rule_id="USER_CANCEL",
+            outcome=AuditOutcome.CANCELLED,
+            reason="User cancelled task.",
+        )
+        return task
+
+    def verify_task(self, *, task_id: str) -> TaskSession:
+        """Verify current sandbox state for an uncertain task without re-running writes."""
+        task = self.tasks.get(task_id)
+        if task is None:
+            raise KeyError(f"Task '{task_id}' not found.")
+        if task.status != TaskStatus.UNCERTAIN:
+            return task
+        checked: list[str] = []
+        for step in task.steps:
+            if step.proposal.action_type == "create_note" and step.proposal.target_path:
+                exists = self.tools.sandbox.resolve_safe_path(step.proposal.target_path).is_file()
+                checked.append(f"{step.proposal.target_path}: {'exists' if exists else 'not found'}")
+        task.summary = (
+            "State verification complete (" + "; ".join(checked) + "). Review before retrying."
+            if checked
+            else "No verifiable sandbox artifact found. Review activity before retrying."
+        )
+        task.updated_at = datetime.now(UTC).isoformat()
+        return task
 
     def resolve_confirmation(
-        self, *, task_id: str, approved: bool, device: str = "desktop"
+        self,
+        *,
+        task_id: str,
+        approved: bool,
+        device: str = "desktop",
+        approval_id: str | None = None,
+        plan_version: int | None = None,
+        approval_digest: str | None = None,
     ) -> TaskSession:
-        """Resume or cancel a paused task from any linked device (Android or Desktop)."""
+        """Resume or cancel a paused task from any linked device with binding & expiry checks."""
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task '{task_id}' not found.")
         if task.status != TaskStatus.AWAITING_CONFIRMATION:
             raise ValueError(f"Task '{task_id}' is not awaiting confirmation.")
 
+        # Enforce approval binding when supplied by client
+        if approval_id is not None and approval_id != task.approval_id:
+            raise PermissionError("approval_mismatch")
+        if plan_version is not None and plan_version != task.plan_version:
+            raise PermissionError("approval_mismatch")
+        if approval_digest is not None and approval_digest != task.approval_digest:
+            raise PermissionError("approval_mismatch")
+
+        # Enforce approval expiry
+        if approved and task.approval_expires_at:
+            exp = datetime.fromisoformat(task.approval_expires_at)
+            if datetime.now(UTC) > exp:
+                task.status = TaskStatus.CANCELLED
+                task.summary = "Approval expired before execution. Submit a fresh request."
+                task.approval_id = None
+                task.approval_digest = None
+                task.updated_at = datetime.now(UTC).isoformat()
+                raise PermissionError("approval_expired")
+
+        # Refuse approving an unresolved ambiguous contact prompt
+        if approved and any(s.proposal.parameters.get("ambiguous_contacts") for s in task.steps):
+            raise ValueError("Specify the exact recipient by editing the plan before approving.")
+
         task.active_device = device
         task.updated_at = datetime.now(UTC).isoformat()
+        # Single-use consumption
+        task.approval_id = None
+        task.approval_digest = None
+        task.approval_expires_at = None
 
         if not approved:
             for step in task.steps:
@@ -386,6 +744,10 @@ class AgentOrchestrator:
                 )
                 or "No events in this Vayu session.",
             )
+        if action == "list_files":
+            return self.tools.list_sandbox_files(str(params.get("dir", ".")))
+        if action == "read_file":
+            return self.tools.read_sandbox_file(relative_path=str(params.get("path", "")))
         if action == "open_app":
             return self.tools.open_app(
                 app_name=proposal.target_app or "App",
@@ -473,6 +835,29 @@ class AgentOrchestrator:
                     raw_utterance=raw_input,
                 )
             ], ctx
+        if lower in ("list files", "show files", "list notes", "show notes"):
+            return [
+                ActionProposal(
+                    action_type="list_files",
+                    target_app="Files",
+                    summary="List files inside the sandbox workspace",
+                    raw_utterance=raw_input,
+                    parameters={"dir": "."},
+                )
+            ], ctx
+        read_match = re.fullmatch(r"(?:read|show|view)\s+(?:file|note)\s+([^\s]+)", text, flags=re.IGNORECASE)
+        if read_match:
+            rel_path = read_match.group(1).strip()
+            return [
+                ActionProposal(
+                    action_type="read_file",
+                    target_app="Files",
+                    target_path=rel_path,
+                    summary=f"Read '{rel_path}' from sandbox workspace",
+                    raw_utterance=raw_input,
+                    parameters={"path": rel_path},
+                )
+            ], ctx
         if lower in ("delete it", "delete that note") and ctx.get("last_note"):
             text = "delete file " + ctx["last_note"]
         # 1. Catch explicit sensitive / blocked targets immediately in planning
@@ -545,11 +930,18 @@ class AgentOrchestrator:
         )
         if msg_match:
             recipient = msg_match.group(1).strip()
-            contact = self.memory.find_contact(recipient)
+            matches = self.memory.find_contacts(recipient)
+            contact = matches[0] if matches else None
             channel = msg_match.group(2) or (
                 contact.preferred_channel.title() if contact else "WhatsApp"
             )
             body = (msg_match.group(3) or "Hi!").strip()
+            params: dict[str, Any] = {"body": body}
+            if len(matches) > 1 and not msg_match.group(2):
+                params["ambiguous_contacts"] = [
+                    {"name": c.name, "channel": c.preferred_channel, "handle": c.handle}
+                    for c in matches
+                ]
             ctx.update(
                 {
                     "last_intent": "send_message",
@@ -565,7 +957,7 @@ class AgentOrchestrator:
                     recipient=recipient,
                     summary=f'"{body}" via {channel}',
                     raw_utterance=raw_input,
-                    parameters={"body": body},
+                    parameters=params,
                 )
             ], ctx
 

@@ -93,6 +93,55 @@ class SandboxExecutor:
             )
         return raw_url.strip()
 
+    def list_files(self, relative_dir: str = ".") -> SandboxResult:
+        """List files strictly inside the authorized sandbox workspace."""
+        target_dir = self.resolve_safe_path(relative_dir)
+        if not target_dir.is_dir():
+            return SandboxResult(success=False, message=f"Directory '{relative_dir}' not found.")
+        entries: list[str] = []
+        for item in sorted(target_dir.rglob("*")):
+            try:
+                resolved = item.resolve()
+                if resolved != self.workspace_dir and self.workspace_dir not in resolved.parents:
+                    continue
+                if item.is_file() and not item.is_symlink():
+                    entries.append(str(item.relative_to(self.workspace_dir)))
+            except OSError:
+                continue
+        summary = (
+            "Sandbox files: " + ", ".join(entries[:30])
+            if entries
+            else "No files in the sandbox workspace yet."
+        )
+        return SandboxResult(
+            success=True,
+            message=summary,
+            reversible=False,
+            data={"files": entries[:100], "count": len(entries)},
+        )
+
+    def read_file(self, relative_path: str, max_bytes: int = 8192) -> SandboxResult:
+        """Read a sandbox file after strict real-path and symlink escape checks."""
+        raw_candidate = (
+            Path(relative_path.strip())
+            if Path(relative_path.strip()).is_absolute()
+            else self.workspace_dir / relative_path.strip()
+        )
+        if raw_candidate.is_symlink():
+            target = self.resolve_safe_path(relative_path)
+            if target != self.workspace_dir and self.workspace_dir not in target.parents:
+                raise SandboxViolationError("Symlink escape blocked.")
+        target = self.resolve_safe_path(relative_path)
+        if not target.is_file():
+            return SandboxResult(success=False, message=f"File '{relative_path}' not found.")
+        content = target.read_text(encoding="utf-8", errors="replace")[:max_bytes]
+        return SandboxResult(
+            success=True,
+            message=f"Read '{relative_path}' ({len(content)} chars).",
+            reversible=False,
+            data={"path": str(target.relative_to(self.workspace_dir)), "content": content},
+        )
+
     def write_file(self, relative_path: str, content: str) -> SandboxResult:
         target = self.resolve_safe_path(relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)

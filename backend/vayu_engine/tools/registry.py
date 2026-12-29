@@ -170,6 +170,26 @@ class ToolRegistry:
             artifacts=res.data or {},
         )
 
+    def list_sandbox_files(self, relative_dir: str = ".") -> ToolExecutionResult:
+        self._require_permission("files.sandbox")
+        res = self.sandbox.list_files(relative_dir)
+        return ToolExecutionResult(
+            success=res.success,
+            summary=res.message,
+            reversible=False,
+            artifacts=res.data or {},
+        )
+
+    def read_sandbox_file(self, *, relative_path: str) -> ToolExecutionResult:
+        self._require_permission("files.sandbox")
+        res = self.sandbox.read_file(relative_path)
+        return ToolExecutionResult(
+            success=res.success,
+            summary=res.message,
+            reversible=False,
+            artifacts=res.data or {},
+        )
+
     def browse_research(self, *, url: str) -> ToolExecutionResult:
         self._require_permission("browser.research")
         validated = self.sandbox.validate_url(url)

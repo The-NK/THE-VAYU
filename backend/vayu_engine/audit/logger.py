@@ -169,11 +169,35 @@ class AuditLogger:
 
     @staticmethod
     def _redact_sensitive(metadata: dict[str, Any]) -> dict[str, Any]:
-        sensitive_keys = {"password", "token", "secret", "api_key", "otp", "pin", "cvv"}
+        sensitive_keys = {"password", "token", "secret", "api_key", "otp", "pin", "cvv", "authorization"}
         cleaned: dict[str, Any] = {}
         for k, v in metadata.items():
             if any(sk in k.lower() for sk in sensitive_keys):
                 cleaned[k] = "[REDACTED]"
+            elif isinstance(v, str):
+                cleaned[k] = redact_text(v)
             else:
                 cleaned[k] = v
         return cleaned
+
+
+def redact_text(raw: str) -> str:
+    """Redact credentials, bearer tokens, card numbers, emails, and phones from log strings."""
+    import re
+
+    text = raw
+    text = re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._\-+/=]{8,}", r"\1[REDACTED]", text)
+    text = re.sub(
+        r"\b(sk_live_|pk_live_|sk-[A-Za-z0-9]|ghp_|AIza)[A-Za-z0-9_\-]{6,}\b",
+        "[REDACTED_KEY]",
+        text,
+    )
+    text = re.sub(
+        r"(?i)\b(password|passcode|api[ _-]?key|token|secret|otp|pin|cvv)\s*[:=]\s*\S+",
+        r"\1=[REDACTED]",
+        text,
+    )
+    text = re.sub(r"\b(?:\d[ -]*?){13,19}\b", "[REDACTED_CARD]", text)
+    text = re.sub(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", "[REDACTED_EMAIL]", text)
+    text = re.sub(r"(?<!\w)\+?\d[\d \-]{8,14}\d(?!\w)", "[REDACTED_PHONE]", text)
+    return text

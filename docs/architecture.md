@@ -22,7 +22,28 @@ The API authenticates the owner session before routing. POST /commands/stream se
 | Memory | Store, edit and delete preferences. View and delete contacts/projects. API upserts and export. Wipe all memory and routines | Preferences are records. No universal application of preferences. Optional pattern learning stores repeated commands encrypted. Disable future collection via Permissions and wipe to remove old counts |
 | Routines | Create and delete via API. Inspect and toggle saved status | No scheduler executes routines |
 | Android source | HTTPS pairing, local safety check, on-device speech on supported API 31+ devices, transcript editing, explicit device calendar launch prompt | Requires OS permissions and an installed calendar handler. No remote launch or accessibility automation. App unverified |
-| Tauri source | Local React shell with Rust target preflight | No privileged execution. WebView, model worker CSP and packaging unverified |
+| Tauri source | Local React shell with Rust target/path preflight, orb bounds clamping | No arbitrary shell/FS execution. Full native Windows/Linux runtime build unverified on this host |
+
+### Cross-platform capability matrix
+
+| Capability | Browser preview | Windows / Tauri (source) | Android (source) |
+|---|---|---|---|
+| Text chat & Ask / Plan / Agent modes | Available (paired) | Available (paired) | Available (paired HTTPS) |
+| Local English dictation (Vosk WASM) | Available (after `prepare-speech.sh`) | Available (WebView pending verify) | Unavailable (uses Android API 31+ on-device recognizer) |
+| Browser/OS Speech Recognition fallback | Permission-required (consent prompt if remote) | Permission-required | Permission-required (`RECORD_AUDIO`, on-device API 31+) |
+| Live mic level meter & device switching | Permission-required (`getUserMedia` / `enumerateDevices`) | Permission-required | Permission-required (`onRmsChanged`) |
+| Local TTS playback & rate control | Available (installed local voices) | Available (OS voices) | Available (offline local TTS voices) |
+| In-page / in-app floating voice orb | Available (draggable, edge-snapping, viewport-clamped) | Available | Available |
+| System-wide always-on-top floating overlay | Unavailable (requires Tauri/Android native) | Source implemented (`window.rs`, unverified on Windows) | Permission-required (`SYSTEM_ALERT_WINDOW`, `VayuFloatingOrbService`, unverified on device) |
+| Sandbox notes, read/list/delete/undo | Available (requires `files.sandbox` grant) | Available (same backend) | Available (same backend) |
+| Durable reminders & calendar (UTC + timezone) | Available (requires `calendar.events` grant) | Available | Available + explicit device Calendar intent launch |
+| Native app launching / OS automation | Unavailable (honest limitation shown) | Unavailable (constrained allowlist check only) | Permission-required (explicit Calendar intent only; protected apps hard-blocked) |
+| Outbound SMS / WhatsApp / Slack / Email | Unavailable (preview & approval only) | Unavailable (preview & approval only) | Unavailable (preview & approval only) |
+| Payments / banking / password managers / 2FA | Hard-blocked | Hard-blocked | Hard-blocked |
+| Pairing challenges & device revocation | Available | Available | Available |
+| Encrypted memory, opt-out, export, wipe | Available | Available | Available |
+| WebSocket task stream & cursor resume | Available | Available | Available (REST baseline; WS upgrade deferred) |
+| System lock-screen notifications | Unavailable (in-tab only) | Deferred (OS toast unverified) | Source implemented (`VISIBILITY_PRIVATE`, unverified on device) |
 
 ## Trust and recovery
 
