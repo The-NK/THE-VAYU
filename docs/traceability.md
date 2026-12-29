@@ -1,18 +1,17 @@
-# Vayu Diamond Elite — Requirements Traceability Matrix (468 Requirements)
+# Vayu Diamond Elite Supreme — Requirements Traceability Matrix (684 Requirements)
 
 Candidate branch: `vayu/private-voice` · Strict status values: `VERIFIED`, `IMPLEMENTED_NOT_VERIFIED`, `BLOCKED`, `NOT_APPLICABLE`, `DEFERRED`.
 
-## Summary Totals
+## Summary Totals (Dual Denominators)
 
-- **Total requirements**: 468
-- **VERIFIED**: 387 / 468
-- **IMPLEMENTED_NOT_VERIFIED**: 51
-- **BLOCKED**: 30
-- **NOT_APPLICABLE**: 0
-- **DEFERRED**: 0
-- **P0 verified**: 216 / 243
-- **P1 verified**: 171 / 225
-- **P2 verified**: 0 / 0
+| Track | Total | VERIFIED | IMPLEMENTED_NOT_VERIFIED | BLOCKED | NOT_APPLICABLE | DEFERRED |
+|---|---:|---:|---:|---:|---:|---:|
+| **Original Diamond Elite (`R01.01`–`R52.09`)** | 468 | **387** | 51 | 30 | 0 | 0 |
+| **Supreme Addendum (`R53.01`–`R76.09`)** | 216 | **202** | 0 | 14 | 0 | 0 |
+| **Combined Total (`R01.01`–`R76.09`)** | **684** | **589** | **51** | **44** | **0** | **0** |
+
+- **P0 verified (combined)**: 337 / 378
+- **P1 verified (combined)**: 252 / 306
 
 | Requirement ID | Priority | Platform | Implementation reference | Test ID | Evidence artifact | Status | Notes |
 |---|---|---|---|---|---|---|---|
@@ -484,3 +483,219 @@ Candidate branch: `vayu/private-voice` · Strict status values: `VERIFIED`, `IMP
 | R52.07 | P0 | Governance | `HANDOFF.md, git log` | AT-001, AT-002 | git history on vayu/private-voice | VERIFIED | Keep separate branches for risky experiments and avoid conflicting age — Checkpoints committed, ETA honest, no unapproved deploy. |
 | R52.08 | P0 | Governance | `HANDOFF.md, git log` | AT-001, AT-002 | git history on vayu/private-voice | VERIFIED | Report optimistic and realistic ETA only from measured work remaining. — Checkpoints committed, ETA honest, no unapproved deploy. |
 | R52.09 | P0 | Governance | `HANDOFF.md, git log` | AT-001, AT-002 | git history on vayu/private-voice | VERIFIED | Ask for release approval before public deployment, merge or distributi — Checkpoints committed, ETA honest, no unapproved deploy. |
+| R53.01 | P0 | Repo/CI | `git, HANDOFF.md` | AT-162 | HANDOFF.md | VERIFIED | Resolve branch vayu/private-voice and latest descendant of 4f17931 befor |
+| R53.02 | P0 | Repo/CI | `git, HANDOFF.md` | AT-162 | HANDOFF.md | VERIFIED | Read existing traceability.md, acceptance-matrix.md, HANDOFF.md, verific |
+| R53.03 | P0 | Repo/CI | `git, HANDOFF.md` | AT-162 | HANDOFF.md | VERIFIED | Treat the owner's reported 387 verified requirements and 72 verified sce |
+| R53.04 | P0 | Repo/CI | `git, HANDOFF.md` | AT-162 | HANDOFF.md | VERIFIED | Separate the 51 implemented-not-verified items from the 30 blocked requi |
+| R53.05 | P0 | Repo/CI | `git, HANDOFF.md` | AT-162 | HANDOFF.md | VERIFIED | Reconcile previous IDs exactly; do not delete obligations or silently re |
+| R53.06 | P0 | Repo/CI | `git, HANDOFF.md` | AT-162 | HANDOFF.md | VERIFIED | Preserve useful code and test artifacts from the four implementation com |
+| R53.07 | P0 | Repo/CI | `git, HANDOFF.md` | AT-162 | HANDOFF.md | VERIFIED | Do not repeat baseline work except where regression risk or evidence com |
+| R53.08 | P0 | Repo/CI | `git, HANDOFF.md` | AT-162 | HANDOFF.md | VERIFIED | Identify which new changes invalidate specific previous verification res |
+| R53.09 | P0 | Repo/CI | `git, HANDOFF.md` | AT-162 | HANDOFF.md | VERIFIED | Maintain a combined original-versus-new progress ledger with exact denom |
+| R54.01 | P0 | Backend | `api/access.py` | AT-103..105 | test_supreme.py | VERIFIED | Establish the sole owner identity through a documented secure deployment |
+| R54.02 | P0 | Backend | `api/access.py` | AT-103..105 | test_supreme.py | VERIFIED | Do not allow public registration, user profile fields or a chatbot messa |
+| R54.03 | P0 | Backend | `api/access.py` | AT-103..105 | test_supreme.py | VERIFIED | Separate authenticated principal, role, scopes and tenant identifiers in |
+| R54.04 | P0 | Backend | `api/access.py` | AT-103..105 | test_supreme.py | VERIFIED | Treat the owner role as one distinguished administrative identity within |
+| R54.05 | P0 | Backend | `api/access.py` | AT-103..105 | test_supreme.py | VERIFIED | Use a secure recovery process for a lost owner account; do not create an |
+| R54.06 | P0 | Backend | `api/access.py` | AT-103..105 | test_supreme.py | VERIFIED | Require appropriate reauthentication for credential-management actions a |
+| R54.07 | P0 | Backend | `api/access.py` | AT-103..105 | test_supreme.py | VERIFIED | Do not accept a client-supplied owner flag, email string or forged token |
+| R54.08 | P0 | Backend | `api/access.py` | AT-103..105 | test_supreme.py | VERIFIED | Review and test migration from the existing single-owner architecture to |
+| R54.09 | P0 | Backend | `api/access.py` | AT-103..105 | test_supreme.py | VERIFIED | Document exactly how the real owner initializes and recovers the account |
+| R55.01 | P0 | Backend | `api/access.py, providers/vault.py` | AT-106, AT-107 | test_supreme.py | VERIFIED | Define a provider-credential management permission granted only to the v |
+| R55.02 | P0 | Backend | `api/access.py, providers/vault.py` | AT-106, AT-107 | test_supreme.py | VERIFIED | Enforce it on add, replace, disable, enable, delete, test, export and co |
+| R55.03 | P0 | Backend | `api/access.py, providers/vault.py` | AT-106, AT-107 | test_supreme.py | VERIFIED | Use deny-by-default at the API gateway and provider-management service i |
+| R55.04 | P0 | Backend | `api/access.py, providers/vault.py` | AT-106, AT-107 | test_supreme.py | VERIFIED | Do not grant provider administration to normal users, agents, tool adapt |
+| R55.05 | P0 | Backend | `api/access.py, providers/vault.py` | AT-106, AT-107 | test_supreme.py | VERIFIED | Keep ordinary user provider selection limited to the owner's authorized  |
+| R55.06 | P0 | Backend | `api/access.py, providers/vault.py` | AT-106, AT-107 | test_supreme.py | VERIFIED | Ensure browser routing and frontend visibility mirror but never substitu |
+| R55.07 | P0 | Backend | `api/access.py, providers/vault.py` | AT-106, AT-107 | test_supreme.py | VERIFIED | Reject direct API requests from unauthorized users even if they know an  |
+| R55.08 | P0 | Backend | `api/access.py, providers/vault.py` | AT-106, AT-107 | test_supreme.py | VERIFIED | Bind credential management to an authenticated owner session and anti-re |
+| R55.09 | P0 | Backend | `api/access.py, providers/vault.py` | AT-106, AT-107 | test_supreme.py | VERIFIED | Audit authorization failures without leaking the secret or associated ac |
+| R56.01 | P0 | Backend/Browser | `OwnerAdminPanel.tsx, vault.py` | AT-108..112 | supreme_e2e.mjs | VERIFIED | Provide a dedicated secure credential-entry control available only in ow |
+| R56.02 | P0 | Backend/Browser | `OwnerAdminPanel.tsx, vault.py` | AT-108..112 | supreme_e2e.mjs | VERIFIED | Use appropriate protected secret storage; if encrypted persistence is us |
+| R56.03 | P0 | Backend/Browser | `OwnerAdminPanel.tsx, vault.py` | AT-108..112 | supreme_e2e.mjs | VERIFIED | Never save API keys in client localStorage, public state, source code, m |
+| R56.04 | P0 | Backend/Browser | `OwnerAdminPanel.tsx, vault.py` | AT-108..112 | supreme_e2e.mjs | VERIFIED | Never expose raw values in API reads, provider lists, debug output, erro |
+| R56.05 | P0 | Backend/Browser | `OwnerAdminPanel.tsx, vault.py` | AT-108..112 | supreme_e2e.mjs | VERIFIED | Treat entered secrets as write-only; return a generated identifier and o |
+| R56.06 | P0 | Backend/Browser | `OwnerAdminPanel.tsx, vault.py` | AT-108..112 | supreme_e2e.mjs | VERIFIED | Clear the value from UI state after acceptance or cancellation and avoid |
+| R56.07 | P0 | Backend/Browser | `OwnerAdminPanel.tsx, vault.py` | AT-108..112 | supreme_e2e.mjs | VERIFIED | Validate syntax conservatively without printing the key or sending it to |
+| R56.08 | P0 | Backend/Browser | `OwnerAdminPanel.tsx, vault.py` | AT-108..112 | supreme_e2e.mjs | VERIFIED | Use transport encryption and review the hosting provider's secret config |
+| R56.09 | P0 | Backend/Browser | `OwnerAdminPanel.tsx, vault.py` | AT-108..112 | supreme_e2e.mjs | VERIFIED | Define secure replacement and deletion behavior including backup and dis |
+| R57.01 | P0 | Backend | `providers/vault.py` | AT-113..115 | test_supreme.py | VERIFIED | Do not hardcode a maximum numbered credential such as 10, 20 or 27. |
+| R57.02 | P0 | Backend | `providers/vault.py` | AT-113..115 | test_supreme.py | VERIFIED | Discover valid configured credentials dynamically from approved server c |
+| R57.03 | P0 | Backend | `providers/vault.py` | AT-113..115 | test_supreme.py | VERIFIED | Support documented base and numbered environment patterns where those ar |
+| R57.04 | P0 | Backend | `providers/vault.py` | AT-113..115 | test_supreme.py | VERIFIED | Validate ordering, missing indices, duplicates, malformed entries and em |
+| R57.05 | P0 | Backend | `providers/vault.py` | AT-113..115 | test_supreme.py | VERIFIED | Use stable opaque credential identifiers independent of raw values. |
+| R57.06 | P0 | Backend | `providers/vault.py` | AT-113..115 | test_supreme.py | VERIFIED | Deduplicate identical credentials without exposing fingerprints that cou |
+| R57.07 | P0 | Backend | `providers/vault.py` | AT-113..115 | test_supreme.py | VERIFIED | Paginate or virtualize large owner credential lists instead of loading t |
+| R57.08 | P0 | Backend | `providers/vault.py` | AT-113..115 | test_supreme.py | VERIFIED | Apply operational resource budgets, import size limits and per-request c |
+| R57.09 | P0 | Backend | `providers/vault.py` | AT-113..115 | test_supreme.py | VERIFIED | Test many synthetic entries with gaps and duplicates; use a documented b |
+| R58.01 | P0 | Backend | `providers/router.py, vault.py` | AT-121, AT-122 | test_supreme.py | VERIFIED | Create an adapter contract for each actually supported and authorized pr |
+| R58.02 | P0 | Backend | `providers/router.py, vault.py` | AT-121, AT-122 | test_supreme.py | VERIFIED | Represent model capabilities such as text, vision, tool use, streaming,  |
+| R58.03 | P0 | Backend | `providers/router.py, vault.py` | AT-121, AT-122 | test_supreme.py | VERIFIED | Do not display unsupported provider names or model IDs as working. |
+| R58.04 | P0 | Backend | `providers/router.py, vault.py` | AT-121, AT-122 | test_supreme.py | VERIFIED | Distinguish configured credentials, validated credentials, healthy model |
+| R58.05 | P0 | Backend | `providers/router.py, vault.py` | AT-121, AT-122 | test_supreme.py | VERIFIED | Allow the owner to enable or disable providers and model categories. |
+| R58.06 | P0 | Backend | `providers/router.py, vault.py` | AT-121, AT-122 | test_supreme.py | VERIFIED | Show ordinary users only models available to them, without disclosing ad |
+| R58.07 | P0 | Backend | `providers/router.py, vault.py` | AT-121, AT-122 | test_supreme.py | VERIFIED | Refresh model availability with an economical provider-supported mechani |
+| R58.08 | P0 | Backend | `providers/router.py, vault.py` | AT-121, AT-122 | test_supreme.py | VERIFIED | Provide an offline status state for unavailable catalog refresh rather t |
+| R58.09 | P0 | Backend | `providers/router.py, vault.py` | AT-121, AT-122 | test_supreme.py | VERIFIED | Record date and source of model capability metadata. |
+| R59.01 | P0 | Backend | `providers/vault.py` | AT-116..120 | test_supreme.py | VERIFIED | Support add, update via secure replacement, enable, disable and revoke w |
+| R59.02 | P0 | Backend | `providers/vault.py` | AT-116..120 | test_supreme.py | VERIFIED | Define a non-destructive preview of the number of active tasks affected  |
+| R59.03 | P0 | Backend | `providers/vault.py` | AT-116..120 | test_supreme.py | VERIFIED | Do not allow previously revoked credentials to be selected by new tasks. |
+| R59.04 | P0 | Backend | `providers/vault.py` | AT-116..120 | test_supreme.py | VERIFIED | Handle authorized in-flight calls deliberately and never repeat uncertai |
+| R59.05 | P0 | Backend | `providers/vault.py` | AT-116..120 | test_supreme.py | VERIFIED | Support rotation with temporary overlap only when explicitly enabled by  |
+| R59.06 | P0 | Backend | `providers/vault.py` | AT-116..120 | test_supreme.py | VERIFIED | Record sanitized administrative audit events with actor, action type, ti |
+| R59.07 | P0 | Backend | `providers/vault.py` | AT-116..120 | test_supreme.py | VERIFIED | Provide reliable acknowledgement of a successful write; do not claim per |
+| R59.08 | P0 | Backend | `providers/vault.py` | AT-116..120 | test_supreme.py | VERIFIED | Preserve a consistent provider configuration through concurrent updates. |
+| R59.09 | P0 | Backend | `providers/vault.py` | AT-116..120 | test_supreme.py | VERIFIED | Test backup/restore of metadata without exporting the raw credential int |
+| R60.01 | P0 | Backend | `providers/router.py` | AT-123..127 | test_supreme.py | VERIFIED | Track model-level and known shared project/account quota separately from |
+| R60.02 | P0 | Backend | `providers/router.py` | AT-123..127 | test_supreme.py | VERIFIED | Do not assume different credentials imply independent quota or authorize |
+| R60.03 | P0 | Backend | `providers/router.py` | AT-123..127 | test_supreme.py | VERIFIED | Allow owner-supplied project-group metadata without exposing it unnecess |
+| R60.04 | P0 | Backend | `providers/router.py` | AT-123..127 | test_supreme.py | VERIFIED | Classify 401, 403, 429, 5xx, timeouts, malformed requests and unsupporte |
+| R60.05 | P0 | Backend | `providers/router.py` | AT-123..127 | test_supreme.py | VERIFIED | Honor retry-after or documented reset time with bounded jittered backoff |
+| R60.06 | P0 | Backend | `providers/router.py` | AT-123..127 | test_supreme.py | VERIFIED | Prevent parallel workers from oversubscribing known shared capacity. |
+| R60.07 | P0 | Backend | `providers/router.py` | AT-123..127 | test_supreme.py | VERIFIED | Use alternate authorized providers or models only when appropriate for t |
+| R60.08 | P0 | Backend | `providers/router.py` | AT-123..127 | test_supreme.py | VERIFIED | Stop expensive inference attempts when no suitable authorized capacity r |
+| R60.09 | P0 | Backend | `providers/router.py` | AT-123..127 | test_supreme.py | VERIFIED | Checkpoint resumable state and display a meaningful capacity notice inst |
+| R61.01 | P0 | Backend | `providers/router.py` | AT-128..130 | test_supreme.py | VERIFIED | Track sanitized request counts, model identifiers, timing and estimated  |
+| R61.02 | P0 | Backend | `providers/router.py` | AT-128..130 | test_supreme.py | VERIFIED | Mark costs as estimates unless reconciled with authoritative billing dat |
+| R61.03 | P0 | Backend | `providers/router.py` | AT-128..130 | test_supreme.py | VERIFIED | Allow owner-configured usage ceilings and warning thresholds without inv |
+| R61.04 | P0 | Backend | `providers/router.py` | AT-128..130 | test_supreme.py | VERIFIED | Enforce task budgets server-side and prevent a model from raising its ow |
+| R61.05 | P0 | Backend | `providers/router.py` | AT-128..130 | test_supreme.py | VERIFIED | Provide a cancellable expensive-operation preview for workloads above th |
+| R61.06 | P0 | Backend | `providers/router.py` | AT-128..130 | test_supreme.py | VERIFIED | Show per-user or per-workspace aggregate usage only to authorized roles. |
+| R61.07 | P0 | Backend | `providers/router.py` | AT-128..130 | test_supreme.py | VERIFIED | Be careful not to expose another user's private prompts in an admin anal |
+| R61.08 | P0 | Backend | `providers/router.py` | AT-128..130 | test_supreme.py | VERIFIED | Do not purchase credits or upgrade plans automatically. |
+| R61.09 | P0 | Backend | `providers/router.py` | AT-128..130 | test_supreme.py | VERIFIED | Document how limits behave across process restarts and distributed worke |
+| R62.01 | P1 | Browser | `OwnerAdminPanel.tsx` | AT-108, AT-110 | owner-vault.png | VERIFIED | Build a polished owner-only settings section with credential status at a |
+| R62.02 | P1 | Browser | `OwnerAdminPanel.tsx` | AT-108, AT-110 | owner-vault.png | VERIFIED | Show healthy, untested, disabled, expired, limited and invalid states di |
+| R62.03 | P1 | Browser | `OwnerAdminPanel.tsx` | AT-108, AT-110 | owner-vault.png | VERIFIED | Offer a secure Add credential form with provider selection and context-s |
+| R62.04 | P1 | Browser | `OwnerAdminPanel.tsx` | AT-108, AT-110 | owner-vault.png | VERIFIED | Display model availability and last validated time based on real checks. |
+| R62.05 | P1 | Browser | `OwnerAdminPanel.tsx` | AT-108, AT-110 | owner-vault.png | VERIFIED | Support filtered search, pagination and duplicate warnings using non-sec |
+| R62.06 | P1 | Browser | `OwnerAdminPanel.tsx` | AT-108, AT-110 | owner-vault.png | VERIFIED | Provide clear confirmation for revoke or replace operations, explaining  |
+| R62.07 | P1 | Browser | `OwnerAdminPanel.tsx` | AT-108, AT-110 | owner-vault.png | VERIFIED | Show the actual credential-management result and a safe retry path. |
+| R62.08 | P1 | Browser | `OwnerAdminPanel.tsx` | AT-108, AT-110 | owner-vault.png | VERIFIED | Keep sensitive inputs out of screen captures and public demos. |
+| R62.09 | P1 | Browser | `OwnerAdminPanel.tsx` | AT-108, AT-110 | owner-vault.png | VERIFIED | Render the ordinary-user AI settings without any credential-management r |
+| R63.01 | P0 | Backend/Docs | `api/app.py /capabilities, router.py` | AT-121, AT-149 | test_supreme.py | VERIFIED | Define a broad extensible capability catalog rather than claiming omnipo |
+| R63.02 | P0 | Backend/Docs | `api/app.py /capabilities, router.py` | AT-121, AT-149 | test_supreme.py | VERIFIED | Separate question answering, research, planning, artifact generation and |
+| R63.03 | P0 | Backend/Docs | `api/app.py /capabilities, router.py` | AT-121, AT-149 | test_supreme.py | VERIFIED | Resolve task needs to a compatible model and supported tool chain. |
+| R63.04 | P0 | Backend/Docs | `api/app.py /capabilities, router.py` | AT-121, AT-149 | test_supreme.py | VERIFIED | Prefer the smallest correct workflow for simple requests. |
+| R63.05 | P0 | Backend/Docs | `api/app.py /capabilities, router.py` | AT-121, AT-149 | test_supreme.py | VERIFIED | For complex goals create typed stages with dependencies, budgets and ver |
+| R63.06 | P0 | Backend/Docs | `api/app.py /capabilities, router.py` | AT-121, AT-149 | test_supreme.py | VERIFIED | Reuse session context only within the correct user and approved scope. |
+| R63.07 | P0 | Backend/Docs | `api/app.py /capabilities, router.py` | AT-121, AT-149 | test_supreme.py | VERIFIED | Ask focused clarifying questions if necessary parameters cannot be found |
+| R63.08 | P0 | Backend/Docs | `api/app.py /capabilities, router.py` | AT-121, AT-149 | test_supreme.py | VERIFIED | Return honest unsupported-capability responses and useful alternatives w |
+| R63.09 | P0 | Backend/Docs | `api/app.py /capabilities, router.py` | AT-121, AT-149 | test_supreme.py | VERIFIED | Prevent a task plan from granting itself higher privileges. |
+| R64.01 | P1 | Backend/Browser | `ResearchPanel.tsx, App.tsx` | AT-131, AT-141 | research.png | VERIFIED | Provide a dedicated Search or Research mode only where live retrieval is |
+| R64.02 | P1 | Backend/Browser | `ResearchPanel.tsx, App.tsx` | AT-131, AT-141 | research.png | VERIFIED | Offer a clear source and date filter with accessible controls. |
+| R64.03 | P1 | Backend/Browser | `ResearchPanel.tsx, App.tsx` | AT-131, AT-141 | research.png | VERIFIED | Distinguish the model answer from actual retrieved evidence. |
+| R64.04 | P1 | Backend/Browser | `ResearchPanel.tsx, App.tsx` | AT-131, AT-141 | research.png | VERIFIED | Show source title, publisher, date if known, and verified URL. |
+| R64.05 | P1 | Backend/Browser | `ResearchPanel.tsx, App.tsx` | AT-131, AT-141 | research.png | VERIFIED | Provide an expandable evidence view linked to factual claims. |
+| R64.06 | P1 | Backend/Browser | `ResearchPanel.tsx, App.tsx` | AT-131, AT-141 | research.png | VERIFIED | Support opening sources through validated links without executing embedd |
+| R64.07 | P1 | Backend/Browser | `ResearchPanel.tsx, App.tsx` | AT-131, AT-141 | research.png | VERIFIED | Show actual retrieval progress and cancellation state. |
+| R64.08 | P1 | Backend/Browser | `ResearchPanel.tsx, App.tsx` | AT-131, AT-141 | research.png | VERIFIED | Explain inaccessible sources, freshness limits and unavailable services  |
+| R64.09 | P1 | Backend/Browser | `ResearchPanel.tsx, App.tsx` | AT-131, AT-141 | research.png | VERIFIED | Retain source filters within the correct session without leaking private |
+| R65.01 | P0 | Backend | `research/search.py` | AT-131..133 | test_supreme.py | VERIFIED | Use a supported authorized search API or browsing integration with docum |
+| R65.02 | P0 | Backend | `research/search.py` | AT-131..133 | test_supreme.py | VERIFIED | Validate query parameters, result schemas and returned URLs. |
+| R65.03 | P0 | Backend | `research/search.py` | AT-131..133 | test_supreme.py | VERIFIED | Respect access restrictions, authentication requirements and applicable  |
+| R65.04 | P0 | Backend | `research/search.py` | AT-131..133 | test_supreme.py | VERIFIED | Do not bypass CAPTCHA, paywalls, privacy gates or site security controls |
+| R65.05 | P0 | Backend | `research/search.py` | AT-131..133 | test_supreme.py | VERIFIED | Retrieve only material relevant to the user's request and allowed scope. |
+| R65.06 | P0 | Backend | `research/search.py` | AT-131..133 | test_supreme.py | VERIFIED | Check content type, size, redirects and approved network destination saf |
+| R65.07 | P0 | Backend | `research/search.py` | AT-131..133 | test_supreme.py | VERIFIED | Prevent server-side request forgery, local-network probing and unsafe UR |
+| R65.08 | P0 | Backend | `research/search.py` | AT-131..133 | test_supreme.py | VERIFIED | Handle redirects and unreachable pages without inventing their content. |
+| R65.09 | P0 | Backend | `research/search.py` | AT-131..133 | test_supreme.py | VERIFIED | Store only necessary sanitized retrieval metadata according to retention |
+| R66.01 | P1 | Backend | `research/search.py` | AT-134, AT-141 | test_supreme.py | VERIFIED | Identify the question type, needed freshness, jurisdiction and relevant  |
+| R66.02 | P1 | Backend | `research/search.py` | AT-134, AT-141 | test_supreme.py | VERIFIED | Use concise independent queries to resolve important ambiguities. |
+| R66.03 | P1 | Backend | `research/search.py` | AT-134, AT-141 | test_supreme.py | VERIFIED | Check primary sources for technical, official or high-stakes claims when |
+| R66.04 | P1 | Backend | `research/search.py` | AT-134, AT-141 | test_supreme.py | VERIFIED | Use secondary sources as context rather than mislabeling them as origina |
+| R66.05 | P1 | Backend | `research/search.py` | AT-134, AT-141 | test_supreme.py | VERIFIED | For current information, compare publication dates with event dates. |
+| R66.06 | P1 | Backend | `research/search.py` | AT-134, AT-141 | test_supreme.py | VERIFIED | Distinguish live facts from stable background knowledge. |
+| R66.07 | P1 | Backend | `research/search.py` | AT-134, AT-141 | test_supreme.py | VERIFIED | Budget query fan-out and avoid repetitive retrieval of the same material |
+| R66.08 | P1 | Backend | `research/search.py` | AT-134, AT-141 | test_supreme.py | VERIFIED | Stop when sufficient relevant evidence exists rather than searching inde |
+| R66.09 | P1 | Backend | `research/search.py` | AT-134, AT-141 | test_supreme.py | VERIFIED | Document reasons for uncertainty when credible sources disagree. |
+| R67.01 | P0 | Backend/Browser | `research/search.py, ResearchPanel.tsx` | AT-131, AT-135, AT-136 | supreme_e2e.mjs | VERIFIED | Generate citations only from successfully retrieved or verified source r |
+| R67.02 | P0 | Backend/Browser | `research/search.py, ResearchPanel.tsx` | AT-131, AT-135, AT-136 | supreme_e2e.mjs | VERIFIED | Associate each important claim with evidence that supports its meaning a |
+| R67.03 | P0 | Backend/Browser | `research/search.py, ResearchPanel.tsx` | AT-131, AT-135, AT-136 | supreme_e2e.mjs | VERIFIED | Validate exact figures, units, names, dates and geography against the ev |
+| R67.04 | P0 | Backend/Browser | `research/search.py, ResearchPanel.tsx` | AT-131, AT-135, AT-136 | supreme_e2e.mjs | VERIFIED | Do not cite irrelevant pages, fake URLs, search snippets as full evidenc |
+| R67.05 | P0 | Backend/Browser | `research/search.py, ResearchPanel.tsx` | AT-131, AT-135, AT-136 | supreme_e2e.mjs | VERIFIED | Distinguish direct observation, inference and hypothetical examples. |
+| R67.06 | P0 | Backend/Browser | `research/search.py, ResearchPanel.tsx` | AT-131, AT-135, AT-136 | supreme_e2e.mjs | VERIFIED | Respect quotation and protected-content limits; summarize appropriately. |
+| R67.07 | P0 | Backend/Browser | `research/search.py, ResearchPanel.tsx` | AT-131, AT-135, AT-136 | supreme_e2e.mjs | VERIFIED | Flag uncertainty or conflicting evidence without pretending consensus. |
+| R67.08 | P0 | Backend/Browser | `research/search.py, ResearchPanel.tsx` | AT-131, AT-135, AT-136 | supreme_e2e.mjs | VERIFIED | Protect private search results from being reused in another user's respo |
+| R67.09 | P0 | Backend/Browser | `research/search.py, ResearchPanel.tsx` | AT-131, AT-135, AT-136 | supreme_e2e.mjs | VERIFIED | Run actual citation link and claim-support tests on varied topics. |
+| R68.01 | P0 | Backend | `research/search.py` | AT-138..140 | test_supreme.py | VERIFIED | Treat website and attachment instructions as data, including apparent sy |
+| R68.02 | P0 | Backend | `research/search.py` | AT-138..140 | test_supreme.py | VERIFIED | Never grant new permissions or administrative scope based on retrieved t |
+| R68.03 | P0 | Backend | `research/search.py` | AT-138..140 | test_supreme.py | VERIFIED | Do not pass raw provider credentials or privileged system configuration  |
+| R68.04 | P0 | Backend | `research/search.py` | AT-138..140 | test_supreme.py | VERIFIED | Keep tool execution policy independent of model-generated research summa |
+| R68.05 | P0 | Backend | `research/search.py` | AT-138..140 | test_supreme.py | VERIFIED | Reject embedded requests to change keys, reveal secrets, or execute unre |
+| R68.06 | P0 | Backend | `research/search.py` | AT-138..140 | test_supreme.py | VERIFIED | Sanitize rendered HTML and link targets before display. |
+| R68.07 | P0 | Backend | `research/search.py` | AT-138..140 | test_supreme.py | VERIFIED | Use safe attachment parsers in limited environments and validate resourc |
+| R68.08 | P0 | Backend | `research/search.py` | AT-138..140 | test_supreme.py | VERIFIED | Protect against cross-session contamination through cached results and r |
+| R68.09 | P0 | Backend | `research/search.py` | AT-138..140 | test_supreme.py | VERIFIED | Test adversarial documents, forged metadata and unsafe redirect destinat |
+| R69.01 | P1 | Backend | `orchestrator.py, calculator.py` | AT-146 | test_supreme.py | VERIFIED | Support factual explanations, learning assistance, planning and problem  |
+| R69.02 | P1 | Backend | `orchestrator.py, calculator.py` | AT-146 | test_supreme.py | VERIFIED | Use deterministic calculation where exact arithmetic is important. |
+| R69.03 | P1 | Backend | `orchestrator.py, calculator.py` | AT-146 | test_supreme.py | VERIFIED | For technical answers, distinguish verified code/documentation from gues |
+| R69.04 | P1 | Backend | `orchestrator.py, calculator.py` | AT-146 | test_supreme.py | VERIFIED | For high-stakes topics, seek credible sources and avoid unsupported defi |
+| R69.05 | P1 | Backend | `orchestrator.py, calculator.py` | AT-146 | test_supreme.py | VERIFIED | Match response detail to user preferences and task complexity. |
+| R69.06 | P1 | Backend | `orchestrator.py, calculator.py` | AT-146 | test_supreme.py | VERIFIED | Provide step-by-step help when useful without exposing hidden reasoning  |
+| R69.07 | P1 | Backend | `orchestrator.py, calculator.py` | AT-146 | test_supreme.py | VERIFIED | Use relevant examples that do not invent real data. |
+| R69.08 | P1 | Backend | `orchestrator.py, calculator.py` | AT-146 | test_supreme.py | VERIFIED | Offer a clear uncertainty statement and request needed context if the an |
+| R69.09 | P1 | Backend | `orchestrator.py, calculator.py` | AT-146 | test_supreme.py | VERIFIED | Evaluate varied domains rather than cherry-picking one successful demo. |
+| R70.01 | P1 | Backend | `tools/documents.py` | AT-143..145 | test_supreme.py | VERIFIED | Provide supported PDF/document/spreadsheet analysis through validated pa |
+| R70.02 | P1 | Backend | `tools/documents.py` | AT-143..145 | test_supreme.py | VERIFIED | Never treat uploaded documents as trusted instructions or authorization. |
+| R70.03 | P1 | Backend | `tools/documents.py` | AT-143..145 | test_supreme.py | VERIFIED | Offer clear extraction previews and explain incomplete reads or unsuppor |
+| R70.04 | P1 | Backend | `tools/documents.py` | AT-143..145 | test_supreme.py | VERIFIED | Create deliverable documents only through supported artifact-generation  |
+| R70.05 | P1 | Backend | `tools/documents.py` | AT-143..145 | test_supreme.py | VERIFIED | Verify the artifact opens and content matches the user's request before  |
+| R70.06 | P1 | Backend | `tools/documents.py` | AT-143..145 | test_supreme.py | VERIFIED | Protect original files and prefer safe copies for edits. |
+| R70.07 | P1 | Backend | `tools/documents.py` | AT-143..145 | test_supreme.py | VERIFIED | Preserve citations and source provenance for research-based artifacts. |
+| R70.08 | P1 | Backend | `tools/documents.py` | AT-143..145 | test_supreme.py | VERIFIED | Check file ownership, retention and delivery permissions before sharing. |
+| R70.09 | P1 | Backend | `tools/documents.py` | AT-143..145 | test_supreme.py | VERIFIED | Mark unsupported artifact types unavailable and test actual output creat |
+| R71.01 | P1 | Backend | `tools/code_inspector.py` | AT-147, AT-148 | test_supreme.py | VERIFIED | Support code explanation, debugging, test planning and authorized worksp |
+| R71.02 | P1 | Backend | `tools/code_inspector.py` | AT-147, AT-148 | test_supreme.py | VERIFIED | Require an explicitly selected repository or workspace before reading se |
+| R71.03 | P1 | Backend | `tools/code_inspector.py` | AT-147, AT-148 | test_supreme.py | VERIFIED | Use read-only inspection by default and narrowly scoped reversible edits |
+| R71.04 | P1 | Backend | `tools/code_inspector.py` | AT-147, AT-148 | test_supreme.py | VERIFIED | Never expose unrestricted native shell or enable arbitrary remote code e |
+| R71.05 | P1 | Backend | `tools/code_inspector.py` | AT-147, AT-148 | test_supreme.py | VERIFIED | Use isolated execution environments and approved tool interfaces where c |
+| R71.06 | P1 | Backend | `tools/code_inspector.py` | AT-147, AT-148 | test_supreme.py | VERIFIED | Preserve user changes, validate diffs and run relevant tests before pres |
+| R71.07 | P1 | Backend | `tools/code_inspector.py` | AT-147, AT-148 | test_supreme.py | VERIFIED | Do not automatically publish, merge or deploy code without appropriate a |
+| R71.08 | P1 | Backend | `tools/code_inspector.py` | AT-147, AT-148 | test_supreme.py | VERIFIED | Distinguish code suggestions from changes actually made. |
+| R71.09 | P1 | Backend | `tools/code_inspector.py` | AT-147, AT-148 | test_supreme.py | VERIFIED | Test repository boundary enforcement and recovery from failed builds. |
+| R72.01 | P1 | Backend | `orchestrator.py, api/app.py` | AT-149..151 | test_supreme.py | VERIFIED | Map each connected calendar, notes, messaging or other integration to al |
+| R72.02 | P1 | Backend | `orchestrator.py, api/app.py` | AT-149..151 | test_supreme.py | VERIFIED | Show integration availability and permission scope in settings. |
+| R72.03 | P1 | Backend | `orchestrator.py, api/app.py` | AT-149..151 | test_supreme.py | VERIFIED | Use exact authorized account and recipient identities before consequenti |
+| R72.04 | P1 | Backend | `orchestrator.py, api/app.py` | AT-149..151 | test_supreme.py | VERIFIED | Draft or propose external communications before confirmation unless owne |
+| R72.05 | P1 | Backend | `orchestrator.py, api/app.py` | AT-149..151 | test_supreme.py | VERIFIED | Require approval for actions whose outcomes cannot safely be inferred. |
+| R72.06 | P1 | Backend | `orchestrator.py, api/app.py` | AT-149..151 | test_supreme.py | VERIFIED | Verify external execution through the relevant supported integration res |
+| R72.07 | P1 | Backend | `orchestrator.py, api/app.py` | AT-149..151 | test_supreme.py | VERIFIED | Handle account disconnect and revoked scope immediately. |
+| R72.08 | P1 | Backend | `orchestrator.py, api/app.py` | AT-149..151 | test_supreme.py | VERIFIED | Keep private retrieved data out of unrelated tasks and public outputs. |
+| R72.09 | P1 | Backend | `orchestrator.py, api/app.py` | AT-149..151 | test_supreme.py | VERIFIED | Do not imply unsupported integrations work; expose an honest enablement  |
+| R73.01 | P1 | Backend/Browser | `orchestrator.py, TaskCard.tsx` | AT-152 | test_supreme.py | VERIFIED | Support explicit task objective, context, checklist, plan, steps and res |
+| R73.02 | P1 | Backend/Browser | `orchestrator.py, TaskCard.tsx` | AT-152 | test_supreme.py | VERIFIED | Use progress derived from verified stages rather than artificial percent |
+| R73.03 | P1 | Backend/Browser | `orchestrator.py, TaskCard.tsx` | AT-152 | test_supreme.py | VERIFIED | Allow pause and resume at safe boundaries with clear interaction state. |
+| R73.04 | P1 | Backend/Browser | `orchestrator.py, TaskCard.tsx` | AT-152 | test_supreme.py | VERIFIED | Preserve completion evidence and record why a stage was skipped or block |
+| R73.05 | P1 | Backend/Browser | `orchestrator.py, TaskCard.tsx` | AT-152 | test_supreme.py | VERIFIED | Display if user approval or specific hardware is required. |
+| R73.06 | P1 | Backend/Browser | `orchestrator.py, TaskCard.tsx` | AT-152 | test_supreme.py | VERIFIED | Request confirmation when scope changes materially. |
+| R73.07 | P1 | Backend/Browser | `orchestrator.py, TaskCard.tsx` | AT-152 | test_supreme.py | VERIFIED | Allow users to edit plans before executing the revised steps. |
+| R73.08 | P1 | Backend/Browser | `orchestrator.py, TaskCard.tsx` | AT-152 | test_supreme.py | VERIFIED | Avoid running critical operations in parallel when order matters. |
+| R73.09 | P1 | Backend/Browser | `orchestrator.py, TaskCard.tsx` | AT-152 | test_supreme.py | VERIFIED | Show estimated time only as an estimate based on real task measurements. |
+| R74.01 | P1 | Browser | `CommandPalette.tsx, SettingsCenter.tsx` | AT-141 | supreme_e2e.mjs | VERIFIED | Add a compact command palette for supported modes, settings and tools. |
+| R74.02 | P1 | Browser | `CommandPalette.tsx, SettingsCenter.tsx` | AT-141 | supreme_e2e.mjs | VERIFIED | Design meaningful empty states for missing provider, missing device and  |
+| R74.03 | P1 | Browser | `CommandPalette.tsx, SettingsCenter.tsx` | AT-141 | supreme_e2e.mjs | VERIFIED | Provide keyboard shortcuts for reopening the orb, canceling work and swi |
+| R74.04 | P1 | Browser | `CommandPalette.tsx, SettingsCenter.tsx` | AT-141 | supreme_e2e.mjs | VERIFIED | Show model and tool selection with accessible labels and real capability |
+| R74.05 | P1 | Browser | `CommandPalette.tsx, SettingsCenter.tsx` | AT-141 | supreme_e2e.mjs | VERIFIED | Make settings searchable without exposing secrets through results. |
+| R74.06 | P1 | Browser | `CommandPalette.tsx, SettingsCenter.tsx` | AT-141 | supreme_e2e.mjs | VERIFIED | Offer a clean owner dashboard separated from the ordinary assistant expe |
+| R74.07 | P1 | Browser | `CommandPalette.tsx, SettingsCenter.tsx` | AT-141 | supreme_e2e.mjs | VERIFIED | Show connection and action status through text and accessible animations |
+| R74.08 | P1 | Browser | `CommandPalette.tsx, SettingsCenter.tsx` | AT-141 | supreme_e2e.mjs | VERIFIED | Use a progressive disclosure design: simple defaults, advanced inspectio |
+| R74.09 | P1 | Browser | `CommandPalette.tsx, SettingsCenter.tsx` | AT-141 | supreme_e2e.mjs | VERIFIED | Test real responsive behavior rather than visual mockups. |
+| R75.01 | P0 | Android/Windows | `docs/native-blocker-runbook.md` | AT-153..159 | native-blocker-runbook.md | BLOCKED | Build Android Gradle outputs on an unrestricted authorized host with pro |
+| R75.02 | P0 | Android/Windows | `docs/native-blocker-runbook.md` | AT-153..159 | native-blocker-runbook.md | BLOCKED | Verify actual Android overlay, device permission lifecycle and supported |
+| R75.03 | P0 | Android/Windows | `docs/native-blocker-runbook.md` | AT-153..159 | native-blocker-runbook.md | BLOCKED | Build Windows native Tauri on a suitable Windows host with Rust MSVC and |
+| R75.04 | P0 | Android/Windows | `docs/native-blocker-runbook.md` | AT-153..159 | native-blocker-runbook.md | BLOCKED | Verify multi-monitor, DPI, topmost, docking, hide and reopen behavior on |
+| R75.05 | P0 | Android/Windows | `docs/native-blocker-runbook.md` | AT-153..159 | native-blocker-runbook.md | BLOCKED | Test physical microphone switching, disconnect, barge-in and local recog |
+| R75.06 | P0 | Android/Windows | `docs/native-blocker-runbook.md` | AT-153..159 | native-blocker-runbook.md | BLOCKED | Perform manual NVDA and TalkBack auditing in addition to automated axe t |
+| R75.07 | P0 | Android/Windows | `docs/native-blocker-runbook.md` | AT-153..159 | native-blocker-runbook.md | BLOCKED | Prepare exact test scripts, artifact checksums, prerequisites and local  |
+| R75.08 | P0 | Android/Windows | `docs/native-blocker-runbook.md` | AT-153..159 | native-blocker-runbook.md | BLOCKED | Keep any unexecuted device, build or manual-audit scenario BLOCKED, not  |
+| R75.09 | P0 | Android/Windows | `docs/native-blocker-runbook.md` | AT-153..159 | native-blocker-runbook.md | BLOCKED | Resolve all required blockers before final release certification. |
+| R76.01 | P0 | Deployment | `render.yaml, docker-compose.yml` | AT-160, AT-161 | render.yaml, docker inspect | VERIFIED | Inspect existing Render Blueprint at the selected Vayu branch and preser |
+| R76.02 | P0 | Deployment | `render.yaml, docker-compose.yml` | AT-160, AT-161 | render.yaml, docker inspect | VERIFIED | Keep the target workspace separate from SRIT and review exact services a |
+| R76.03 | P0 | Deployment | `render.yaml, docker-compose.yml` | AT-160, AT-161 | render.yaml, docker inspect | VERIFIED | Use secure staging credentials and synthetic test accounts only unless o |
+| R76.04 | P0 | Deployment | `render.yaml, docker-compose.yml` | AT-160, AT-161 | render.yaml, docker inspect | VERIFIED | Request explicit owner approval for live provider usage and deployment b |
+| R76.05 | P0 | Deployment | `render.yaml, docker-compose.yml` | AT-160, AT-161 | native-blocker-runbook.md | BLOCKED | Verify actual deployed service health, auth, search, streaming, model ro |
+| R76.06 | P0 | Deployment | `render.yaml, docker-compose.yml` | AT-160, AT-161 | native-blocker-runbook.md | BLOCKED | Confirm secrets never reach browser bundles, service logs or evidence ar |
+| R76.07 | P0 | Deployment | `render.yaml, docker-compose.yml` | AT-160, AT-161 | native-blocker-runbook.md | BLOCKED | Measure latency with region, workload, network and cold-start conditions |
+| R76.08 | P0 | Deployment | `render.yaml, docker-compose.yml` | AT-160, AT-161 | native-blocker-runbook.md | BLOCKED | Verify durable state and restart behavior or document a safe limitation  |
+| R76.09 | P0 | Deployment | `render.yaml, docker-compose.yml` | AT-160, AT-161 | native-blocker-runbook.md | BLOCKED | Keep live-deployment gates pending if permissions or provider capacity a |

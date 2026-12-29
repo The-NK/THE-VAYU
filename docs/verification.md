@@ -1,70 +1,34 @@
-# Verification and remaining work
+# Vayu Verification Report (v0.3.0 Supreme Candidate)
 
-**Release status is incomplete.** These results cover a single-owner development candidate tested on a shared Linux cloud machine. They do not establish readiness for public or multi-user use.
+**Branch:** `vayu/private-voice` · **Release Gate Decision:** **`NOT READY`**
 
-## Results
+All software, API, security, research, UI, container, and dependency checks supported in this headless Linux environment passed. The release gate stays **`NOT READY`** until the blocked native, hardware, manual accessibility, and owner-approved live staging checks listed in `docs/native-blocker-runbook.md` are completed.
 
-| Gate | Evidence |
-|---|---|
-| FastAPI | **39 pytest cases passed** (including `test_diamond_elite.py`). Ruff passed (0 errors). One Starlette deprecation warning about `httpx` |
-| Security | Anonymous access denied, revoked/expired session refusal, foreign origin denial (HTTP 403 & WS 4403), private cache headers, 16 KiB limit, rate limiting, production fail-closed, secret rejection, path/symlink escape, approval binding/expiry/replay, cross-account 403, secret scan 0 hits |
-| Kotlin | Source updated for Ask/Plan/Agent modes, bound approvals, `VayuFloatingOrbService`, overlay opt-in UI, and `VayuModeAndPolicyTest.kt`. **BLOCKED on VM**: Gradle hit Maven Central HTTP 429; `kotlinc` not installed |
-| Rust | **7 standalone tests passed** (`safety.rs` 4/4 + `window.rs` 3/3) under `rustc 1.100.0`. Full Windows/Linux Tauri runtime unbuilt |
-| Browser | Production Vite build + `smoke.mjs`, `boundaries.mjs`, and `diamond_e2e.mjs` against real local Uvicorn `v0.2.0` (`desktop`: 1400×940 light/dark/orb/settings, `en-XA`, 320px narrow, 130% text, reduced motion, Ctrl+K, 0 axe violations, 0 page errors) |
-| Visual | Updated [desktop](screens/desktop.png), [mobile](screens/mobile.png), [dark + orb](screens/desktop-dark-orb.png), and [settings 130%](screens/settings.png). Screen reader manual audit open |
-| Dependencies | `npm audit`: 0 vulnerabilities. `pip-audit --skip-editable` (after `pip` upgrade to `26.3.1`): 0 known vulnerabilities. Native/container OS audits still open |
-| Containers | Built `vayu-engine:diamond` (`sha256:1c2a84...`) and `vayu-desktop-web:diamond` (`sha256:200fe6...`) with BuildKit CA secret. Passed `/health`, `/ready`, 401 `/tasks`, read-only `/healthz`. Loopback 50-req benchmark: **p50 = 3.83 ms, p95 = 4.93 ms**. Sustained 200-req RSS: **40.98 → 43.72 MiB** |
-| Deployment | `docker compose config -q` validated with synthetic env. `render.yaml` verified: single `vayu-engine` Docker service, `region: singapore`, `plan: free`, `autoDeployTrigger: "off"`, zero SRIT references. No live deploy executed |
+## Verified Results Summary
+- **Backend (`backend/`)**: `ruff check vayu_engine tests` → **0 errors**; `pytest -v` → **52/52 passed** (4.56s), including live Wikipedia API retrieval (`test_at131_at132_live_wikipedia_research`), 27-key & 150-key dynamic env discovery, salted HMAC dedup, optimistic concurrency race, SSRF/XSS/prompt-injection guards, safe AST `Decimal` calculator, SHA-256 verified artifact generation, jailed scoped code inspector, assistant privilege isolation, and search-then-action confirmation separation.
+- **Desktop Typecheck, Build & Audit (`desktop/`)**: `tsc --noEmit` → **0 errors**; `vite build` → clean (`254.18 kB` JS / `77.07 kB` gzip, `15.17 kB` CSS); `npm audit` → **0 vulnerabilities**.
+- **Python Dependency Audit**: `pip-audit --skip-editable` → **0 known vulnerabilities**.
+- **Secret Scan**: `git grep` + `rg` over `desktop/dist` → **0 hits**.
+- **Tauri Rust Unit Tests (`desktop/src-tauri/src/`)**: `safety.rs` **4/4 passed**; `window.rs` **3/3 passed** (compiled standalone without `serde` derive crates; full Tauri binary remains blocked without `webkit2gtk-4.1`/Windows host).
+- **Playwright Browser E2E (Chromium)**:
+  - `smoke.mjs`: **PASSED** (0 axe violations)
+  - `boundaries.mjs`: **PASSED**
+  - `diamond_e2e.mjs`: **PASSED** (0 errors, 0 axe violations, 0 overflow incl. `en-XA`, 320px, 130%)
+  - `supreme_e2e.mjs`: **PASSED** (0 errors, 0 axe violations, 0 overflow): non-owner `user_b` UI hides Owner AI Vault & gets HTTP `403`, owner write-only vault lifecycle (zero raw secrets in DOM/`localStorage`), Settings search (`R74.05`), Command Palette (`Ctrl+Shift+P`), live Wikipedia research with distinct Answer/Evidence & persisted filter, XSS check, and `AT-100` controlled 600ms slow-network (`samples=839,849,850,854,866ms`, **`p50=850ms`, `p95=866ms`**).
+- **Docker Production Containers**:
+  - `vayu-engine:supreme` (`sha256:d9bc1734cf868eb45ddcbcb32c6d3505f9434719bba642bed9d28060f39eb2e6`): `/health` `version: "0.3.0"`, `/ready` `checkpoint_ok: true`, `401 /tasks`, `403 /auth/register`, `403 /owner/credentials` for `user_b`.
+  - `vayu-desktop-web:supreme` (`sha256:8c1146e43b855dca2286f31d95f5a8c70dee3a23b74af6eb5dd17bf705a1824e`): `--read-only` `/healthz` `ok`.
+  - `docker compose config -q`: **OK**.
 
-## Latency, accuracy and reliability
+## Dual-Denominator Verification Totals
+| Matrix | Original Track | Supreme Addendum | Combined Total |
+|---|---|---|---|
+| **Requirements (`docs/traceability.md`)** | **387 / 468** VERIFIED (51 impl-not-ver, 30 blocked) | **202 / 216** VERIFIED (14 blocked) | **589 / 684** VERIFIED (P0: 337/378, P1: 252/306) |
+| **Acceptance (`docs/acceptance-matrix.md`)** | **73 / 102** VERIFIED (29 blocked) | **51 / 61** VERIFIED (10 blocked) | **124 / 163** VERIFIED (39 blocked, 0 failed, 0 not run) |
 
-The real Vosk decoder ran in Chromium. Chromium injected WAV files through a virtual input device. These tests exercised audio capture, worklet, endpoint detection and recognition without a physical microphone. The meter timing starts at a mic click and ends at visible canvas creation. Finalization measures from the last RMS activity over threshold, which is an estimate. Browser automation clicked Send only after checking or explicitly editing the transcript.
-
-| Input and mode | Text result | Cold start | Last sound to text | Click to reviewed result | Second start |
-|---|---|---:|---:|---:|---:|
-| Vosk sample first phrase, dictation | one zero zero zero one | 10.72 s | 9.31 s | Draft only | 723 ms |
-| Flite “list events”, dictation | least events, corrected before sending | 13.61 s | 2.70 s | 18.98 s | 177 ms |
-| Flite “show my calendar”, dictation | sean the calendar | 13.63 s | 2.18 s | Not sent | — |
-| Same “list events”, Quick commands | Exact | 11.47 s | 807 ms | 14.21 s | 250 ms |
-| Same “show my calendar”, Quick commands | Exact | 8.19 s | 1.31 s | 12.43 s | 164 ms |
-
-General dictation got one of three distinct short phrases exactly right in these runs. An earlier “list events” attempt produced “blessed events”. An early four-second local finalization deadline truncated the digit recording. Extending the local deadline and reusing the model improved completion and repeat startup. The restricted grammar got both synthetic command phrases exactly right after tuning on those phrases. This is a regression check, not an independent accuracy estimate. Incorrect drafts were never automatically executed. Escape interrupted a second recording. No cloud recognition was authorized.
-
-On 50 serial List events requests to a fresh loopback Docker service all 50 reached completed status. Median round trip was **18.83 ms**, p95 **150.98 ms**. Engine time measured inside the producer had median **6.22 ms** and p95 **22.36 ms**. The remainder includes HTTP, queuing, client and container overhead. No WAN delay was measured. The engine used 1.01 CPU seconds over the run. Process RSS went from 64.26 to 64.63 MiB. This is a short run, not a peak memory or load test.
-
-The final Vite build reported 178.33 kB initial JavaScript (57.61 kB gzip), 5.45 kB CSS (2.09 kB gzip) and a separately loaded 5,787.57 kB recognition module (2,346.46 kB gzip). Vite warns about that lazy chunk. A normal engine command uses one streaming POST instead of a POST and six refresh requests. The first local capture also requests the model and worklet. The second start reused the worker and only probed model availability. No microphone payload was sent to FastAPI.
-
-## Reproduce
-
-Use a fresh disposable data root and local pairing key. The browser scripts clear history, grant permissions, write notes, edit memory and take screenshots. Never point them at a real workspace. With the README engine running on 8420 and the production frontend built, serve the dist directory on loopback port 8080. Export the same disposable VAYU_PAIRING_KEY to the test process. Set CHROME if Chromium is outside /usr/bin/chromium.
-
-```sh
-cd desktop
-export CLIENT=http://127.0.0.1:8080
-node smoke.mjs
-node boundaries.mjs
-curl -fsSL https://raw.githubusercontent.com/alphacep/vosk-api/master/python/example/test.wav -o /tmp/vayu-digits.wav
-SAMPLE=/tmp/vayu-digits.wav node fixture.mjs
-ffmpeg -loglevel error -f lavfi -i "flite=text='list events':voice=slt" -af 'adelay=900,apad=pad_dur=5' -ar 16000 /tmp/vayu-list.wav
-ffmpeg -loglevel error -f lavfi -i "flite=text='show my calendar':voice=slt" -af 'adelay=900,apad=pad_dur=5' -ar 16000 /tmp/vayu-show.wav
-QUICK=1 EXPECT='list events' SAMPLE=/tmp/vayu-list.wav node fixture.mjs
-QUICK=1 EXPECT='show my calendar' SAMPLE=/tmp/vayu-show.wav node fixture.mjs
-TEST_EDIT=1 EXPECT='list events' SAMPLE=/tmp/vayu-list.wav node fixture.mjs
-```
-
-For the benchmark, build the backend image as vayu-engine and export fresh secret values following the deployment guide. Run from the repository root with the Python environment active.
-
-```sh
-docker run --rm -d --name vayu-verified -p 127.0.0.1:9372:9372 -e PORT=9372 -e VAYU_PAIRING_KEY -e VAYU_ENCRYPTION_KEY vayu-engine
-curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:9372/health
-python backend/benchmark.py
-docker stop vayu-verified
-```
-
-## Open release gates
-
-1. Benchmark unseen speakers, noisy rooms and longer utterances. Improve free-form dictation and cold start. Test local playback, interruption and resume with actual installed voices. Verify multilingual services on the target platforms.
-2. Build and test Android and Tauri on supported devices, including pairing expiry, microphone denial, lifecycle, accessibility and calendar handling. Verify WebKit, Firefox, Safari, screen readers and keyboard navigation across all tabs.
-3. Review client-side permissions and provider disclosures, isolate identities before any shared use and test bearer revocation, persistence, key rotation and recovery under failures. Establish log retention, quota limits and backups. Test sustained traffic and restart-safe deduplication before enabling external side effects.
-4. Validate the exact release images together behind the intended TLS proxy, check cloud streaming, and run native and image vulnerability scans. Review the existing GitHub workflow before pushing to main because it can publish images.
-5. External calls, delivery, hosted reminders, synced calendars, autonomous routines and general OS controls are unavailable. Only add a provider with separate authorization and verifiable receipts. No public deployment is approved.
+## Remaining Blocked Gates (See `docs/native-blocker-runbook.md`)
+1. **Windows native Tauri build, MSI/NSIS checksum, always-on-top & multi-monitor unplug** (`AT-003`, `AT-041..044`, `AT-097`, `AT-153`, `AT-155`).
+2. **Android Gradle build & physical device test** — Maven Central HTTP `429 Too Many Requests` on VM (`AT-004`, `AT-046..049`, `AT-098`, `AT-154`, `AT-156`).
+3. **Physical microphone/headset/Bluetooth audio & optional Vosk download** (`AT-018`, `AT-020..024`, `AT-026..033`, `AT-157`).
+4. **Manual screen-reader audits (NVDA & TalkBack)** (`AT-013`, `AT-158`, `AT-159`).
+5. **Owner-approved live cloud provider & Render staging deployment** (`AT-160`, `AT-161`, `AT-163`).

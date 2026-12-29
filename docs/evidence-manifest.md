@@ -1,35 +1,40 @@
-# Vayu Evidence Manifest
+# Vayu Evidence Manifest (v0.3.0 Supreme Candidate)
 
-- **Branch**: `vayu/private-voice` (DO NOT merge to `main` or deploy without explicit owner approval)
-- **Prior Baseline Commit**: `caca583`
-- **Milestone Commits**:
-  - `fcc1eb8` — Backend Diamond Elite upgrades + `docs/threat-model.md` + `docs/adr.md`
-  - `3119f93` — Desktop design tokens, i18n, 9-section Settings, FloatingOrb, Ask/Plan/Agent UI, onboarding, upgraded voice + Tauri Rust `safety.rs` & `window.rs`
-  - `e4da4d0` — Android Compose modes, bound approvals, `VayuFloatingOrbService`, unit tests + desktop private reminder fix
-- **Test Environment**:
-  - Linux VM (Ubuntu 24.04)
-  - Python `3.12.16` (`fastapi 0.170.2`, `pydantic 2.14.4`, `uvicorn 0.58.0`, `cryptography 51.0.1`, `pytest 9.2.0`, `ruff 0.17.8`)
-  - Node.js `v22.23.5`, npm `12.2.2`, Vite `6.4.6`, TypeScript `5.6.3`
-  - Rust `1.100.0` (`rustc 1.100.0`, `cargo 1.100.0`)
-  - Java OpenJDK `21.0.13`, Gradle `8.8`, `ANDROID_HOME=/opt/android-sdk` (platforms 34/35/36; no emulator images; Maven Central HTTP 429)
-  - Browser `/usr/bin/google-chrome`, `playwright-core 1.66.1`, `@axe-core/playwright 4.14.1`
-  - Docker `29.10.0`
-- **Artifacts & Checksums**:
-  - `vayu-engine:diamond`: `sha256:1c2a84bfe96db1226b0bcfdc85287b73c04f798effefd6a3fb18c44a68fc0c1c`
-  - `vayu-desktop-web:diamond`: `sha256:200fe661794bab9888156708fae27089a52c8a8908f0144e028309ad0a427bc1`
-  - `desktop/dist/index.html`: `0.47 kB` (`0.30 kB` gzip)
-  - `desktop/dist/assets/*.css`: `13.26 kB` (`4.04 kB` gzip)
-  - `desktop/dist/assets/index-*.js`: `232.30 kB` (`71.68 kB` gzip)
-  - `desktop/dist/assets/local-*.js` (lazy Vosk worker): `5,787.57 kB` (`2,346.46 kB` gzip)
-- **Security & Secret Scan**:
-  - Automated regex scan across tracked repo files & `desktop/dist`: **0 hits**
-  - `npm audit`: **0 vulnerabilities**
-  - `pip-audit --skip-editable` (after `pip` upgrade to `26.3.1`): **0 known vulnerabilities**
-- **Screenshots**:
-  - `docs/screens/desktop.png` (1400×940 light mode)
-  - `docs/screens/mobile.png` (390×844 dark mode)
-  - `docs/screens/desktop-dark-orb.png` (1400×940 dark mode with expanded floating voice orb)
-  - `docs/screens/settings.png` (1400×940 Settings → Appearance at 130% text scale, compact, dark, reduced motion)
-- **Performance (Loopback Docker `vayu-engine:diamond`)**:
-  - 50 serial `List events` requests: **p50 = 3.83 ms**, **p95 = 4.93 ms**
-  - 200 sustained requests (50 list + 150 plan + periodic cancel): RSS `40.98 MiB → 43.72 MiB` (stable)
+Generated on branch `vayu/private-voice`. No real secrets, tokens, or personal credentials appear in any artifact listed below.
+
+## Automated Test Suites & Audits
+| Artifact / Command | Result | Scope |
+|---|---|---|
+| `backend` `ruff check vayu_engine tests` | **0 errors** | Python lint & formatting |
+| `backend` `pytest -v` | **52 / 52 passed** (4.56s) | Includes `test_diamond_elite.py` + `test_supreme.py` (incl. live Wikipedia API) |
+| `desktop` `npm run typecheck` | **0 errors** | TypeScript strict check |
+| `desktop` `npm run build` | **0 errors** (2.96s) | `dist/assets/index-CeO40WBp.js` (254.18 kB / 77.07 kB gzip), CSS 15.17 kB |
+| `desktop` `npm audit` | **0 vulnerabilities** | Frontend npm dependency audit |
+| `.venv/bin/pip-audit --skip-editable` | **0 known vulnerabilities** | Python dependency audit |
+| `rustc --test` (`safety.rs` + `window.rs`) | **7 / 7 passed** | 4 safety guard + 3 multi-monitor geometry tests |
+| `desktop/smoke.mjs` | **PASSED** (0 axe violations) | Pairing, core flows, offline handling |
+| `desktop/boundaries.mjs` | **PASSED** | Denied mic, cancel, approval, undo, filter, logout |
+| `desktop/diamond_e2e.mjs` | **PASSED** (0 axe, 0 overflow, 0 errors) | Modes, orb drag, 9 settings sections, `en-XA`, 320px, 130%, `Ctrl+K` |
+| `desktop/supreme_e2e.mjs` | **PASSED** (0 axe, 0 overflow, 0 errors) | Non-owner 403/UI hide, Owner AI Vault lifecycle, Settings search, `Ctrl+Shift+P` palette, live Wikipedia research, XSS check, `AT-100` 600ms slow-network (`p50=850ms, p95=866ms`) |
+| Secret scan (`git grep` + `rg desktop/dist`) | **0 hits** | Tracked source & built production bundle |
+
+## Container Images
+| Image | Digest | Smoke Checks |
+|---|---|---|
+| `vayu-engine:supreme` | `sha256:d9bc1734cf868eb45ddcbcb32c6d3505f9434719bba642bed9d28060f39eb2e6` | `/health` `0.3.0`, `/ready` `checkpoint_ok: true`, `401 /tasks`, `403 /auth/register`, `403 /owner/credentials` (user_b) |
+| `vayu-desktop-web:supreme` | `sha256:8c1146e43b855dca2286f31d95f5a8c70dee3a23b74af6eb5dd17bf705a1824e` | `--read-only` `/healthz` `ok` |
+| `docker compose config -q` | **OK** | Validated with synthetic env keys |
+
+## Visual Screenshots (`docs/screens/`)
+- `docs/screens/desktop.png` — Light workspace
+- `docs/screens/desktop-dark-orb.png` — Dark theme + floating voice orb
+- `docs/screens/mobile.png` — Mobile viewport
+- `docs/screens/settings.png` — Settings center
+- `docs/screens/owner-vault.png` — Owner AI Vault (owner-only, masked hint `****3210`, zero raw secrets)
+- `docs/screens/research.png` — Grounded live Wikipedia research (distinct Answer & Retrieved Evidence cards)
+
+## Traceability & Runbook Documents
+- `docs/traceability.md` — Dual denominators: **387/468** orig, **202/216** Supreme, **589/684** combined
+- `docs/acceptance-matrix.md` — Dual denominators: **73/102** orig, **51/61** Supreme, **124/163** combined
+- `docs/native-blocker-runbook.md` — Operator steps for Windows Tauri, Android Gradle HTTP 429/device, physical audio, manual NVDA/TalkBack, and owner-approved staging
+- `docs/threat-model.md`, `docs/adr.md`, `docs/architecture.md`, `docs/demo-plan.md`

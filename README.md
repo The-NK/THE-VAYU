@@ -4,7 +4,7 @@ A private, single-owner voice and text assistant. The verified client is Chromiu
 
 ![Light desktop conversation with a note and a temporary calendar entry](docs/screens/desktop.png)
 
-[Mobile screenshot](docs/screens/mobile.png) · [Dark mode + floating orb](docs/screens/desktop-dark-orb.png) · [Settings](docs/screens/settings.png) · [Architecture & capability matrix](docs/architecture.md) · [Deployment](docs/deployment.md) · [Engineering log](HANDOFF.md) · [Traceability (468)](docs/traceability.md) · [Acceptance matrix (102)](docs/acceptance-matrix.md) · [3-min demo plan](docs/demo-plan.md) · [Threat model](docs/threat-model.md) · [ADRs](docs/adr.md) · [Evidence manifest](docs/evidence-manifest.md)
+[Mobile screenshot](docs/screens/mobile.png) · [Dark mode + floating orb](docs/screens/desktop-dark-orb.png) · [Settings](docs/screens/settings.png) · [Owner AI Vault](docs/screens/owner-vault.png) · [Grounded Research](docs/screens/research.png) · [Architecture & capability matrix](docs/architecture.md) · [Deployment](docs/deployment.md) · [Engineering log](HANDOFF.md) · [Traceability (684)](docs/traceability.md) · [Acceptance matrix (163)](docs/acceptance-matrix.md) · [Native blocker runbook](docs/native-blocker-runbook.md) · [3-min demo plan](docs/demo-plan.md) · [Threat model](docs/threat-model.md) · [ADRs](docs/adr.md) · [Evidence manifest](docs/evidence-manifest.md)
 
 ## Run locally
 
@@ -31,14 +31,14 @@ The optional speech step uses curl, unzip, sha256sum and tar. It downloads the [
 
 1. Open http://127.0.0.1:1420 and enter your pairing key. Dismiss or step through the skippable onboarding card.
 2. Select **Permissions**. Enable only the tools you want. Fresh stores start with all grants off.
-3. Choose **Ask** (read-only), **Plan** (proposal-only, zero side effects), or **Agent** (policy-gated execution) right above the composer.
+3. Choose **Ask** (read-only), **Plan** (proposal-only, zero side effects), **Agent** (policy-gated execution), or **Research** (SSRF-guarded live Wikipedia retrieval with distinct Answer and Evidence cards).
 4. Click the **Floating orb** (bottom-right, or `Ctrl/⌘ + Shift + V`) to drag, expand, type, or toggle voice while staying synchronized with your main draft. System-wide always-on-top requires the Tauri desktop or Android native host.
-5. Open **Settings** for all 9 sections: General, Voice (real mic device selector & level meter, TTS voice/rate, opt-in hands-free), Appearance (Light/Dark/System, density, 100/115/130% text, high contrast, reduced motion, scoped reset), Floating assistant, AI (provider check & latency), Tools & devices (pairing challenges, device revocation, capability inventory), Privacy (memory opt-out, export, wipe), Accessibility, and About/Diagnostics.
-6. Press `Enter` to send, `Shift+Enter` for newline, `Escape` to cancel/interrupt, or `Ctrl/⌘ + K` to focus the command box.
+5. Open **Settings** (searchable via `Search settings`) for General, Voice, Appearance, Floating assistant, AI, **Owner AI Vault** (owner-only, write-only encrypted credential registry with re-authentication, dynamic N-key env discovery, rotation, catalog toggles, and estimated spend caps), Tools & devices, Privacy, Accessibility, and About/Diagnostics.
+6. Press `Enter` to send, `Shift+Enter` for newline, `Escape` to cancel/interrupt, `Ctrl/⌘ + K` to focus the command box, or `Ctrl/⌘ + Shift + P` for the Command Palette.
 
 ## Privacy
 
-Everyone with the pairing key controls the same private workspace. Use a separate installation, keys and data root per owner. Optional secondary account keys (`VAYU_SECONDARY_KEYS`) isolate tasks, search, and devices per account. Submitted text goes to your configured engine; raw audio never leaves the browser. Memory and state checkpoints are Fernet-encrypted at rest. Never store passwords, PINs, OTPs, API keys, or payment cards.
+The primary `VAYU_PAIRING_KEY` authenticates the sole **owner** (`role: "owner"`). Optional `VAYU_SECONDARY_KEYS` authenticate non-owner users (`role: "user"`) who are strictly isolated from `/owner/*` routes (`HTTP 403`) and cannot see Owner AI Vault UI. Public registration (`POST /auth/register`) always returns `HTTP 403`. Raw API keys are write-only, never returned in reads or client storage, and never exposed to assistant chat. Memory and checkpoints are Fernet-encrypted at rest.
 
 ## Checks
 
@@ -49,4 +49,4 @@ Everyone with the pairing key controls the same private workspace. Use a separat
 rustc --test desktop/src-tauri/src/safety.rs -o /tmp/vayu_safety_test && /tmp/vayu_safety_test
 ```
 
-Use the [test guide](docs/verification.md) for disposable browser tests (`smoke.mjs`, `boundaries.mjs`, `diamond_e2e.mjs`), Docker health/benchmark checks, and open release gates.
+Use the [verification report](docs/verification.md) for disposable browser tests (`smoke.mjs`, `boundaries.mjs`, `diamond_e2e.mjs`, `supreme_e2e.mjs`), Docker health checks, and open release gates ([native blocker runbook](docs/native-blocker-runbook.md)).

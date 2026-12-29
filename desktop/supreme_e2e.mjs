@@ -107,7 +107,7 @@ try {
   await page.getByLabel("Credential label").fill("E2E Synthetic Key");
   await page.getByLabel("API secret value").fill(syntheticSecret);
   await page.getByRole("button", { name: "Save credential" }).click();
-  await page.getByText("E2E Synthetic Key").waitFor();
+  await page.getByText("E2E Synthetic Key").first().waitFor();
 
   const clearedVal = await page.getByLabel("API secret value").inputValue();
   assert.equal(clearedVal, "", "Secret input must clear immediately after submit");

@@ -1,39 +1,53 @@
-# Vayu Diamond Elite — Handoff & Continuation Log
+# Vayu Diamond Elite Supreme — Agent Handoff
 
-## Branch & Status
-- **Active branch**: `vayu/private-voice` (DO NOT merge into `main`, DO NOT deploy to Render, DO NOT touch SRIT).
-- **Previous checkpoint**: `caca583` (`origin/vayu/private-voice`).
-- **Release Gate Decision**: **NOT READY** (pending blocked Windows native Tauri build, Android Gradle/device verification, physical microphone/audio hardware tests, manual screen reader audit, and owner-approved live provider/deployment verification).
-- **Requirement Totals**: **387 / 468 VERIFIED** · 51 `IMPLEMENTED_NOT_VERIFIED` · 30 `BLOCKED` · 0 `NOT_APPLICABLE` · 0 `DEFERRED` (see [docs/traceability.md](docs/traceability.md)).
-- **Acceptance Totals**: **72 / 102 VERIFIED** · 30 `BLOCKED` · 0 `FAILED` · 0 `NOT_RUN` (see [docs/acceptance-matrix.md](docs/acceptance-matrix.md)).
+**Branch:** `vayu/private-voice` (`main` untouched at `f6cab48`)  
+**Version:** `0.3.0`  
+**Release Gate Decision:** **`NOT READY`** (all VM-runnable gates passed; native/hardware/manual-SR/staging gates remain blocked — see [`docs/native-blocker-runbook.md`](docs/native-blocker-runbook.md))
 
-## Milestone Status Table
+## Completed Milestones
+1. **Phase 1 — Diamond Elite (`4f17931`)**: Complete backend hardening, Ask/Plan/Agent modes, approval binding, encrypted checkpoints, pairing challenges, WebSocket replay, React design system, FloatingOrb, 9-section SettingsCenter, OnboardingCard, Tauri Rust safety/window guards, Android Compose parity, Docker `diamond` images, and Render blueprint (`vayu-engine`, `singapore`, `free`, `autoDeployTrigger: "off"`, zero SRIT refs).
+2. **Phase 2 S1+S2 — Owner RBAC, N-Scale Vault, Catalog, Live Research & Guarded Tools (`8a2d010`)**:
+   - `backend/vayu_engine/api/access.py`: `role` (`owner`/`user`), `scopes`, `reauth_at` (900s freshness), `GET /session/me`, `POST /owner/reauth`, `POST /auth/register` (always HTTP `403`).
+   - `backend/vayu_engine/providers/vault.py`: Fernet-encrypted write-only `OwnerCredentialVault` (`owner_credentials.enc`), dynamic N-scale env discovery (zero hardcoded ceiling), salted HMAC-SHA256 dedup (never exposed), optimistic concurrency `version`/`expected_version`, `overlap` rotation, impact preview, metadata backup/restore, sanitized audit.
+   - `backend/vayu_engine/providers/router.py`: capability-aware `ModelSpec` catalog, user/owner separation, shared `project_group` + `unknown` quota cooldowns, per-project concurrency limits, `BudgetConfig` spend oversight (`is_estimate: true`).
+   - `backend/vayu_engine/research/search.py`: SSRF-protected live `WikipediaLiveSearchProvider`, HTML/XSS sanitizer, prompt-injection quarantine, numeric claim verification, conflict detection, account-scoped cache, cancellation.
+   - `backend/vayu_engine/tools/{calculator.py,documents.py,code_inspector.py}`: safe AST `Decimal` calculator, document analyzer + SHA-256 verified artifact generator, jailed scoped code inspector.
+   - `backend/vayu_engine/agent/orchestrator.py`: `AgentMode.RESEARCH`, calculator dispatch, assistant privilege isolation guard, search-then-action confirmation separation.
+3. **Phase 2 S3 — Owner Admin UX, Research Panel, Command Palette & Settings Search (`eeeb87f`)**:
+   - `desktop/src/components/OwnerAdminPanel.tsx` (rendered ONLY for `session.role === "owner"`), `ResearchPanel.tsx`, `CommandPalette.tsx` (`Ctrl/Cmd+Shift+P`).
+   - Settings search input (`R74.05`), `Research` mode wired in `App.tsx` and `FloatingOrb.tsx`, `vayu.css` responsive/high-contrast styles.
+4. **Phase 2 S4+S5 — E2E, Slow-Network (`AT-100`), Docker `supreme`, Runbook & Dual-Denominator Matrices**:
+   - `desktop/supreme_e2e.mjs` verified end-to-end including non-owner `403`/UI hide, Owner AI Vault write-only lifecycle, live Wikipedia research, XSS sanitization, and 600ms slow-network (`p50=850ms, p95=866ms`).
+   - Rebuilt Docker images:
+     - `vayu-engine:supreme` (`sha256:d9bc1734cf868eb45ddcbcb32c6d3505f9434719bba642bed9d28060f39eb2e6`)
+     - `vayu-desktop-web:supreme` (`sha256:8c1146e43b855dca2286f31d95f5a8c70dee3a23b74af6eb5dd17bf705a1824e`)
+   - Published `docs/native-blocker-runbook.md` and updated `docs/traceability.md`, `docs/acceptance-matrix.md`, `docs/evidence-manifest.md`, `docs/verification.md`, and `README.md`.
 
-| Milestone | Responsible component | Verified requirements | Unverified requirements | Blockers | Next safe action | Evidence |
-|---|---|---|---|---|---|---|
-| A — Discovery, Baseline & Governance | Repo / Docs | R01, R02, R46 threat model | — | Gradle Maven Central HTTP 429 | Retry Gradle on unrestricted host | `docs/threat-model.md`, `docs/adr.md`, `docs/architecture.md` |
-| B — Backend Engine Upgrades | FastAPI (`backend/`) | R12–R14, R18–R20, R23–R25, R28–R31, R35–R43, R45, R48 | — | Live paid LLM credentials unavailable | Run live provider smoke only with owner auth | `backend/tests/test_diamond_elite.py` (**39/39 pytest, 0 ruff**) |
-| C — Design System, Modes, Settings & UX | React/Vite (`desktop/`) | R03–R08, R11–R16, R22, R34 | R21 manual SR audit, R26–R27 live audio | No physical mic/speakers or Vosk fetch on VM | Run manual NVDA/VoiceOver & real mic test | `desktop/diamond_e2e.mjs`, `docs/screens/*.png` |
-| D — Floating Orb & Tauri Rust Guards | `FloatingOrb.tsx`, `src-tauri/` | R11, R31, in-page R09 | R09/R33 Windows native runtime | No Windows host / GTK webkit build libs | Build Tauri installer on Windows runner | `rustc --test` (**7/7 passed**), `desktop-dark-orb.png` |
-| E — Android Compose Parity & Overlay | `android/` | Source parity implemented | R10, R32 build & runtime | Maven Central HTTP 429 & no emulator/device | Build APK & run instrumentation on Android host | `VayuFloatingOrbService.kt`, `VayuModeAndPolicyTest.kt` |
-| F — E2E, Performance & Security Audits | Chromium, Docker, Audits | R44, R46, R50 | WAN throttling (AT-100) | None for loopback checks | Run WAN-throttled test & real-device audio corpus | Docker 200-req benchmark (`p50=3.83ms`, RSS `40.98→43.72 MiB`), `npm`/`pip-audit` 0 vulns |
-| G — Docker & Render Readiness | `render.yaml`, Dockerfiles | R47, R48, R51 | Live Render Blueprint sync | Requires owner approval & isolated Vayu workspace | Keep `autoDeployTrigger: "off"`, review before sync | `vayu-engine:diamond`, `vayu-desktop-web:diamond` |
-| H — Traceability, Evidence & Sign-off | Governance | R50–R52 | Final cross-platform AT-102 | Blocked native & live gates above | Obtain Windows/Android/live evidence & owner sign-off | `docs/traceability.md`, `docs/acceptance-matrix.md`, `docs/evidence-manifest.md` |
+## Exact Test Results
+- `backend` `ruff check`: **0 errors**
+- `backend` `pytest -v`: **52 / 52 passed** (4.56s, incl. live Wikipedia API)
+- `desktop` `npm run typecheck && npm run build`: **0 errors** (`254.18 kB` JS / `77.07 kB` gzip, `15.17 kB` CSS)
+- `npm audit`: **0 vulnerabilities** · `pip-audit --skip-editable`: **0 known vulnerabilities**
+- Secret scan (`git grep` + `rg desktop/dist`): **0 hits**
+- Rust unit tests (`safety.rs` + `window.rs`): **7 / 7 passed**
+- Playwright E2E: `smoke.mjs` **PASS**, `boundaries.mjs` **PASS**, `diamond_e2e.mjs` **PASS**, `supreme_e2e.mjs` **PASS** (0 page errors, 0 axe violations, 0 horizontal overflow)
+- Docker smoke: `/health` `0.3.0`, `/ready` `checkpoint_ok: true`, `/healthz` `ok` (`--read-only`), `401 /tasks`, `403 /auth/register`, `403 /owner/credentials` (user_b), `docker compose config -q` OK
 
-## Issue Ledger
+## Dual-Denominator Status
+- **Requirements (`docs/traceability.md`)**:
+  - Original (`R01.01`–`R52.09`): **387 / 468 VERIFIED** (51 `IMPLEMENTED_NOT_VERIFIED`, 30 `BLOCKED`)
+  - Supreme (`R53.01`–`R76.09`): **202 / 216 VERIFIED** (14 `BLOCKED`)
+  - Combined (`R01.01`–`R76.09`): **589 / 684 VERIFIED** (P0: `337 / 378`, P1: `252 / 306`)
+- **Acceptance (`docs/acceptance-matrix.md`)**:
+  - Original (`AT-001`–`AT-102`): **73 / 102 VERIFIED** (29 `BLOCKED`, 0 `FAILED`, 0 `NOT_RUN`)
+  - Supreme (`AT-103`–`AT-163`): **51 / 61 VERIFIED** (10 `BLOCKED`, 0 `FAILED`, 0 `NOT_RUN`)
+  - Combined (`AT-001`–`AT-163`): **124 / 163 VERIFIED** (39 `BLOCKED`, 0 `FAILED`, 0 `NOT_RUN`)
 
-| Severity | Issue | Root cause | Fix | Regression / Verification | Status |
-|---|---|---|---|---|---|
-| Major | Private reminder banner leaked `a.text` alongside `"Reminder alert"` | Duplicate `{a.text}` rendered after ternary in `App.tsx` | Removed duplicate `{a.text}` when `privateNotifications` is enabled | Verified in `desktop/src/App.tsx` & `smoke.mjs` | Fixed |
-| Major | Floating orb intercepted mobile nav button clicks after viewport shrink | Default orb position didn't recompute on viewport resize | Tracked viewport state and re-clamped orb position in `FloatingOrb.tsx`, reduced mobile orb size to `52px` | `smoke.mjs` & `boundaries.mjs` passed | Fixed |
-| Minor | `boundaries.mjs` raced disabled streaming `Cancel` button | Clicked first `Cancel` before `Approve plan` rendered | Waited for `Approve plan` and enabled `Cancel` in `boundaries.mjs` | `boundaries.mjs` passed | Fixed |
-| Minor | `axe-core` `heading-order` on Scheduled reminders & `page-has-heading-one` on secondary tabs | `<h3>` jumped from `<h1>`, secondary tabs used `<h2>` | Promoted reminders to `<h2>`, promoted secondary tab titles to `<h1 className="page-title">` | `axe-core` 0 violations across desktop/dark/settings/en-XA | Fixed |
-| Minor | Horizontal overflow on 320px narrow viewport | Fixed grid/padding/nav widths exceeded 320px | Added `overflow-x: clip`, `min-width: 0`, responsive padding & wrapping rules in `vayu.css` | Re-tested in `diamond_e2e.mjs` (AT-014) | Fixed |
-| Minor | `pip 25.0.1` in new venv flagged by `pip-audit` | Default venv pip version | Upgraded pip to `26.3.1` | `pip-audit --skip-editable`: 0 known vulnerabilities | Fixed |
-| Blocker (env) | Android Gradle build failed | Maven Central returned HTTP 429 (`Too Many Requests`) in VM; `kotlinc` not installed | Recorded honestly; source & JUnit tests updated cleanly | Marked `BLOCKED` in traceability & AT matrix | Open (env) |
-
-## Realistic Time Remaining to Release-Ready (Outside This VM)
-- **Android APK build + emulator/device overlay & speech verification**: ~1–2 days on a host with unrestricted Maven access and an Android 13+ device/emulator.
-- **Windows Tauri native build, installer, drag/multi-monitor/always-on-top verification**: ~1–2 days on a Windows runner with WebView2 + Rust MSVC toolchain.
-- **Real microphone/TTS/noisy-room benchmark & manual screen reader audit (NVDA/TalkBack)**: ~1 day.
-- **Owner-approved Render Singapore staging verification (isolated Vayu workspace, TLS streaming, backups)**: ~0.5 day (only after explicit owner authorization; SRIT stays untouched).
+## Unresolved Blockers & Realistic Time Remaining
+| Blocker | Why Blocked | Estimated Effort (with Host) |
+|---|---|---|
+| Windows Tauri native package & multi-monitor orb | No Windows 11 host / `webkit2gtk-4.1` | 1.5–2 hrs |
+| Android Gradle build & device overlay tests | Maven Central HTTP `429` on VM; no device/AVD | 2–3 hrs |
+| Physical mic / headset / Bluetooth audio & Vosk | Headless VM fake media device | 1–1.5 hrs |
+| Manual NVDA & TalkBack audits | Requires human screen-reader run | 1–2 hrs |
+| Owner-approved live cloud provider & Render staging | Explicit approval boundary (do not touch SRIT) | 1 hr |

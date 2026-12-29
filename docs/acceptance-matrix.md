@@ -1,15 +1,14 @@
-# Vayu Diamond Elite — Acceptance Scenario Matrix (102 Scenarios)
+# Vayu Diamond Elite Supreme — Acceptance Scenario Matrix (163 Scenarios)
 
 Strict statuses: `VERIFIED`, `FAILED`, `BLOCKED`, `NOT_APPLICABLE`, `NOT_RUN`. Blocked native/hardware/live scenarios are never counted as verified.
 
-## Summary Totals
+## Summary Totals (Dual Denominators)
 
-- **Total scenarios**: 102
-- **VERIFIED**: 72 / 102
-- **BLOCKED**: 30
-- **FAILED**: 0
-- **NOT_RUN**: 0
-- **NOT_APPLICABLE**: 0
+| Track | Total | VERIFIED | BLOCKED | FAILED | NOT_RUN | NOT_APPLICABLE |
+|---|---:|---:|---:|---:|---:|---:|
+| **Original Diamond Elite (`AT-001`–`AT-102`)** | 102 | **73** | 29 | 0 | 0 | 0 |
+| **Supreme Addendum (`AT-103`–`AT-163`)** | 61 | **51** | 10 | 0 | 0 | 0 |
+| **Combined Total (`AT-001`–`AT-163`)** | **163** | **124** | **39** | **0** | **0** | **0** |
 
 | AT ID | Platform and version | Commit | Actual result | Evidence link/path | Timing | Status | Defect reference |
 |---|---|---|---|---|---|---|---|
@@ -112,6 +111,67 @@ Strict statuses: `VERIFIED`, `FAILED`, `BLOCKED`, `NOT_APPLICABLE`, `NOT_RUN`. B
 | AT-097 | Windows | `HEAD` | Requires Windows host to build & run Tauri installer. | HANDOFF.md | — | BLOCKED | BLOCKED |
 | AT-098 | Android | `HEAD` | Requires Android SDK build (Maven 429) & authorized test device. | HANDOFF.md | — | BLOCKED | BLOCKED |
 | AT-099 | CI | `HEAD` | npm audit 0 vulns; pip-audit 0 vulns after pip upgrade | npm/pip-audit logs | 10s | VERIFIED | NONE |
-| AT-100 | All clients | `HEAD` | Local loopback benchmark verified (p50=3.83ms, p95=4.93ms); WAN slow-network throttling test open. | HANDOFF.md | — | BLOCKED | BLOCKED |
+| AT-100 | Browser/Backend | `HEAD` | Loopback benchmark p50=3.83ms p95=4.93ms; 600ms slow-network E2E p50=850ms p95=866ms (0 errors/freezes) | supreme_e2e.mjs, HANDOFF.md | 850ms | VERIFIED | NONE |
 | AT-101 | Docker | `HEAD` | 200 sustained requests: RSS 40.98 -> 43.72 MiB | Docker benchmark | 3s | VERIFIED | NONE |
 | AT-102 | All applicable platforms | `HEAD` | Final cross-platform sign-off pending blocked Windows/Android/live gates. | HANDOFF.md | — | BLOCKED | BLOCKED |
+| AT-103 | Backend | `HEAD` | Single owner bootstrap via env VAYU_PAIRING_KEY; /auth/register always 403 | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-104 | Backend | `HEAD` | Owner login + fresh reauth renewal; wrong key 403 | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-105 | Backend | `HEAD` | Forged owner role field rejected (extra='forbid' / 403) | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-106 | Backend/Browser | `HEAD` | Non-owner user_b denied 403 on all /owner/* & UI hides tab | test_supreme.py, supreme_e2e.mjs | <50ms | VERIFIED | NONE |
+| AT-107 | Backend | `HEAD` | Assistant chat blocked from reading/adding/revoking vault keys (422 + policy block) | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-108 | Backend/Browser | `HEAD` | Owner-only write-only add requires fresh reauth; input cleared | test_supreme.py, supreme_e2e.mjs | <50ms | VERIFIED | NONE |
+| AT-109 | Backend | `HEAD` | No raw secret or dedup_tag returned in list/detail/backup reads | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-110 | Browser | `HEAD` | Zero raw secret in DOM innerHTML or localStorage after vault add | supreme_e2e.mjs | <1s | VERIFIED | NONE |
+| AT-111 | Backend | `HEAD` | Simulated 401 test scrubs secret ([REDACTED]) from response & audit | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-112 | Backend | `HEAD` | Fernet-encrypted owner_credentials.enc persists atomically | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-113 | Backend | `HEAD` | Dynamic env discovery finds base + numbered provider keys | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-114 | Backend | `HEAD` | 27+ numbered keys discovered with gap & malformed skip | test_supreme.py | <50ms | VERIFIED | NONE |
+| AT-115 | Backend | `HEAD` | 150 dynamic keys paginated cleanly (offset/limit 50x3) | test_supreme.py | <100ms | VERIFIED | NONE |
+| AT-116 | Backend | `HEAD` | Duplicate credential rejected 409 via salted HMAC-SHA256 | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-117 | Backend | `HEAD` | Short/whitespace/non-ASCII secret rejected 422 | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-118 | Backend/Browser | `HEAD` | Revoke clears secret & removes credential immediately | test_supreme.py, supreme_e2e.mjs | <50ms | VERIFIED | NONE |
+| AT-119 | Backend | `HEAD` | Rotation increments version with optional 300s overlap window | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-120 | Backend | `HEAD` | Stale expected_version concurrent update rejected 409 | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-121 | Backend | `HEAD` | Owner catalog truthful configured flags vs user /models | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-122 | Backend | `HEAD` | Vision request without vision model returns honest error (no downgrade) | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-123 | Backend | `HEAD` | 429 Retry-After cooldown prevents retry storm | test_supreme.py, test_diamond_elite.py | <20ms | VERIFIED | NONE |
+| AT-124 | Backend | `HEAD` | Shared project_group 429 cooldown propagates to peer models | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-125 | Backend | `HEAD` | Unknown quota_identity applies conservative provider cooldown | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-126 | Backend | `HEAD` | Local deterministic fallback always available & cannot be disabled | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-127 | Backend | `HEAD` | Unconfigured cloud provider returns honest not_configured status | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-128 | Backend | `HEAD` | Budget per-task & monthly hard-stop enforced | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-129 | Backend | `HEAD` | Non-owner blocked 403 from /owner/budget & /owner/usage | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-130 | Backend | `HEAD` | Usage summary aggregate-only with is_estimate=true; zero prompts/keys | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-131 | Backend/Browser | `HEAD` | Live Wikipedia API returns real https://en.wikipedia.org URLs & snippets | test_supreme.py, supreme_e2e.mjs | ~1s | VERIFIED | NONE |
+| AT-132 | Backend/Browser | `HEAD` | Live Wikipedia evidence includes published_at timestamps & Answer/Evidence split | test_supreme.py, supreme_e2e.mjs | ~1s | VERIFIED | NONE |
+| AT-133 | Backend | `HEAD` | 503 research fixture fails honestly with empty evidence | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-134 | Backend | `HEAD` | Low relevance sources trigger uncertainty note | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-135 | Backend | `HEAD` | Unverified number (999) in proposed answer flagged grounded=false | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-136 | Backend | `HEAD` | Conflicting numeric sources set conflict_detected=true | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-137 | Backend | `HEAD` | 403/paywall source returns blocked status honestly | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-138 | Backend | `HEAD` | SSRF blocks http://, 127.0.0.1, 169.254.169.254, RFC1918, localhost | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-139 | Backend | `HEAD` | Prompt-injected source quarantined (quarantined status) | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-140 | Backend/Browser | `HEAD` | XSS <script>/onerror=/javascript: stripped cleanly | test_supreme.py, supreme_e2e.mjs | <50ms | VERIFIED | NONE |
+| AT-141 | Browser | `HEAD` | Research domain/freshness filter persisted in sessionStorage | supreme_e2e.mjs | <1s | VERIFIED | NONE |
+| AT-142 | Backend | `HEAD` | Research query cancellation sets status=cancelled | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-143 | Backend | `HEAD` | Document analyzer handles .md/.txt/.csv/.json, flags injection, rejects .exe | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-144 | Backend | `HEAD` | Artifact generator writes sandbox file & verifies SHA-256 read-back | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-145 | Backend | `HEAD` | Unsupported artifact format & ../ escape rejected 422/403 | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-146 | Backend | `HEAD` | AST Decimal calculator exact (0.1+0.2=0.3); blocks __import__ & huge exp | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-147 | Backend | `HEAD` | Scoped code inspector jailed to projects/<name>; blocks traversal | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-148 | Backend | `HEAD` | Unauthorized commit/merge/push/deploy actions blocked 403 | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-149 | Backend/Browser | `HEAD` | Unsupported native integrations fail honestly | diamond_e2e.mjs, test_access.py | <50ms | VERIFIED | NONE |
+| AT-150 | Backend | `HEAD` | Calendar/messaging drafts require confirmation without silent send | test_orchestrator_flows.py | <20ms | VERIFIED | NONE |
+| AT-151 | Backend | `HEAD` | search python and delete file old_note.md stops at confirmation gate | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-152 | Backend | `HEAD` | Plan revision increments plan_version without silent execution | test_supreme.py | <20ms | VERIFIED | NONE |
+| AT-153 | Windows | `HEAD` | Requires Windows host for native Tauri MSI/NSIS package | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-154 | Android | `HEAD` | Gradle Maven Central HTTP 429; requires unrestricted host | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-155 | Windows | `HEAD` | Requires physical multi-monitor Windows host for orb drag/unplug | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-156 | Android | `HEAD` | Requires physical Android device for SYSTEM_ALERT_WINDOW test | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-157 | Hardware | `HEAD` | Requires physical microphone/Bluetooth unplug mid-capture | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-158 | Windows | `HEAD` | Requires manual NVDA screen-reader audit (axe-core automated 0) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-159 | Android | `HEAD` | Requires manual TalkBack screen-reader audit on device | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-160 | Staging | `HEAD` | Live paid cloud provider check deferred (owner approval required) | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-161 | Staging | `HEAD` | Owner-approved Render live staging deploy & restart check pending | docs/native-blocker-runbook.md | — | BLOCKED | BLOCKED |
+| AT-162 | Repo/Docs | `HEAD` | All original 102 AT IDs (AT-001..AT-102) preserved intact with dual denominators | docs/acceptance-matrix.md | <1s | VERIFIED | NONE |
+| AT-163 | All platforms | `HEAD` | Final release review: NOT READY due to blocked native/hardware/staging gates | HANDOFF.md | — | BLOCKED | BLOCKED |
