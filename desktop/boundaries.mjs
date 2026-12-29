@@ -25,7 +25,8 @@ try {
   await click("Send");
   await click("Delete that note");
   await click("Send");
-  await click("Cancel");
+  await page.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Cancel", exact: true }).and(page.locator(":enabled")).first().click();
   await page
     .getByText("Cancelled. No external actions were taken.")
     .first()

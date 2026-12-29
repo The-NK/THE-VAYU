@@ -6,15 +6,15 @@
 
 | Gate | Evidence |
 |---|---|
-| FastAPI | 28 pytest cases passed. Ruff passed. One Starlette warning about the TestClient HTTP dependency |
-| Security | Anonymous access denied, revoked session refusal, foreign origin denial, private cache headers, payload limits, rate limiting, production configuration failure, secret rejection, sandbox restrictions, consent, replay, confirmation and undo tests. Eight simultaneous duplicate submissions created one note |
-| Kotlin | LocalSafetyGuard and its JUnit tests compiled with Kotlin 2.0.21. All three passed. No Android APK, emulator or device test |
-| Rust | Both standalone safety.rs tests passed under rustc. The full Tauri runtime was not built |
-| Browser | Production React build and Chromium smoke passed. Paired against a real local Uvicorn instance. Checked notes, calendar, a timed reminder, search preview, blocking, preference creation and deletion, network loss and retry. Additional test passed microphone denial, cancel, approve, undo, filter and logout |
-| Visual | Inspected [desktop](screens/desktop.png) at 1400 × 940 and [mobile viewport](screens/mobile.png) at 390 × 844. No horizontal overflow or axe violations on those two conversation screens. Reduced motion was on. This is not a screen reader or device audit |
-| Dependencies | npm audit reported no known vulnerabilities after overriding uuid to 11.1.1. pip-audit reported none after updating test-environment pip to 26.3.1. The editable project was excluded. Native dependency graphs, container OS and prebundled WASM did not receive a comprehensive audit |
-| Containers | Built FastAPI and web images using a BuildKit CA secret. Docker reported both healthy. Tested PORT 9372, unauthenticated refusal and 50 authenticated commands on the engine. Read-only unprivileged web runtime served HTML, capture worklet, 41,206,315-byte speech model and health. Fixed restricted file modes and proxy interference with the web health probe. The final quick-command UI was tested as a separate production Vite build after the image check |
-| Deployment | Compose configuration validated. render.yaml passed the JSON schema downloaded from render.com. No live Render or GitHub Actions run, provisioning, publication, provider integration or SRIT change |
+| FastAPI | **39 pytest cases passed** (including `test_diamond_elite.py`). Ruff passed (0 errors). One Starlette deprecation warning about `httpx` |
+| Security | Anonymous access denied, revoked/expired session refusal, foreign origin denial (HTTP 403 & WS 4403), private cache headers, 16 KiB limit, rate limiting, production fail-closed, secret rejection, path/symlink escape, approval binding/expiry/replay, cross-account 403, secret scan 0 hits |
+| Kotlin | Source updated for Ask/Plan/Agent modes, bound approvals, `VayuFloatingOrbService`, overlay opt-in UI, and `VayuModeAndPolicyTest.kt`. **BLOCKED on VM**: Gradle hit Maven Central HTTP 429; `kotlinc` not installed |
+| Rust | **7 standalone tests passed** (`safety.rs` 4/4 + `window.rs` 3/3) under `rustc 1.100.0`. Full Windows/Linux Tauri runtime unbuilt |
+| Browser | Production Vite build + `smoke.mjs`, `boundaries.mjs`, and `diamond_e2e.mjs` against real local Uvicorn `v0.2.0` (`desktop`: 1400×940 light/dark/orb/settings, `en-XA`, 320px narrow, 130% text, reduced motion, Ctrl+K, 0 axe violations, 0 page errors) |
+| Visual | Updated [desktop](screens/desktop.png), [mobile](screens/mobile.png), [dark + orb](screens/desktop-dark-orb.png), and [settings 130%](screens/settings.png). Screen reader manual audit open |
+| Dependencies | `npm audit`: 0 vulnerabilities. `pip-audit --skip-editable` (after `pip` upgrade to `26.3.1`): 0 known vulnerabilities. Native/container OS audits still open |
+| Containers | Built `vayu-engine:diamond` (`sha256:1c2a84...`) and `vayu-desktop-web:diamond` (`sha256:200fe6...`) with BuildKit CA secret. Passed `/health`, `/ready`, 401 `/tasks`, read-only `/healthz`. Loopback 50-req benchmark: **p50 = 3.83 ms, p95 = 4.93 ms**. Sustained 200-req RSS: **40.98 → 43.72 MiB** |
+| Deployment | `docker compose config -q` validated with synthetic env. `render.yaml` verified: single `vayu-engine` Docker service, `region: singapore`, `plan: free`, `autoDeployTrigger: "off"`, zero SRIT references. No live deploy executed |
 
 ## Latency, accuracy and reliability
 

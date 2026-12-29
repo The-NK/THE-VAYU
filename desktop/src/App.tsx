@@ -255,7 +255,7 @@ export function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && paired) {
         e.preventDefault();
         navigate("command");
-        requestAnimationFrame(() => field.current?.focus());
+        window.setTimeout(() => field.current?.focus(), 60);
       }
       if (
         (e.ctrlKey || e.metaKey) &&
@@ -766,7 +766,7 @@ export function App() {
 
             {reminders.length > 0 && (
               <section className="vayu-card reminders-card">
-                <h3>Scheduled reminders</h3>
+                <h2>Scheduled reminders</h2>
                 {reminders.map((r) => (
                   <div className="setting-row" key={r.reminder_id}>
                     <div>
@@ -878,7 +878,7 @@ export function App() {
 
         {tab === "live" && (
           <section className="vayu-card">
-            <h2 style={{ marginTop: 0 }}>Latest plan</h2>
+            <h1 className="page-title" style={{ marginTop: 0 }}>Latest plan</h1>
             <p className="vayu-muted">
               Allowed research hosts:{" "}
               {security?.allowed_research_hosts.join(", ") || "None"}
@@ -903,7 +903,7 @@ export function App() {
 
         {tab === "audit" && (
           <section className="vayu-card">
-            <h2 style={{ marginTop: 0 }}>Activity log</h2>
+            <h1 className="page-title" style={{ marginTop: 0 }}>Activity log</h1>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {audit.map((entry) => (
                 <div
@@ -951,7 +951,7 @@ export function App() {
                   alignItems: "center",
                 }}
               >
-                <h2 style={{ margin: 0, fontSize: 16 }}>Encrypted Memory</h2>
+                <h1 className="page-title" style={{ margin: 0, fontSize: 18 }}>Encrypted Memory</h1>
                 <button
                   className="vayu-btn danger"
                   onClick={async () => {
@@ -1093,7 +1093,7 @@ export function App() {
 
         {tab === "security" && (
           <section className="vayu-card">
-            <h2 style={{ marginTop: 0 }}>Security & Granular Permissions</h2>
+            <h1 className="page-title" style={{ marginTop: 0 }}>Security & Granular Permissions</h1>
             <p className="vayu-muted">
               Hard-blocked categories:{" "}
               {security?.hard_blocks_enforced.join(", ")}

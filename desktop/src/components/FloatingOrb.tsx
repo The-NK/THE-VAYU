@@ -125,19 +125,29 @@ export function FloatingOrb({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const orbBtnRef = useRef<HTMLButtonElement>(null);
 
+  const [viewport, setViewport] = useState(() => ({
+    w: window.innerWidth,
+    h: window.innerHeight,
+  }));
+
   const pos = position ?? {
-    x: Math.max(16, window.innerWidth - 88),
-    y: Math.max(16, window.innerHeight - 96),
+    x: Math.max(16, viewport.w - 84),
+    y: Math.max(16, viewport.h - 92),
   };
   const safePos = clampOrbPosition(pos);
 
   useEffect(() => {
     const onResize = () => {
-      onPositionChange(clampOrbPosition(safePos));
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setViewport({ w, h });
+      if (position) {
+        onPositionChange(clampOrbPosition(position));
+      }
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [safePos.x, safePos.y]);
+  }, [position]);
 
   useEffect(() => {
     if (expanded) requestAnimationFrame(() => inputRef.current?.focus());

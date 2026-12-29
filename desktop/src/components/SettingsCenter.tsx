@@ -155,6 +155,9 @@ export function SettingsCenter({
       </nav>
 
       <section className="vayu-card settings-panel">
+        <h1 className="page-title" style={{ marginTop: 0, marginBottom: 8 }}>
+          Settings
+        </h1>
         {section === "general" && (
           <>
             <h2>General</h2>

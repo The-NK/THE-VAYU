@@ -1,0 +1,35 @@
+# Vayu Evidence Manifest
+
+- **Branch**: `vayu/private-voice` (DO NOT merge to `main` or deploy without explicit owner approval)
+- **Prior Baseline Commit**: `caca583`
+- **Milestone Commits**:
+  - `fcc1eb8` — Backend Diamond Elite upgrades + `docs/threat-model.md` + `docs/adr.md`
+  - `3119f93` — Desktop design tokens, i18n, 9-section Settings, FloatingOrb, Ask/Plan/Agent UI, onboarding, upgraded voice + Tauri Rust `safety.rs` & `window.rs`
+  - `e4da4d0` — Android Compose modes, bound approvals, `VayuFloatingOrbService`, unit tests + desktop private reminder fix
+- **Test Environment**:
+  - Linux VM (Ubuntu 24.04)
+  - Python `3.12.16` (`fastapi 0.170.2`, `pydantic 2.14.4`, `uvicorn 0.58.0`, `cryptography 51.0.1`, `pytest 9.2.0`, `ruff 0.17.8`)
+  - Node.js `v22.23.5`, npm `12.2.2`, Vite `6.4.6`, TypeScript `5.6.3`
+  - Rust `1.100.0` (`rustc 1.100.0`, `cargo 1.100.0`)
+  - Java OpenJDK `21.0.13`, Gradle `8.8`, `ANDROID_HOME=/opt/android-sdk` (platforms 34/35/36; no emulator images; Maven Central HTTP 429)
+  - Browser `/usr/bin/google-chrome`, `playwright-core 1.66.1`, `@axe-core/playwright 4.14.1`
+  - Docker `29.10.0`
+- **Artifacts & Checksums**:
+  - `vayu-engine:diamond`: `sha256:1c2a84bfe96db1226b0bcfdc85287b73c04f798effefd6a3fb18c44a68fc0c1c`
+  - `vayu-desktop-web:diamond`: `sha256:200fe661794bab9888156708fae27089a52c8a8908f0144e028309ad0a427bc1`
+  - `desktop/dist/index.html`: `0.47 kB` (`0.30 kB` gzip)
+  - `desktop/dist/assets/*.css`: `13.26 kB` (`4.04 kB` gzip)
+  - `desktop/dist/assets/index-*.js`: `232.30 kB` (`71.68 kB` gzip)
+  - `desktop/dist/assets/local-*.js` (lazy Vosk worker): `5,787.57 kB` (`2,346.46 kB` gzip)
+- **Security & Secret Scan**:
+  - Automated regex scan across tracked repo files & `desktop/dist`: **0 hits**
+  - `npm audit`: **0 vulnerabilities**
+  - `pip-audit --skip-editable` (after `pip` upgrade to `26.3.1`): **0 known vulnerabilities**
+- **Screenshots**:
+  - `docs/screens/desktop.png` (1400×940 light mode)
+  - `docs/screens/mobile.png` (390×844 dark mode)
+  - `docs/screens/desktop-dark-orb.png` (1400×940 dark mode with expanded floating voice orb)
+  - `docs/screens/settings.png` (1400×940 Settings → Appearance at 130% text scale, compact, dark, reduced motion)
+- **Performance (Loopback Docker `vayu-engine:diamond`)**:
+  - 50 serial `List events` requests: **p50 = 3.83 ms**, **p95 = 4.93 ms**
+  - 200 sustained requests (50 list + 150 plan + periodic cancel): RSS `40.98 MiB → 43.72 MiB` (stable)
