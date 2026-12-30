@@ -1,4 +1,19 @@
-# Workflow verification · NOT READY
+# VAYU paused · NOT READY
+
+The exact checkout verified before this handoff is `90e9137751f1ffcd36ad79e787d978da325b539d` on `vayu/private-voice`. The implementation is `1dd1c465792c2638a42d88740be530e0e8a56c16`. The pause commit adds this record and [the strict verification snapshot](docs/strict-verification.csv) only. Resolve the pause commit itself with `git log -1 --format=%H -- HANDOFF.md` at the paused checkout. Historical remote references below describe earlier runs.
+
+## Pause checks
+
+- Linux backend regression passed 131 tests with one Starlette test-client deprecation warning. Ruff passed. Desktop TypeScript and Vite build passed. Chromium passed the reminder, pairing and synthetic microphone lifecycle checks against disposable fixtures. Test services were shut down.
+- The existing Windows MSI, EXE and Android debug APK still match the 925eeb4 manifest from run 52691150434. These binaries predate this candidate. Check the branch workflow for the exact pushed SHA before using any newer artifacts. No physical-device certification.
+- Checked the tracked tree and outgoing history with detect-secrets 1.5.0. The 62 tracked matches were already present in 925eeb4 and correspond to synthetic tests, credential field names, policy constants and model pins. No new credential identified. Raw logs and private evidence stay outside Git.
+- All 2,997 unique tracking IDs retain their original statuses. R 27/1440, AT 9/385, EXEC 20/342, CE 31/140, BX 6/162 and WQ 4/528. The 131 tests do not promote those counts. Full tracker files and the evidence archive are preserved under /workspace/pause-90e9137. The original evidence remains in /workspace/evidence.
+
+## Safe resume
+
+Check `git status -sb`, `git rev-parse HEAD` and `git ls-remote origin refs/heads/vayu/private-voice`. Inspect native CI for that SHA, then review the unresolved gates below. Keep staging, spending, live provider calls, device operations and merges on hold pending applicable approval. Use only disposable fixtures for offline recovery. No ongoing development or monitoring is scheduled.
+
+## Earlier workflow verification · NOT READY
 
 Local application 1dd1c465792c2638a42d88740be530e0e8a56c16 on vayu/private-voice. The remote and verified binary baseline is 925eeb4. No new deployment, native build, paid inference or merge. Review [the proposed staging and cost limits](staging/PLAN.md) before any provisioning. Use [the device checklist](staging/DEVICES.md) with newly built candidate clients only after approval.
 
