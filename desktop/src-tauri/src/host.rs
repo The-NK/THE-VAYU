@@ -421,8 +421,11 @@ pub fn orb_drag(app: AppHandle, x: i32, y: i32, done: bool) -> Result<(), String
     }
     let orb = app.get_webview_window("orb").ok_or("no_orb")?;
     let at = app.cursor_position().map_err(|e| e.to_string())?;
-    orb.set_position(tauri::PhysicalPosition::new(at.x as i32 - x, at.y as i32 - y))
-        .map_err(|e| e.to_string())?;
+    orb.set_position(tauri::PhysicalPosition::new(
+        at.x as i32 - x,
+        at.y as i32 - y,
+    ))
+    .map_err(|e| e.to_string())?;
     if done {
         settle(&app);
     }
