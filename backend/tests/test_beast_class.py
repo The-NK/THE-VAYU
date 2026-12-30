@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -251,13 +252,16 @@ def test_at272_at276_version_handshake_and_owner_red_team(tmp_path, monkeypatch)
 def test_at237_at238_at239_bulk_file_ops_collision_and_rollback(tmp_path, monkeypatch):
     app, client = _make_client(tmp_path, monkeypatch)
     user_hdr = _pair(client, USER_B_KEY)
-    root = app.state.vayu.config.data_dir / "authorized_files"
+    root = app.state.vayu.config.data_dir / "file_grants" / hashlib.sha256(b"user_b").hexdigest()
     (root / "docs").mkdir(parents=True, exist_ok=True)
     (root / "alpha.txt").write_text("ALPHA_CONTENT", encoding="utf-8")
     (root / "beta.txt").write_text("BETA_CONTENT", encoding="utf-8")
     (root / "existing.txt").write_text("KEEP_ME", encoding="utf-8")
     (root / "stay.txt").write_text("STAY_PUT", encoding="utf-8")
     (root / ".env").write_text("SECRET_SHOULD_NOT_BE_READ=1", encoding="utf-8")
+
+    owner = _pair(client, OWNER_KEY)
+    assert client.get("/files/list", headers=owner).json()["items"] == []
 
     # AT-237: metadata-only listing skips sensitive files
     listed = client.get("/files/list", headers=user_hdr).json()

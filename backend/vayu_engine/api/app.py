@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import struct
 import threading
@@ -869,23 +870,29 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     # -----------------------------------------------------------------------
     # Authorized Metadata-Only File Listing & Transactional Bulk Rename/Move
     # -----------------------------------------------------------------------
-    def _authorized_files_root() -> Any:
-        root = runtime.config.data_dir / "authorized_files"
-        root.mkdir(parents=True, exist_ok=True)
+    def _authorized_files_root(request: Request):
+        account = hashlib.sha256(req_account(request).encode()).hexdigest()
+        parent = runtime.config.data_dir / "file_grants"
+        root = parent / account
+        for directory in (parent, root):
+            if directory.is_symlink():
+                raise HTTPException(403, "invalid_file_grant")
+            directory.mkdir(mode=0o700, exist_ok=True)
         return root
 
     @app.get("/files/list")
     def api_list_authorized_files(
+        request: Request,
         pattern: str = Query("*", max_length=64),
         max_items: int = Query(200, ge=1, le=500),
     ) -> dict[str, Any]:
-        return list_authorized_files(_authorized_files_root(), pattern=pattern, max_items=max_items)
+        return list_authorized_files(_authorized_files_root(request), pattern=pattern, max_items=max_items)
 
     @app.post("/files/bulk/preview")
     def api_files_bulk_preview(req: BulkFilePreviewRequest, request: Request) -> dict[str, Any]:
         try:
             return runtime.file_ops.preview_bulk(
-                _authorized_files_root(),
+                _authorized_files_root(request),
                 account_id=req_account(request),
                 operations=req.operations,
             )
@@ -898,7 +905,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def api_files_bulk_execute(req: BulkFileExecuteRequest, request: Request) -> dict[str, Any]:
         try:
             return runtime.file_ops.execute_bulk(
-                _authorized_files_root(),
+                _authorized_files_root(request),
                 account_id=req_account(request),
                 plan_id=req.plan_id,
                 approval_id=req.approval_id,
@@ -915,7 +922,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def api_files_bulk_rollback(req: BulkFileRollbackRequest, request: Request) -> dict[str, Any]:
         try:
             return runtime.file_ops.rollback_bulk(
-                _authorized_files_root(),
+                _authorized_files_root(request),
                 account_id=req_account(request),
                 batch_id=req.batch_id,
             )

@@ -16,9 +16,11 @@ import hashlib
 import json
 import os
 import threading
+import unicodedata
 import uuid
+from copy import deepcopy
 from datetime import UTC, datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 
@@ -53,14 +55,14 @@ _SENSITIVE_NAME_PATTERNS = (
 
 def _is_sensitive_rel(rel_posix: str) -> bool:
     parts = PurePosixPath(rel_posix).parts
-    if any(p in {".git", ".ssh", ".aws", ".gnupg"} for p in parts):
+    if any(p.casefold() in {".git", ".ssh", ".aws", ".gnupg", ".vayu_stage"} for p in parts):
         return True
     name = parts[-1].lower() if parts else ""
     return any(fnmatch.fnmatch(name, pat) for pat in _SENSITIVE_NAME_PATTERNS)
 
 
 def _normalize_rel(raw_path: str) -> str:
-    cleaned = (raw_path or "").strip().replace("\\", "/")
+    cleaned = (raw_path or "").replace("\\", "/")
     if not cleaned or cleaned.startswith("/") or "\x00" in cleaned:
         raise FileSecurityError(f"Invalid relative path '{raw_path}'.")
     if len(cleaned) >= 2 and cleaned[1] == ":":
@@ -68,7 +70,26 @@ def _normalize_rel(raw_path: str) -> str:
     parts = [p for p in cleaned.split("/") if p not in ("", ".")]
     if not parts or any(p == ".." for p in parts):
         raise FileSecurityError(f"Path traversal blocked for '{raw_path}'.")
+    for part in parts:
+        if (
+            part.endswith((" ", "."))
+            or PureWindowsPath(part).is_reserved()
+            or any(c in '<>:"|?*' or ord(c) < 32 for c in part)
+        ):
+            raise FileSecurityError("Invalid or reserved filename")
     return "/".join(parts)
+
+
+def _key(name: str) -> str:
+    return unicodedata.normalize("NFC", name.casefold())
+
+
+def _digest(path: Path) -> str:
+    try:
+        with path.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+    except OSError as exc:
+        raise FileOperationError("file_unreadable") from exc
 
 
 def _resolve_in_jail(root: Path, rel_posix: str) -> Path:
@@ -78,10 +99,12 @@ def _resolve_in_jail(root: Path, rel_posix: str) -> Path:
     cur = base
     for part in PurePosixPath(rel_posix).parts:
         cur = cur / part
-        if cur.is_symlink():
-            target = cur.resolve()
-            if not target.is_relative_to(base):
-                raise FileSecurityError(f"Symlink escapes authorized root: '{rel_posix}'.")
+        if cur.is_symlink() or getattr(cur, "is_junction", lambda: False)():
+            raise FileSecurityError("Linked paths are not authorized")
+        if cur.parent.is_dir() and any(
+            child.name != part and _key(child.name) == _key(part) for child in cur.parent.iterdir()
+        ):
+            raise FileSecurityError("Case or Unicode filename collision")
     resolved = candidate.resolve()
     if not resolved.is_relative_to(base) or resolved == base:
         raise FileSecurityError(f"Path escapes authorized root: '{rel_posix}'.")
@@ -109,7 +132,11 @@ def list_authorized_files(
 
     for dirpath, dirnames, filenames in os.walk(base, followlinks=False):
         # Prune sensitive/hidden repo directories in place
-        dirnames[:] = sorted(d for d in dirnames if d not in {".git", ".ssh", ".aws", ".gnupg", ".vayu_stage"})
+        dirnames[:] = sorted(
+            d
+            for d in dirnames
+            if d.casefold() not in {".git", ".ssh", ".aws", ".gnupg", ".vayu_stage"}
+        )
         for fname in sorted(filenames):
             full = Path(dirpath) / fname
             if full.is_symlink():
@@ -152,7 +179,7 @@ def list_authorized_files(
 
 def _canonical_payload_hash(items: list[dict[str, Any]]) -> str:
     canonical = json.dumps(
-        [{"op": i["op"], "source": i["source"], "destination": i["destination"]} for i in items],
+        items,
         sort_keys=True,
         separators=(",", ":"),
     )
@@ -163,7 +190,7 @@ class BulkFileOperationManager:
     """Preview, approval-bound two-phase transactional execution, and rollback for bulk rename/move."""
 
     def __init__(self) -> None:
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._plans: dict[str, dict[str, Any]] = {}
         self._batches: dict[str, dict[str, Any]] = {}
 
@@ -200,8 +227,18 @@ class BulkFileOperationManager:
                 src = _normalize_rel(raw_src)
                 dst = _normalize_rel(raw_dst)
             except FileSecurityError as exc:
-                conflicts.append({"index": idx, "code": "path_escape", "source": raw_src, "destination": raw_dst, "detail": str(exc)})
-                normalized_items.append({"index": idx, "op": op, "source": raw_src, "destination": raw_dst, "ok": False})
+                conflicts.append(
+                    {
+                        "index": idx,
+                        "code": "path_escape",
+                        "source": raw_src,
+                        "destination": raw_dst,
+                        "detail": str(exc),
+                    }
+                )
+                normalized_items.append(
+                    {"index": idx, "op": op, "source": raw_src, "destination": raw_dst, "ok": False}
+                )
                 continue
 
             if _is_sensitive_rel(src) or _is_sensitive_rel(dst):
@@ -214,25 +251,61 @@ class BulkFileOperationManager:
                         "detail": "Sensitive credential or state files cannot be renamed or moved.",
                     }
                 )
-                normalized_items.append({"index": idx, "op": op, "source": src, "destination": dst, "ok": False})
+                normalized_items.append(
+                    {"index": idx, "op": op, "source": src, "destination": dst, "ok": False}
+                )
                 continue
 
             try:
                 src_abs = _resolve_in_jail(base, src)
                 dst_abs = _resolve_in_jail(base, dst)
             except FileSecurityError as exc:
-                conflicts.append({"index": idx, "code": "path_escape", "source": src, "destination": dst, "detail": str(exc)})
-                normalized_items.append({"index": idx, "op": op, "source": src, "destination": dst, "ok": False})
+                conflicts.append(
+                    {
+                        "index": idx,
+                        "code": "path_escape",
+                        "source": src,
+                        "destination": dst,
+                        "detail": str(exc),
+                    }
+                )
+                normalized_items.append(
+                    {"index": idx, "op": op, "source": src, "destination": dst, "ok": False}
+                )
                 continue
 
             if src == dst:
-                conflicts.append({"index": idx, "code": "noop", "source": src, "destination": dst, "detail": "Source and destination are identical."})
+                conflicts.append(
+                    {
+                        "index": idx,
+                        "code": "noop",
+                        "source": src,
+                        "destination": dst,
+                        "detail": "Source and destination are identical.",
+                    }
+                )
             if not src_abs.exists() or not src_abs.is_file():
-                conflicts.append({"index": idx, "code": "missing_source", "source": src, "destination": dst, "detail": "Source file does not exist."})
+                conflicts.append(
+                    {
+                        "index": idx,
+                        "code": "missing_source",
+                        "source": src,
+                        "destination": dst,
+                        "detail": "Source file does not exist.",
+                    }
+                )
             elif src in src_set:
-                conflicts.append({"index": idx, "code": "duplicate_source", "source": src, "destination": dst, "detail": "Source file listed more than once."})
+                conflicts.append(
+                    {
+                        "index": idx,
+                        "code": "duplicate_source",
+                        "source": src,
+                        "destination": dst,
+                        "detail": "Source file listed more than once.",
+                    }
+                )
             src_set.add(src)
-            dest_seen[dst] = dest_seen.get(dst, 0) + 1
+            dest_seen[_key(dst)] = dest_seen.get(_key(dst), 0) + 1
             raw_pairs.append((idx, op, src, dst))
             normalized_items.append(
                 {
@@ -249,7 +322,7 @@ class BulkFileOperationManager:
 
         # Second pass: duplicate destinations & existing file collisions (excluding sources being vacated in same batch)
         for idx, op, src, dst in raw_pairs:
-            if dest_seen.get(dst, 0) > 1:
+            if dest_seen.get(_key(dst), 0) > 1:
                 conflicts.append(
                     {
                         "index": idx,
@@ -277,6 +350,13 @@ class BulkFileOperationManager:
             if item["index"] in bad_indices:
                 item["ok"] = False
 
+        for item in normalized_items:
+            if item["ok"]:
+                source = _resolve_in_jail(base, item["source"])
+                target = _resolve_in_jail(base, item["destination"])
+                item["source_sha256"] = _digest(source)
+                item["destination_sha256"] = _digest(target) if target.is_file() else None
+
         payload_hash = _canonical_payload_hash(normalized_items)
         plan_id = f"fplan_{uuid.uuid4().hex[:10]}"
         approval_id = f"fapr_{uuid.uuid4().hex[:12]}"
@@ -296,7 +376,7 @@ class BulkFileOperationManager:
             "created_at": datetime.now(UTC).isoformat(),
         }
         with self._lock:
-            self._plans[plan_id] = plan
+            self._plans[plan_id] = deepcopy(plan)
 
         return {
             "plan_id": plan_id,
@@ -312,48 +392,53 @@ class BulkFileOperationManager:
 
     def _run_two_phase_moves(self, base: Path, pairs: list[tuple[str, str]]) -> None:
         """Execute moves via temp staging so swaps (a<->b) succeed and errors roll back cleanly."""
-        stage_dir = base / ".vayu_stage" / uuid.uuid4().hex[:10]
-        stage_dir.mkdir(parents=True, exist_ok=True)
-        staged: list[tuple[Path, Path, Path]] = []  # (orig_src, stage_path, final_dst)
-        placed: list[tuple[Path, Path]] = []  # (orig_src, final_dst)
-
+        parent = base / ".vayu_stage"
+        if parent.is_symlink() or getattr(parent, "is_junction", lambda: False)():
+            raise FileSecurityError("Invalid staging directory")
+        stage_dir = parent / uuid.uuid4().hex
+        staged = []
+        placed = []
         try:
-            # Phase 1: move every source to a unique staging path
-            for i, (src_rel, dst_rel) in enumerate(pairs):
-                src_abs = _resolve_in_jail(base, src_rel)
-                dst_abs = _resolve_in_jail(base, dst_rel)
-                stage_path = stage_dir / f"{i}.part"
-                os.replace(src_abs, stage_path)
-                staged.append((src_abs, stage_path, dst_abs))
+            stage_dir.mkdir(mode=0o700, parents=True)
+            for i, (src, dst) in enumerate(pairs):
+                original = _resolve_in_jail(base, src)
+                temp = stage_dir / str(i)
+                original.rename(temp)
+                staged.append((original, temp, dst))
 
-            # Phase 2: move every staged file to its final destination
-            for orig_src, stage_path, dst_abs in staged:
-                dst_abs.parent.mkdir(parents=True, exist_ok=True)
-                os.replace(stage_path, dst_abs)
-                placed.append((orig_src, dst_abs))
-        except OSError as exc:
-            # Best-effort atomic rollback of already-placed and staged files
-            for orig_src, dst_abs in reversed(placed):
+            # Keep the staged originals until every no-clobber link succeeds.
+            for _, temp, dst in staged:
+                target = _resolve_in_jail(base, dst)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.link(temp, target)
+                placed.append((temp, target))
+        except (OSError, FileSecurityError) as exc:
+            unresolved = []
+            for temp, target in reversed(placed):
                 try:
-                    orig_src.parent.mkdir(parents=True, exist_ok=True)
-                    os.replace(dst_abs, orig_src)
+                    if not temp.samefile(target):
+                        raise FileExistsError
+                    target.unlink()
                 except OSError:
-                    pass
-            for orig_src, stage_path, _dst_abs in reversed(staged):
-                if stage_path.exists():
-                    try:
-                        orig_src.parent.mkdir(parents=True, exist_ok=True)
-                        os.replace(stage_path, orig_src)
-                    except OSError:
-                        pass
-            raise FileOperationError(f"transactional_move_failed_rolled_back:{type(exc).__name__}") from exc
+                    unresolved.append(target.relative_to(base).as_posix())
+            for original, temp, _ in staged:
+                try:
+                    os.link(temp, original)
+                    temp.unlink()
+                except OSError:
+                    unresolved.append(original.relative_to(base).as_posix())
+            result = "recovery_required" if unresolved else "rolled_back"
+            raise FileOperationError(
+                f"{result}:batch={stage_dir.name}:staged={len(staged)}:"
+                f"placed={len(placed)}:unresolved={unresolved}"
+            ) from exc
+        else:
+            for _, temp, _ in staged:
+                temp.unlink()
         finally:
             try:
-                if stage_dir.exists():
-                    stage_dir.rmdir()
-                parent_stage = base / ".vayu_stage"
-                if parent_stage.exists() and not any(parent_stage.iterdir()):
-                    parent_stage.rmdir()
+                stage_dir.rmdir()
+                parent.rmdir()
             except OSError:
                 pass
 
@@ -383,46 +468,51 @@ class BulkFileOperationManager:
             plan["consumed"] = True
             items = list(plan["items"])
 
-        base = root.resolve()
-        if str(base) != plan["root"]:
-            raise FileSecurityError("authorized_root_mismatch")
+            base = root.resolve()
+            if str(base) != plan["root"]:
+                raise FileSecurityError("authorized_root_mismatch")
 
-        # Fresh pre-mutation re-check
-        pairs: list[tuple[str, str]] = []
-        src_set = {it["source"] for it in items}
-        for it in items:
-            src_abs = _resolve_in_jail(base, it["source"])
-            dst_abs = _resolve_in_jail(base, it["destination"])
-            if not src_abs.exists() or not src_abs.is_file():
-                raise FileOperationError(f"source_missing_at_execute:{it['source']}")
-            if dst_abs.exists() and it["destination"] not in src_set:
-                raise FileOperationError(f"destination_collision_at_execute:{it['destination']}")
-            pairs.append((it["source"], it["destination"]))
+            # Fresh pre-mutation re-check
+            pairs: list[tuple[str, str]] = []
+            src_set = {it["source"] for it in items}
+            for it in items:
+                src_abs = _resolve_in_jail(base, it["source"])
+                dst_abs = _resolve_in_jail(base, it["destination"])
+                if not src_abs.exists() or not src_abs.is_file():
+                    raise FileOperationError(f"source_missing_at_execute:{it['source']}")
+                if dst_abs.exists() and it["destination"] not in src_set:
+                    raise FileOperationError(
+                        f"destination_collision_at_execute:{it['destination']}"
+                    )
+                if _digest(src_abs) != it["source_sha256"]:
+                    raise FileOperationError("source_changed_preview_again")
+                pairs.append((it["source"], it["destination"]))
 
-        self._run_two_phase_moves(base, pairs)
+            self._run_two_phase_moves(base, pairs)
 
-        batch_id = f"fbatch_{uuid.uuid4().hex[:10]}"
-        batch = {
-            "batch_id": batch_id,
-            "plan_id": plan_id,
-            "account_id": account_id,
-            "root": str(base),
-            "pairs": pairs,
-            "rolled_back": False,
-            "executed_at": datetime.now(UTC).isoformat(),
-        }
-        with self._lock:
-            self._batches[batch_id] = batch
+            batch_id = f"fbatch_{uuid.uuid4().hex[:10]}"
+            batch = {
+                "batch_id": batch_id,
+                "plan_id": plan_id,
+                "account_id": account_id,
+                "root": str(base),
+                "pairs": pairs,
+                "digests": {it["destination"]: it["source_sha256"] for it in items},
+                "rolled_back": False,
+                "executed_at": datetime.now(UTC).isoformat(),
+            }
+            with self._lock:
+                self._batches[batch_id] = batch
 
-        return {
-            "batch_id": batch_id,
-            "plan_id": plan_id,
-            "status": "completed",
-            "moved_count": len(pairs),
-            "operations": [{"source": s, "destination": d} for s, d in pairs],
-            "reversible": True,
-            "executed_at": batch["executed_at"],
-        }
+            return {
+                "batch_id": batch_id,
+                "plan_id": plan_id,
+                "status": "completed",
+                "moved_count": len(pairs),
+                "operations": [{"source": s, "destination": d} for s, d in pairs],
+                "reversible": True,
+                "executed_at": batch["executed_at"],
+            }
 
     def rollback_bulk(
         self,
@@ -441,28 +531,30 @@ class BulkFileOperationManager:
                 raise FileOperationError("batch_already_rolled_back")
             pairs = list(batch["pairs"])
 
-        base = root.resolve()
-        if str(base) != batch["root"]:
-            raise FileSecurityError("authorized_root_mismatch")
+            base = root.resolve()
+            if str(base) != batch["root"]:
+                raise FileSecurityError("authorized_root_mismatch")
 
-        reverse_pairs = [(dst, src) for src, dst in reversed(pairs)]
-        dst_set = {s for s, _d in reverse_pairs}
-        for cur_src, orig_dst in reverse_pairs:
-            cur_abs = _resolve_in_jail(base, cur_src)
-            orig_abs = _resolve_in_jail(base, orig_dst)
-            if not cur_abs.exists():
-                raise FileOperationError(f"rollback_source_missing:{cur_src}")
-            if orig_abs.exists() and orig_dst not in dst_set:
-                raise FileOperationError(f"rollback_destination_collision:{orig_dst}")
+            reverse_pairs = [(dst, src) for src, dst in reversed(pairs)]
+            dst_set = {s for s, _d in reverse_pairs}
+            for cur_src, orig_dst in reverse_pairs:
+                cur_abs = _resolve_in_jail(base, cur_src)
+                orig_abs = _resolve_in_jail(base, orig_dst)
+                if not cur_abs.exists():
+                    raise FileOperationError(f"rollback_source_missing:{cur_src}")
+                if not cur_abs.is_file() or _digest(cur_abs) != batch["digests"][cur_src]:
+                    raise FileOperationError("rollback_source_changed")
+                if orig_abs.exists() and orig_dst not in dst_set:
+                    raise FileOperationError(f"rollback_destination_collision:{orig_dst}")
 
-        self._run_two_phase_moves(base, reverse_pairs)
-        with self._lock:
-            batch["rolled_back"] = True
+            self._run_two_phase_moves(base, reverse_pairs)
+            with self._lock:
+                batch["rolled_back"] = True
 
-        return {
-            "batch_id": batch_id,
-            "status": "rolled_back",
-            "restored_count": len(reverse_pairs),
-            "operations": [{"source": s, "destination": d} for s, d in reverse_pairs],
-            "rolled_back_at": datetime.now(UTC).isoformat(),
-        }
+            return {
+                "batch_id": batch_id,
+                "status": "rolled_back",
+                "restored_count": len(reverse_pairs),
+                "operations": [{"source": s, "destination": d} for s, d in reverse_pairs],
+                "rolled_back_at": datetime.now(UTC).isoformat(),
+            }

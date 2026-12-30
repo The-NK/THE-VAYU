@@ -158,7 +158,10 @@ def protect(app, config):
     def _reauth_remaining(info: dict) -> int:
         if info.get("role") != "owner":
             return 0
-        rem = (info.get("reauth_at", 0.0) + REAUTH_TTL_SECONDS) - time.monotonic()
+        issued = info.get("reauth_at", 0.0)
+        if issued <= 0:
+            return 0
+        rem = (issued + REAUTH_TTL_SECONDS) - time.monotonic()
         return int(rem) if rem > 0 else 0
 
     def require_owner(request: Request, *, require_fresh_reauth: bool = False) -> dict:

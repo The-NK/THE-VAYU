@@ -109,6 +109,12 @@ def test_at105_at106_session_me_and_non_owner_blocked(tmp_path, monkeypatch):
 
 
 def test_at107_at108_reauth_expiry_and_renewal(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from vayu_engine.api import access
+
+    # Expiration must also work before the host has been up for a full TTL.
+    monkeypatch.setattr(access, "time", SimpleNamespace(monotonic=lambda: 10.0))
     app, client = _make_client(tmp_path, monkeypatch)
     _, owner_hdr = _pair(client, OWNER_KEY)
 
