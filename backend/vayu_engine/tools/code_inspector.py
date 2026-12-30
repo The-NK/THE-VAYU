@@ -47,7 +47,7 @@ def inspect_scoped_project(
                 if project_root not in resolved.parents:
                     continue
                 if item.is_file() and not item.is_symlink():
-                    files.append(str(resolved.relative_to(project_root)))
+                    files.append(resolved.relative_to(project_root).as_posix())
             except OSError:
                 continue
         return {
@@ -72,7 +72,7 @@ def inspect_scoped_project(
             "project": proj,
             "exists": True,
             "action": "read",
-            "file": str(target.relative_to(project_root)),
+            "file": target.relative_to(project_root).as_posix(),
             "content": raw_text,
             "bytes": len(raw_text.encode("utf-8")),
         }

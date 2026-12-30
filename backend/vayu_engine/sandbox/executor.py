@@ -105,7 +105,7 @@ class SandboxExecutor:
                 if resolved != self.workspace_dir and self.workspace_dir not in resolved.parents:
                     continue
                 if item.is_file() and not item.is_symlink():
-                    entries.append(str(item.relative_to(self.workspace_dir)))
+                    entries.append(item.relative_to(self.workspace_dir).as_posix())
             except OSError:
                 continue
         summary = (
@@ -139,26 +139,27 @@ class SandboxExecutor:
             success=True,
             message=f"Read '{relative_path}' ({len(content)} chars).",
             reversible=False,
-            data={"path": str(target.relative_to(self.workspace_dir)), "content": content},
+            data={"path": target.relative_to(self.workspace_dir).as_posix(), "content": content},
         )
 
     def write_file(self, relative_path: str, content: str) -> SandboxResult:
         target = self.resolve_safe_path(relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         existed = target.exists()
-        previous_content = target.read_text(encoding="utf-8") if existed else None
-
-        target.write_text(content, encoding="utf-8")
+        previous = target.read_bytes() if existed else None
+        # Bytes keep the content hash stable. Text mode rewrites newlines on Windows.
+        written = content.encode("utf-8")
+        target.write_bytes(written)
 
         def undo() -> str:
             if (
                 self.resolve_safe_path(relative_path) != target
                 or not target.is_file()
-                or target.read_text(encoding="utf-8") != content
+                or target.read_bytes() != written
             ):
                 raise ValueError("File changed since this action.")
-            if existed and previous_content is not None:
-                target.write_text(previous_content, encoding="utf-8")
+            if previous is not None:
+                target.write_bytes(previous)
                 return f"Restored previous contents of '{relative_path}'."
             if target.exists():
                 target.unlink()
@@ -169,7 +170,7 @@ class SandboxExecutor:
             message=f"Saved '{relative_path}' inside sandbox workspace.",
             reversible=True,
             reversal_fn=undo,
-            data={"path": str(target.relative_to(self.workspace_dir))},
+            data={"path": target.relative_to(self.workspace_dir).as_posix()},
         )
 
     def move_file(self, source_rel: str, dest_rel: str) -> SandboxResult:

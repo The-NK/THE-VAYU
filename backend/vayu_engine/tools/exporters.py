@@ -328,7 +328,7 @@ def export_slides_html(
         '.notes{margin-top:14px;font-size:13px;color:#4b6360;border-top:1px solid #e4ecea;padding-top:8px}</style>'
         f'</head><body><h1>{html.escape(title)}</h1>{"".join(slide_html)}</body></html>'
     )
-    target.write_text(doc, encoding="utf-8")
+    target.write_bytes(doc.encode("utf-8"))
     raw = target.read_bytes()
     return {
         "path": rel,
@@ -359,7 +359,7 @@ def revise_document_copy(
     orig_sha = hashlib.sha256(orig_bytes).hexdigest()
 
     dst_path.parent.mkdir(parents=True, exist_ok=True)
-    dst_path.write_text(revised_content, encoding="utf-8")
+    dst_path.write_bytes(revised_content.encode("utf-8"))
     new_bytes = dst_path.read_bytes()
     orig_after_sha = hashlib.sha256(src_path.read_bytes()).hexdigest()
     return {
