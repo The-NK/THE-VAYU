@@ -130,6 +130,7 @@ export function App() {
   const [showOnboarding, setShowOnboarding] = useState(() => !settings.onboardingCompleted);
   const [session, setSession] = useState<SessionMe | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [pcUnavailable, setPcUnavailable] = useState("");
   const [hidePrivate, setHidePrivate] = useState(false);
   const [taskFilter, setTaskFilter] = useState<"all" | "active" | "completed">("all");
 
@@ -291,6 +292,29 @@ export function App() {
     voice.stop();
     preview("");
   }
+
+  useEffect(() => {
+    if (!paletteOpen) return;
+    let live = true;
+    setPcUnavailable("Checking your PC…");
+    vayuApi
+      .getCapabilities()
+      .then(({ tools }) => {
+        const tool = tools.find((t) => t.id === "desktop.control");
+        if (!live) return;
+        setPcUnavailable(
+          tool?.status !== "available"
+            ? tool?.reason || "PC control isn’t available."
+            : tool.granted
+              ? ""
+              : "Grant PC control in Permissions first.",
+        );
+      })
+      .catch(() => live && setPcUnavailable("Couldn’t check your PC. Try again."));
+    return () => {
+      live = false;
+    };
+  }, [paletteOpen]);
 
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
@@ -1413,7 +1437,7 @@ export function App() {
             { id: "new-topic", label: "Start new topic", category: "Workspace", run: () => { setTab("command"); setInput(""); preview(""); retry.current = { text: "", id: "" }; notice("Started a fresh topic context."); } },
             { id: "toggle-orb", label: (native ? pcControl.status?.orb_visible : settings.orbEnabled) ? "Hide floating orb" : "Show floating orb", category: "View", shortcut: "Ctrl+Shift+V", run: toggleOrb },
             { id: "toggle-theme", label: dark ? "Switch to light theme" : "Switch to dark theme", category: "View", run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
-            { id: "native-launch", label: "Open an app on your PC", category: "Native", run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
+            { id: "native-launch", label: "Open an app on your PC", category: "Native", disabled: !!pcUnavailable, disabledReason: pcUnavailable, run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
           ] as PaletteAction[]
         }
       />
