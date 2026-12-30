@@ -8,6 +8,8 @@ cannot differ from what the PC receives.
 from __future__ import annotations
 
 import re
+import unicodedata
+from difflib import SequenceMatcher
 from typing import Any
 
 from vayu_engine.models.memory import assert_no_credentials
@@ -31,17 +33,47 @@ FIELDS = {
 }
 INPUT_ACTIONS = frozenset({"desktop_click", "desktop_type", "desktop_close"})
 
+# Looked up without spaces or joiners, because recognisers split and respell these names.
 APP_NAMES = {
+    "notepad": "Notepad",
+    "notpad": "Notepad",
+    "notped": "Notepad",
+    "notpaid": "Notepad",
+    "fileexplorer": "File Explorer",
+    "explorer": "File Explorer",
+    "calc": "Calculator",
+}
+INDIC_APP_NAMES = {
     "नोटपैड": "Notepad",
     "कैलकुलेटर": "Calculator",
     "पेंट": "Paint",
     "నోట్ప్యాడ్": "Notepad",
     "కాలిక్యులేటర్": "Calculator",
     "పెయింట్": "Paint",
-    "file explorer": "File Explorer",
-    "explorer": "File Explorer",
-    "calc": "Calculator",
 }
+# Misheard spellings of these names score 0.75 or more. Other common app names stay at 0.70 or less.
+CLOSE_ENOUGH = 0.75
+
+
+def _known_app(app: str) -> str | None:
+    spelling = re.sub(r"[\s\u200c\u200d]", "", unicodedata.normalize("NFC", app.lower()))
+    if spelling in APP_NAMES:
+        return APP_NAMES[spelling]
+    # Only for Hindi and Telugu script. "Notepad++" must never become "Notepad".
+    if any(c.isascii() for c in spelling):
+        return None
+
+    def letters(text: str) -> str:
+        return "".join(c for c in text if unicodedata.category(c) == "Lo")
+
+    def closeness(name: str) -> float:
+        return max(
+            SequenceMatcher(None, spelling, name).ratio(),
+            SequenceMatcher(None, letters(spelling), letters(name)).ratio(),
+        )
+
+    nearest = max(INDIC_APP_NAMES, key=closeness)
+    return INDIC_APP_NAMES[nearest] if closeness(nearest) >= CLOSE_ENOUGH else None
 
 
 def is_desktop(action_type: str) -> bool:
@@ -63,9 +95,7 @@ def _app(value: Any) -> str:
     app = re.sub(r"\s+(?:app|application|window)$", "", app, flags=re.IGNORECASE).strip()
     if not app or re.search(r"[\\/:*?\"<>|%$`;=]|\.(?:exe|lnk|bat|cmd|ps1|msi|com|vbs)$", app, re.IGNORECASE):
         raise ValueError("Use the app’s name, not a file, address or command.")
-    # Telugu spellings vary only by zero-width joiners.
-    known = APP_NAMES.get(app.lower().replace("\u200c", "").replace("\u200d", ""))
-    return known or (app[0].upper() + app[1:])
+    return _known_app(app) or (app[0].upper() + app[1:])
 
 
 def build(action_type: str, params: dict[str, Any], raw: str = "") -> ActionProposal:
@@ -110,7 +140,7 @@ def build(action_type: str, params: dict[str, Any], raw: str = "") -> ActionProp
 
 _QUOTES = "\"'“”‘’"
 _KARO = r"(?:karo|kar\s+do|karna|करो|करें|कर\s+दो|చెయ్యి|చేయి|చేయండి|cheyyi|cheyi|chey)"
-_SCROLL = r"(?:scroll|स्क्रॉल|స్క్రోల్)"
+_SCROLL = r"(?:scroll|स्क्रॉल|స్క్రోల్|స్కోల్)"
 _CLICK = rf"(?:(?:click|क्लिक|క్లిక్)\s+{_KARO}|dabao|दबाओ|నొక్కు|నొక్కండి)"
 _TYPE = rf"(?:(?:type|टाइप|టైప్)\s+{_KARO}|likho|लिखो|లిఖించు|రాయి|రాయండి)"
 _IN = r"(?:\s+(?:mein|me|में|lo)|\s*లో)\s+"
@@ -132,7 +162,7 @@ _PATTERNS: tuple[tuple[str, str], ...] = (
     ("minimize", r"minimi[sz]e\s+(?P<app>.+)"),
     ("minimize", rf"(?P<app>.+?){_KO}(?:minimi[sz]e|मिनिमाइज़|మినిమైజ్)\s+{_KARO}"),
     ("maximize", r"maximi[sz]e\s+(?P<app>.+)"),
-    ("maximize", rf"(?P<app>.+?){_KO}(?:maximi[sz]e|मैक्सिमाइज़|మాక్సిమైజ్)\s+{_KARO}"),
+    ("maximize", rf"(?P<app>.+?){_KO}(?:maximi[sz]e|मैक्सिमाइज़|మా(?:ర్)?క్?సిమై?జ్)\s+{_KARO}"),
     ("restore", r"(?:restore|unmaximi[sz]e)\s+(?P<app>.+)"),
     ("focus", r"(?:focus|switch\s+to|bring\s+up)\s+(?:on\s+)?(?P<app>.+)"),
     ("side", r"(?:snap|move)\s+(?P<app>.+?)\s+(?:to\s+)?(?:the\s+)?(?P<side>left|right)(?:\s+(?:side|half))?"),
