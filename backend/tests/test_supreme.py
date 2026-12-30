@@ -17,6 +17,7 @@ Covers:
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
@@ -352,6 +353,30 @@ def test_at125_at130_catalog_quotas_and_budget(tmp_path, monkeypatch):
 # ---------------------------------------------------------------------------
 # AT-131..142: Live Research, Negative Fixtures, XSS, Injection & SSRF
 # ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("body", "status"),
+    [
+        ('{"error": {"code": "ratelimited", "info": "Too many requests"}}', "unavailable"),
+        ('{"batchcomplete": ""}', "unavailable"),
+        ('{"batchcomplete": "", "query": {"search": []}}', "insufficient_evidence"),
+    ],
+)
+def test_wikipedia_errors_are_not_reported_as_no_results(tmp_path, monkeypatch, body, status):
+    class Reply(io.BytesIO):
+        status = 200
+
+    class Opener:
+        def open(self, *_args, **_kwargs):
+            return Reply(body.encode())
+
+    _, client = _make_client(tmp_path, monkeypatch)
+    _, user_hdr = _pair(client, USER_B_KEY)
+    monkeypatch.setattr("urllib.request.build_opener", lambda *_: Opener())
+    data = client.post("/research/query", headers=user_hdr, json={"query": "Python"}).json()
+    assert data["status"] == status
+    assert data["evidence"] == []
+
+
 def test_at131_at132_live_wikipedia_research(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
     _, user_hdr = _pair(client, USER_B_KEY)

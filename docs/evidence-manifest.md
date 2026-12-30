@@ -4,7 +4,7 @@ Everything in this section ran on a Windows Server 2022 virtual machine with one
 
 | Check | Result |
 |---|---|
-| Backend `pytest` and `ruff` | 229 passed, ruff clean. The baseline at `6ca196e` was 131 |
+| Backend `pytest` and `ruff` | 232 passed, ruff clean. The baseline at `6ca196e` was 131 |
 | Desktop TypeScript and build | Clean |
 | Rust unit tests | 13 passed |
 | Rust live tests, `desktop/src-tauri/live/live.ps1` | 5 passed against Notepad, Calculator and a fixture app |

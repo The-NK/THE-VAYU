@@ -168,7 +168,11 @@ class WikipediaLiveSearchProvider:
             payload = json.loads(resp.read(131072).decode("utf-8", errors="replace"))
 
         results: list[dict[str, Any]] = []
-        search_hits = payload.get("query", {}).get("search", []) or []
+        # MediaWiki reports its own failures with HTTP 200, which must not read as "no results".
+        found = payload.get("query") if isinstance(payload, dict) else None
+        if not isinstance(found, dict) or "error" in payload or "search" not in found:
+            raise RuntimeError("upstream_search_error")
+        search_hits = found["search"] or []
         for hit in search_hits:
             title = sanitize_html_text(str(hit.get("title") or ""))
             snippet = sanitize_html_text(str(hit.get("snippet") or ""))
