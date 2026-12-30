@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod control;
+mod host;
 mod safety;
 mod window;
 
@@ -50,7 +52,12 @@ fn clamp_orb_position(x: i32, y: i32, width: i32, height: i32) -> OrbPosition {
         OrbPosition { x, y },
         64,
         16,
-        WorkArea { x: 0, y: 0, width, height },
+        WorkArea {
+            x: 0,
+            y: 0,
+            width,
+            height,
+        },
     )
 }
 
@@ -78,14 +85,25 @@ fn set_orb_position(window: tauri::Window, x: i32, y: i32) -> Result<(), String>
 }
 
 fn main() {
-    tauri::Builder::default()
+    host::plugins(tauri::Builder::default())
+        .setup(host::setup)
         .invoke_handler(tauri::generate_handler![
             preflight_safety_check,
             check_app_allowed,
             clamp_orb_position,
             get_native_capabilities,
             set_always_on_top,
-            set_orb_position
+            set_orb_position,
+            host::main_show,
+            host::pc_status,
+            host::pc_enable,
+            host::pc_stop,
+            host::pc_apps,
+            host::pc_allow,
+            host::pc_run,
+            host::pc_keys,
+            host::orb_visible,
+            host::orb_expand
         ])
         .run(tauri::generate_context!())
         .expect("error while running Vayu desktop application");

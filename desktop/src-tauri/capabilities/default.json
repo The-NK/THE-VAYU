@@ -2,7 +2,9 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Minimal-privilege Vayu desktop window capabilities",
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-set-always-on-top",
@@ -11,6 +13,20 @@
     "core:window:allow-hide",
     "core:window:allow-center",
     "core:window:allow-current-monitor",
-    "core:window:allow-available-monitors"
+    "core:window:allow-available-monitors",
+    "allow-preflight-safety-check",
+    "allow-check-app-allowed",
+    "allow-clamp-orb-position",
+    "allow-get-native-capabilities",
+    "allow-set-always-on-top",
+    "allow-set-orb-position",
+    "allow-pc-status",
+    "allow-pc-enable",
+    "allow-pc-stop",
+    "allow-pc-apps",
+    "allow-pc-allow",
+    "allow-pc-run",
+    "allow-pc-keys",
+    "allow-orb-visible"
   ]
 }

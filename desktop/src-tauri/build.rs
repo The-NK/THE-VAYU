@@ -1,3 +1,26 @@
 fn main() {
-    tauri_build::build();
+    // Listing commands makes each one need an explicit grant per window.
+    let commands = &[
+        "preflight_safety_check",
+        "check_app_allowed",
+        "clamp_orb_position",
+        "get_native_capabilities",
+        "set_always_on_top",
+        "set_orb_position",
+        "main_show",
+        "pc_status",
+        "pc_enable",
+        "pc_stop",
+        "pc_apps",
+        "pc_allow",
+        "pc_run",
+        "pc_keys",
+        "orb_visible",
+        "orb_expand",
+    ];
+    tauri_build::try_build(
+        tauri_build::Attributes::new()
+            .app_manifest(tauri_build::AppManifest::new().commands(commands)),
+    )
+    .expect("failed to run tauri-build");
 }
