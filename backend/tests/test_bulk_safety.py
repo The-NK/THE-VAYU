@@ -74,12 +74,26 @@ def test_partial_swap_recovers(tmp_path, monkeypatch):
     _, _, apply = preview(tmp_path, ("a", "b"), ("b", "a"), ("c", "d"))
     link = os.link
 
-    def deny_third(src, dst):
+    def deny_third(src, dst, **kwargs):
         if dst.name == "d":
             raise PermissionError
-        link(src, dst)
+        link(src, dst, **kwargs)
 
     monkeypatch.setattr(os, "link", deny_third)
     with pytest.raises(FileOperationError, match="rolled_back:.*placed=2"):
         apply()
     assert {p.name: p.read_text() for p in tmp_path.iterdir()} == {n: n for n in "abc"}
+
+
+def test_no_link_support_leaves_originals_in_place(tmp_path, monkeypatch):
+    (tmp_path / "source").write_bytes(b"data")
+    _, _, apply = preview(tmp_path, ("source", "target"))
+
+    def unavailable(*args, **kwargs):
+        raise OSError("Unsupported filesystem")
+
+    monkeypatch.setattr(os, "link", unavailable)
+    with pytest.raises(FileOperationError, match="rolled_back:.*staged=0"):
+        apply()
+    assert [p.name for p in tmp_path.iterdir()] == ["source"]
+    assert (tmp_path / "source").read_bytes() == b"data"

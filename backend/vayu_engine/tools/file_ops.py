@@ -390,7 +390,7 @@ class BulkFileOperationManager:
             "created_at": plan["created_at"],
         }
 
-    def _run_two_phase_moves(self, base: Path, pairs: list[tuple[str, str]]) -> None:
+    def _run_two_phase_moves(self, base: Path, pairs: list[tuple[str, str]]) -> str | None:
         """Execute moves via temp staging so swaps (a<->b) succeed and errors roll back cleanly."""
         parent = base / ".vayu_stage"
         if parent.is_symlink() or getattr(parent, "is_junction", lambda: False)():
@@ -403,8 +403,14 @@ class BulkFileOperationManager:
             for i, (src, dst) in enumerate(pairs):
                 original = _resolve_in_jail(base, src)
                 temp = stage_dir / str(i)
-                original.rename(temp)
+                os.link(original, temp, follow_symlinks=False)
                 staged.append((original, temp, dst))
+
+            # Prove staging is supported for the whole batch before removing names.
+            for original, temp, _ in staged:
+                if not temp.samefile(original) or temp.is_symlink():
+                    raise FileSecurityError("Source changed during staging")
+                original.unlink()
 
             # Keep the staged originals until every no-clobber link succeeds.
             for _, temp, dst in staged:
@@ -423,7 +429,10 @@ class BulkFileOperationManager:
                     unresolved.append(target.relative_to(base).as_posix())
             for original, temp, _ in staged:
                 try:
-                    os.link(temp, original)
+                    if not original.exists():
+                        os.link(temp, original)
+                    elif not original.samefile(temp):
+                        raise FileExistsError
                     temp.unlink()
                 except OSError:
                     unresolved.append(original.relative_to(base).as_posix())
@@ -433,8 +442,13 @@ class BulkFileOperationManager:
                 f"placed={len(placed)}:unresolved={unresolved}"
             ) from exc
         else:
+            cleanup_pending = None
             for _, temp, _ in staged:
-                temp.unlink()
+                try:
+                    temp.unlink()
+                except OSError:
+                    cleanup_pending = stage_dir.name
+            return cleanup_pending
         finally:
             try:
                 stage_dir.rmdir()
@@ -488,7 +502,7 @@ class BulkFileOperationManager:
                     raise FileOperationError("source_changed_preview_again")
                 pairs.append((it["source"], it["destination"]))
 
-            self._run_two_phase_moves(base, pairs)
+            cleanup = self._run_two_phase_moves(base, pairs)
 
             batch_id = f"fbatch_{uuid.uuid4().hex[:10]}"
             batch = {
@@ -509,6 +523,7 @@ class BulkFileOperationManager:
                 "plan_id": plan_id,
                 "status": "completed",
                 "moved_count": len(pairs),
+                "cleanup_pending": cleanup,
                 "operations": [{"source": s, "destination": d} for s, d in pairs],
                 "reversible": True,
                 "executed_at": batch["executed_at"],
@@ -547,7 +562,7 @@ class BulkFileOperationManager:
                 if orig_abs.exists() and orig_dst not in dst_set:
                     raise FileOperationError(f"rollback_destination_collision:{orig_dst}")
 
-            self._run_two_phase_moves(base, reverse_pairs)
+            cleanup = self._run_two_phase_moves(base, reverse_pairs)
             with self._lock:
                 batch["rolled_back"] = True
 
@@ -555,6 +570,7 @@ class BulkFileOperationManager:
                 "batch_id": batch_id,
                 "status": "rolled_back",
                 "restored_count": len(reverse_pairs),
+                "cleanup_pending": cleanup,
                 "operations": [{"source": s, "destination": d} for s, d in reverse_pairs],
                 "rolled_back_at": datetime.now(UTC).isoformat(),
             }
