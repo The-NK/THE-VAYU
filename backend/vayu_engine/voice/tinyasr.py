@@ -1,0 +1,128 @@
+"""Local-only TinyASR file inference. No downloads, microphone or cloud fallback."""
+
+import argparse
+import ctypes as c
+import gzip
+import hashlib
+import io
+import json
+import sys
+import wave
+from array import array
+from pathlib import Path
+
+from .pins import PACKS
+
+VAD = "silero_vad.onnx.gz"
+
+
+def verified_bytes(folder: Path, name: str) -> bytes:
+    if name not in PACKS:
+        raise ValueError("Unknown language pack")
+    size, digest = PACKS[name]
+    path = folder / name
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Missing or linked pack")
+    with path.open("rb") as stream:
+        raw = stream.read(size + 1)
+    if len(raw) != size or hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError("Pack integrity check failed")
+    limit = (8 if name == VAD else 96) * 1024**2
+    with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+        data = stream.read(limit + 1)
+    if not data or len(data) > limit:
+        raise ValueError("Invalid pack size")
+    if name != VAD and data[:4] not in [b"TZF%d" % i for i in range(1, 8)]:
+        raise ValueError("Unsupported model format")
+    return data
+
+
+def _bind(library: Path):
+    lib = c.CDLL(str(library.resolve(strict=True)))
+    ptr, string, size = c.c_void_p, c.c_char_p, c.c_size_t
+
+    def bind(name, result, *args):
+        fn = getattr(lib, "tinyasr_" + name)
+        fn.restype, fn.argtypes = result, args
+
+    bind("version", c.c_uint32)
+    if lib.tinyasr_version() != 10:
+        raise ValueError("Incompatible TinyASR ABI")
+    bind("load", ptr, string, size, string, size, ptr, size)
+    bind("free", None, ptr)
+    bind("lang_count", c.c_uint32, ptr)
+    bind("lang", string, ptr, c.c_uint32)
+    bind("file_new", ptr, ptr, string, c.c_uint32, ptr, size)
+    bind("file_push", None, ptr, c.POINTER(c.c_float), size)
+    bind("file_finish", None, ptr)
+    bind("file_next", string, ptr)
+    bind("file_free", None, ptr)
+    return lib
+
+
+def frames(audio):
+    if (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) != (16000, 1, 2):
+        raise ValueError("Expected 16 kHz mono PCM16 WAV")
+    left = audio.getnframes()
+    if not 0 < left <= 16000 * 600:
+        raise ValueError("Expected up to ten minutes of audio")
+    while left:
+        n = min(left, 8000)
+        chunk = audio.readframes(n)
+        if len(chunk) != 2 * n:
+            raise ValueError("Truncated WAV")
+        samples = array("h", chunk)
+        if sys.byteorder != "little":
+            samples.byteswap()
+        yield (c.c_float * n)(*(x / 32768 for x in samples))
+        left -= n
+
+
+def transcribe(library: Path, folder: Path, pack: str, language: str, recording: Path):
+    if pack == VAD:
+        raise ValueError("Select an ASR pack")
+    weights = verified_bytes(folder, pack)
+    vad = verified_bytes(folder, VAD)
+    lib = _bind(library)
+    err = c.create_string_buffer(512)
+    model = lib.tinyasr_load(weights, len(weights), vad, len(vad), err, len(err))
+    if not model:
+        raise ValueError("Model rejected by TinyASR")
+    del weights, vad
+    try:
+        languages = [
+            lib.tinyasr_lang(model, i).decode() for i in range(lib.tinyasr_lang_count(model))
+        ]
+        if language not in languages:
+            raise ValueError(f"Select one of {languages}")
+        session = lib.tinyasr_file_new(model, language.encode(), 4, err, len(err))
+        if not session:
+            raise ValueError("Unable to start recognition")
+        try:
+            segments = []
+
+            def drain():
+                while result := lib.tinyasr_file_next(session):
+                    segments.extend(json.loads(result))
+
+            with wave.open(str(recording), "rb") as audio:
+                for chunk in frames(audio):
+                    lib.tinyasr_file_push(session, chunk, len(chunk))
+                    drain()
+            lib.tinyasr_file_finish(session)
+            drain()
+            return {"languages": languages, "segments": segments}
+        finally:
+            lib.tinyasr_file_free(session)
+    finally:
+        lib.tinyasr_free(model)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("library", type=Path, help="Trusted local TinyASR v10 library")
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("pack", choices=sorted(set(PACKS) - {VAD}))
+    parser.add_argument("language")
+    parser.add_argument("recording", type=Path)
+    print(json.dumps(transcribe(**vars(parser.parse_args())), ensure_ascii=False))
