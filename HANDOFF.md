@@ -1,6 +1,27 @@
-# Vayu Beast-Class Universal — Agent Handoff
+# Vayu continuation • NOT READY
 
-**Current checkpoint** • [Linux verification and remaining gates](docs/continuation.md). Release remains **NOT READY**. The v0.4.0 report below is historical.
+Application checkpoint `2995710088533abcfed16627b25e60d590a163a6` on `vayu/private-voice`. The release decision remains **NOT READY**. The older report below and [previous Linux notes](docs/continuation.md) describe earlier revisions.
+
+## Resume
+
+Run `git status -sb && git log -12 --oneline && python scripts/check_contract.py`, then `gh run list -R The-NK/THE-VAYU --commit "$(git rev-parse HEAD)"`. Verify the exact native job results before using artifacts. No deployment, release, production credentials or paid inference were used.
+
+- The verified recovery bundle at cbebb68 was five commits ahead of 25772d3. Both are ancestors. The branch was fast-forwarded normally.
+- Linux Python 3.12.14, backend `python -m pytest -v -rs` passed 97 tests after the PDF changes. Ruff passed. The baseline had 89 tests. Live Wikipedia results varied during regression. One response had insufficient evidence. The next full run passed. Keep real network tests distinct from isolated tests.
+- Windows runner 52689435518 job 163062390380 passed the Tauri tests and built MSI and NSIS installers. Android runner 52689951620 job 163064083755 ran Gradle unit tests and assembled a debug APK at 28d7418. Its SHA-256 was 53649b21019972549c02406fc6763aa4e1ac435631ab6d6e21cad114428a409b. These are build results only. Physical-device and installation gates remain open.
+- Files now have a five-minute approval lifetime. Use one service writer per data directory. For an interrupted placement, stop other writers, review the affected grant and issue an authenticated POST to `/files/bulk/recover` as the same account. Preserve the service encryption key. Recovery checks the encrypted journal, account, staging identity, content digests and existing names. On conflict, preserve both copies and request owner review. Completed batch undo remains in memory. Host power loss, hostile concurrent filesystem changes and multi-process operation remain unverified.
+- [TinyASR](docs/tinyasr-local.md) can process WAV chunks through the Python preview callback. The display callback must never dispatch actions. Run `python scripts/probe_speech.py /path/to/fixtures` after installing the backend and placing the trusted Linux library, pinned packs, VAD and synthetic en.wav, hi.wav and te.wav there. Synthetic English matched. Hindi and Telugu produced empty file transcripts on two speaking rates. Investigate recognition and voice activity detection with consented native recordings before claiming multilingual readiness.
+- The owner vault accepts NVIDIA_API_KEY and numbered suffixes. POST `/owner/catalog/nvidia/discover` requires a freshly authenticated owner and contacts the fixed NVIDIA listing endpoint. No inference is enabled by discovery. Synthetic adapter tests do not establish entitlements. Rotation, deletion and revocation suppress automatic reimport of retired values going forward.
+- The built-in PDF exporter uses a limited Latin font. Long reports now paginate, with a ten-page cap. Use UTF-8 Markdown for unsupported scripts until multilingual PDF shaping and independent rendering pass. DOCX and PPTX remain unsupported. HTML slides are labeled separately.
+
+## Gates still open
+
+1. Verify current native installers on approved Windows and Android targets with physical audio, overlay, focus, privacy, NVDA and TalkBack tests. Check debug and production networking separately. Use a trusted HTTPS engine endpoint for real testing.
+2. Exercise authorized Tavily or Brave, NVIDIA and other inference providers only after entitlement, cost and quota review. No live provider keys are needed for offline checks. Keep provider secrets out of the clients.
+3. Reconcile remaining R, AT, EXEC and CE checks using explicit evidence. Do not promote historical totals by ID preservation. Complete review of native TinyASR, exports, backup, isolation, resilience and end-to-end workflows.
+4. Use a dedicated persistent data volume and stable key. The Render free blueprint is ephemeral and automatic deploys are off. Staging, paid resources and production changes need explicit approval. Independent acceptance and rollback verification remain outstanding.
+
+---
 
 **Branch:** `vayu/private-voice` (`main` untouched at `f6cab48`)  
 **Version:** `0.4.0`  
