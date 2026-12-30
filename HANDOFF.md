@@ -1,13 +1,13 @@
 # Vayu continuation • NOT READY
 
-Application checkpoint `2995710088533abcfed16627b25e60d590a163a6` on `vayu/private-voice`. The release decision remains **NOT READY**. The older report below and [previous Linux notes](docs/continuation.md) describe earlier revisions.
+Application checkpoint `c5abf21e0d2be604ff11b07eecdd9afb23d74060` on `vayu/private-voice`. The release decision remains **NOT READY**. The older report below and [previous Linux notes](docs/continuation.md) describe earlier revisions.
 
 ## Resume
 
 Run `git status -sb && git log -12 --oneline && python scripts/check_contract.py`, then `gh run list -R The-NK/THE-VAYU --commit "$(git rev-parse HEAD)"`. Verify the exact native job results before using artifacts. No deployment, release, production credentials or paid inference were used.
 
 - The verified recovery bundle at cbebb68 was five commits ahead of 25772d3. Both are ancestors. The branch was fast-forwarded normally.
-- Linux Python 3.12.14, backend `python -m pytest -v -rs` passed 97 tests after the PDF changes. Ruff passed. The baseline had 89 tests. Live Wikipedia results varied during regression. One response had insufficient evidence. The next full run passed. Keep real network tests distinct from isolated tests.
+- Linux Python 3.12.14, backend `python -m pytest -v -rs` passed 103 tests after the PDF and numerical changes. Ruff passed. The baseline had 89 tests. Live Wikipedia results varied during regression. One response had insufficient evidence. The next full run passed. Keep real network tests distinct from isolated tests.
 - Windows runner 52689435518 job 163062390380 passed the Tauri tests and built MSI and NSIS installers. Android runner 52689951620 job 163064083755 ran Gradle unit tests and assembled a debug APK at 28d7418. Its SHA-256 was 53649b21019972549c02406fc6763aa4e1ac435631ab6d6e21cad114428a409b. These are build results only. Physical-device and installation gates remain open.
 - Files now have a five-minute approval lifetime. Use one service writer per data directory. For an interrupted placement, stop other writers, review the affected grant and issue an authenticated POST to `/files/bulk/recover` as the same account. Preserve the service encryption key. Recovery checks the encrypted journal, account, staging identity, content digests and existing names. On conflict, preserve both copies and request owner review. Completed batch undo remains in memory. Host power loss, hostile concurrent filesystem changes and multi-process operation remain unverified.
 - [TinyASR](docs/tinyasr-local.md) can process WAV chunks through the Python preview callback. The display callback must never dispatch actions. Run `python scripts/probe_speech.py /path/to/fixtures` after installing the backend and placing the trusted Linux library, pinned packs, VAD and synthetic en.wav, hi.wav and te.wav there. Synthetic English matched. Hindi and Telugu produced empty file transcripts on two speaking rates. Investigate recognition and voice activity detection with consented native recordings before claiming multilingual readiness.
