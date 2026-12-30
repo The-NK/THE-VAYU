@@ -14,6 +14,7 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
@@ -104,6 +105,25 @@ class ProviderCheckRequest(Input):
     simulated_status: int | None = Field(default=None, ge=100, le=599)
     retry_after: int | None = Field(default=None, ge=1, le=86400)
     quota_exhausted: StrictBool = False
+
+
+def reminder_utc(value: str, timezone: str) -> str:
+    try:
+        zone = ZoneInfo(timezone)
+        if len(value) < 16:
+            raise ValueError
+        date = datetime.fromisoformat(value)
+        if date.tzinfo is not None:
+            return date.astimezone(UTC).isoformat()
+        candidates = {date.replace(tzinfo=zone, fold=fold).astimezone(UTC) for fold in (0, 1)}
+        valid = [d for d in candidates if d.astimezone(zone).replace(tzinfo=None) == date]
+    except (ValueError, OverflowError, ZoneInfoNotFoundError) as exc:
+        raise HTTPException(422, "invalid_datetime_or_timezone") from exc
+    if not valid:
+        raise HTTPException(422, "nonexistent_local_time_choose_another_time")
+    if len(valid) > 1:
+        raise HTTPException(422, "ambiguous_local_time_specify_utc_offset")
+    return valid[0].isoformat()
 
 
 class ReminderRequest(Input):
@@ -490,29 +510,43 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     ws_subscribers: list[tuple[asyncio.Queue, str]] = []
 
     # Load durable checkpoint safely without overwriting valid files on error
-    checkpoint_ok = True
+    app.state.checkpoint_ok = True
     try:
         loaded = runtime.checkpoints.load()
+        restored = {}
         for tid, raw_task in loaded["tasks"].items():
-            try:
-                runtime.orchestrator.tasks[tid] = TaskSession.model_validate(raw_task)
-            except ValueError:
-                continue
+            task = TaskSession.model_validate(raw_task)
+            if task.task_id != tid or not raw_task.get("account_id"):
+                raise CheckpointError("Invalid task identity")
+            restored[tid] = task
+        for key, tid in loaded["idempotency"].items():
+            if tid in restored and key.partition(":")[0] != restored[tid].account_id:
+                raise CheckpointError("Invalid task ownership")
+        runtime.orchestrator.tasks.update(restored)
         seen.update(loaded["idempotency"])
         runtime.tools.calendar_events.update(loaded["calendar_events"])
         reminders.update(loaded["reminders"])
-        runtime.orchestrator.session_context.update(loaded["session_context"])
-    except CheckpointError:
-        checkpoint_ok = False
+        # Older snapshots also stored unscoped session aliases. Never reuse those.
+        runtime.orchestrator.session_context.update(
+            {k: v for k, v in loaded["session_context"].items() if ":" in k}
+        )
+    except (CheckpointError, ValueError):
+        app.state.checkpoint_ok = False
 
     def persist_state() -> None:
-        runtime.checkpoints.save(
-            tasks={k: v.model_dump(mode="json") for k, v in list(runtime.orchestrator.tasks.items())[-200:]},
-            idempotency=seen,
-            calendar_events=runtime.tools.calendar_events,
-            reminders=reminders,
-            session_context=runtime.orchestrator.session_context,
-        )
+        if not app.state.checkpoint_ok:
+            raise HTTPException(503, "checkpoint_recovery_required")
+        try:
+            runtime.checkpoints.save(
+                tasks={k: v.model_dump(mode="json") for k, v in list(runtime.orchestrator.tasks.items())[-200:]},
+                idempotency=seen,
+                calendar_events=runtime.tools.calendar_events,
+                reminders=reminders,
+                session_context=runtime.orchestrator.session_context,
+            )
+        except (OSError, CheckpointError):
+            app.state.checkpoint_ok = False
+            raise HTTPException(503, "checkpoint_recovery_required") from None
 
     def emit_event(event_type: str, task_id: str, account_id: str, payload: dict[str, Any]) -> None:
         nonlocal event_seq
@@ -544,12 +578,16 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.delete("/tasks")
     def clear(request: Request):
         acct = req_account(request)
-        if acct == "owner":
-            runtime.orchestrator.tasks.clear()
-            runtime.orchestrator.session_context.clear()
-        else:
-            for tid in [k for k, t in runtime.orchestrator.tasks.items() if t.account_id == acct]:
-                del runtime.orchestrator.tasks[tid]
+        agent = runtime.orchestrator
+        for tid in [k for k, task in agent.tasks.items() if task.account_id == acct]:
+            del agent.tasks[tid]
+        # Retain idempotency tombstones so clearing history cannot replay a write.
+        for key in list(agent.session_context):
+            if key.startswith(f"{acct}:"):
+                del agent.session_context[key]
+        retained = [evt for evt in event_log if evt["account_id"] != acct]
+        event_log.clear()
+        event_log.extend(retained)
         persist_state()
         return {"cleared": True}
 
@@ -603,8 +641,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.get("/ready")
     def ready() -> dict[str, Any]:
         return {
-            "status": "ready" if checkpoint_ok else "degraded",
-            "checkpoint_ok": checkpoint_ok,
+            "status": "ready" if app.state.checkpoint_ok else "degraded",
+            "checkpoint_ok": app.state.checkpoint_ok,
         }
 
     @app.get("/capabilities")
@@ -1367,7 +1405,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "version": "0.4.0",
             "environment": runtime.config.env,
             "request_id": getattr(request.state, "request_id", ""),
-            "checkpoint_ok": checkpoint_ok,
+            "checkpoint_ok": app.state.checkpoint_ok,
             "sqlite_integrity_ok": runtime.sqlite.verify_integrity(),
             "memory_enabled": runtime.memory.memory_enabled,
             "task_count": len(acct_tasks),
@@ -1440,15 +1478,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             assert_no_credentials(req.title)
         except CredentialStorageForbiddenError:
             raise HTTPException(422, "sensitive_input") from None
-        try:
-            parsed_dt = datetime.fromisoformat(req.due_at)
-            if parsed_dt.tzinfo is None:
-                from zoneinfo import ZoneInfo
-
-                parsed_dt = parsed_dt.replace(tzinfo=ZoneInfo(req.timezone))
-            due_utc = parsed_dt.astimezone(UTC).isoformat()
-        except Exception as exc:
-            raise HTTPException(422, "invalid_datetime_or_timezone") from exc
+        due_utc = reminder_utc(req.due_at, req.timezone)
         if req.idempotency_key:
             existing = next(
                 (
@@ -1459,6 +1489,10 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 None,
             )
             if existing:
+                if (existing["title"], existing["due_at_utc"], existing["timezone"], existing["private"]) != (
+                    req.title.strip(), due_utc, req.timezone, req.private
+                ):
+                    raise HTTPException(409, "key_reused")
                 return existing
         rid = f"rem_{uuid.uuid4().hex[:10]}"
         item = {
@@ -1486,25 +1520,25 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         item = reminders.get(reminder_id)
         if not item or item["account_id"] != acct:
             raise HTTPException(404, "reminder_not_found")
+        item = item.copy()
         if req.title is not None:
+            try:
+                assert_no_credentials(req.title)
+            except CredentialStorageForbiddenError:
+                raise HTTPException(422, "sensitive_input") from None
             item["title"] = req.title.strip()
+        if req.timezone is not None and req.due_at is None and req.timezone != item["timezone"]:
+            raise HTTPException(422, "specify_due_time_for_new_timezone")
         if req.due_at is not None:
             tz_name = req.timezone or item["timezone"]
-            try:
-                dt = datetime.fromisoformat(req.due_at)
-                if dt.tzinfo is None:
-                    from zoneinfo import ZoneInfo
-
-                    dt = dt.replace(tzinfo=ZoneInfo(tz_name))
-                item["due_at_input"] = req.due_at
-                item["due_at_utc"] = dt.astimezone(UTC).isoformat()
-                item["timezone"] = tz_name
-            except Exception as exc:
-                raise HTTPException(422, "invalid_datetime_or_timezone") from exc
+            item["due_at_utc"] = reminder_utc(req.due_at, tz_name)
+            item["due_at_input"] = req.due_at
+            item["timezone"] = tz_name
         if req.status is not None:
             item["status"] = req.status
         if req.private is not None:
             item["private"] = req.private
+        reminders[reminder_id] = item
         persist_state()
         return item
 
@@ -1523,6 +1557,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         origin = ws.headers.get("origin")
         if origin and origin not in app.state.origins:
             await ws.close(code=4403, reason="origin_denied")
+            return
+        if not app.state.checkpoint_ok:
+            await ws.close(code=4503, reason="checkpoint_recovery_required")
             return
         if not compatible_client(ws.headers):
             await ws.close(code=4426, reason="upgrade_client")
@@ -1543,7 +1580,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             # Replay missed events after cursor for this account only
             for evt in list(event_log):
                 if evt["account_id"] == acct and evt["seq"] > last_seq:
-                    if not app.state.valid(auth_header):
+                    if not app.state.checkpoint_ok or not app.state.valid(auth_header):
                         await ws.close(code=4401, reason="session_expired")
                         return
                     await ws.send_json(evt)
@@ -1552,7 +1589,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     evt = await asyncio.wait_for(q.get(), timeout=20.0)
                 except TimeoutError:
                     evt = {"version": "1.0", "type": "ping", "seq": event_seq}
-                if not app.state.valid(auth_header):
+                if not app.state.checkpoint_ok or not app.state.valid(auth_header):
                     await ws.close(code=4401, reason="session_expired")
                     return
                 await ws.send_json(evt)
@@ -1598,6 +1635,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             async with app.state.lock:
                 start = time.perf_counter()
                 try:
+                    if not app.state.checkpoint_ok:
+                        raise HTTPException(503, "checkpoint_recovery_required")
                     if not app.state.valid(request.headers.get("authorization")):
                         raise HTTPException(401, "session_expired")
                     if cancel.is_set():
@@ -1651,7 +1690,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         scoped_key = f"{acct}:{key}" if key else None
         if scoped_key and scoped_key in seen:
             task = agent.tasks.get(seen[scoped_key] or "")
-            if not task or (text, req.session_id, req.device) != (
+            if not task or (acct, req.mode, text, req.session_id, req.device) != (
+                task.account_id,
+                task.mode,
                 task.raw_input,
                 task.session_id,
                 task.origin_device,

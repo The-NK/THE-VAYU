@@ -194,7 +194,7 @@ class AgentOrchestrator:
         if progress:
             progress("Thinking")
         ctx_key = f"{account_id}:{session_id}"
-        prior_ctx = self.session_context.get(ctx_key, self.session_context.get(session_id, {}))
+        prior_ctx = self.session_context.get(ctx_key, {})
         proposals, updated_ctx = self._plan_actions(
             normalized_input=normalized_input,
             raw_input=raw_input,
@@ -367,7 +367,6 @@ class AgentOrchestrator:
             return task
 
         self.session_context[ctx_key] = updated_ctx
-        self.session_context[session_id] = updated_ctx
 
         # Ambiguous contact disambiguation check (no execution until clarified)
         ambiguous_step = next(

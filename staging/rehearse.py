@@ -171,6 +171,17 @@ for phase in ("baseline", "restart", "restore"):
                 body={"provider": "nvidia", "label": "fixture", "secret_value": secret},
             )
         if phase == "baseline":
+            reminder = request(
+                "/reminders",
+                token=user,
+                method="POST",
+                body={
+                    "title": "Synthetic schedule",
+                    "due_at": "2032-02-10T09:00",
+                    "timezone": "Asia/Calcutta",
+                },
+            )
+            assert reminder["due_at_utc"] == "2032-02-10T03:30:00+00:00"
             request(
                 "/notes",
                 token=user,
@@ -186,6 +197,9 @@ for phase in ("baseline", "restart", "restore"):
             notes = request("/notes", token=user)
             tasks = request("/tasks", token=user)
             assert len(notes) == len(tasks) == 1
+        assert request("/reminders", token=user) == [reminder]
+        assert not request("/reminders", token=auth)
+        print(phase, "India time alias and account schedule verified", flush=True)
         assert notes == request("/notes", token=user) and tasks == request(
             "/tasks", token=user
         )

@@ -238,6 +238,11 @@ export const vayuApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  updateReminder: (id: string, patch: {status?: "cancelled" | "completed"; due_at?: string}) =>
+    request<ReminderItem>(`/reminders/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
   deleteReminder: (id: string) =>
     request<{ deleted: boolean }>(`/reminders/${id}`, { method: "DELETE" }),
   getCapabilities: () => request<CapabilityTable>("/capabilities"),

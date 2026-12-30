@@ -81,6 +81,16 @@ const landscape = (
 
 type Tab = "command" | "live" | "audit" | "memory" | "security" | "settings";
 
+function reminderTime(item: ReminderItem) {
+  const instant = new Date(item.due_at_utc);
+  try {
+    return instant.toLocaleString(undefined, { timeZone: item.timezone }) + " (" + item.timezone + ")";
+  } catch {
+    // Older engines accepted invalid zone names on offset-qualified timestamps.
+    return instant.toUTCString() + " (saved timezone unavailable)";
+  }
+}
+
 export function App() {
   const [settings, setSettings] = useState<VayuSettings>(() => loadSettings());
   const [systemDark, setSystemDark] = useState(
@@ -113,6 +123,7 @@ export function App() {
   const [value, edit] = useState("");
   const [link, preview] = useState("");
   const [alarms, remind] = useState<{ due: number; text: string }[]>([]);
+  const pendingReminder = useRef<{text: string; due: number; key: string} | null>(null);
   const [now, clock] = useState(Date.now());
   const [showOnboarding, setShowOnboarding] = useState(() => !settings.onboardingCompleted);
   const [session, setSession] = useState<SessionMe | null>(null);
@@ -193,6 +204,7 @@ export function App() {
     search("");
     preview("");
     remind([]);
+    pendingReminder.current = null;
     voice.stop();
     setTab("command");
     retry.current = { text: "", id: "" };
@@ -231,7 +243,7 @@ export function App() {
       setTasks(await vayuApi.listTasks());
     }
     if (page === "command") {
-      vayuApi.listReminders().then(setReminders).catch(() => {});
+      setReminders(await vayuApi.listReminders());
     }
     if (page === "audit") setAudit(await vayuApi.listAudit());
     if (page === "security") setSecurity(await vayuApi.getSecurityStatus());
@@ -309,10 +321,10 @@ export function App() {
   }, [paired, tab, settings]);
 
   useEffect(() => {
-    if (!alarms.length) return;
+    if (!alarms.length && !reminders.some((r) => r.status === "scheduled")) return;
     const id = setInterval(() => clock(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [alarms]);
+  }, [alarms, reminders]);
 
   function startDictation() {
     if (voice.phase === "Listening") return voice.end.current();
@@ -351,21 +363,38 @@ export function App() {
         ({ s: 1000, m: 60000, h: 3600000 }[reminder[2][0].toLowerCase()] || 0);
       if (!duration || duration > 86400000)
         return notice("Choose a time between one second and 24 hours.");
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
       const dueMs = Date.now() + duration;
-      remind([...alarms, { due: dueMs, text: reminder[3] }]);
-      if (!offline && mode === "agent") {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-        vayuApi
-          .createReminder({
-            title: reminder[3],
-            due_at: new Date(dueMs).toISOString(),
-            timezone: tz,
-            private: settings.privateNotifications,
-          })
-          .then((item) => setReminders((prev) => [...prev, item]))
-          .catch(() => {});
+      if (mode !== "agent") {
+        const target = offline ? "this tab only" : "your paired account";
+        return notice(
+          `Preview only · ${reminder[3]} · ${new Date(dueMs).toLocaleString()} (${tz}) · ${target}. Nothing scheduled. Use Agent to schedule.`,
+        );
       }
-      setInput("");
+      if (offline) {
+        if (pendingReminder.current?.text === text)
+          return notice("Check the saved reminders after reconnecting before retrying.");
+        remind((old) => [...old, {due: dueMs, text: reminder[3]}]);
+        setInput("");
+        return;
+      }
+      const pending = pendingReminder.current?.text === text
+        ? pendingReminder.current
+        : {text, due: dueMs, key: crypto.randomUUID()};
+      pendingReminder.current = pending;
+      void run(async () => {
+        const item = await vayuApi.createReminder({
+          title: reminder[3],
+          due_at: new Date(pending.due).toISOString(),
+          timezone: tz,
+          private: settings.privateNotifications,
+          idempotency_key: pending.key,
+        });
+        if (pendingReminder.current !== pending) return;
+        pendingReminder.current = null;
+        setReminders((prev) => [...prev.filter((r) => r.reminder_id !== item.reminder_id), item]);
+        setInput((old) => old.trim() === text ? "" : old);
+      });
       return;
     }
     const term = text.match(/^search (?:for )?(.+)$/i);
@@ -577,6 +606,15 @@ export function App() {
 
         {alert}
 
+        {reminders.filter((r) => r.status === "scheduled" && now >= Date.parse(r.due_at_utc)).map((r) => (
+          <article role="status" key={r.reminder_id}>
+            <Bell aria-hidden="true" /> Due now · {r.private || settings.privateNotifications ? "Private reminder alert" : r.title}
+            <button disabled={busy} onClick={() => change(async () => {
+              const updated = await vayuApi.updateReminder(r.reminder_id, {status: "completed"});
+              setReminders((old) => old.map((entry) => entry.reminder_id === updated.reminder_id ? updated : entry));
+            })}>Dismiss</button>
+          </article>
+        ))}
         {alarms.map((a, i) => (
           <article role="status" key={a.due}>
             <Bell aria-hidden="true" />{" "}
@@ -809,17 +847,25 @@ export function App() {
                     <div>
                       <strong>{r.title}</strong>
                       <div className="vayu-muted">
-                        {new Date(r.due_at_utc).toLocaleString()} ({r.timezone}) · {r.status}
+                        {reminderTime(r)} · {r.status}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        change(() => vayuApi.deleteReminder(r.reminder_id))
-                      }
-                    >
-                      Remove
-                    </button>
+                    {r.status === "scheduled" ? (
+                      <div className="row">
+                        <button type="button" disabled={busy} onClick={() => change(() =>
+                          vayuApi.updateReminder(r.reminder_id, {
+                            due_at: new Date(Math.max(Date.now(), Date.parse(r.due_at_utc)) + 600000).toISOString(),
+                          })
+                        )}>Postpone 10 min</button>
+                        <button type="button" disabled={busy} onClick={() => change(() =>
+                          vayuApi.updateReminder(r.reminder_id, {status: "cancelled"})
+                        )}>Cancel reminder</button>
+                      </div>
+                    ) : (
+                      <button type="button" disabled={busy} onClick={() => change(() =>
+                        vayuApi.deleteReminder(r.reminder_id)
+                      )}>Remove</button>
+                    )}
                   </div>
                 ))}
               </section>

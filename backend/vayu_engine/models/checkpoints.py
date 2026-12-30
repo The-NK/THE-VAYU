@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -31,24 +33,27 @@ class StateCheckpointStore:
         self._fernet = fernet
 
     def load(self) -> dict[str, Any]:
-        if not self.path.exists():
-            return self._empty()
         try:
             encrypted = self.path.read_bytes()
+        except FileNotFoundError:
+            return self._empty()
+        except OSError as exc:
+            raise CheckpointError("Checkpoint unavailable") from exc
+        try:
             raw = json.loads(self._fernet.decrypt(encrypted).decode("utf-8"))
         except (InvalidToken, UnicodeDecodeError, json.JSONDecodeError, OSError) as exc:
             raise CheckpointError(f"Checkpoint validation failed: {type(exc).__name__}") from exc
         if not isinstance(raw, dict) or raw.get("schema_version") != CHECKPOINT_SCHEMA_VERSION:
             raise CheckpointError("Unsupported or invalid checkpoint schema version.")
-        return {
-            "schema_version": CHECKPOINT_SCHEMA_VERSION,
-            "updated_at": raw.get("updated_at", ""),
-            "tasks": dict(raw.get("tasks", {})),
-            "idempotency": dict(raw.get("idempotency", {})),
-            "calendar_events": dict(raw.get("calendar_events", {})),
-            "reminders": dict(raw.get("reminders", {})),
-            "session_context": dict(raw.get("session_context", {})),
-        }
+        for section in ("tasks", "reminders", "calendar_events", "session_context", "idempotency"):
+            records = raw.get(section)
+            kind = str if section == "idempotency" else dict
+            if not isinstance(records, dict) or not all(isinstance(v, kind) for v in records.values()):
+                raise CheckpointError("Invalid checkpoint section")
+        for rid, reminder in raw["reminders"].items():
+            if reminder.get("reminder_id") != rid or not reminder.get("account_id") or not reminder.get("due_at_utc"):
+                raise CheckpointError("Invalid reminder")
+        return raw
 
     def save(
         self,
@@ -71,9 +76,17 @@ class StateCheckpointStore:
         # Validate round-trip serialization before writing disk state.
         encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
         token = self._fernet.encrypt(encoded)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_bytes(token)
-        tmp.replace(self.path)
+        with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as stream:
+            tmp = Path(stream.name)
+            try:
+                stream.write(token)
+                stream.flush()
+                os.fsync(stream.fileno())
+                stream.close()
+                tmp.replace(self.path)
+            except OSError:
+                tmp.unlink(missing_ok=True)
+                raise
 
     @staticmethod
     def _empty() -> dict[str, Any]:

@@ -265,6 +265,10 @@ def protect(app, config):
             if not length.isdigit() or len(length) > 6 or int(length) > max_len:
                 return error(413, "payload_too_large")
         async with lock:
+            if not app.state.checkpoint_ok and path != "/pairing" and not (
+                request.method == "DELETE" and path.startswith("/devices/")
+            ):
+                return error(503, "checkpoint_recovery_required")
             if not pairing and not redeeming and not session_info(auth):
                 return error(401, "session_expired")
             response = await call_next(request)
