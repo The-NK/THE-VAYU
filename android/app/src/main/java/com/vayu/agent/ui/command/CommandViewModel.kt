@@ -2,6 +2,7 @@ package com.vayu.agent.ui.command
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayu.agent.data.EngineEndpoint
 import com.vayu.agent.data.VayuRepository
 import com.vayu.agent.domain.model.AgentMode
 import com.vayu.agent.domain.model.AuditRecord
@@ -12,6 +13,7 @@ import com.vayu.agent.domain.model.SecurityDashboardUi
 import com.vayu.agent.domain.model.TaskFeedItem
 import com.vayu.agent.domain.model.TaskStage
 import com.vayu.agent.voice.VoiceInputManager
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +21,9 @@ import kotlinx.coroutines.launch
 
 data class VayuUiState(
     val paired: Boolean = false,
+    val engine: EngineEndpoint? = null,
+    val offeredEngine: EngineEndpoint? = null,
+    val builtInEngine: Boolean = false,
     val activeMode: AgentMode = AgentMode.AGENT,
     val darkTheme: Boolean = true,
     val reducedMotion: Boolean = false,
@@ -38,13 +43,55 @@ data class VayuUiState(
 
 class CommandViewModel(
     private val repository: VayuRepository = VayuRepository(),
-    private val voiceManager: VoiceInputManager? = null
+    private val voiceManager: VoiceInputManager? = null,
+    savedLink: String? = null,
+    private val saveLink: (String?) -> Unit = {}
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(VayuUiState())
+    private val _uiState = MutableStateFlow(
+        VayuUiState(engine = savedLink?.let(EngineEndpoint::parse), builtInEngine = repository.hasBuiltInEngine)
+    )
     val uiState: StateFlow<VayuUiState> = _uiState.asStateFlow()
 
     val voiceState = voiceManager?.state
+
+    init {
+        _uiState.value.engine?.let(repository::use)
+    }
+
+    /** Signed-out state that still remembers which PC this phone belongs to. */
+    private fun signedOut(banner: String? = null) = VayuUiState(
+        engine = _uiState.value.engine,
+        builtInEngine = repository.hasBuiltInEngine,
+        darkTheme = _uiState.value.darkTheme,
+        reducedMotion = _uiState.value.reducedMotion,
+        statusBanner = banner
+    )
+
+    fun offerEngine(link: String) {
+        val endpoint = EngineEndpoint.parse(link)
+        _uiState.value = _uiState.value.copy(
+            offeredEngine = endpoint,
+            statusBanner = if (endpoint == null) "That isn’t a Vayu pairing link for a private network." else null
+        )
+    }
+
+    fun declineEngine() {
+        _uiState.value = _uiState.value.copy(offeredEngine = null)
+    }
+
+    fun acceptEngine() {
+        val endpoint = _uiState.value.offeredEngine ?: return
+        useEngine(endpoint)
+    }
+
+    fun forgetEngine() = useEngine(null)
+
+    private fun useEngine(endpoint: EngineEndpoint?) {
+        repository.use(endpoint)
+        saveLink(endpoint?.link)
+        _uiState.value = signedOut().copy(engine = endpoint)
+    }
 
     fun setMode(mode: AgentMode) {
         _uiState.value = _uiState.value.copy(activeMode = mode)
@@ -64,16 +111,24 @@ class CommandViewModel(
 
     fun pair(key: String, challengeAccount: String? = null) {
         if (_uiState.value.isThinking) return
-        _uiState.value = VayuUiState(isThinking = true)
+        _uiState.value = signedOut().copy(isThinking = true)
         viewModelScope.launch {
-            val ok = repository.pair(key, challengeAccount)
-            _uiState.value = VayuUiState(paired = ok, statusBanner = when {
-                ok -> null
-                repository.upgradeRequired -> "Update Vayu to match the engine, then pair again."
-                challengeAccount != null -> "Check HTTPS and account ID, then request a fresh code."
-                else -> "Pairing failed. Check HTTPS engine and key."
-            })
-            if (ok) refreshDashboard()
+            val result = repository.pair(key, challengeAccount)
+            val paired = result == VayuRepository.PairResult.PAIRED
+            _uiState.value = signedOut(
+                when (result) {
+                    VayuRepository.PairResult.PAIRED -> null
+                    VayuRepository.PairResult.UPGRADE -> "Update Vayu to match the engine, then pair again."
+                    VayuRepository.PairResult.UNTRUSTED ->
+                        "This isn’t the PC you paired with. Scan a new QR code on your PC."
+                    VayuRepository.PairResult.UNREACHABLE ->
+                        "Can’t reach your PC. Use the same network and check that Vayu is running there."
+                    VayuRepository.PairResult.REJECTED ->
+                        if (challengeAccount != null) "Code not accepted. Create a new one on your PC."
+                        else "Pairing key not accepted."
+                }
+            ).copy(paired = paired)
+            if (paired) refreshDashboard()
         }
     }
 
@@ -123,7 +178,29 @@ class CommandViewModel(
                 voiceManager?.speakCalmConfirmation(result.summary)
             }
             refreshAuditAndSecurity()
+            follow(result)
         }
+    }
+
+    /** Work on the PC finishes after the engine has answered, so keep reading until it does. */
+    private suspend fun follow(started: TaskFeedItem) {
+        var task = started
+        while (task.status == TaskStage.EXECUTING && repository.paired()) {
+            delay(1500)
+            val shown = _uiState.value.recentTasks.find { it.taskId == started.taskId } ?: return
+            if (shown.status != TaskStage.EXECUTING) return
+            task = repository.fetchTask(started.taskId) ?: continue
+            replaceTask(task)
+        }
+        if (task !== started) refreshAuditAndSecurity()
+    }
+
+    private fun replaceTask(task: TaskFeedItem) {
+        val state = _uiState.value
+        _uiState.value = state.copy(
+            activeTask = if (state.activeTask?.taskId == task.taskId) task else state.activeTask,
+            recentTasks = state.recentTasks.map { if (it.taskId == task.taskId) task else it }
+        )
     }
 
     fun executePlan(taskId: String) {
@@ -139,17 +216,15 @@ class CommandViewModel(
                 recentTasks = updatedList
             )
             refreshAuditAndSecurity()
+            follow(updated)
         }
     }
 
     fun cancelTask(taskId: String) {
         viewModelScope.launch {
-            if (repository.cancelTask(taskId)) {
-                val updatedList = _uiState.value.recentTasks.map {
-                    if (it.taskId == taskId) it.copy(status = TaskStage.CANCELLED, summary = "Cancelled safely.") else it
-                }
-                _uiState.value = _uiState.value.copy(recentTasks = updatedList)
-            }
+            val cancelled = repository.cancelTask(taskId)
+            if (cancelled != null) replaceTask(cancelled)
+            else _uiState.value = _uiState.value.copy(statusBanner = "Couldn’t confirm the stop. Check your PC.")
             refreshAuditAndSecurity()
         }
     }
@@ -175,6 +250,7 @@ class CommandViewModel(
             )
             voiceManager?.speakCalmConfirmation(updated.summary)
             refreshAuditAndSecurity()
+            follow(updated)
         }
     }
 
@@ -227,7 +303,7 @@ class CommandViewModel(
         val audit = repository.fetchAuditLog()
         val security = repository.fetchSecurityStatus()
         if (!repository.paired()) {
-            _uiState.value = VayuUiState(statusBanner = "Session expired. Pair again.")
+            _uiState.value = signedOut("Session expired. Pair again.")
             return
         }
         _uiState.value = _uiState.value.copy(

@@ -539,6 +539,17 @@ private fun TaskActivityCard(
                 color = VayuTextSecondary
             )
 
+            if (task.status == TaskStage.EXECUTING) {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onCancel,
+                    border = BorderStroke(1.dp, VayuBorder),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Stop", color = VayuTextSecondary)
+                }
+            }
+
             if (task.status == TaskStage.PLANNED) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

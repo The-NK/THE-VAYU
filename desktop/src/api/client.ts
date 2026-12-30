@@ -233,6 +233,8 @@ export const vayuApi = {
       method: "POST",
       body: JSON.stringify({ ttl_seconds }),
     }),
+  getPairingLink: () =>
+    request<{ address: string | null; link: string | null }>("/pairing/link"),
   revokeDevice: (deviceId: string) =>
     request<{ revoked: boolean; device_id: string }>(`/devices/${deviceId}`, {
       method: "DELETE",

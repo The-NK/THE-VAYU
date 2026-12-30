@@ -35,6 +35,7 @@ import {
 } from "../settings";
 import type { DisplayLocale } from "../i18n";
 import { vayuApi } from "../api/client";
+import { PhoneLink } from "./PhoneLink";
 import { OwnerAdminPanel } from "./OwnerAdminPanel";
 
 type Section =
@@ -691,6 +692,7 @@ export function SettingsCenter({
                   <code className="mono">{challenge.code}</code>
                   <button type="button" onClick={() => setChallenge(null)}>Hide code</button>
                 </p>
+                <PhoneLink onNotice={onNotice} />
               </div>
             )}
             <h3>Paired devices</h3>
