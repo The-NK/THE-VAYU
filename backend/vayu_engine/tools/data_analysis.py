@@ -5,6 +5,8 @@ from __future__ import annotations
 import csv
 import html
 import io
+import math
+import statistics
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -30,11 +32,14 @@ def _fmt_dec(val: Decimal) -> str:
 
 
 def _parse_decimal(raw: str) -> Decimal | None:
-    cleaned = raw.strip().replace(",", "")
+    cleaned = raw.strip()
     if not cleaned:
         return None
     try:
-        return Decimal(cleaned)
+        value = Decimal(cleaned)
+        if not value.is_finite() or abs(value.adjusted()) > 300:
+            return None
+        return value
     except InvalidOperation:
         return None
 
@@ -63,6 +68,8 @@ def analyze_csv(
         }
 
     headers = [h.strip() or f"col_{i + 1}" for i, h in enumerate(rows[0])]
+    if len(set(headers)) != len(headers):
+        raise ValueError("duplicate_column_names")
     data_rows = rows[1 : MAX_CSV_ROWS + 1]
     warnings: list[str] = []
     if len(rows) - 1 > MAX_CSV_ROWS:
@@ -75,6 +82,7 @@ def analyze_csv(
     duplicate_rows = 0
     malformed_rows = 0
 
+    ambiguous = set()
     for row in data_rows:
         if len(row) != len(headers):
             malformed_rows += 1
@@ -88,11 +96,16 @@ def analyze_csv(
             if not cell or cell.lower() in {"null", "none", "n/a", "na"}:
                 missing[h] += 1
                 continue
+            if "," in cell and any(c.isdigit() for c in cell):
+                ambiguous.add(h)
             num = _parse_decimal(cell)
             if num is not None:
                 numeric_vals[h].append(num)
             else:
                 string_counts[h] += 1
+
+    for name in sorted(ambiguous):
+        warnings.append(f"Column '{name}' includes comma-separated values. Normalize decimal and thousands separators before analysis. These values were treated as text.")
 
     column_types: dict[str, str] = {}
     mixed_cols: list[str] = []
@@ -117,7 +130,7 @@ def analyze_csv(
             total = sum(nums, Decimal(0))
             mean = total / Decimal(len(nums))
             sorted_n = sorted(nums)
-            median = sorted_n[len(sorted_n) // 2]
+            median = statistics.median(sorted_n)
             summaries[h] = {
                 "count": len(nums),
                 "total": _fmt_dec(total),
@@ -183,15 +196,24 @@ def generate_svg_chart(
     if len(labels) > 20:
         raise ValueError("max_20_bars")
 
-    max_val = max((abs(v) for v in values), default=1.0) or 1.0
+    if not all(math.isfinite(v) for v in values):
+        raise ValueError("chart_values_must_be_finite")
+    max_val = max(0.0, max(values))
+    min_val = min(0.0, min(values))
+    if max_val == min_val:
+        max_val = 1.0
+    span = max_val - min_val
+    if not math.isfinite(span):
+        raise ValueError("chart_range_too_large")
     sorted_abs = sorted(abs(v) for v in values)
-    med = sorted_abs[len(sorted_abs) // 2] if sorted_abs else 0.0
+    med = statistics.median(sorted_abs)
     outliers = [labels[i] for i, v in enumerate(values) if med > 0 and len(values) >= 4 and abs(v) > med * 3]
 
     width, height = 640, 320
     pad_l, pad_r, pad_t, pad_b = 64, 24, 48, 60
     plot_w = width - pad_l - pad_r
     plot_h = height - pad_t - pad_b
+    baseline = pad_t + (max_val / span) * plot_h
     bar_slot = plot_w / len(values)
     bar_w = max(12.0, bar_slot * 0.62)
 
@@ -200,20 +222,21 @@ def generate_svg_chart(
         '<rect width="100%" height="100%" fill="#ffffff"/>',
         f'<text x="{pad_l}" y="28" font-family="sans-serif" font-size="16" font-weight="700" fill="#132221">{html.escape(title)}</text>',
         f'<text x="12" y="{pad_t + plot_h / 2:.0f}" font-family="sans-serif" font-size="11" fill="#4b6360" transform="rotate(-90 12 {pad_t + plot_h / 2:.0f})">{html.escape(unit or "value")}</text>',
-        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{width - pad_r}" y2="{pad_t + plot_h}" stroke="#4b6360" stroke-width="1"/>',
+        f'<line x1="{pad_l}" y1="{baseline:.1f}" x2="{width - pad_r}" y2="{baseline:.1f}" stroke="#4b6360" stroke-width="1"/>',
         f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#4b6360" stroke-width="1"/>',
         f'<text x="{pad_l - 8}" y="{pad_t + 6}" text-anchor="end" font-family="sans-serif" font-size="11" fill="#4b6360">{max_val:.1f}</text>',
-        f'<text x="{pad_l - 8}" y="{pad_t + plot_h}" text-anchor="end" font-family="sans-serif" font-size="11" fill="#4b6360">0</text>',
+        f'<text x="{pad_l - 8}" y="{pad_t + plot_h}" text-anchor="end" font-family="sans-serif" font-size="11" fill="#4b6360">{min_val:g}</text>',
     ]
 
     for i, (lbl, val) in enumerate(zip(labels, values, strict=True)):
-        bar_h = (max(0.0, val) / max_val) * plot_h
+        bar_h = (abs(val) / span) * plot_h
         x = pad_l + i * bar_slot + (bar_slot - bar_w) / 2
-        y = pad_t + plot_h - bar_h
+        y = baseline - bar_h if val >= 0 else baseline
+        label_y = max(pad_t + 10, y - 5) if val >= 0 else min(pad_t + plot_h + 3, y + bar_h + 11)
         fill = "#b45309" if lbl in outliers else "#0f766e"
         parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w:.1f}" height="{bar_h:.1f}" rx="4" fill="{fill}"/>')
         parts.append(
-            f'<text x="{x + bar_w / 2:.1f}" y="{max(pad_t + 10, y - 5):.1f}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#132221">{val:g}{"*" if lbl in outliers else ""}</text>'
+            f'<text x="{x + bar_w / 2:.1f}" y="{label_y:.1f}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#132221">{val:g}{"*" if lbl in outliers else ""}</text>'
         )
         parts.append(
             f'<text x="{x + bar_w / 2:.1f}" y="{pad_t + plot_h + 18}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#132221">{html.escape(lbl[:12])}</text>'
