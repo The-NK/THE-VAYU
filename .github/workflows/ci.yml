@@ -29,6 +29,9 @@ jobs:
       - name: Install backend and dev dependencies
         run: pip install -e ".[dev]"
 
+      - name: Check Vayu acceptance IDs
+        run: python ../scripts/check_contract.py
+
       - name: Lint with ruff
         run: ruff check vayu_engine tests
 
