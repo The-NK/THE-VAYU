@@ -448,7 +448,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     research = ResearchEngine(vault=vault)
     retriever = PublicSourceRetriever()
     skills = SkillRegistry()
-    notes_store = NotesAndConversationsStore()
+    notes_store = NotesAndConversationsStore(cfg.data_dir / "notes.enc", memory._fernet)
     sqlite = SQLiteDurableStore(cfg.data_dir / "vayu_state.db", memory._fernet)
     file_ops = BulkFileOperationManager(memory._fernet)
     return VayuRuntime(

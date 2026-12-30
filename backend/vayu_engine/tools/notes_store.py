@@ -2,24 +2,96 @@
 
 from __future__ import annotations
 
+import json
+import os
+import tempfile
 import uuid
 from datetime import UTC, datetime
+from functools import wraps
+from pathlib import Path
+from threading import RLock
 from typing import Any
+
+from cryptography.fernet import Fernet
 
 
 def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _transaction(fn):
+    """Serialize writers and publish changes only after successful replacement."""
+
+    @wraps(fn)
+    def wrapped(self, *args, **kwargs):
+        with self._lock:
+            old = self._notes, self._conversations
+            self._notes, self._conversations = self._notes.copy(), self._conversations.copy()
+            try:
+                result = fn(self, *args, **kwargs)
+                self._save()
+            except Exception:
+                self._notes, self._conversations = old
+                raise
+            return result
+
+    return wrapped
+
+
+def _read(fn):
+    @wraps(fn)
+    def wrapped(self, *args, **kwargs):
+        with self._lock:
+            return fn(self, *args, **kwargs)
+
+    return wrapped
+
+
 class NotesAndConversationsStore:
     """Strictly account-scoped notes and conversation metadata manager."""
 
-    def __init__(self) -> None:
+    def __init__(self, path: Path, cipher: Fernet) -> None:
+        self._lock = RLock()
+        self._path = path
+        self._cipher = cipher
         self._notes: dict[str, dict[str, Any]] = {}
         self._conversations: dict[str, dict[str, Any]] = {}
 
+        try:
+            raw = path.read_bytes()
+        except FileNotFoundError:
+            return
+        payload = json.loads(cipher.decrypt(raw))
+        if payload["version"] != 1:
+            raise ValueError("Unsupported notes version")
+        for field, id_key in (("notes", "note_id"), ("conversations", "conversation_id")):
+            for key, record in payload[field].items():
+                if key != record[id_key] or not record["account_id"]:
+                    raise ValueError("Invalid notes record")
+        self._notes, self._conversations = payload["notes"], payload["conversations"]
+
+    def _save(self):
+        raw = json.dumps(
+            {"version": 1, "notes": self._notes, "conversations": self._conversations}
+        ).encode()
+        token = self._cipher.encrypt(raw)
+        with tempfile.NamedTemporaryFile(dir=self._path.parent, delete=False) as stream:
+            temp = Path(stream.name)
+            try:
+                stream.write(token)
+                stream.flush()
+                os.fsync(stream.fileno())
+                stream.close()
+                temp.replace(self._path)
+            except Exception:
+                temp.unlink(missing_ok=True)
+                raise
+
     # --- Notes ---
-    def create_note(self, *, account_id: str, title: str, content: str, tags: list[str] | None = None) -> dict[str, Any]:
+    @_transaction
+    def create_note(
+        self, *, account_id: str, title: str, content: str, tags: list[str] | None = None
+    ) -> dict[str, Any]:
         nid = f"note_{uuid.uuid4().hex[:10]}"
         now = _now_iso()
         note = {
@@ -34,6 +106,7 @@ class NotesAndConversationsStore:
         self._notes[nid] = note
         return dict(note)
 
+    @_read
     def list_notes(self, *, account_id: str, query: str = "") -> list[dict[str, Any]]:
         q = query.strip().lower()
         items = [n for n in self._notes.values() if n["account_id"] == account_id]
@@ -48,14 +121,22 @@ class NotesAndConversationsStore:
         items.sort(key=lambda n: n["updated_at"], reverse=True)
         return [dict(n) for n in items]
 
+    @_transaction
     def update_note(
-        self, note_id: str, *, account_id: str, title: str | None = None, content: str | None = None, tags: list[str] | None = None
+        self,
+        note_id: str,
+        *,
+        account_id: str,
+        title: str | None = None,
+        content: str | None = None,
+        tags: list[str] | None = None,
     ) -> dict[str, Any]:
         note = self._notes.get(note_id)
         if not note:
             raise KeyError("note_not_found")
         if note["account_id"] != account_id:
             raise PermissionError("forbidden")
+        note = self._notes[note_id] = note.copy()
         if title is not None:
             note["title"] = title.strip()[:120]
         if content is not None:
@@ -65,6 +146,7 @@ class NotesAndConversationsStore:
         note["updated_at"] = _now_iso()
         return dict(note)
 
+    @_transaction
     def delete_note(self, note_id: str, *, account_id: str) -> bool:
         note = self._notes.get(note_id)
         if not note:
@@ -75,6 +157,7 @@ class NotesAndConversationsStore:
         return True
 
     # --- Conversations ---
+    @_transaction
     def create_conversation(
         self, *, account_id: str, title: str = "New topic", folder: str = ""
     ) -> dict[str, Any]:
@@ -93,6 +176,7 @@ class NotesAndConversationsStore:
         self._conversations[cid] = conv
         return dict(conv)
 
+    @_transaction
     def update_conversation(
         self,
         conversation_id: str,
@@ -108,6 +192,7 @@ class NotesAndConversationsStore:
             raise KeyError("conversation_not_found")
         if conv["account_id"] != account_id:
             raise PermissionError("forbidden")
+        conv = self._conversations[conversation_id] = conv.copy()
         if title is not None:
             conv["title"] = title.strip()[:120]
         if folder is not None:
@@ -119,7 +204,10 @@ class NotesAndConversationsStore:
         conv["updated_at"] = _now_iso()
         return dict(conv)
 
-    def list_conversations(self, *, account_id: str, include_archived: bool = False) -> list[dict[str, Any]]:
+    @_read
+    def list_conversations(
+        self, *, account_id: str, include_archived: bool = False
+    ) -> list[dict[str, Any]]:
         items = [
             c
             for c in self._conversations.values()
