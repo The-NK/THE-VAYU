@@ -1,5 +1,7 @@
 # Vayu Beast-Class Universal — Agent Handoff
 
+**Current checkpoint** • [Linux verification and remaining gates](docs/continuation.md). Release remains **NOT READY**. The v0.4.0 report below is historical.
+
 **Branch:** `vayu/private-voice` (`main` untouched at `f6cab48`)  
 **Version:** `0.4.0`  
 **Release Gate Decision:** **`NOT READY`** (all VM-runnable gates passed; paid search key, native/hardware, bulk-file engine, manual-SR, and staging/rollback gates remain blocked — see [`docs/native-blocker-runbook.md`](docs/native-blocker-runbook.md))
