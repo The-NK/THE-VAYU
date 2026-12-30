@@ -22,7 +22,7 @@ import type {
   ProviderStatus,
   SessionMe,
 } from "../types";
-import type { AudioDeviceOption } from "../voice";
+import { SPEECH_LANGUAGES, type AudioDeviceOption } from "../voice";
 import {
   resetAppearanceOnly,
   resetVoiceOnly,
@@ -66,6 +66,7 @@ interface Props {
   settings: VayuSettings;
   onUpdate: (next: VayuSettings) => void;
   speechLang: string;
+  engineLanguages: string[];
   onSpeechLangChange: (lang: string) => void;
   devices: AudioDeviceOption[];
   voices: SpeechSynthesisVoice[];
@@ -88,6 +89,7 @@ export function SettingsCenter({
   settings,
   onUpdate,
   speechLang,
+  engineLanguages,
   onSpeechLangChange,
   devices,
   voices,
@@ -283,9 +285,11 @@ export function SettingsCenter({
             <p className="vayu-muted">
               Processing:{" "}
               <strong>
-                {speechLang === "quick" || speechLang === "en-US"
-                  ? "Local Vosk WASM when model installed (browser fallback asks consent)."
-                  : "Browser speech recognition (explicit consent required if cloud)."}
+                {engineLanguages.includes(speechLang.split("-")[0])
+                  ? "By your paired Vayu engine. Recordings are not stored or sent to a speech provider."
+                  : speechLang === "quick" || speechLang === "en-US"
+                    ? "Local Vosk WASM when model installed (browser fallback asks consent)."
+                    : "Browser speech recognition (explicit consent required if cloud)."}
               </strong>
             </p>
             <div className="setting-row">
@@ -361,10 +365,9 @@ export function SettingsCenter({
                 value={speechLang}
                 onChange={(e) => onSpeechLangChange(e.target.value)}
               >
-                <option value="quick">Quick commands · EN</option>
-                {["en-US", "en-IN", "hi-IN", "ta-IN", "es-ES", "fr-FR", "de-DE"].map((l) => (
-                  <option key={l} value={l}>
-                    {l}
+                {SPEECH_LANGUAGES.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
                   </option>
                 ))}
               </select>

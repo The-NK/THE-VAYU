@@ -258,6 +258,15 @@ export const vayuApi = {
     }),
   deleteReminder: (id: string) =>
     request<{ deleted: boolean }>(`/reminders/${id}`, { method: "DELETE" }),
+  transcribe: async (language: string, wav: Blob, signal: AbortSignal) => {
+    const response = await send(`/voice/transcribe?language=${language}`, {
+      method: "POST",
+      body: wav,
+      signal,
+      headers: { "Content-Type": "audio/wav" },
+    });
+    return ((await response.json()) as { text: string }).text;
+  },
   getCapabilities: () => request<CapabilityTable>("/capabilities"),
   getDiagnostics: () => request<DiagnosticsSnapshot>("/diagnostics"),
   getSessionMe: () => request<SessionMe>("/session/me"),

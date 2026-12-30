@@ -43,7 +43,7 @@ import type {
   SessionMe,
   TaskSession,
 } from "./types";
-import { useVoice } from "./voice";
+import { SPEECH_LANGUAGES, useVoice } from "./voice";
 
 const tabs = [
   ["command", "Assistant", AudioLines],
@@ -146,7 +146,17 @@ export function App() {
     settings.theme === "dark" ? true : settings.theme === "light" ? false : systemDark;
   const copy = LOCALES[settings.displayLocale] || LOCALES.en;
 
+  const [engineLanguages, setEngineLanguages] = useState<string[]>([]);
+  useEffect(() => {
+    if (!paired) return setEngineLanguages([]);
+    vayuApi
+      .getCapabilities()
+      .then((table) => setEngineLanguages(table.speech_languages ?? []))
+      .catch(() => {});
+  }, [paired]);
+
   const voice = useVoice(setInput, notice, {
+    engineLanguages,
     inputDeviceId: settings.inputDeviceId,
     rate: settings.voiceRate,
     voiceUri: settings.voiceUri,
@@ -861,17 +871,10 @@ export function App() {
                   value={voice.lang}
                   onChange={(e) => voice.setLang(e.target.value)}
                 >
-                  <option value="quick">Quick commands · EN</option>
-                  {[
-                    "en-US",
-                    "en-IN",
-                    "hi-IN",
-                    "ta-IN",
-                    "es-ES",
-                    "fr-FR",
-                    "de-DE",
-                  ].map((l) => (
-                    <option key={l}>{l}</option>
+                  {SPEECH_LANGUAGES.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
                   ))}
                 </select>
                 <small>
@@ -881,7 +884,7 @@ export function App() {
                       ? "Proposal only · no mutation"
                       : voice.lang === "quick"
                         ? "List events · Show my calendar · Open Maps, Calendar or YouTube"
-                        : "Review before sending · English commands"}
+                        : "Review before sending"}
                 </small>
                 <span className="grow" />
                 <kbd>Enter · Shift+Enter newline · Ctrl/⌘K · Shift+P</kbd>
@@ -1382,6 +1385,7 @@ export function App() {
             settings={settings}
             onUpdate={updateSettings}
             speechLang={voice.lang}
+            engineLanguages={engineLanguages}
             onSpeechLangChange={voice.setLang}
             devices={voice.devices}
             voices={voice.voices}

@@ -180,6 +180,7 @@ export interface CapabilityTable {
     granted?: boolean;
     reason?: string;
   }>;
+  speech_languages?: string[];
   hard_blocks: string[];
 }
 

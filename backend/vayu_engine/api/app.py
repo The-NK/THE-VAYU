@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -63,6 +63,12 @@ from vayu_engine.tools.file_ops import (
 )
 from vayu_engine.tools.notes_store import NotesAndConversationsStore
 from vayu_engine.tools.registry import ToolRegistry
+from vayu_engine.voice.local_speech import (
+    LocalSpeech,
+    SpeechBusy,
+    SpeechFailed,
+    SpeechUnavailable,
+)
 from vayu_engine.voice.pipeline import VoicePipeline
 
 
@@ -435,6 +441,7 @@ class VayuRuntime:
     sandbox: SandboxExecutor
     tools: ToolRegistry
     voice: VoicePipeline
+    speech: LocalSpeech
     orchestrator: AgentOrchestrator
     checkpoints: StateCheckpointStore
     providers: ProviderRouter
@@ -490,6 +497,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         sandbox=sandbox,
         tools=tools,
         voice=voice,
+        speech=LocalSpeech(cfg.speech_dir),
         orchestrator=orchestrator,
         checkpoints=checkpoints,
         providers=providers,
@@ -722,6 +730,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     "reason": None if pc_online else "Open Vayu on the PC and turn on PC control.",
                 },
             ],
+            "speech_languages": runtime.speech.languages(),
             "hard_blocks": [
                 "financial_and_banking",
                 "password_managers",
@@ -1521,6 +1530,35 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "sample_rate": sample_rate,
             "byte_length": len(raw),
             "stored": False,
+        }
+
+    async def recording_body(request: Request) -> bytes:
+        return await request.body()
+
+    @app.post("/voice/transcribe")
+    def transcribe_recording(
+        raw: bytes = Depends(recording_body),
+        language: str = Query(pattern="^[a-z]{2}$"),
+    ) -> dict[str, Any]:
+        """Recognise one recording on this machine. The text is a draft and runs nothing."""
+        if not runtime.memory.permissions["voice.microphone"].granted:
+            raise HTTPException(403, "permission_required")
+        start = time.perf_counter()
+        try:
+            text = runtime.speech.transcribe(language, raw)
+        except SpeechUnavailable:
+            raise HTTPException(409, "speech_language_not_installed") from None
+        except SpeechBusy:
+            raise HTTPException(429, "speech_busy") from None
+        except SpeechFailed:
+            raise HTTPException(502, "speech_recognition_failed") from None
+        except ValueError:
+            raise HTTPException(422, "invalid_audio_format") from None
+        return {
+            "text": text,
+            "language": language,
+            "stored": False,
+            "elapsed_ms": round((time.perf_counter() - start) * 1000),
         }
 
     @app.get("/reminders")

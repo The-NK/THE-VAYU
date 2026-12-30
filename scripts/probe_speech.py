@@ -2,13 +2,19 @@
 
 import hashlib
 import json
-import resource
 import sys
 import time
 import unicodedata
 from pathlib import Path
 
+from vayu_engine.voice.local_speech import _LIBRARY
+from vayu_engine.voice.tinyasr import text as joined
 from vayu_engine.voice.tinyasr import transcribe
+
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 
 CASES = [
     ("en", "en-es-it-pt", "please open my calendar"),
@@ -46,11 +52,11 @@ if __name__ == "__main__":
     for lang, pack, ref in CASES:
         wav = root / (lang + ".wav")
         start = time.monotonic()
-        output = transcribe(root / "libtinyasr.so", root, pack + ".tzf.gz", lang, wav)
-        text = " ".join(seg["text"] for seg in output["segments"])
+        output = transcribe(root / _LIBRARY, root, pack + ".tzf.gz", lang, wav)
+        text = joined(output["segments"])
         elapsed = time.monotonic() - start
         previews = []
-        args = (root / "libtinyasr.so", root, pack + ".tzf.gz", lang, wav)
+        args = (root / _LIBRARY, root, pack + ".tzf.gz", lang, wav)
         streamed = transcribe(*args, on_preview=previews.append)
         interrupted = transcribe(
             *args, on_preview=lambda _: None, cancelled=lambda: True
@@ -65,12 +71,10 @@ if __name__ == "__main__":
                     "transcript": text,
                     "wer": wer(ref, text),
                     "seconds": round(elapsed, 3),
-                    "stream_text": " ".join(
-                        seg["text"] for seg in streamed["segments"]
-                    ),
+                    "stream_text": joined(streamed["segments"]),
                     "nonempty_previews": sum(bool(t) for t in previews),
                     "cancelled_segments": len(interrupted["segments"]),
-                    "peak_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                    "peak_kib": resource and resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                     "wav_sha256": hashlib.sha256(wav.read_bytes()).hexdigest(),
                 },
                 ensure_ascii=False,

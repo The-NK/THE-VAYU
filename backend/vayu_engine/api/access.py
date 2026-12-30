@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import ClientDisconnect
 
+from vayu_engine.voice.local_speech import MAX_BYTES as MAX_RECORDING_BYTES
+
 SUPPORTED_CLIENTS = frozenset({"0.1.0", "0.2.0", "0.3.0", "0.4.0"})
 
 
@@ -43,6 +45,7 @@ class OwnerReauthRequest(BaseModel):
 
 REAUTH_TTL_SECONDS = 900
 BODY_SECONDS = 10
+RECORDING_PATH = "/voice/transcribe"
 OWNER_SCOPES = ["*"]
 USER_SCOPES = ["assistant:use", "research:use", "artifacts:use", "code:inspect"]
 
@@ -273,6 +276,8 @@ def protect(app, config):
             if request.headers.get("transfer-encoding"):
                 return error(413, "fixed_length_required")
             max_len = 65536 if path.startswith("/owner/") else 16384
+            if path == RECORDING_PATH:
+                max_len = MAX_RECORDING_BYTES
             length = request.headers.get("content-length", "0")
             if not length.isdigit() or len(length) > 6 or int(length) > max_len:
                 return error(413, "payload_too_large")
@@ -291,6 +296,10 @@ def protect(app, config):
                 return error(503, "checkpoint_recovery_required")
             if not pairing and not redeeming and not session_info(auth):
                 return error(401, "session_expired")
+            # Recognition takes seconds and changes no shared state, so it must not hold up Stop.
+            if path != RECORDING_PATH:
+                response = await call_next(request)
+        if path == RECORDING_PATH:
             response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Request-ID"] = req_id
