@@ -16,12 +16,15 @@ import hashlib
 import json
 import os
 import threading
+import time
 import unicodedata
 import uuid
 from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
+
+from cryptography.fernet import Fernet, InvalidToken
 
 
 class FileOperationError(ValueError):
@@ -189,7 +192,10 @@ def _canonical_payload_hash(items: list[dict[str, Any]]) -> str:
 class BulkFileOperationManager:
     """Preview, approval-bound two-phase transactional execution, and rollback for bulk rename/move."""
 
-    def __init__(self) -> None:
+    APPROVAL_TTL = 300
+
+    def __init__(self, cipher: Fernet | None = None) -> None:
+        self._cipher = cipher or Fernet(Fernet.generate_key())
         self._lock = threading.RLock()
         self._plans: dict[str, dict[str, Any]] = {}
         self._batches: dict[str, dict[str, Any]] = {}
@@ -359,7 +365,7 @@ class BulkFileOperationManager:
 
         payload_hash = _canonical_payload_hash(normalized_items)
         plan_id = f"fplan_{uuid.uuid4().hex[:10]}"
-        approval_id = f"fapr_{uuid.uuid4().hex[:12]}"
+        approval_id = f"fapr_{uuid.uuid4().hex}"
         ready = len(conflicts) == 0 and len(normalized_items) > 0
 
         plan = {
@@ -373,6 +379,7 @@ class BulkFileOperationManager:
             "ready_to_execute": ready,
             "requires_approval": True,
             "consumed": False,
+            "deadline": time.monotonic() + self.APPROVAL_TTL,
             "created_at": datetime.now(UTC).isoformat(),
         }
         with self._lock:
@@ -383,6 +390,7 @@ class BulkFileOperationManager:
             "approval_id": approval_id,
             "payload_hash": payload_hash,
             "operation_count": len(normalized_items),
+            "valid_for_seconds": self.APPROVAL_TTL,
             "ready_to_execute": ready,
             "requires_approval": True,
             "conflicts": conflicts,
@@ -390,12 +398,79 @@ class BulkFileOperationManager:
             "created_at": plan["created_at"],
         }
 
-    def _run_two_phase_moves(self, base: Path, pairs: list[tuple[str, str]]) -> str | None:
+    def recover_interrupted(self, root: Path, *, account_id: str) -> int:
+        """Restore a process-interrupted move only from authenticated, intact stage links."""
+        base = root.resolve()
+        parent = base / ".vayu_stage"
+        with self._lock:
+            if parent.is_symlink() or getattr(parent, "is_junction", lambda: False)():
+                raise FileSecurityError("Invalid staging directory")
+            if not parent.exists():
+                return 0
+            recovered = 0
+            for stage in parent.iterdir():
+                if stage.is_symlink() or getattr(stage, "is_junction", lambda: False)():
+                    raise FileSecurityError("Invalid staging entry")
+                journal = stage / "pending.enc"
+                if journal.is_symlink():
+                    raise FileSecurityError("Invalid journal")
+                if not journal.is_file():
+                    continue
+                try:
+                    record = json.loads(self._cipher.decrypt(journal.read_bytes()))
+                except (InvalidToken, ValueError) as exc:
+                    raise FileOperationError("invalid_journal") from exc
+                if (record["root"], record["account"], record["stage"]) != (
+                    str(base),
+                    account_id,
+                    stage.name,
+                ):
+                    raise FileSecurityError("Journal does not belong to this grant")
+                # Preflight every path before removing a single placement.
+                rows = []
+                for i, (src, dst, digest) in enumerate(record["rows"]):
+                    tmp = stage / str(i)
+                    if tmp.is_symlink() or not tmp.is_file() or _digest(tmp) != digest:
+                        raise FileOperationError("recovery_source_changed")
+                    rows.append((_resolve_in_jail(base, src), tmp, _resolve_in_jail(base, dst)))
+                placements = {dst: tmp for _, tmp, dst in rows}
+                for src, tmp, _ in rows:
+                    if (
+                        src.exists()
+                        and not src.samefile(tmp)
+                        and (src not in placements or not src.samefile(placements[src]))
+                    ):
+                        raise FileOperationError("recovery_destination_conflict")
+                for src, tmp, dst in rows:
+                    if (
+                        dst.exists()
+                        and dst.samefile(tmp)
+                        and not (src.exists() and src.samefile(tmp))
+                    ):
+                        dst.unlink()
+                for src, tmp, _ in rows:
+                    if not src.exists():
+                        os.link(tmp, src)
+                    if not src.samefile(tmp):
+                        raise FileOperationError("recovery_destination_conflict")
+                journal.unlink()
+                for _, tmp, _ in rows:
+                    tmp.unlink()
+                stage.rmdir()
+                recovered += len(rows)
+            return recovered
+
+    def _run_two_phase_moves(
+        self, base: Path, pairs: list[tuple[str, str]], account_id: str, expected: dict[str, str]
+    ) -> str | None:
         """Execute moves via temp staging so swaps (a<->b) succeed and errors roll back cleanly."""
         parent = base / ".vayu_stage"
         if parent.is_symlink() or getattr(parent, "is_junction", lambda: False)():
             raise FileSecurityError("Invalid staging directory")
+        if parent.exists() and any(parent.glob("*/pending.enc")):
+            raise FileOperationError("recovery_required")
         stage_dir = parent / uuid.uuid4().hex
+        journal = stage_dir / "pending.enc"
         staged = []
         placed = []
         try:
@@ -405,6 +480,22 @@ class BulkFileOperationManager:
                 temp = stage_dir / str(i)
                 os.link(original, temp, follow_symlinks=False)
                 staged.append((original, temp, dst))
+
+            rows = []
+            for (src, dst), (_, temp, _) in zip(pairs, staged, strict=True):
+                if temp.is_symlink() or _digest(temp) != expected[src]:
+                    raise FileOperationError("source_changed_during_staging")
+                rows.append((src, dst, expected[src]))
+            record = {
+                "root": str(base),
+                "account": account_id,
+                "stage": stage_dir.name,
+                "rows": rows,
+            }
+            with journal.open("xb") as stream:
+                stream.write(self._cipher.encrypt(json.dumps(record).encode()))
+                stream.flush()
+                os.fsync(stream.fileno())
 
             # Prove staging is supported for the whole batch before removing names.
             for original, temp, _ in staged:
@@ -418,7 +509,11 @@ class BulkFileOperationManager:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 os.link(temp, target)
                 placed.append((temp, target))
-        except (OSError, FileSecurityError) as exc:
+            for _, dst, digest in rows:
+                if _digest(_resolve_in_jail(base, dst)) != digest:
+                    raise FileOperationError("destination_digest_mismatch")
+            journal.unlink()
+        except (OSError, FileSecurityError, FileOperationError) as exc:
             unresolved = []
             for temp, target in reversed(placed):
                 try:
@@ -433,9 +528,12 @@ class BulkFileOperationManager:
                         os.link(temp, original)
                     elif not original.samefile(temp):
                         raise FileExistsError
-                    temp.unlink()
                 except OSError:
                     unresolved.append(original.relative_to(base).as_posix())
+            if not unresolved:
+                journal.unlink(missing_ok=True)
+                for _, temp, _ in staged:
+                    temp.unlink()
             result = "recovery_required" if unresolved else "rolled_back"
             raise FileOperationError(
                 f"{result}:batch={stage_dir.name}:staged={len(staged)}:"
@@ -471,6 +569,8 @@ class BulkFileOperationManager:
                 raise KeyError("plan_not_found")
             if plan["account_id"] != account_id:
                 raise PermissionError("forbidden")
+            if time.monotonic() >= plan["deadline"]:
+                raise FileOperationError("approval_expired_preview_again")
             if plan["consumed"]:
                 raise FileOperationError("approval_already_consumed")
             if plan["approval_id"] != approval_id:
@@ -502,7 +602,9 @@ class BulkFileOperationManager:
                     raise FileOperationError("source_changed_preview_again")
                 pairs.append((it["source"], it["destination"]))
 
-            cleanup = self._run_two_phase_moves(base, pairs)
+            cleanup = self._run_two_phase_moves(
+                base, pairs, account_id, {it["source"]: it["source_sha256"] for it in items}
+            )
 
             batch_id = f"fbatch_{uuid.uuid4().hex[:10]}"
             batch = {
@@ -562,7 +664,7 @@ class BulkFileOperationManager:
                 if orig_abs.exists() and orig_dst not in dst_set:
                     raise FileOperationError(f"rollback_destination_collision:{orig_dst}")
 
-            cleanup = self._run_two_phase_moves(base, reverse_pairs)
+            cleanup = self._run_two_phase_moves(base, reverse_pairs, account_id, batch["digests"])
             with self._lock:
                 batch["rolled_back"] = True
 

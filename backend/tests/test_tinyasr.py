@@ -45,3 +45,31 @@ def test_pcm(rate, cut):
                 list(tinyasr.frames(audio))
         else:
             assert list(next(tinyasr.frames(audio))) == [-1, 32767 / 32768]
+
+
+@pytest.mark.parametrize("stop", [False, True])
+def test_stream_discards_previews_and_disposes_on_cancel(tmp_path, stop):
+    path = tmp_path / "speech.wav"
+    with wave.open(str(path), "wb") as out:
+        out.setparams((1, 2, 16000, 0, "NONE", ""))
+        out.writeframes(bytes(32000))
+
+    events = []
+
+    class Session:
+        def tinyasr_session_new(self, *args):
+            return 1
+
+        def tinyasr_session_push(self, *args):
+            return b'[{"type":"partial","open":[{"text":"draft"}],"tail":[]}]'
+
+        def tinyasr_session_finish(self, session):
+            assert not stop
+            return b'[{"type":"commit","words":[{"text":"final"}]}]'
+
+        def tinyasr_session_free(self, session):
+            events.append("disposed")
+
+    result = tinyasr._stream(Session(), 1, "en", path, events.append, lambda: stop and bool(events))
+    assert events[-2:] == ["disposed", ""]
+    assert result == ([] if stop else [{"text": "final"}])

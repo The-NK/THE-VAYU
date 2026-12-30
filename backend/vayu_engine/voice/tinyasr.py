@@ -9,6 +9,7 @@ import json
 import sys
 import wave
 from array import array
+from collections.abc import Callable
 from pathlib import Path
 
 from .pins import PACKS
@@ -57,6 +58,10 @@ def _bind(library: Path):
     bind("file_finish", None, ptr)
     bind("file_next", string, ptr)
     bind("file_free", None, ptr)
+    bind("session_new", ptr, ptr, string, ptr, c.c_uint32, c.c_int, ptr, size)
+    bind("session_push", string, ptr, c.POINTER(c.c_float), size)
+    bind("session_finish", string, ptr)
+    bind("session_free", None, ptr)
     return lib
 
 
@@ -78,7 +83,52 @@ def frames(audio):
         left -= n
 
 
-def transcribe(library: Path, folder: Path, pack: str, language: str, recording: Path):
+def _stream(lib, model, language, recording, on_preview, cancelled):
+    """Only committed segments leave the session. Partial text is display-only."""
+    err = c.create_string_buffer(512)
+    session = lib.tinyasr_session_new(model, language.encode(), None, 4, 0, err, len(err))
+    if not session:
+        raise ValueError("Cannot start streaming recognition")
+    committed = []
+
+    def consume(raw):
+        if not raw:
+            raise ValueError("Missing recognition events")
+        for event in json.loads(raw):
+            kind = event["type"]
+            if kind == "partial":
+                on_preview(" ".join(w["text"] for w in event["open"] + event["tail"]))
+            elif kind == "commit":
+                committed.extend(event["words"])
+                on_preview("")
+            elif kind == "replace":
+                committed[:] = event["words"]
+
+    try:
+        with wave.open(str(recording), "rb") as audio:
+            for chunk in frames(audio):
+                if cancelled():
+                    return []
+                consume(lib.tinyasr_session_push(session, chunk, len(chunk)))
+        if cancelled():
+            return []
+        consume(lib.tinyasr_session_finish(session))
+        return [] if cancelled() else committed
+    finally:
+        lib.tinyasr_session_free(session)
+        on_preview("")
+
+
+def transcribe(
+    library: Path,
+    folder: Path,
+    pack: str,
+    language: str,
+    recording: Path,
+    *,
+    on_preview: Callable[[str], None] | None = None,
+    cancelled: Callable[[], bool] = lambda: False,
+):
     if pack == VAD:
         raise ValueError("Select an ASR pack")
     weights = verified_bytes(folder, pack)
@@ -95,6 +145,11 @@ def transcribe(library: Path, folder: Path, pack: str, language: str, recording:
         ]
         if language not in languages:
             raise ValueError(f"Select one of {languages}")
+        if on_preview is not None:
+            return {
+                "languages": languages,
+                "segments": _stream(lib, model, language, recording, on_preview, cancelled),
+            }
         session = lib.tinyasr_file_new(model, language.encode(), 4, err, len(err))
         if not session:
             raise ValueError("Unable to start recognition")
@@ -107,8 +162,12 @@ def transcribe(library: Path, folder: Path, pack: str, language: str, recording:
 
             with wave.open(str(recording), "rb") as audio:
                 for chunk in frames(audio):
+                    if cancelled():
+                        return {"languages": languages, "segments": []}
                     lib.tinyasr_file_push(session, chunk, len(chunk))
                     drain()
+            if cancelled():
+                return {"languages": languages, "segments": []}
             lib.tinyasr_file_finish(session)
             drain()
             return {"languages": languages, "segments": segments}

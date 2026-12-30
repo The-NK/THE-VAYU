@@ -449,7 +449,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     skills = SkillRegistry()
     notes_store = NotesAndConversationsStore()
     sqlite = SQLiteDurableStore(cfg.data_dir / "vayu_state.db", memory._fernet)
-    file_ops = BulkFileOperationManager()
+    file_ops = BulkFileOperationManager(memory._fernet)
     return VayuRuntime(
         config=cfg,
         policy=policy,
@@ -917,6 +917,18 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(403, str(exc)) from exc
         except FileOperationError as exc:
             raise HTTPException(409, str(exc)) from exc
+
+    @app.post("/files/bulk/recover")
+    def recover_files(request: Request) -> dict[str,int]:
+        try:
+            count = runtime.file_ops.recover_interrupted(
+                _authorized_files_root(request), account_id=req_account(request)
+            )
+            return {"restored_count": count}
+        except FileSecurityError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except (OSError, FileOperationError) as exc:
+            raise HTTPException(409, "recovery_conflict") from exc
 
     @app.post("/files/bulk/rollback")
     def api_files_bulk_rollback(req: BulkFileRollbackRequest, request: Request) -> dict[str, Any]:
