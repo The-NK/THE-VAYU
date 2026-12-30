@@ -437,3 +437,28 @@ def test_general_search_adapter_failover_and_honest_fallback(tmp_path, monkeypat
     assert r4["fallback_used"] is True
     assert fake_tavily not in str(r4) and fake_brave not in str(r4)
 
+
+
+def test_pdf_paginates_without_clipping_or_substituting(tmp_path, monkeypatch):
+    app, client = _make_client(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    payload = {
+        "format": "pdf",
+        "relative_path": "report",
+        "title": "Summary",
+        "content": "W" * 8200 + " Last marker",
+    }
+    response = client.post("/artifacts/export", headers=headers, json=payload).json()
+    assert response["verified"] and response["page_count"] == 3
+    path = app.state.vayu.sandbox.workspace_dir / "report.pdf"
+    raw = path.read_bytes()
+    lines = [line[1:-7] for line in raw.splitlines() if line.endswith(b") Tj T*")]
+    assert b" ".join(lines).strip().endswith(b"Last marker") and b"Page 3 of 3" in raw
+    for fragment in raw.splitlines():
+        if fragment.endswith(b"Tj T*"):
+            assert len(fragment) <= 84
+    for invalid in ("తెలుగు", "हिन्दी", "line\n" * 500):
+        payload["sections"] = [{"body": invalid}]
+        rejected = client.post("/artifacts/export", headers=headers, json=payload)
+        assert rejected.status_code == 422
+        assert path.read_bytes() == raw

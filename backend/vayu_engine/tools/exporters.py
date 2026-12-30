@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import html
 import io
+import textwrap
 import zipfile
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -26,8 +27,7 @@ UNSUPPORTED_EXPORT_FORMATS = frozenset({"mp4", "mov", "avi", "mkv", "wav", "mp3"
 
 
 def _pdf_escape(text: str) -> str:
-    clean = text.encode("latin-1", errors="replace").decode("latin-1")
-    return clean.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
 def export_pdf(
@@ -45,37 +45,27 @@ def export_pdf(
     target = sandbox.resolve_safe_path(rel)
     target.parent.mkdir(parents=True, exist_ok=True)
 
-    # Build page content blocks (one page per section chunk, up to 10 pages)
-    page_texts: list[list[str]] = []
-    cur_lines = [title.strip()[:90], ""]
-    for sec in sections[:20]:
-        heading = str(sec.get("heading") or "").strip()[:90]
-        body = str(sec.get("body") or "").strip()
-        if heading:
-            cur_lines.append(heading)
-        # Wrap body lines at ~80 chars
-        words = body.split()
-        line = ""
-        for w in words:
-            if len(line) + len(w) + 1 > 80:
-                cur_lines.append(line)
-                line = w
-            else:
-                line = f"{line} {w}".strip()
-        if line:
-            cur_lines.append(line)
-        cur_lines.append("")
-        if len(cur_lines) >= 34:
-            page_texts.append(cur_lines)
-            cur_lines = []
+    # Courier at 11 pt advances 6.6 pt per character. Keep lines within
+    # the 512 pt text area, including long URLs and unbroken identifiers.
+    if len(sections) > 20 or len(citations or []) > 20:
+        raise ValueError("PDF supports at most 20 sections and 20 citations")
+    content = [title, ""]
+    for sec in sections:
+        content.extend([sec.get("heading", ""), sec.get("body", ""), ""])
     if citations:
-        cur_lines.append("Citations:")
-        for c in citations[:15]:
-            cur_lines.append(f"- {str(c)[:95]}")
-    if cur_lines:
-        page_texts.append(cur_lines)
-    if not page_texts:
-        page_texts = [[title.strip()[:90]]]
+        content.extend(["Citations:", *citations])
+    if sum(map(len,content)) > 100_000:
+        raise ValueError("PDF input exceeds 100,000 characters")
+    lines = []
+    for block in content:
+        for paragraph in block.splitlines() or [""]:
+            normalized = " ".join(paragraph.split())
+            if any(not ch.isprintable() or ord(ch)>255 for ch in normalized):
+                raise ValueError("This PDF font cannot render the supplied text. Export UTF-8 Markdown instead.")
+            lines.extend(textwrap.wrap(normalized,width=76,break_on_hyphens=False) or [""])
+    page_texts = [lines[i:i+44] for i in range(0,len(lines),44)]
+    if len(page_texts) > 10:
+        raise ValueError("PDF exceeds 10 pages. Split the report into smaller sections.")
 
     objects: list[bytes] = []
 
@@ -85,15 +75,15 @@ def export_pdf(
 
     catalog_id = add_obj(b"")  # placeholder 1
     pages_id = add_obj(b"")  # placeholder 2
-    font_id = add_obj(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    font_id = add_obj(b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>")
     page_ids: list[int] = []
 
-    for lines in page_texts:
+    for number, page_lines in enumerate(page_texts, 1):
         stream_lines = ["BT", "/F1 11 Tf", "50 760 Td", "15 TL"]
-        for ln in lines:
+        for ln in page_lines:
             stream_lines.append(f"({_pdf_escape(ln)}) Tj T*")
-        stream_lines.append("ET")
-        stream_bytes = "\n".join(stream_lines).encode("latin-1", errors="replace")
+        stream_lines.extend(["ET", f"BT /F1 9 Tf 50 48 Td (Page {number} of {len(page_texts)}) Tj ET"])
+        stream_bytes = "\n".join(stream_lines).encode("latin-1")
         content_id = add_obj(
             f"<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii")
             + stream_bytes
@@ -138,7 +128,7 @@ def export_pdf(
         "sha256": sha,
         "page_count": len(page_ids),
         "verified_pages": len(parsed["pages"]),
-        "verified": len(parsed["pages"]) == len(page_ids),
+        "verified": read_back == pdf_bytes and len(parsed["pages"]) == len(page_ids),
     }
 
 
