@@ -91,8 +91,13 @@ pub fn validate_sandbox_path(jail_root: &Path, requested: &str) -> Result<PathBu
         return Err("empty_path");
     }
     let rel = Path::new(trimmed);
-    if rel.is_absolute() {
+    // Windows treats a drive-less rooted path as non-absolute. Reject both
+    // separator styles and drive prefixes regardless of the host platform.
+    if rel.has_root() || trimmed.starts_with('\\') || trimmed.as_bytes().get(1) == Some(&b':') {
         return Err("absolute_path_denied");
+    }
+    if trimmed.split(['/', '\\']).any(|part| part == "..") {
+        return Err("path_traversal_denied");
     }
     for comp in rel.components() {
         match comp {
@@ -158,6 +163,10 @@ mod tests {
         let root = std::env::temp_dir();
         assert_eq!(validate_sandbox_path(&root, "../etc/passwd"), Err("path_traversal_denied"));
         assert_eq!(validate_sandbox_path(&root, "/etc/passwd"), Err("absolute_path_denied"));
+        for path in [r"\Windows", r"C:\Windows", r"C:relative", r"\\host\share"] {
+            assert_eq!(validate_sandbox_path(&root, path), Err("absolute_path_denied"));
+        }
+        assert_eq!(validate_sandbox_path(&root, r"notes\..\x"), Err("path_traversal_denied"));
         assert_eq!(validate_sandbox_path(&root, "   "), Err("empty_path"));
         assert!(validate_sandbox_path(&root, "notes/todo.md").is_ok());
     }
