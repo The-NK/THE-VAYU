@@ -1,3 +1,11 @@
+# Native expansion · NOT READY
+
+Application 2f0ae950f211bd3658834f0241351e8411d6f890 on vayu/private-voice. Remote baseline 925eeb4. See [native evidence](docs/native-expansion.md), [staging approval](staging/PLAN.md), [device instructions](staging/DEVICES.md) and [speech findings](staging/SPEECH.md). No deployment, new native build, merge or paid request. Verify the candidate in Windows and Android CI before installation. The earlier binaries remain baseline artifacts only.
+
+The 8,141-line expansion includes both prior documents verbatim. Six of 162 BX checks have direct passing evidence, including the backend compatibility test. Desktop microphone and pairing tests are partial device evidence. The prior cumulative ledger records 27/1440 requirements, 9/385 formal scenarios, 20/342 supplemental fixtures and 31/140 continuation checks. This pass does not promote old IDs automatically. The approval gate, device testing, Hindi/Telugu decoding, live provider permissions, native desktop control, independent review and remaining unrun checks stay open.
+
+## Historical checkpoint below
+
 # Vayu continuation • NOT READY
 
 Application checkpoint `c5abf21e0d2be604ff11b07eecdd9afb23d74060` on `vayu/private-voice`. The release decision remains **NOT READY**. The older report below and [previous Linux notes](docs/continuation.md) describe earlier revisions.
