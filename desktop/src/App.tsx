@@ -207,7 +207,7 @@ export function App() {
       await fn();
       setOffline(false);
     } catch (e) {
-      if (e instanceof ApiError && e.code === 401) reset();
+      if (e instanceof ApiError && [401, 426].includes(e.code)) reset();
       if (e instanceof TypeError) setOffline(true);
       notice(
         e instanceof TypeError

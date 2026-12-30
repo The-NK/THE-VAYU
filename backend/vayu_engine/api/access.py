@@ -12,6 +12,14 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+SUPPORTED_CLIENTS = frozenset({"0.1.0", "0.2.0", "0.3.0", "0.4.0"})
+
+
+def compatible_client(headers):
+    # Native builds through 925eeb4 did not announce a version.
+    versions = headers.getlist("x-vayu-client-version")
+    return not versions or (len(versions) == 1 and versions[0].strip() in SUPPORTED_CLIENTS)
+
 
 class PairingChallengeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -213,6 +221,8 @@ def protect(app, config):
             response = await call_next(request)
             response.headers["X-Request-ID"] = req_id
             return response
+        if not compatible_client(request.headers):
+            return error(426, "upgrade_client")
         if path == "/auth/register":
             _record_auth_failure("public_owner_bootstrap_attempt", req_id, "anonymous")
             return error(403, "public_owner_bootstrap_forbidden")
@@ -307,11 +317,16 @@ def protect(app, config):
     @app.post("/pairing/challenge")
     async def create_challenge(req: PairingChallengeRequest, request: Request):
         account_id = getattr(request.state, "account_id", "owner")
+        now = time.monotonic()
+        for old in list(challenges):
+            if challenges[old]["expires_mono"] <= now:
+                del challenges[old]
         code = secrets.token_urlsafe(12)
         challenge_id = f"chg_{uuid.uuid4().hex[:10]}"
         exp_mono = time.monotonic() + req.ttl_seconds
         exp_iso = datetime.fromtimestamp(time.time() + req.ttl_seconds, tz=UTC).isoformat()
         challenges[code] = {
+            "issuer_device": request.state.device_id,
             "challenge_id": challenge_id,
             "account_id": account_id,
             "expires_mono": exp_mono,
@@ -332,10 +347,15 @@ def protect(app, config):
             raise HTTPException(401, "invalid_challenge")
         if record["used"]:
             raise HTTPException(409, "challenge_used")
-        if time.monotonic() > record["expires_mono"]:
+        if time.monotonic() >= record["expires_mono"]:
             raise HTTPException(410, "challenge_expired")
         if record["account_id"] != req.account_id:
             raise HTTPException(403, "wrong_account")
+        if not any(
+            session["device_id"] == record["issuer_device"] and session["expires"] > time.monotonic()
+            for session in sessions.values()
+        ):
+            raise HTTPException(401, "issuer_inactive")
         record["used"] = True
         dev = _register_device(record["account_id"], req.device_name, req.platform)
         return _issue_session(record["account_id"], dev["device_id"], fresh_reauth=False)

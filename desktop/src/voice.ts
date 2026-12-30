@@ -114,15 +114,22 @@ export function useVoice(
       if (document.hidden) stop();
     };
     document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", stop);
     return () => {
       document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", stop);
       stop();
     };
   }, []);
 
+  useEffect(() => {
+    if (options.muted) stop();
+  }, [options.muted]);
+
   function speak(text: string) {
     stop();
     setSpeechError("");
+    if (document.hidden) return;
     if (options.muted) return notice("Audio output is muted.");
     const synth = window.speechSynthesis;
     if (!synth) {
@@ -165,6 +172,8 @@ export function useVoice(
 
   async function testMicrophone(durationMs = 3500) {
     stop();
+    if (document.hidden || options.muted)
+      return notice("Open Vayu and unmute the microphone before testing.");
     if (!navigator.mediaDevices?.getUserMedia) {
       return notice("Microphone API unavailable in this browser.");
     }
@@ -172,9 +181,11 @@ export function useVoice(
     let frame = 0;
     let stream: MediaStream | undefined;
     let audio: AudioContext | undefined;
+    const timeout = window.setTimeout(() => finishTest(), 30000);
     const finishTest = () => {
       if (!active) return;
       active = false;
+      clearTimeout(timeout);
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((t) => t.stop());
       void audio?.close();
@@ -193,10 +204,18 @@ export function useVoice(
           autoGainControl: true,
         },
       });
+      if (!active) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stream.getTracks().forEach((track) =>
+        track.addEventListener("ended", finishTest, { once: true }),
+      );
       setMicActive(true);
       void refreshDevices();
       audio = new AudioContext();
       await audio.resume();
+      if (!active) return;
       const analyser = audio.createAnalyser();
       analyser.fftSize = 512;
       audio.createMediaStreamSource(stream).connect(analyser);
@@ -212,6 +231,7 @@ export function useVoice(
       };
       tick();
     } catch (e) {
+      if (!active) return;
       finishTest();
       notice(
         e instanceof DOMException && e.name === "NotAllowedError"
@@ -223,6 +243,7 @@ export function useVoice(
 
   async function listen() {
     stop();
+    if (document.hidden) return;
     if (options.muted) {
       return notice("Microphone is muted in Voice settings.");
     }

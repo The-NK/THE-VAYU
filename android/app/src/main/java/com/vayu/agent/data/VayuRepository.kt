@@ -38,20 +38,24 @@ import java.util.concurrent.TimeUnit
 class VayuRepository(
     private val baseUrl: String = BuildConfig.VAYU_ENGINE_BASE_URL
 ) {
+    @Volatile var upgradeRequired = false
+        private set
     @Volatile private var sessionToken: String? = null
     private val client = OkHttpClient.Builder()
         .retryOnConnectionFailure(false)
         .followRedirects(false)
         .addInterceptor { chain ->
-            val request = chain.request()
+            val request = chain.request().newBuilder()
+                .header("X-Vayu-Client-Version", BuildConfig.VERSION_NAME).build()
             if (!request.url.isHttps) throw java.io.IOException("HTTPS required")
-            val authorized = if (request.url.encodedPath == "/pair") request else {
+            val authorized = if (request.url.encodedPath in setOf("/pair", "/pairing/redeem")) request else {
                 val token = sessionToken ?: throw java.io.IOException("Pair first")
                 request.newBuilder().header("Authorization", "Bearer $token").build()
             }
             val response = chain.proceed(authorized)
             if (!response.isSuccessful) {
-                if (response.code == 401) sessionToken = null
+                if (response.code == 426) upgradeRequired = true
+                if (response.code == 401 || response.code == 426) sessionToken = null
                 response.close()
                 throw java.io.IOException("Engine rejected request")
             }
@@ -66,11 +70,23 @@ class VayuRepository(
 
     fun paired() = sessionToken != null
 
-    suspend fun pair(secret: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun pair(secret: String, challengeAccount: String? = null): Boolean = withContext(Dispatchers.IO) {
         runCatching {
-            val request = Request.Builder().url("$baseUrl/pair")
-                .header("Authorization", "Bearer $secret")
-                .post("".toRequestBody(mediaJson)).build()
+            upgradeRequired = false
+            val request = if (challengeAccount != null) {
+                val body = buildJsonObject {
+                    put("code", secret)
+                    put("account_id", challengeAccount)
+                    put("platform", "android")
+                    put("device_name", "Vayu Android")
+                }
+                Request.Builder().url("$baseUrl/pairing/redeem")
+                    .post(body.toString().toRequestBody(mediaJson)).build()
+            } else {
+                Request.Builder().url("$baseUrl/pair")
+                    .header("Authorization", "Bearer $secret")
+                    .post("".toRequestBody(mediaJson)).build()
+            }
             client.newCall(request).execute().use { response ->
                 val obj = json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
                 sessionToken = obj.getValue("token").jsonPrimitive.content

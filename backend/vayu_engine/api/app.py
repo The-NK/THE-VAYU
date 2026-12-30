@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from vayu_engine.agent.orchestrator import AgentMode, AgentOrchestrator, TaskSession
-from vayu_engine.api.access import protect
+from vayu_engine.api.access import compatible_client, protect
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.config import VayuConfig
 from vayu_engine.models.checkpoints import CheckpointError, StateCheckpointStore
@@ -584,8 +584,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.get("/version")
     def version_handshake(request: Request) -> dict[str, Any]:
         client_ver = (request.headers.get("x-vayu-client-version") or "").strip()
-        supported = {"0.1.0", "0.2.0", "0.3.0", "0.4.0"}
-        if client_ver and client_ver not in supported:
+        if not compatible_client(request.headers):
             return {
                 "api_version": "0.4.0",
                 "client_version": client_ver,
@@ -1525,6 +1524,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         if origin and origin not in app.state.origins:
             await ws.close(code=4403, reason="origin_denied")
             return
+        if not compatible_client(ws.headers):
+            await ws.close(code=4426, reason="upgrade_client")
+            return
         token = ws.query_params.get("token") or ""
         auth_header = ws.headers.get("authorization") or (f"Bearer {token}" if token else "")
         info = app.state.session_info(auth_header)
@@ -1541,13 +1543,19 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             # Replay missed events after cursor for this account only
             for evt in list(event_log):
                 if evt["account_id"] == acct and evt["seq"] > last_seq:
+                    if not app.state.valid(auth_header):
+                        await ws.close(code=4401, reason="session_expired")
+                        return
                     await ws.send_json(evt)
             while True:
                 try:
                     evt = await asyncio.wait_for(q.get(), timeout=20.0)
-                    await ws.send_json(evt)
                 except TimeoutError:
-                    await ws.send_json({"version": "1.0", "type": "ping", "seq": event_seq})
+                    evt = {"version": "1.0", "type": "ping", "seq": event_seq}
+                if not app.state.valid(auth_header):
+                    await ws.close(code=4401, reason="session_expired")
+                    return
+                await ws.send_json(evt)
         except WebSocketDisconnect:
             pass
         finally:

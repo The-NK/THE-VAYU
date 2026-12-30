@@ -1,5 +1,6 @@
 package com.vayu.agent
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,20 +45,35 @@ class MainActivity : ComponentActivity() {
                 if (state.paired) VayuNavHost(viewModel = viewModel)
                 else {
                     val key = remember { mutableStateOf("") }
+                    val useCode = remember { mutableStateOf(true) }
+                    val account = remember { mutableStateOf("") }
                     AlertDialog(
                         onDismissRequest = {},
                         title = { Text("Pair your device") },
                         text = {
-                            OutlinedTextField(
-                                value = key.value, onValueChange = { key.value = it },
-                                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                                singleLine = true, label = { Text("Pairing key") },
-                                supportingText = { Text(state.statusBanner ?: "Private HTTPS engine required") }
-                            )
+                            Column {
+                                if (useCode.value) {
+                                    OutlinedTextField(
+                                        value = account.value, onValueChange = { account.value = it },
+                                        singleLine = true, label = { Text("Account ID from desktop") }
+                                    )
+                                }
+                                OutlinedTextField(
+                                    value = key.value, onValueChange = { key.value = it },
+                                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                                    singleLine = true, label = { Text(if (useCode.value) "One-time code" else "Pairing key") },
+                                    supportingText = { Text(state.statusBanner ?: "Private HTTPS engine required") }
+                                )
+                                TextButton(enabled = !state.isThinking, onClick = {
+                                    key.value = ""
+                                    useCode.value = !useCode.value
+                                }) { Text(if (useCode.value) "Use pairing key" else "Use one-time code") }
+                            }
                         },
                         confirmButton = {
-                            Button(enabled = !state.isThinking, onClick = {
-                                viewModel.pair(key.value.trim())
+                            Button(enabled = !state.isThinking && key.value.isNotBlank() &&
+                                (!useCode.value || account.value.isNotBlank()), onClick = {
+                                viewModel.pair(key.value.trim(), if (useCode.value) account.value.trim() else null)
                                 key.value = ""
                             }) { Text("Connect") }
                         }

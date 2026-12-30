@@ -375,3 +375,66 @@ def test_nvidia_discovery_requires_fresh_owner(tmp_path, monkeypatch):
     assert client.post(route, headers=owner).json() == {"status": "unconfigured", "models": []}
     app.state.expire_reauth(owner["Authorization"])
     assert client.post(route, headers=owner).status_code == 403
+
+
+@pytest.mark.parametrize("version", ["0.0.1", "9.9.9", "", "0.3.0,0.4.0"])
+def test_incompatible_protocol_cannot_dispatch(tmp_path, monkeypatch, version):
+    from starlette.websockets import WebSocketDisconnect
+
+    _, client = _make_client(tmp_path, monkeypatch)
+    auth = _pair(client, OWNER_KEY)
+    headers = {**auth, "X-Vayu-Client-Version": version}
+    assert client.get("/version", headers=headers).json()["compatible"] is False
+    assert client.post("/pair", headers=headers).status_code == 426
+    for path, payload in [
+        ("/commands", {"mode": "agent", "text": "List events"}),
+        ("/notes", {"title": "incompatible"}),
+    ]:
+        response = client.post(path, headers=headers, json=payload)
+        assert response.status_code == 426
+        assert response.json()["detail"] == "upgrade_client"
+    with pytest.raises(WebSocketDisconnect) as exc, client.websocket_connect("/ws/tasks", headers=headers):
+        pytest.fail("incompatible websocket accepted")
+    assert exc.value.code == 4426
+    for path in ["/notes", "/tasks"]:
+        assert client.get(path, headers=auth).json() == []
+
+
+@pytest.mark.parametrize("version", ["0.1.0", "0.2.0", "0.3.0", "0.4.0"])
+def test_compatible_protocol_can_pair(tmp_path, monkeypatch, version):
+    _, client = _make_client(tmp_path, monkeypatch)
+    headers = {"X-Vayu-Client-Version": version, "Authorization": f"Bearer {OWNER_KEY}"}
+    assert client.get("/version", headers=headers).json()["compatible"] is True
+    assert client.post("/pair", headers=headers).status_code == 200
+    assert client.post("/pair", headers=[*headers.items(), ("X-Vayu-Client-Version", version)]).status_code == 426
+
+
+def test_revocation_blocks_pending_code_and_task_stream(tmp_path, monkeypatch):
+    _, client = _make_client(tmp_path, monkeypatch)
+    with client:
+        admin = _pair(client, OWNER_KEY)
+        issuer = _pair(client, OWNER_KEY)
+        device = client.get("/session/me", headers=issuer).json()["device_id"]
+        code = client.post("/pairing/challenge", headers=issuer, json={}).json()["code"]
+        with client.websocket_connect("/ws/tasks", headers=issuer) as ws:
+            assert client.delete(f"/devices/{device}", headers=admin).status_code == 200
+            rejected = client.post("/pairing/redeem", json={"code": code, "platform": "android"})
+            assert rejected.status_code == 401
+            assert rejected.json()["detail"] == "issuer_inactive"
+            payload = {"text": "List events", "mode": "plan"}
+            assert client.post("/commands", headers=admin, json=payload).status_code == 200
+            assert ws.receive() == {"type": "websocket.close", "code": 4401, "reason": "session_expired"}
+
+
+def test_tester_android_code_session(tmp_path, monkeypatch):
+    _, client = _make_client(tmp_path, monkeypatch)
+    tester = _pair(client, USER_B_KEY)
+    code = client.post("/pairing/challenge", headers=tester, json={}).json()["code"]
+    body = {"code": code, "account_id": "user_b", "platform": "android", "device_name": "Vayu Android"}
+    result = client.post("/pairing/redeem", json=body).json()
+    assert result["role"] == "user"
+    auth = {"Authorization": "Bearer " + result["token"]}
+    assert client.get("/owner/credentials", headers=auth).status_code == 403
+    assert client.post("/pairing/redeem", json=body).status_code == 409
+    assert client.delete("/devices/" + result["device_id"], headers=tester).status_code == 200
+    assert client.get("/tasks", headers=auth).status_code == 401

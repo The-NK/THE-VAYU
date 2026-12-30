@@ -109,7 +109,22 @@ export function SettingsCenter({
   const [providers, setProviders] = useState<ProviderStatus | null>(null);
   const [checkResult, setCheckResult] = useState<ProviderCheckResult | null>(null);
   const [pairedDevices, setPairedDevices] = useState<PairedDevice[]>([]);
-  const [challenge, setChallenge] = useState<{ code: string; expires_at: string } | null>(null);
+  const [challenge, setChallenge] = useState<{ code: string; account_id: string; expires_at: string } | null>(null);
+  useEffect(() => {
+    if (!challenge) return;
+    if (section !== "tools" || document.hidden) {
+      setChallenge(null);
+      return;
+    }
+    const hide = () => setChallenge(null);
+    const remaining = Date.parse(challenge.expires_at) - Date.now();
+    const timer = window.setTimeout(hide, Math.min(120000, Math.max(0, remaining)));
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, [challenge, section]);
   const [capabilities, setCapabilities] = useState<CapabilityTable | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsSnapshot | null>(null);
 
@@ -657,8 +672,12 @@ export function SettingsCenter({
               <button
                 type="button"
                 onClick={async () => {
-                  const chg = await vayuApi.createChallenge(120);
-                  setChallenge(chg);
+                  try {
+                    setChallenge(await vayuApi.createChallenge(120));
+                  } catch {
+                    setChallenge(null);
+                    onNotice("Could not create a code. Check the session and retry.");
+                  }
                 }}
               >
                 Create pairing challenge
@@ -667,9 +686,10 @@ export function SettingsCenter({
             {challenge && (
               <div className="review-box">
                 <p>
-                  Single-use challenge code (expires{" "}
+                  Account ID <code>{challenge.account_id}</code> · Single-use challenge code (expires{" "}
                   {new Date(challenge.expires_at).toLocaleTimeString()}):{" "}
                   <code className="mono">{challenge.code}</code>
+                  <button type="button" onClick={() => setChallenge(null)}>Hide code</button>
                 </p>
               </div>
             )}

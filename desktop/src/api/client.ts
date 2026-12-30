@@ -52,9 +52,12 @@ async function send(path: string, init: RequestInit = {}, credential = bearer) {
       "Content-Type": "application/json",
       Authorization: "Bearer " + credential,
       ...init.headers,
+      "X-Vayu-Client-Version": "0.4.0",
     },
   });
   if (!response.ok) {
+    if (response.status === 426)
+      throw new ApiError(426, "Update Vayu to match this engine, then pair again.");
     const detail = await response.json().catch(() => ({}));
     throw new ApiError(
       response.status,

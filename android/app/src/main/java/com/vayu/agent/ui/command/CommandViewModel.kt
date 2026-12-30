@@ -62,12 +62,17 @@ class CommandViewModel(
         _uiState.value = _uiState.value.copy(onboardingDismissed = true)
     }
 
-    fun pair(key: String) {
+    fun pair(key: String, challengeAccount: String? = null) {
         if (_uiState.value.isThinking) return
         _uiState.value = VayuUiState(isThinking = true)
         viewModelScope.launch {
-            val ok = repository.pair(key)
-            _uiState.value = VayuUiState(paired = ok, statusBanner = if (ok) null else "Pairing failed. Check HTTPS engine and key.")
+            val ok = repository.pair(key, challengeAccount)
+            _uiState.value = VayuUiState(paired = ok, statusBanner = when {
+                ok -> null
+                repository.upgradeRequired -> "Update Vayu to match the engine, then pair again."
+                challengeAccount != null -> "Check HTTPS and account ID, then request a fresh code."
+                else -> "Pairing failed. Check HTTPS engine and key."
+            })
             if (ok) refreshDashboard()
         }
     }
