@@ -31,6 +31,7 @@ struct Saved {
     allowed_apps: Vec<String>,
     orb: Option<OrbPosition>,
     orb_visible: bool,
+    orb_on_top: bool,
     open_key: String,
     stop_key: String,
 }
@@ -41,6 +42,7 @@ impl Default for Saved {
             allowed_apps: Vec::new(),
             orb: None,
             orb_visible: true,
+            orb_on_top: true,
             open_key: OPEN_KEYS[0].into(),
             stop_key: STOP_KEYS[0].into(),
         }
@@ -66,6 +68,7 @@ pub struct Status {
     enabled: bool,
     supported: bool,
     orb_visible: bool,
+    orb_on_top: bool,
     open_key: String,
     stop_key: String,
     open_keys: &'static [&'static str],
@@ -129,6 +132,7 @@ impl Host {
             enabled: self.enabled.load(Ordering::SeqCst),
             supported: cfg!(windows),
             orb_visible: saved.orb_visible,
+            orb_on_top: saved.orb_on_top,
             open_key: saved.open_key,
             stop_key: saved.stop_key,
             open_keys: OPEN_KEYS,
@@ -385,7 +389,7 @@ fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
     let host = app.state::<Host>();
     if let Some(orb) = app.get_webview_window("orb") {
         if visible {
-            if !orb.is_visible().unwrap_or(false) {
+            if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
                 restore_place(app, &orb);
             }
             let _ = orb.show();
@@ -401,6 +405,29 @@ fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
 #[tauri::command]
 pub fn orb_visible(app: AppHandle, visible: bool) -> Result<(), String> {
     set_orb_visible(&app, visible)
+}
+
+#[tauri::command]
+pub fn orb_on_top(app: AppHandle, on_top: bool) -> Result<(), String> {
+    if let Some(orb) = app.get_webview_window("orb") {
+        orb.set_always_on_top(on_top).map_err(|e| e.to_string())?;
+    }
+    app.state::<Host>().update(|s| s.orb_on_top = on_top)?;
+    announce(&app);
+    Ok(())
+}
+
+/// Back to the starting corner, for a control that is hard to reach.
+#[tauri::command]
+pub fn orb_reset(app: AppHandle) -> Result<(), String> {
+    let host = app.state::<Host>();
+    let orb = app.get_webview_window("orb").ok_or("no_orb")?;
+    if host.expanded.load(Ordering::SeqCst) {
+        return Err("Close the floating panel first.".into());
+    }
+    host.update(|s| s.orb = None)?;
+    restore_place(&app, &orb);
+    Ok(())
 }
 
 #[derive(Serialize)]
@@ -480,6 +507,8 @@ pub fn orb_expand(app: AppHandle, expanded: bool) -> Result<Growth, String> {
 }
 
 fn build_orb(app: &AppHandle) -> tauri::Result<()> {
+    // Read first: building the window fires a move event that takes this lock too.
+    let on_top = lock(&app.state::<Host>().saved).orb_on_top;
     let orb = WebviewWindowBuilder::new(app, "orb", WebviewUrl::App("orb.html".into()))
         .title("Vayu floating control")
         .inner_size(ORB, ORB)
@@ -487,7 +516,7 @@ fn build_orb(app: &AppHandle) -> tauri::Result<()> {
         .decorations(false)
         .transparent(true)
         .shadow(false)
-        .always_on_top(true)
+        .always_on_top(on_top)
         .skip_taskbar(true)
         .resizable(false)
         .maximizable(false)
@@ -496,8 +525,9 @@ fn build_orb(app: &AppHandle) -> tauri::Result<()> {
         .visible(false)
         .build()?;
     let _ = orb.set_size(tauri::LogicalSize::new(ORB, ORB));
+    // Even while hidden: an approval can expand it, which remembers where it is.
+    restore_place(app, &orb);
     if lock(&app.state::<Host>().saved).orb_visible {
-        restore_place(app, &orb);
         orb.show()?;
     }
     Ok(())

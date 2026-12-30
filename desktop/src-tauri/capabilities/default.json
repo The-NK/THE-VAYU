@@ -27,6 +27,8 @@
     "allow-pc-allow",
     "allow-pc-run",
     "allow-pc-keys",
-    "allow-orb-visible"
+    "allow-orb-visible",
+    "allow-orb-on-top",
+    "allow-orb-reset"
   ]
 }

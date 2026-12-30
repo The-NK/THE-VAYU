@@ -103,6 +103,8 @@ fn main() {
             host::pc_run,
             host::pc_keys,
             host::orb_visible,
+            host::orb_on_top,
+            host::orb_reset,
             host::orb_expand,
             host::orb_drag
         ])

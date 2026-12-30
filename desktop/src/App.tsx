@@ -1386,6 +1386,7 @@ export function App() {
             onUpdate={updateSettings}
             speechLang={voice.lang}
             engineLanguages={engineLanguages}
+            pcStatus={pcControl.status}
             onSpeechLangChange={voice.setLang}
             devices={voice.devices}
             voices={voice.voices}

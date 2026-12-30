@@ -10,6 +10,7 @@ export interface PcStatus {
   enabled: boolean;
   supported: boolean;
   orb_visible: boolean;
+  orb_on_top: boolean;
   open_key: string;
   stop_key: string;
   open_keys: string[];
@@ -52,6 +53,8 @@ export const pc = {
   keys: (openKey: string, stopKey: string) =>
     invoke<PcStatus>("pc_keys", { openKey, stopKey }),
   orb: (visible: boolean) => invoke<void>("orb_visible", { visible }),
+  orbOnTop: (onTop: boolean) => invoke<void>("orb_on_top", { onTop }),
+  orbReset: () => invoke<void>("orb_reset"),
 };
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));

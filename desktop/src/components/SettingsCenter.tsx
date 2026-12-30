@@ -22,6 +22,7 @@ import type {
   ProviderStatus,
   SessionMe,
 } from "../types";
+import { pc, type PcStatus } from "../native";
 import { SPEECH_LANGUAGES, type AudioDeviceOption } from "../voice";
 import {
   resetAppearanceOnly,
@@ -67,6 +68,7 @@ interface Props {
   onUpdate: (next: VayuSettings) => void;
   speechLang: string;
   engineLanguages: string[];
+  pcStatus: PcStatus | null;
   onSpeechLangChange: (lang: string) => void;
   devices: AudioDeviceOption[];
   voices: SpeechSynthesisVoice[];
@@ -90,6 +92,7 @@ export function SettingsCenter({
   onUpdate,
   speechLang,
   engineLanguages,
+  pcStatus,
   onSpeechLangChange,
   devices,
   voices,
@@ -163,6 +166,8 @@ export function SettingsCenter({
 
   const set = <K extends keyof VayuSettings>(k: K, v: VayuSettings[K]) =>
     onUpdate({ ...settings, [k]: v });
+
+  const native = (change: Promise<void>) => void change.catch((e) => onNotice(String(e)));
 
   async function handleExport() {
     try {
@@ -584,30 +589,37 @@ export function SettingsCenter({
               <input
                 type="checkbox"
                 aria-label="Show floating orb"
-                checked={settings.orbEnabled}
-                onChange={(e) => set("orbEnabled", e.target.checked)}
+                checked={pcStatus ? pcStatus.orb_visible : settings.orbEnabled}
+                onChange={(e) =>
+                  pcStatus ? native(pc.orb(e.target.checked)) : set("orbEnabled", e.target.checked)
+                }
               />
             </div>
             <div className="setting-row">
               <div>
-                <strong>Always on top (Desktop native)</strong>
+                <strong>Always on top</strong>
                 <div className="vayu-muted">
-                  Available in the Tauri Windows/desktop host only. Browser previews float in-page.
+                  {pcStatus
+                    ? "Keep the floating control above other windows."
+                    : "Available in the Vayu app for Windows. In a browser it floats inside this page."}
                 </div>
               </div>
               <input
                 type="checkbox"
                 aria-label="Always on top"
-                checked={settings.orbAlwaysOnTop}
-                onChange={(e) => set("orbAlwaysOnTop", e.target.checked)}
+                disabled={!pcStatus}
+                checked={pcStatus?.orb_on_top ?? false}
+                onChange={(e) => native(pc.orbOnTop(e.target.checked))}
               />
             </div>
             <div className="row setting-actions">
               <button
                 type="button"
                 onClick={() => {
+                  const done = () => onNotice("Orb position reset to the bottom right.");
+                  if (pcStatus) return native(pc.orbReset().then(done));
                   set("orbPosition", null);
-                  onNotice("Orb position reset to bottom-right work area.");
+                  done();
                 }}
               >
                 Reset orb position

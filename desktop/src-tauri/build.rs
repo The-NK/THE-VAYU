@@ -16,6 +16,8 @@ fn main() {
         "pc_run",
         "pc_keys",
         "orb_visible",
+        "orb_on_top",
+        "orb_reset",
         "orb_expand",
         "orb_drag",
     ];
