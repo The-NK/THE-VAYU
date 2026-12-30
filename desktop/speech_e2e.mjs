@@ -53,12 +53,8 @@ try {
   if (await skip.isVisible()) await skip.click();
 
   await page.getByRole("button", { name: "Permissions", exact: true }).first().click();
-  const microphone = page
-    .locator("div")
-    .filter({ hasText: /microphone/i })
-    .filter({ has: page.getByRole("button", { name: "Revoked" }) })
-    .last();
-  if (await microphone.count()) await microphone.getByRole("button").click();
+  const microphone = page.locator("div:has(> button)").filter({ hasText: /microphone/i }).getByRole("button");
+  if ((await microphone.innerText()) === "Revoked") await microphone.click();
   await page.getByRole("button", { name: "Assistant", exact: true }).first().click();
   await page.getByLabel("Speech language").selectOption(SPEECH_LANG);
   await page.getByRole("button", { name: "Dictate", exact: true }).click();
