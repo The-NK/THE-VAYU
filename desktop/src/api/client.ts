@@ -185,6 +185,17 @@ export const vayuApi = {
     request<TaskSession>(`/tasks/${taskId}/cancel`, { method: "POST" }),
   verifyTask: (taskId: string) =>
     request<TaskSession>(`/tasks/${taskId}/verify`, { method: "POST" }),
+  desktopPoll: (enabled: boolean) =>
+    request<{
+      job: { job_id: string; action: string; params: Record<string, unknown> } | null;
+      stop: boolean;
+      permitted: boolean;
+    }>("/desktop/poll", { method: "POST", body: JSON.stringify({ enabled }) }),
+  desktopResult: (jobId: string, result: { outcome: string; detail: string }) =>
+    request<{ recorded: boolean }>(`/desktop/jobs/${jobId}/result`, {
+      method: "POST",
+      body: JSON.stringify(result),
+    }),
   listTasks: () => request<TaskSession[]>("/tasks"),
   listAudit: () => request<AuditEntry[]>("/audit?limit=100"),
   reverseAudit: (entryId: string) =>

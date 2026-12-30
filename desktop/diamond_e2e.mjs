@@ -82,7 +82,7 @@ try {
   await page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Agent" }).click();
   await composer.fill("open calculator");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await page.getByText("Native launching is unavailable").first().waitFor();
+  await page.getByText("Permission 'desktop.control' is not granted").first().waitFor();
   console.log("  OK AT-096 honest unsupported native action");
 
   await scan(page, "assistant-desktop-light");

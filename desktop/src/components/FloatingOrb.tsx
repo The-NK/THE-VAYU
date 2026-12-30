@@ -53,7 +53,7 @@ interface Props {
   noticeText: string;
 }
 
-const STATE_META: Record<OrbState, { label: string; tone: string }> = {
+export const STATE_META: Record<OrbState, { label: string; tone: string }> = {
   idle: { label: "Ready", tone: "idle" },
   listening: { label: "Listening", tone: "active" },
   transcribing: { label: "Transcribing", tone: "active" },
@@ -68,7 +68,7 @@ const STATE_META: Record<OrbState, { label: string; tone: string }> = {
   error: { label: "Error", tone: "error" },
 };
 
-function OrbIcon({ state }: { state: OrbState }) {
+export function OrbIcon({ state }: { state: OrbState }) {
   switch (state) {
     case "listening":
     case "transcribing":
@@ -274,7 +274,7 @@ export function FloatingOrb({
             </button>
           </div>
           <small className="orb-hint">
-            In-page preview · System-wide overlay requires Tauri or Android native.
+            Stays inside this page. The Windows and Android apps float over other apps.
           </small>
         </section>
       )}

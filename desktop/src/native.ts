@@ -1,0 +1,158 @@
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { emitTo, listen } from "@tauri-apps/api/event";
+import { useEffect, useRef, useState } from "react";
+import { ApiError, vayuApi } from "./api/client";
+import type { OrbState } from "./components/FloatingOrb";
+
+export const native = isTauri();
+
+export interface PcStatus {
+  enabled: boolean;
+  supported: boolean;
+  orb_visible: boolean;
+  open_key: string;
+  stop_key: string;
+  open_keys: string[];
+  stop_keys: string[];
+  key_errors: string[];
+}
+export interface PcApp {
+  id: string;
+  name: string;
+  allowed: boolean;
+}
+export interface PcReport {
+  outcome: "done" | "failed" | "stopped" | "unverified";
+  detail: string;
+}
+export interface OrbView {
+  paired: boolean;
+  state: OrbState;
+  busy: boolean;
+  micActive: boolean;
+  text: string;
+  approval: { id: string; prompt: string } | null;
+  pcEnabled: boolean;
+  dark: boolean;
+  reducedMotion: boolean;
+}
+export type OrbAction =
+  | { type: "ready" | "dictate" | "stop" }
+  | { type: "send"; text: string }
+  | { type: "approve" | "decline"; id: string };
+
+export const pc = {
+  status: () => invoke<PcStatus>("pc_status"),
+  enable: (enabled: boolean) => invoke<PcStatus>("pc_enable", { enabled }),
+  stop: () => invoke<void>("pc_stop"),
+  apps: () => invoke<PcApp[]>("pc_apps"),
+  allow: (id: string, allowed: boolean) => invoke<void>("pc_allow", { id, allowed }),
+  run: (jobId: string, job: { action: string; params: Record<string, unknown> }) =>
+    invoke<PcReport>("pc_run", { jobId, job }),
+  keys: (openKey: string, stopKey: string) =>
+    invoke<PcStatus>("pc_keys", { openKey, stopKey }),
+  orb: (visible: boolean) => invoke<void>("orb_visible", { visible }),
+};
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+async function report(jobId: string, result: PcReport) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      return await vayuApi.desktopResult(jobId, result);
+    } catch (e) {
+      // The engine answered, so sending the same result again can't help.
+      if (e instanceof ApiError && e.code < 500 && e.code !== 429) return;
+      await wait(1000 * (attempt + 1));
+    }
+  }
+}
+
+/** Collects approved jobs for this PC while PC control is on. */
+export function usePcControl(
+  paired: boolean,
+  onChange: () => void,
+  onNotice: (text: string) => void,
+) {
+  const [status, setStatus] = useState<PcStatus | null>(null);
+  const [current, setCurrent] = useState("");
+  const latest = useRef({ paired, onChange, onNotice });
+  latest.current = { paired, onChange, onNotice };
+  const polling = useRef(false);
+  const running = useRef(false);
+  const enabled = status?.enabled ?? false;
+
+  useEffect(() => {
+    if (!native) return;
+    void pc.status().then(setStatus);
+    const off = listen<PcStatus>("pc-status", (e) => setStatus(e.payload));
+    return () => void off.then((stop) => stop());
+  }, []);
+
+  useEffect(() => {
+    if (native && enabled && !paired) void pc.enable(false).then(setStatus);
+  }, [enabled, paired]);
+
+  useEffect(() => {
+    if (!native || !enabled || !paired) return;
+    const tick = async () => {
+      if (polling.current) return;
+      polling.current = true;
+      try {
+        const next = await vayuApi.desktopPoll(true);
+        if (!next.permitted) {
+          setStatus(await pc.enable(false));
+          latest.current.onNotice("Grant PC control in Permissions first.");
+        } else if (next.stop) {
+          await pc.stop();
+        } else if (next.job && !running.current) {
+          running.current = true;
+          const { job_id, action, params } = next.job;
+          setCurrent(action);
+          void pc
+            .run(job_id, { action, params })
+            .catch((): PcReport => ({
+              outcome: "unverified",
+              detail: "This PC couldn’t confirm the action. Check the PC.",
+            }))
+            .then((result) => report(job_id, result))
+            .finally(() => {
+              running.current = false;
+              setCurrent("");
+              latest.current.onChange();
+            });
+        }
+      } catch {
+        // Offline or signed out. The engine expires unclaimed jobs by itself.
+      } finally {
+        polling.current = false;
+      }
+    };
+    void tick();
+    const off = listen("pc-tick", () => void tick());
+    return () => {
+      void off.then((stop) => stop());
+      if (latest.current.paired) void vayuApi.desktopPoll(false).catch(() => {});
+    };
+  }, [enabled, paired]);
+
+  return { status, setStatus, current };
+}
+
+/** Mirrors state to the floating window and receives its requests. */
+export function useNativeOrb(view: OrbView, onAction: (action: OrbAction) => void) {
+  const latest = useRef({ view, onAction });
+  latest.current = { view, onAction };
+  const key = JSON.stringify(view);
+  useEffect(() => {
+    if (native) void emitTo("orb", "orb-view", latest.current.view);
+  }, [key]);
+  useEffect(() => {
+    if (!native) return;
+    const off = listen<OrbAction>("orb-action", (e) => {
+      if (e.payload.type === "ready") void emitTo("orb", "orb-view", latest.current.view);
+      else latest.current.onAction(e.payload);
+    });
+    return () => void off.then((stop) => stop());
+  }, []);
+}

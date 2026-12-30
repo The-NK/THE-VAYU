@@ -25,11 +25,13 @@ import {
 import { ApiError, pair, stream, vayuApi } from "./api/client";
 import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
 import { FloatingOrb, type OrbState } from "./components/FloatingOrb";
+import { PcControlCard } from "./components/PcControlCard";
 import { OnboardingCard } from "./components/OnboardingCard";
 import { ResearchPanel } from "./components/ResearchPanel";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
 import { LOCALES } from "./i18n";
+import { native, pc, useNativeOrb, usePcControl } from "./native";
 import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from "./settings";
 import type {
   AuditEntry,
@@ -156,6 +158,18 @@ export function App() {
   const running = useRef(false);
   const retry = useRef({ text: "", id: "" });
   const activeTask = tasks[0];
+  const refreshTasks = () => void vayuApi.listTasks().then(setTasks).catch(() => {});
+  const pcControl = usePcControl(paired, refreshTasks, notice);
+
+  // A step on the PC finishes later, so watch the task until it settles.
+  const waitingOnPc = tasks.some(
+    (t) => t.status === "executing" || t.steps.some((s) => s.status === "stopping"),
+  );
+  useEffect(() => {
+    if (!paired || !waitingOnPc) return;
+    const id = setInterval(refreshTasks, 1500);
+    return () => clearInterval(id);
+  }, [paired, waitingOnPc]);
 
   const granted = (id: string) =>
     permissions.some((p) => p.permission_id === id && p.granted);
@@ -293,7 +307,7 @@ export function App() {
         paired
       ) {
         e.preventDefault();
-        updateSettings({ ...settings, orbEnabled: !settings.orbEnabled });
+        toggleOrb();
       }
       if (
         (e.ctrlKey || e.metaKey) &&
@@ -318,7 +332,7 @@ export function App() {
       window.removeEventListener("offline", lost);
       window.removeEventListener("online", back);
     };
-  }, [paired, tab, settings]);
+  }, [paired, tab, settings, pcControl.status]);
 
   useEffect(() => {
     if (!alarms.length && !reminders.some((r) => r.status === "scheduled")) return;
@@ -338,8 +352,8 @@ export function App() {
     void voice.listen();
   }
 
-  function submit() {
-    const text = input.trim();
+  function submit(command?: string) {
+    const text = (command ?? input).trim();
     if (
       !text ||
       busy ||
@@ -462,6 +476,8 @@ export function App() {
           ? "speaking"
           : voice.phase === "Paused"
             ? "paused"
+            : pcControl.current || waitingOnPc
+              ? "executing"
             : busy
               ? mode === "plan"
                 ? "planning"
@@ -475,6 +491,51 @@ export function App() {
                   : activeTask?.status === "completed"
                     ? "completed"
                     : "idle";
+
+  useNativeOrb(
+    {
+      paired,
+      state: orbState,
+      busy,
+      micActive: voice.micActive,
+      text: link
+        ? "Open Vayu to review this link."
+        : message || voice.phase || phase || input || activeTask?.summary || "What’s on your mind?",
+      approval:
+        activeTask?.status === "awaiting_confirmation" && activeTask.approval_id
+          ? { id: activeTask.approval_id, prompt: activeTask.summary }
+          : null,
+      pcEnabled: pcControl.status?.enabled ?? false,
+      dark,
+      reducedMotion: settings.reducedMotion,
+    },
+    (action) => {
+      if (!paired) return;
+      if (action.type === "send") submit(action.text);
+      else if (action.type === "dictate") startDictation();
+      else if (action.type === "stop") {
+        if (voice.phase === "Listening") voice.end.current();
+        else cancel();
+        if (activeTask?.status === "executing")
+          change(() => vayuApi.cancelTask(activeTask.task_id));
+      } else if (action.type === "approve" || action.type === "decline") {
+        // Only the request that was on screen can be answered.
+        if (activeTask?.approval_id !== action.id) return;
+        change(() =>
+          vayuApi.confirmTask(activeTask.task_id, action.type === "approve", {
+            approval_id: activeTask.approval_id,
+            plan_version: activeTask.plan_version,
+            approval_digest: activeTask.approval_digest,
+          }),
+        );
+      }
+    },
+  );
+
+  function toggleOrb() {
+    if (native) void pc.orb(!pcControl.status?.orb_visible);
+    else updateSettings({ ...settings, orbEnabled: !settings.orbEnabled });
+  }
 
   const rootAttrs = {
     "data-dark": dark,
@@ -574,7 +635,7 @@ export function App() {
           <button
             aria-label="Toggle floating orb"
             title={copy.floatingOrb}
-            onClick={() => updateSettings({ ...settings, orbEnabled: !settings.orbEnabled })}
+            onClick={toggleOrb}
           >
             <Sparkles aria-hidden="true" />
           </button>
@@ -1283,6 +1344,15 @@ export function App() {
           </section>
         )}
 
+        {tab === "security" && native && pcControl.status && (
+          <PcControlCard
+            status={pcControl.status}
+            granted={granted("desktop.control")}
+            onStatus={pcControl.setStatus}
+            onNotice={notice}
+          />
+        )}
+
         {tab === "settings" && (
           <SettingsCenter
             settings={settings}
@@ -1341,14 +1411,14 @@ export function App() {
             { id: "nav-security", label: "Go to Permissions", category: "Tab", run: () => navigate("security") },
             { id: "nav-settings", label: "Go to Settings", category: "Tab", run: () => navigate("settings") },
             { id: "new-topic", label: "Start new topic", category: "Workspace", run: () => { setTab("command"); setInput(""); preview(""); retry.current = { text: "", id: "" }; notice("Started a fresh topic context."); } },
-            { id: "toggle-orb", label: settings.orbEnabled ? "Hide floating orb" : "Show floating orb", category: "View", shortcut: "Ctrl+Shift+V", run: () => updateSettings({ ...settings, orbEnabled: !settings.orbEnabled }) },
+            { id: "toggle-orb", label: (native ? pcControl.status?.orb_visible : settings.orbEnabled) ? "Hide floating orb" : "Show floating orb", category: "View", shortcut: "Ctrl+Shift+V", run: toggleOrb },
             { id: "toggle-theme", label: dark ? "Switch to light theme" : "Switch to dark theme", category: "View", run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
-            { id: "native-launch", label: "Launch local OS app", category: "Native", disabled: true, disabledReason: "Requires paired native desktop or Android companion.", run: () => {} },
+            { id: "native-launch", label: "Open an app on your PC", category: "Native", run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
           ] as PaletteAction[]
         }
       />
 
-      {settings.orbEnabled && (
+      {settings.orbEnabled && !native && (
         <FloatingOrb
           state={orbState}
           level={voice.level}
@@ -1360,7 +1430,7 @@ export function App() {
             setInput(v);
             preview("");
           }}
-          onSubmit={submit}
+          onSubmit={() => submit()}
           onDictate={startDictation}
           onStop={voice.stop}
           onMuteToggle={() =>

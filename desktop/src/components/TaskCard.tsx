@@ -186,6 +186,14 @@ export function TaskCard({
         </div>
       )}
 
+      {task.status === "executing" && (
+        <div className="row">
+          <button type="button" disabled={busy} onClick={() => onCancelTask(task.task_id)}>
+            <Square aria-hidden="true" /> Stop
+          </button>
+        </div>
+      )}
+
       {task.status === "uncertain" && (
         <div className="review-box warn">
           <p className="review-title">Outcome uncertain — verify before retrying</p>
