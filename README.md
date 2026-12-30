@@ -36,6 +36,16 @@ The optional speech step uses curl, unzip, sha256sum and tar. It downloads the [
 5. Open **Settings** (searchable via `Search settings`) for General, Voice, Appearance, Floating assistant, AI, **Owner AI Vault** (owner-only, write-only encrypted credential registry supporting `Tavily Search` / `Brave Search` and LLM keys with re-authentication, dynamic N-key env discovery, rotation, catalog toggles, and estimated spend caps), Tools & devices, Privacy, Accessibility, and About/Diagnostics (`Vayu v0.4.0`, `/version`, SQLite integrity).
 6. Press `Enter` to send, `Shift+Enter` for newline, `Escape` to cancel/interrupt, `Ctrl/⌘ + K` to focus the command box, or `Ctrl/⌘ + Shift + P` for the keyboard-navigable **Command Palette** (`role="listbox"`, focus restore on Escape, disabled native launch reason, zero admin actions for non-owners).
 
+## Control this PC, pair a phone and dictate in Hindi or Telugu
+
+These need the Windows app, built with `npx @tauri-apps/cli@2 build` in `desktop` or taken from the native build workflow. They were tested on a Windows Server 2022 virtual machine, not on a physical PC or phone.
+
+**PC control.** In **Permissions**, the owner grants **PC control**, then selects **Turn on** in the app. It turns off each time the app closes. Vayu can open, arrange and close apps, scroll, click and type. Typing, clicking and closing always ask first. `Esc` stops the current action, `Ctrl+Alt+X` stops it and turns PC control off, and `Ctrl+Alt+V` opens the floating control. Other apps must be allowed one by one. Command shells, administration tools, password managers and payment buttons stay blocked.
+
+**Phone over HTTPS.** Set `VAYU_PAIRING_KEY`, then start the engine with `python -m vayu_engine.serve --lan` from `backend`. The app shows a QR code and a separate one-time code. The phone trusts only the certificate named in that link, so nothing is installed in Windows or Android. Without `--lan`, the engine is reachable only from this PC.
+
+**Local dictation.** Set `VAYU_SPEECH_DIR` to a folder with a trusted TinyASR library and its packs, as described in [local speech](docs/tinyasr-local.md). The microphone list then offers English, Hindi with Hinglish, and Telugu. Audio stays on this PC and the text is a draft until you send it.
+
 ## Privacy
 
 The primary `VAYU_PAIRING_KEY` authenticates the sole **owner** (`role: "owner"`). Optional `VAYU_SECONDARY_KEYS` authenticate non-owner users (`role: "user"`) who are strictly isolated from `/owner/*` routes (`HTTP 403`) and cannot see Owner AI Vault UI. Public registration (`POST /auth/register`) always returns `HTTP 403`. Raw API keys are write-only, never returned in reads or client storage, and never exposed to assistant chat. Memory, checkpoints, and SQLite backups are Fernet-encrypted at rest.

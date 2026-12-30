@@ -122,7 +122,7 @@ function Orb() {
                 rows={2}
                 maxLength={1500}
                 aria-label="Command"
-                placeholder="Open Notepad"
+                placeholder="Try: open Notepad"
                 value={draft}
                 disabled={!view.paired}
                 onChange={(e) => setDraft(e.target.value)}

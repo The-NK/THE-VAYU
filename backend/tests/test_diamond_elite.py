@@ -321,6 +321,20 @@ def test_pairing_challenge_revocation_and_account_isolation(env_client):
     assert client.get("/ready", headers={"Authorization": f"Bearer {token_a}"}).status_code == 200
 
 
+def test_expired_pairing_code_pairs_nothing(env_client, monkeypatch):
+    client, *_ = env_client
+    code = client.post("/pairing/challenge", json={"ttl_seconds": 30}).json()["code"]
+    devices = {d["device_id"] for d in client.get("/devices").json()}
+    now = time.monotonic()
+    monkeypatch.setattr("vayu_engine.api.access.time.monotonic", lambda: now + 31)
+    late = client.post(
+        "/pairing/redeem",
+        json={"code": code, "account_id": "owner", "device_name": "Late", "platform": "android"},
+    )
+    assert late.status_code == 410 and "token" not in late.json()
+    assert {d["device_id"] for d in client.get("/devices").json()} == devices
+
+
 def test_provider_error_classification_and_malformed_plan(env_client):
     """AT-006, AT-007, AT-085, AT-086, AT-087."""
     client, app, *_ = env_client
