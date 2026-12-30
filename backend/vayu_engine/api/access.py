@@ -7,10 +7,12 @@ import time
 import uuid
 from collections import deque
 from datetime import UTC, datetime
+from urllib.parse import urlencode
 
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.requests import ClientDisconnect
 
 SUPPORTED_CLIENTS = frozenset({"0.1.0", "0.2.0", "0.3.0", "0.4.0"})
 
@@ -40,6 +42,7 @@ class OwnerReauthRequest(BaseModel):
 
 
 REAUTH_TTL_SECONDS = 900
+BODY_SECONDS = 10
 OWNER_SCOPES = ["*"]
 USER_SCOPES = ["assistant:use", "research:use", "artifacts:use", "code:inspect"]
 
@@ -50,6 +53,12 @@ def _role_for_account(account_id: str) -> str:
 
 def _scopes_for_role(role: str) -> list[str]:
     return list(OWNER_SCOPES if role == "owner" else USER_SCOPES)
+
+
+def pairing_link(address: str, port: int, fingerprint: str, account_id: str) -> str:
+    """Where the engine is and how to recognise it. The one-time code is never part of it."""
+    query = urlencode({"engine": f"{address}:{port}", "ca": fingerprint, "account": account_id})
+    return f"vayu://pair?{query}"
 
 
 def protect(app, config):
@@ -78,7 +87,8 @@ def protect(app, config):
     # sanitized auth failure trail (never stores secrets)
     auth_failures: deque[dict] = deque(maxlen=100)
 
-    attempts = deque()
+    # Counted apart so a stranger on the network can't use up this PC's own attempts.
+    attempts = {"local": deque(), "network": deque()}
     requests = deque()
     lock = asyncio.Lock()
     origins = set(config.cors_origins)
@@ -191,6 +201,7 @@ def protect(app, config):
         if info:
             info["reauth_at"] = 0.0
 
+    app.state.lan = None
     app.state.lock = lock
     app.state.origins = origins
     app.state.valid = lambda auth: session_info(auth) is not None
@@ -236,7 +247,8 @@ def protect(app, config):
             info = session_info(auth)
             if not info:
                 return error(401, "pairing_required")
-        bucket = attempts if (pairing or redeeming) else requests
+        local = request.client is None or request.client.host in {"127.0.0.1", "::1", "testclient"}
+        bucket = attempts["local" if local else "network"] if pairing or redeeming else requests
         while bucket and bucket[0] <= start - 60:
             bucket.popleft()
         if len(bucket) >= (20 if (pairing or redeeming) else 240):
@@ -264,6 +276,14 @@ def protect(app, config):
             length = request.headers.get("content-length", "0")
             if not length.isdigit() or len(length) > 6 or int(length) > max_len:
                 return error(413, "payload_too_large")
+            # Read the body before taking the lock, or a client that never sends it stops everyone.
+            try:
+                async with asyncio.timeout(BODY_SECONDS):
+                    await request.body()
+            except TimeoutError:
+                return error(408, "body_timeout")
+            except ClientDisconnect:
+                return error(400, "client_disconnected")
         async with lock:
             if not app.state.checkpoint_ok and path != "/pairing" and not (
                 request.method == "DELETE" and path.startswith("/devices/")
@@ -342,6 +362,19 @@ def protect(app, config):
             "code": code,
             "account_id": account_id,
             "expires_at": exp_iso,
+        }
+
+    @app.get("/pairing/link")
+    async def link(request: Request):
+        """How a phone reaches this engine. It holds no secret; the one-time code stays separate."""
+        lan = app.state.lan
+        if not lan:
+            return {"address": None, "link": None}
+        return {
+            "address": f"{lan['address']}:{lan['port']}",
+            "link": pairing_link(
+                lan["address"], lan["port"], lan["fingerprint"], request.state.account_id
+            ),
         }
 
     @app.post("/pairing/redeem")
