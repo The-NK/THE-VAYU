@@ -55,6 +55,7 @@ pub struct Host {
     running: Mutex<()>,
     finished: Mutex<VecDeque<String>>,
     expanded: AtomicBool,
+    dragging: AtomicBool,
     moved_at: Mutex<Option<Instant>>,
     key_errors: Mutex<Vec<String>>,
     ticks: AtomicU64,
@@ -100,6 +101,7 @@ impl Host {
             running: Mutex::new(()),
             finished: Mutex::new(VecDeque::new()),
             expanded: AtomicBool::new(false),
+            dragging: AtomicBool::new(false),
             moved_at: Mutex::new(None),
             key_errors: Mutex::new(Vec::new()),
             ticks: AtomicU64::new(0),
@@ -141,10 +143,10 @@ fn announce(app: &AppHandle) {
 }
 
 fn set_enabled(app: &AppHandle, enabled: bool) {
+    app.state::<Host>().enabled.store(enabled, Ordering::SeqCst);
     if !enabled {
         STOP.store(true, Ordering::SeqCst);
     }
-    app.state::<Host>().enabled.store(enabled, Ordering::SeqCst);
     announce(app);
 }
 
@@ -211,6 +213,8 @@ pub async fn pc_run(app: AppHandle, job_id: String, job: Action) -> Result<Repor
         let Ok(_turn) = host.running.try_lock() else {
             return refuse("This PC is still busy with another action.");
         };
+        // Reset before the check, so a stop that lands in between is not lost.
+        STOP.store(false, Ordering::SeqCst);
         if !host.enabled.load(Ordering::SeqCst) {
             return refuse("PC control is off on this PC. Nothing ran.");
         }
@@ -224,7 +228,6 @@ pub async fn pc_run(app: AppHandle, job_id: String, job: Action) -> Result<Repor
                 finished.pop_front();
             }
         }
-        STOP.store(false, Ordering::SeqCst);
         let allowed = lock(&host.saved).allowed_apps.clone();
         // Escape belongs to other apps except while Vayu is acting.
         let keys = worker.global_shortcut();
@@ -342,7 +345,10 @@ fn settle(app: &AppHandle) {
     let Some(orb) = app.get_webview_window("orb") else {
         return;
     };
-    if host.expanded.load(Ordering::SeqCst) || !orb.is_visible().unwrap_or(false) {
+    if host.expanded.load(Ordering::SeqCst)
+        || host.dragging.load(Ordering::SeqCst)
+        || !orb.is_visible().unwrap_or(false)
+    {
         return;
     }
     let Ok(now) = orb.outer_position() else {
@@ -401,6 +407,26 @@ pub fn orb_visible(app: AppHandle, visible: bool) -> Result<(), String> {
 pub struct Growth {
     left: bool,
     up: bool,
+}
+
+/// Follows the pointer, held at (`x`, `y`) inside the window, and snaps when `done`.
+/// Windows' own move loop never ends if the button is already up when it starts,
+/// which a quick flick causes, and it then ignores every later drag.
+#[tauri::command]
+pub fn orb_drag(app: AppHandle, x: i32, y: i32, done: bool) -> Result<(), String> {
+    let host = app.state::<Host>();
+    host.dragging.store(!done, Ordering::SeqCst);
+    if host.expanded.load(Ordering::SeqCst) {
+        return Ok(());
+    }
+    let orb = app.get_webview_window("orb").ok_or("no_orb")?;
+    let at = app.cursor_position().map_err(|e| e.to_string())?;
+    orb.set_position(tauri::PhysicalPosition::new(at.x as i32 - x, at.y as i32 - y))
+        .map_err(|e| e.to_string())?;
+    if done {
+        settle(&app);
+    }
+    Ok(())
 }
 
 /// Grow away from the nearest screen edges so the round button never moves.

@@ -1011,4 +1011,16 @@ h1.page-title {
   cursor: not-allowed;
 }
 
-
+label.plain {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+label.plain:not(.setting-row) {
+  border: 0;
+  padding-left: 0;
+}
+.vayu-btn {
+  flex-shrink: 0;
+}

@@ -95,6 +95,7 @@ export function usePcControl(
 
   useEffect(() => {
     if (!native || !enabled || !paired) return;
+    let live = true;
     const tick = async () => {
       if (polling.current) return;
       polling.current = true;
@@ -120,6 +121,8 @@ export function usePcControl(
               running.current = false;
               setCurrent("");
               latest.current.onChange();
+              // A multi-step command queues its next step as soon as this one is reported.
+              if (live) void tick();
             });
         }
       } catch {
@@ -131,6 +134,7 @@ export function usePcControl(
     void tick();
     const off = listen("pc-tick", () => void tick());
     return () => {
+      live = false;
       void off.then((stop) => stop());
       if (latest.current.paired) void vayuApi.desktopPoll(false).catch(() => {});
     };
@@ -153,6 +157,8 @@ export function useNativeOrb(view: OrbView, onAction: (action: OrbAction) => voi
       if (e.payload.type === "ready") void emitTo("orb", "orb-view", latest.current.view);
       else latest.current.onAction(e.payload);
     });
+    // The orb may have asked before this listener existed.
+    void off.then(() => emitTo("orb", "orb-view", latest.current.view));
     return () => void off.then((stop) => stop());
   }, []);
 }

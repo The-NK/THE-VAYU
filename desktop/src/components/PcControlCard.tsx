@@ -51,7 +51,7 @@ export function PcControlCard({ status, granted, onStatus, onNotice }: Props) {
         ] as const
       ).map(([label, field, choices]) => (
         <div className="setting-row" key={field}>
-          <label htmlFor={field}>{label}</label>
+          <label className="plain" htmlFor={field}>{label}</label>
           <select
             id={field}
             value={status[field]}
@@ -76,6 +76,7 @@ export function PcControlCard({ status, granted, onStatus, onNotice }: Props) {
       <p className="vayu-muted">Vayu can only open and control the apps you allow here.</p>
       <input
         type="search"
+        className="settings-search"
         aria-label="Find an app"
         placeholder="Find an app"
         value={query}
@@ -84,7 +85,7 @@ export function PcControlCard({ status, granted, onStatus, onNotice }: Props) {
       {!apps && <p className="vayu-muted">Reading installed apps…</p>}
       <div style={{ maxHeight: 280, overflowY: "auto" }}>
         {shown.map((app) => (
-          <label className="setting-row" key={app.id}>
+          <label className="setting-row plain" key={app.id}>
             {app.name}
             <input
               type="checkbox"

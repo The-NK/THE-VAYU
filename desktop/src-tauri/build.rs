@@ -17,6 +17,7 @@ fn main() {
         "pc_keys",
         "orb_visible",
         "orb_expand",
+        "orb_drag",
     ];
     tauri_build::try_build(
         tauri_build::Attributes::new()

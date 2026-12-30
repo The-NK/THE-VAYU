@@ -1,8 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ArrowUp, Maximize2, Mic, Square, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import ReactDOM from "react-dom/client";
 import { OrbIcon, STATE_META } from "./components/FloatingOrb";
 import type { OrbAction, OrbView } from "./native";
@@ -28,7 +27,8 @@ function Orb() {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState({ left: false, up: false });
   const [draft, setDraft] = useState("");
-  const press = useRef<{ x: number; y: number } | null>(null);
+  const press = useRef<{ x: number; y: number; grip: { x: number; y: number } } | null>(null);
+  const dragged = useRef(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -44,7 +44,8 @@ function Orb() {
       listen<OrbView>("orb-view", (e) => setView(e.payload)),
       listen("orb-open", () => void toggle(true)),
     ];
-    act({ type: "ready" });
+    // Ask for the state only once this window can hear the answer.
+    void Promise.all(offs).then(() => act({ type: "ready" }));
     return () => offs.forEach((off) => void off.then((stop) => stop()));
   }, []);
 
@@ -53,6 +54,13 @@ function Orb() {
   useEffect(() => {
     if (approval) void toggle(true);
   }, [approval]);
+
+  function drag(e: ReactPointerEvent) {
+    const from = press.current;
+    if (!from || open) return;
+    if (Math.hypot(e.screenX - from.x, e.screenY - from.y) > 4) dragged.current = true;
+    if (dragged.current) void invoke("orb_drag", { ...from.grip, done: false });
+  }
 
   function send() {
     if (!draft.trim() || view.busy || !view.paired) return;
@@ -162,22 +170,28 @@ function Orb() {
         aria-expanded={open}
         aria-label={`Vayu, ${meta.label}. ${open ? "Collapse" : "Open"} the floating control.`}
         onPointerDown={(e) => {
-          press.current = { x: e.screenX, y: e.screenY };
+          if (e.button !== 0) return;
+          const scale = window.devicePixelRatio;
+          press.current = {
+            x: e.screenX,
+            y: e.screenY,
+            grip: { x: Math.round(e.clientX * scale), y: Math.round(e.clientY * scale) },
+          };
+          dragged.current = false;
+          // A quick flick leaves this small window before the first move event.
+          e.currentTarget.setPointerCapture(e.pointerId);
         }}
-        onPointerMove={(e) => {
-          const from = press.current;
-          if (!from || open || !e.buttons) return;
-          if (Math.hypot(e.screenX - from.x, e.screenY - from.y) > 4) {
-            press.current = null;
-            void getCurrentWindow().startDragging();
+        onPointerMove={drag}
+        onPointerUp={drag}
+        onLostPointerCapture={() => {
+          if (press.current && dragged.current) {
+            void invoke("orb_drag", { ...press.current.grip, done: true });
           }
+          press.current = null;
         }}
         onClick={(e) => {
-          // A drag clears the press, so it never also counts as a click. Keyboard clicks have detail 0.
-          if (press.current || e.detail === 0) {
-            press.current = null;
-            void toggle(!open);
-          }
+          // Keyboard clicks have detail 0 and never follow a drag.
+          if (e.detail === 0 || !dragged.current) void toggle(!open);
         }}
       >
         <OrbIcon state={view.paired ? view.state : "idle"} />
