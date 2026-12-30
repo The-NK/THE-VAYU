@@ -196,6 +196,16 @@ class MemoryStore:
                 granted=False,
             ),
             PermissionGrant(
+                permission_id="desktop.control",
+                title="PC control",
+                description=(
+                    "Open apps, manage windows and scroll on your PC. "
+                    "Clicking, typing and closing always ask first."
+                ),
+                scope="desktop.control",
+                granted=False,
+            ),
+            PermissionGrant(
                 permission_id="android.accessibility",
                 title="Scoped Accessibility Bridge",
                 description="Navigate non-sensitive apps; strictly blocked from banking, passwords, and 2FA.",

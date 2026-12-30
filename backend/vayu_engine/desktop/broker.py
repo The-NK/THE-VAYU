@@ -1,0 +1,127 @@
+"""Hands approved actions to one paired PC and accepts one result for each.
+
+Jobs stay in memory only. A restart drops them instead of replaying input on
+somebody's PC.
+"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+PRESENCE_SECONDS = 10.0
+QUEUE_SECONDS = 20.0
+RUN_SECONDS = 60.0
+
+
+class DesktopUnavailable(RuntimeError):
+    """No single PC is ready to take work for this account."""
+
+
+@dataclass
+class DesktopJob:
+    task_id: str
+    step_id: str
+    account_id: str
+    device_id: str
+    action: str
+    params: dict[str, Any]
+    queued_at: float
+    claimed_at: float | None = None
+    stop: bool = False
+    job_id: str = field(default_factory=lambda: f"job_{uuid.uuid4().hex}")
+
+
+class DesktopBroker:
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        # (account_id, device_id) -> last poll
+        self._seen: dict[tuple[str, str], float] = {}
+        self._jobs: dict[str, DesktopJob] = {}
+
+    def _present(self, account_id: str, device_id: str) -> bool:
+        seen = self._seen.get((account_id, device_id))
+        return seen is not None and self._clock() - seen <= PRESENCE_SECONDS
+
+    def online(self, account_id: str) -> list[str]:
+        return [d for a, d in self._seen if a == account_id and self._present(a, d)]
+
+    def enqueue(
+        self, *, account_id: str, task_id: str, step_id: str, action: str, params: dict[str, Any]
+    ) -> DesktopJob:
+        devices = self.online(account_id)
+        if not devices:
+            raise DesktopUnavailable(
+                "Your PC isn’t connected. Open Vayu on the PC and turn on PC control. Nothing ran."
+            )
+        if len(devices) > 1:
+            raise DesktopUnavailable(
+                "More than one PC has PC control on. Turn it off on the others. Nothing ran."
+            )
+        if any(j.account_id == account_id for j in self._jobs.values()):
+            raise DesktopUnavailable("Your PC is still busy with another action. Nothing ran.")
+        job = DesktopJob(
+            task_id=task_id,
+            step_id=step_id,
+            account_id=account_id,
+            device_id=devices[0],
+            action=action,
+            params=dict(params),
+            queued_at=self._clock(),
+        )
+        self._jobs[job.job_id] = job
+        return job
+
+    def poll(self, account_id: str, device_id: str) -> tuple[DesktopJob | None, bool]:
+        """Record presence, claim at most one job, and say whether to stop the current one."""
+        self._seen[(account_id, device_id)] = self._clock()
+        mine = [
+            j for j in self._jobs.values() if (j.account_id, j.device_id) == (account_id, device_id)
+        ]
+        if any(j.claimed_at is not None for j in mine):
+            return None, any(j.stop for j in mine)
+        for job in mine:
+            job.claimed_at = self._clock()
+            return job, False
+        return None, False
+
+    def leave(self, account_id: str, device_id: str) -> None:
+        self._seen.pop((account_id, device_id), None)
+
+    def finish(self, job_id: str, account_id: str, device_id: str) -> DesktopJob:
+        job = self._jobs.get(job_id)
+        if job is None or (job.account_id, job.device_id) != (account_id, device_id):
+            raise KeyError("unknown_job")
+        if job.claimed_at is None:
+            raise ValueError("job_not_claimed")
+        return self._jobs.pop(job_id)
+
+    def cancel(self, task_id: str) -> bool:
+        """Drop queued work. Returns True when the PC had already started it."""
+        started = False
+        for job in [j for j in self._jobs.values() if j.task_id == task_id]:
+            if job.claimed_at is None:
+                del self._jobs[job.job_id]
+            else:
+                job.stop = started = True
+        return started
+
+    def expired(self) -> list[DesktopJob]:
+        """Remove and return jobs that can no longer produce a trustworthy result."""
+        now = self._clock()
+        gone = [
+            j
+            for j in self._jobs.values()
+            if (
+                now - j.claimed_at > RUN_SECONDS
+                if j.claimed_at is not None
+                else now - j.queued_at > QUEUE_SECONDS
+                or not self._present(j.account_id, j.device_id)
+            )
+        ]
+        for job in gone:
+            del self._jobs[job.job_id]
+        return gone

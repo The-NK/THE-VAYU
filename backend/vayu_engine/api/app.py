@@ -415,6 +415,17 @@ class CodeInspectRequest(BaseModel):
     proposed_patch: str | None = Field(default=None, max_length=8000)
 
 
+class DesktopPollRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+
+
+class DesktopResultRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    outcome: str = Field(pattern="^(done|failed|stopped|unverified)$")
+    detail: str = Field(min_length=1, max_length=240)
+
+
 @dataclass
 class VayuRuntime:
     config: VayuConfig
@@ -523,6 +534,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             if tid in restored and key.partition(":")[0] != restored[tid].account_id:
                 raise CheckpointError("Invalid task ownership")
         runtime.orchestrator.tasks.update(restored)
+        runtime.orchestrator.recover_interrupted()
         seen.update(loaded["idempotency"])
         runtime.tools.calendar_events.update(loaded["calendar_events"])
         reminders.update(loaded["reminders"])
@@ -571,6 +583,46 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def req_account(request: Request) -> str:
         return getattr(request.state, "account_id", "owner")
 
+    def publish(task: TaskSession) -> None:
+        persist_state()
+        emit_event("task.updated", task.task_id, task.account_id, {"status": task.status.value})
+
+    def expire_desktop_jobs() -> None:
+        for task in runtime.orchestrator.expire_desktop_jobs():
+            publish(task)
+
+    @app.post("/desktop/poll")
+    def desktop_poll(req: DesktopPollRequest, request: Request) -> dict[str, Any]:
+        """The PC's heartbeat. It also collects the next approved job and any stop signal."""
+        acct, device = req_account(request), request.state.device_id
+        desktop = runtime.tools.desktop
+        permitted = runtime.memory.permissions["desktop.control"].granted
+        if req.enabled and permitted:
+            expire_desktop_jobs()
+            job, stop = desktop.poll(acct, device)
+        else:
+            desktop.leave(acct, device)
+            expire_desktop_jobs()
+            job, stop = None, True
+        return {
+            "job": {"job_id": job.job_id, "action": job.action, "params": job.params} if job else None,
+            "stop": stop,
+            "permitted": permitted,
+        }
+
+    @app.post("/desktop/jobs/{job_id}/result")
+    def desktop_result(job_id: str, req: DesktopResultRequest, request: Request) -> dict[str, bool]:
+        try:
+            job = runtime.tools.desktop.finish(job_id, req_account(request), request.state.device_id)
+        except KeyError:
+            raise HTTPException(404, "unknown_job") from None
+        except ValueError:
+            raise HTTPException(409, "job_not_claimed") from None
+        task = runtime.orchestrator.finish_desktop_job(job, req.outcome, req.detail)
+        if task:
+            publish(task)
+        return {"recorded": task is not None}
+
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
         return JSONResponse({"detail": "invalid_input"}, 422)
@@ -580,6 +632,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         acct = req_account(request)
         agent = runtime.orchestrator
         for tid in [k for k, task in agent.tasks.items() if task.account_id == acct]:
+            runtime.tools.desktop.cancel(tid)
             del agent.tasks[tid]
         # Retain idempotency tombstones so clearing history cannot replay a write.
         for key in list(agent.session_context):
@@ -646,7 +699,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         }
 
     @app.get("/capabilities")
-    def capabilities() -> dict[str, Any]:
+    def capabilities(request: Request) -> dict[str, Any]:
+        pc_online = bool(runtime.tools.desktop.online(req_account(request)))
         return {
             "modes": [
                 {"id": "ask", "label": "Ask", "status": "available", "side_effects": "read_only"},
@@ -660,7 +714,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 {"id": "voice.microphone", "label": "Microphone & voice", "status": "permission_required", "granted": runtime.memory.permissions["voice.microphone"].granted},
                 {"id": "browser.research", "label": "Allowlisted browser links", "status": "permission_required", "granted": runtime.memory.permissions["browser.research"].granted},
                 {"id": "apps.messaging", "label": "Outbound messaging", "status": "unavailable", "reason": "No messaging provider connected. Preview only."},
-                {"id": "native.launch", "label": "Local OS app launch", "status": "unavailable", "reason": "Requires paired native companion."},
+                {
+                    "id": "desktop.control",
+                    "label": "PC control",
+                    "status": "available" if pc_online else "unavailable",
+                    "granted": runtime.memory.permissions["desktop.control"].granted,
+                    "reason": None if pc_online else "Open Vayu on the PC and turn on PC control.",
+                },
             ],
             "hard_blocks": [
                 "financial_and_banking",
@@ -1823,6 +1883,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.get("/tasks", response_model=list[TaskSession])
     def list_tasks(request: Request, q: str = Query("", max_length=120)) -> list[TaskSession]:
         acct = req_account(request)
+        expire_desktop_jobs()
         items = [t for t in runtime.orchestrator.tasks.values() if t.account_id == acct]
         if q.strip():
             needle = q.strip().lower()
@@ -1836,6 +1897,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.get("/tasks/{task_id}", response_model=TaskSession)
     def get_task(task_id: str, request: Request) -> TaskSession:
         acct = req_account(request)
+        expire_desktop_jobs()
         task = runtime.orchestrator.tasks.get(task_id)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found")
@@ -1961,7 +2023,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return [p.model_dump() for p in runtime.memory.permissions.values()]
 
     @app.patch("/permissions/{permission_id}")
-    def update_permission(permission_id: str, req: UpdatePermissionRequest) -> dict[str, Any]:
+    def update_permission(
+        permission_id: str, req: UpdatePermissionRequest, request: Request
+    ) -> dict[str, Any]:
+        if permission_id == "desktop.control":
+            app.state.require_owner(request)
         try:
             return runtime.memory.set_permission(permission_id, req.granted).model_dump()
         except KeyError as exc:

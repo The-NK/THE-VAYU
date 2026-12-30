@@ -29,6 +29,8 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
+from vayu_engine.desktop import actions as desktop
+from vayu_engine.desktop.broker import DesktopJob
 from vayu_engine.models.memory import MemoryStore, RoutineSuggestion
 from vayu_engine.safety.policy_engine import (
     ActionProposal,
@@ -488,6 +490,14 @@ class AgentOrchestrator:
             raise IndexError("Invalid step index.")
 
         step = task.steps[step_index]
+        if desktop.is_desktop(step.proposal.action_type):
+            # The summary is derived from the fields, so it can't be edited on its own.
+            step.proposal = desktop.build(
+                step.proposal.action_type,
+                {**step.proposal.parameters, **(parameters or {})},
+                step.proposal.raw_utterance,
+            )
+            recipient = summary = parameters = None
         if recipient is not None:
             step.proposal.recipient = recipient.strip()
             if step.proposal.action_type == "send_message":
@@ -572,14 +582,24 @@ class AgentOrchestrator:
             return task
         task.active_device = device
         task.updated_at = datetime.now(UTC).isoformat()
+        started_on_pc = self.tools.desktop.cancel(task_id)
         for step in task.steps:
-            if step.status in ("pending", "planned", "awaiting_confirmation"):
+            if step.status == "running":
+                step.status = "stopping" if started_on_pc else "cancelled"
+                step.result_summary = (
+                    "Stop sent to your PC." if started_on_pc else "Cancelled before your PC started."
+                )
+            elif step.status in ("pending", "planned", "awaiting_confirmation"):
                 step.status = "cancelled"
         task.status = TaskStatus.CANCELLED
         task.approval_id = None
         task.approval_digest = None
         task.approval_expires_at = None
-        task.summary = "Cancelled at safe boundary. No further actions were executed."
+        task.summary = (
+            "Stop sent to your PC. The current action may have partly run."
+            if started_on_pc
+            else "Cancelled at safe boundary. No further actions were executed."
+        )
         self.audit.record(
             session_id=task.session_id,
             device=device,
@@ -629,6 +649,14 @@ class AgentOrchestrator:
             raise KeyError(f"Task '{task_id}' not found.")
         if task.status != TaskStatus.AWAITING_CONFIRMATION:
             raise ValueError(f"Task '{task_id}' is not awaiting confirmation.")
+
+        # Input on a PC always needs the exact approval that was shown.
+        if (
+            approved
+            and (approval_id is None or approval_digest is None)
+            and any(s.proposal.action_type in desktop.INPUT_ACTIONS for s in task.steps)
+        ):
+            raise PermissionError("approval_mismatch")
 
         # Enforce approval binding when supplied by client
         if approval_id is not None and approval_id != task.approval_id:
@@ -694,11 +722,14 @@ class AgentOrchestrator:
         return self._execute_task_steps(task)
 
     def _execute_task_steps(self, task: TaskSession, progress=None) -> TaskSession:
-        summaries: list[str] = []
-        reversible_ids: list[str] = []
+        # A task resumes here after each result from the PC, so keep what already ran.
+        summaries = [s.result_summary or "" for s in task.steps if s.status == "completed"]
+        reversible_ids: list[str] = list(task.reversible_entry_ids)
         had_failure = False
 
         for step in task.steps:
+            if step.status == "completed":
+                continue
             if had_failure:
                 step.status = "skipped"
                 continue
@@ -709,7 +740,15 @@ class AgentOrchestrator:
                     task.reversible_entry_ids = reversible_ids
                     task.summary = " ".join([*summaries, "Remaining steps cancelled."])
                     return task
-                exec_res = self._dispatch_step(step.proposal)
+                exec_res = self._dispatch_step(step.proposal, task, step)
+                if exec_res.pending:
+                    step.status = "running"
+                    step.result_summary = exec_res.summary
+                    task.status = TaskStatus.EXECUTING
+                    task.summary = " ".join([*summaries, exec_res.summary])
+                    task.reversible_entry_ids = reversible_ids
+                    task.updated_at = datetime.now(UTC).isoformat()
+                    return task
                 outcome = AuditOutcome.EXECUTED if exec_res.success else AuditOutcome.FAILED
                 if not exec_res.success:
                     had_failure = True
@@ -777,7 +816,82 @@ class AgentOrchestrator:
         task.updated_at = datetime.now(UTC).isoformat()
         return task
 
-    def _dispatch_step(self, proposal: ActionProposal) -> ToolExecutionResult:
+    def finish_desktop_job(self, job: DesktopJob, outcome: str, detail: str) -> TaskSession | None:
+        """Record what the PC reported for one step, then continue or stop the task.
+
+        `outcome` is done, failed, stopped or unverified. Only `done` means the
+        PC checked the effect of the action itself.
+        """
+        task = self.tasks.get(job.task_id)
+        step = next((s for s in task.steps if s.step_id == job.step_id), None) if task else None
+        if task is None or step is None or step.status not in ("running", "stopping"):
+            return None
+        was_cancelled = task.status == TaskStatus.CANCELLED
+        entry = self.audit.record(
+            session_id=task.session_id,
+            device="desktop",
+            action_type=step.proposal.action_type,
+            summary=detail,
+            verdict=step.decision.verdict,
+            risk_level=step.decision.risk_level,
+            rule_id=step.decision.rule_id,
+            outcome={"done": AuditOutcome.EXECUTED, "stopped": AuditOutcome.CANCELLED}.get(
+                outcome, AuditOutcome.FAILED
+            ),
+            reason=step.decision.reason,
+        )
+        step.audit_entry_id = entry.entry_id
+        step.result_summary = detail
+        step.status = {"done": "completed", "stopped": "cancelled", "unverified": "uncertain"}.get(
+            outcome, "failed"
+        )
+        task.updated_at = datetime.now(UTC).isoformat()
+        if outcome == "done" and not was_cancelled:
+            return self._execute_task_steps(task)
+        for later in task.steps:
+            if later.status in ("pending", "planned", "awaiting_confirmation"):
+                later.status = "skipped"
+        if was_cancelled or outcome == "stopped":
+            task.status = TaskStatus.CANCELLED
+        else:
+            task.status = TaskStatus.UNCERTAIN if outcome == "unverified" else TaskStatus.FAILED
+        task.summary = " ".join(
+            s.result_summary
+            for s in task.steps
+            if s.result_summary and s.status in ("completed", "failed", "uncertain", "cancelled")
+        )
+        task.tts_confirmation = self.voice.prepare_confirmation_speech(task.summary)
+        return task
+
+    def expire_desktop_jobs(self) -> list[TaskSession]:
+        changed = []
+        for job in self.tools.desktop.expired():
+            task = (
+                self.finish_desktop_job(job, "failed", "Your PC didn’t pick this up. Nothing ran.")
+                if job.claimed_at is None
+                else self.finish_desktop_job(
+                    job, "unverified", "Your PC started this but didn’t report back. Check the PC."
+                )
+            )
+            if task:
+                changed.append(task)
+        return changed
+
+    def recover_interrupted(self) -> None:
+        """After a restart, no job survives, so an unfinished task has an unknown result."""
+        for task in self.tasks.values():
+            if task.status == TaskStatus.EXECUTING:
+                for step in task.steps:
+                    if step.status == "running":
+                        step.status = "uncertain"
+                    elif step.status in ("pending", "planned", "awaiting_confirmation"):
+                        step.status = "skipped"
+                task.status = TaskStatus.UNCERTAIN
+                task.summary = "Vayu restarted during this task. Check the result before retrying."
+
+    def _dispatch_step(
+        self, proposal: ActionProposal, task: TaskSession, step: PlannedStep
+    ) -> ToolExecutionResult:
         action = proposal.action_type.lower()
         params = proposal.parameters
 
@@ -794,10 +908,13 @@ class AgentOrchestrator:
             return self.tools.list_sandbox_files(str(params.get("dir", ".")))
         if action == "read_file":
             return self.tools.read_sandbox_file(relative_path=str(params.get("path", "")))
-        if action == "open_app":
-            return self.tools.open_app(
-                app_name=proposal.target_app or "App",
-                target_package=proposal.target_package,
+        if desktop.is_desktop(action):
+            return self.tools.run_on_desktop(
+                account_id=task.account_id,
+                task_id=task.task_id,
+                step_id=step.step_id,
+                action=action,
+                params=params,
             )
         if action == "send_message":
             return self.tools.send_message(
@@ -845,7 +962,10 @@ class AgentOrchestrator:
 
         return ToolExecutionResult(
             success=False,
-            summary="Unsupported command. Try “Write note buy coffee” or “List events”.",
+            summary=str(
+                params.get("hint")
+                or "Unsupported command. Try “Write note buy coffee” or “List events”."
+            ),
         )
 
     # -----------------------------------------------------------------------
@@ -862,7 +982,12 @@ class AgentOrchestrator:
         lower = text.lower()
         ctx = dict(prior_ctx)
 
-        parts = re.split(r"\s+(?:and\s+)?then\s+", text, flags=re.IGNORECASE)
+        # Text inside quotes is content, not another step.
+        parts = re.split(
+            r"\s+(?:and\s+)?then\s+(?=[^\"“”]*(?:[\"“][^\"“”]*[\"”][^\"“”]*)*$)",
+            text,
+            flags=re.IGNORECASE,
+        )
         if 1 < len(parts) <= 5:
             plan = []
             for part in parts:
@@ -988,6 +1113,10 @@ class AgentOrchestrator:
                     raw_utterance=raw_input,
                 )
             ], ctx
+
+        desktop_action = desktop.parse(text, ctx, raw_input)
+        if desktop_action is not None:
+            return [desktop_action], ctx
 
         # 2. Follow-up channel/body override on an active messaging context
         #    e.g., "use Slack instead" or "make the message say running 10 mins late"
@@ -1134,19 +1263,6 @@ class AgentOrchestrator:
                     summary=f"Research {url}",
                     raw_utterance=raw_input,
                     parameters={"url": url},
-                )
-            ], ctx
-
-        # 8. Open app intent
-        open_match = re.search(r"^open\s+(.+)$", text, flags=re.IGNORECASE)
-        if open_match:
-            app_name = open_match.group(1).strip()
-            return [
-                ActionProposal(
-                    action_type="open_app",
-                    target_app=app_name,
-                    summary=f"Open {app_name}",
-                    raw_utterance=raw_input,
                 )
             ], ctx
 
