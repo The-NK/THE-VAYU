@@ -459,6 +459,16 @@ fn visible_frame(hwnd: HWND) -> RECT {
 }
 
 fn arrange(app: &App, hwnd: HWND, op: WindowOp) -> Step<Report> {
+    let report = place(app, hwnd, op)?;
+    // Otherwise the window can end up resized behind the one in use. The move
+    // itself already happened, so a refused focus change doesn't fail it.
+    if op != WindowOp::Minimize && report.outcome == Outcome::Done {
+        let _ = bring_to_front(app, hwnd);
+    }
+    Ok(report)
+}
+
+fn place(app: &App, hwnd: HWND, op: WindowOp) -> Step<Report> {
     let done = |text: &str| Ok(Report::new(Outcome::Done, format!("{text} {}.", app.name)));
     let limit = Duration::from_secs(3);
     unsafe {

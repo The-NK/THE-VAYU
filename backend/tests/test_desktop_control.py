@@ -232,6 +232,7 @@ def test_blocked_targets(world, text):
         ("calculator ko band karo", "desktop_close", {"app": "Calculator"}),
         ("notepad mein neeche scroll karo", "desktop_scroll",
          {"app": "Notepad", "direction": "down", "amount": 3}),
+        ('type " and more" in notepad', "desktop_type", {"app": "Notepad", "text": " and more"}),
         ("notepad mein hello likho", "desktop_type", {"app": "Notepad", "text": "hello"}),
         ("notepad mein Save par click karo", "desktop_click", {"app": "Notepad", "control": "Save"}),
         ("नोटपैड खोलो", "open_app", {"app": "Notepad"}),

@@ -94,7 +94,9 @@ def build(action_type: str, params: dict[str, Any], raw: str = "") -> ActionProp
         clean["control"] = _line(params.get("control"), "control name", 80)
         summary = f"Click “{clean['control']}” in {app} on your PC"
     else:
-        clean["text"] = _line(params.get("text"), "text", 1000)
+        _line(params.get("text"), "text", 1000)
+        # Typed exactly as approved, including spaces at either end.
+        clean["text"] = params["text"]
         assert_no_credentials(clean["text"])
         summary = f"Type “{clean['text']}” in {app} on your PC"
     return ActionProposal(
