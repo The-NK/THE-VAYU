@@ -1,3 +1,22 @@
+# Workflow verification · NOT READY
+
+Local application 1dd1c465792c2638a42d88740be530e0e8a56c16 on vayu/private-voice. The remote and verified binary baseline is 925eeb4. No new deployment, native build, paid inference or merge. Review [the proposed staging and cost limits](staging/PLAN.md) before any provisioning. Use [the device checklist](staging/DEVICES.md) with newly built candidate clients only after approval.
+
+All three prior documents are present byte-for-byte in the 12,563-line master. Run python scripts/check_workflows.py followed by the paths of the 12000, 8000, 6000 and 700 documents in that order. Older counts below are historical. The new workflow ledger has 66 families and 528 cases. Four passed, 325 are provisionally blocked by their fixture or independent review, 199 have not run. Zero recorded failures and zero N/A. This is a first-pass classification, not an independent audit. Open cases include partial tests. No extra formal acceptance credit was taken.
+
+## Candidate evidence
+
+On Linux, backend python -m pytest -v passed 131 tests with one Starlette deprecation warning. Ruff and desktop npm run build passed. To repeat the Chromium checks use node reminder_lifecycle.mjs against the disposable tester engine and client described in docs/native-expansion.md, then node voice_lifecycle.mjs. Use the staging offline reproduction commands for the encrypted restore test.
+
+- WQ-281 verified saved in-app delivery, dismissal, postponement, cancellation, deduplication and exact UTC conversion. The desktop must be open for a live alert. Ask and Plan showed a preview without writing. OS notification delivery and concurrent clients remain unverified.
+- WQ-283 and WQ-284 verified timezone ambiguity handling, atomic edits and denial of another account's edit and deletion. The test covered America/New_York daylight transitions, UTC, Asia/Kolkata and the browser alias Asia/Calcutta.
+- WQ-475 verified that invalid encrypted state blocks new work. The disposable draft and completed rename survived restoration. On checkpoint_recovery_required close traffic, preserve the failed volume, verify the last good snapshot and key, restore to a separate volume and restart. Inspect completed effects before retrying. Do not initialize the restored volume.
+- Account context no longer falls back to shared session aliases. Clearing task history retains replay protection and other accounts' records. This does not repair any previously contaminated records. Review older snapshots before use.
+
+Next verify actual interruption during checkpoint placement on a disposable volume, independent native speech data and authorized hardware. No physical/native parity or provider readiness is implied. See /workspace/evidence/ultimate/workflows.csv for the current ledger and /workspace/evidence/ultimate for logs.
+
+## Historical expansion checkpoint
+
 # Native expansion · NOT READY
 
 Application 2f0ae950f211bd3658834f0241351e8411d6f890 on vayu/private-voice. Remote baseline 925eeb4. See [native evidence](docs/native-expansion.md), [staging approval](staging/PLAN.md), [device instructions](staging/DEVICES.md) and [speech findings](staging/SPEECH.md). No deployment, new native build, merge or paid request. Verify the candidate in Windows and Android CI before installation. The earlier binaries remain baseline artifacts only.

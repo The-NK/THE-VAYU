@@ -45,7 +45,7 @@ Stop if the package already exists, signature verification fails or the phone is
 
 ## Separate staging builds after approval
 
-Use a clean checkout of 2f0ae95 for both candidate clients. The original 925eeb4 downloads do not contain one-time Android pairing or version enforcement. Use the approved private DNS name reachable through VPN on both devices. Confirm the certificate is trusted by the OS and Android app. Android may reject user-added roots. Use a system-trusted chain. Do not relax the network policy.
+Use a clean checkout of 1dd1c46 for both candidate clients. The original 925eeb4 downloads do not contain one-time Android pairing or version enforcement. Use the approved private DNS name reachable through VPN on both devices. Confirm the certificate is trusted by the OS and Android app. Android may reject user-added roots. Use a system-trusted chain. Do not relax the network policy.
 
 On Windows install Node 22, Rust stable MSVC, Visual Studio C++ Build Tools and WebView2 for the Tauri build. Node here is solely the existing frontend build tool. Use JDK 17 and SDK 35 for Android. Run from the repository root in PowerShell, stopping at any nonzero exit.
 

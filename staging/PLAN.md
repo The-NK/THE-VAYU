@@ -6,17 +6,17 @@
 
 ## Scope and controls
 
-Use The-NK/THE-VAYU branch vayu/private-voice, local engine candidate 2f0ae950f211bd3658834f0241351e8411d6f890 based on 925eeb4a2def36e06017685b6f84668fb5348560. The original FastAPI object runs as one Uvicorn worker, UID 10001. Use the separate reviewed staging files here with the tested candidate image. No changes to main, Render, production, or the native artifacts. No second runtime. The existing free Render blueprint lacks durable storage.
+Use The-NK/THE-VAYU branch vayu/private-voice, local engine candidate 1dd1c465792c2638a42d88740be530e0e8a56c16 based on 925eeb4a2def36e06017685b6f84668fb5348560. The original FastAPI object runs as one Uvicorn worker, UID 10001. Use the separate reviewed staging files here with the tested candidate image. No changes to main, Render, production, or the native artifacts. No second runtime. The existing free Render blueprint lacks durable storage.
 
-The local Linux image ID is sha256:4ff06dc64fa8cfd50e39ebb1f523a6a84656aca7055bea44a00734f42ff29999. This is an image ID, not a registry digest. Transfer by owner-approved private channel after approval, verify the export hash independently and compare docker image inspect output. A new build needs fresh verification because dependencies can change.
+The local Linux image ID is sha256:29d624e070db939b0d68a29907f50d1320dcef5c5b8fe176564da6f614196214. This is an image ID, not a registry digest. Transfer by owner-approved private channel after approval, verify the export hash independently and compare docker image inspect output. A new build needs fresh verification because dependencies can change.
 
 ## Offline reproduction
 
-From the repository root verify that vayu-validation:925eeb4 has image ID sha256:c5eaaeb15a52725d62d1f195b0694fdc01edf1578f60e65e2831f3556fb9712d before building. The staging Dockerfile copies just the three updated Python modules into that exact local base. The original base loses notes on restart. Never revert to that base for active note storage. If the base is unavailable rebuild from the original backend Dockerfile at the candidate commit and repeat all tests and approval with the new ID.
+Activate the backend virtual environment with tzdata 2026.6 installed and Docker Buildx available. From the repository root verify that vayu-validation:925eeb4 has image ID sha256:c5eaaeb15a52725d62d1f195b0694fdc01edf1578f60e65e2831f3556fb9712d before building. The staging Dockerfile copies just the five updated Python modules and the pinned tzdata package into that exact local base. The original base loses notes on restart. Never revert to that base for active note storage. If the base is unavailable rebuild from the original backend Dockerfile at the candidate commit and repeat all tests and approval with the new ID.
 
 ```sh
-docker build --network none --pull=false -f staging/Dockerfile -t vayu-validation:bx-v2 backend
-sh staging/rehearse.sh vayu-validation:bx-v2
+sh staging/build-offline.sh
+sh staging/rehearse.sh vayu-validation:wq-v2
 ```
 
 The disposable rehearsal uses loopback, synthetic keys and temporary mounts. It verifies TLS, access controls, encrypted archive integrity and application restart. It cannot verify the VPN, host disk, real certificate, native clients, power loss, restore time or firewall. The separate persistent Docker volume test at 925eeb4 covered the credential registry. The note store rewrites its encrypted file on each change. Keep staging small and use one writer only.
@@ -28,7 +28,7 @@ The disposable rehearsal uses loopback, synthetic keys and temporary mounts. It 
 3. Use an encrypted Docker data root. Ensure launch.py is readable by UID 10001 and protected against modification. In the staging directory set these nonsecret values with the approved host details. Keep the firewall closed to clients during initialization.
 
 ```sh
-export VAYU_STAGE_IMAGE=sha256:4ff06dc64fa8cfd50e39ebb1f523a6a84656aca7055bea44a00734f42ff29999
+export VAYU_STAGE_IMAGE=sha256:29d624e070db939b0d68a29907f50d1320dcef5c5b8fe176564da6f614196214
 export VAYU_STAGE_VOLUME=vayu-staging-001
 export VAYU_STAGE_IP='<approved private IPv4>'
 export VAYU_STAGE_HOST='<approved DNS name>'
