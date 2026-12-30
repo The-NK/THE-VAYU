@@ -20,15 +20,15 @@ Native speakers, 20 clips per language from the test split of [FLEURS](https://h
 
 | Language | Word error rate | Character error rate | Empty results | Time per clip, p50 | p95 |
 |---|---:|---:|---:|---:|---:|
-| English | 9.1% | 5.3% | 0 | 0.79 s | 0.86 s |
-| Hindi | 10.1% | 6.4% | 0 | 1.21 s | 2.18 s |
-| Telugu | 16.9% | 3.0% | 0 | 1.37 s | 2.04 s |
+| English | 9.1% | 5.3% | 0 | 0.78 s | 0.88 s |
+| Hindi | 10.1% | 6.4% | 0 | 1.09 s | 1.57 s |
+| Telugu | 16.9% | 3.0% | 0 | 1.30 s | 2.04 s |
 
-The time covers loading the pack and recognising a clip of about 11 seconds. Other work was running on the same CPUs. Two of the Hindi clips contain numbers (100, 70), and every number was right.
+The time covers loading the pack and recognising a clip of about 11 seconds. The CPUs were otherwise idle. Five of the 20 Hindi clips contain numbers. Every value was right, but three number words came back as digits (11, 16 and 5), which count as errors.
 
 Synthetic voices:
 
-- **The three original CE-082 sentences.** English had no errors with any voice. Hindi had none with Kokoro voices. Telugu had one word split in two across four Piper clips. With the robotic eSpeak voice used in the first test, Hindi and Telugu still come back empty. That voice, not the recogniser setup, explains most of the earlier failure.
+- **The three original CE-082 sentences.** English had no errors with any voice. Hindi had none with Kokoro voices. Telugu had two words joined into one (ఈరోజు) in one of four Piper clips in file mode and two of four in stream mode. With the robotic eSpeak voice, Hindi comes back empty and Telugu comes back empty or incomplete. A voice of that kind probably explains the earlier failure, but the engine used for the first test was not recorded.
 - **Hinglish, 32 clips.** The Hindi pack in stream mode had a 23.6% word error rate and no empty results. The English pack had 72.2%, so Vayu uses the Hindi pack.
 - **Spoken PC commands**, from voice to the right action, on clips not used for tuning: 36 of 40 in Hindi and 32 of 42 in Telugu, at different speeds or with 15 dB noise. No miss became a different valid action.
 
