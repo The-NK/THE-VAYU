@@ -178,6 +178,7 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
             <option value="gemini">Gemini</option>
             <option value="anthropic">Anthropic</option>
             <option value="openrouter">OpenRouter</option>
+            <option value="nvidia">NVIDIA NIM</option>
             <option value="tavily">Tavily Search</option>
             <option value="brave">Brave Search</option>
             <option value="custom">Custom</option>
@@ -240,6 +241,7 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
           <option value="gemini">Gemini</option>
           <option value="anthropic">Anthropic</option>
           <option value="openrouter">OpenRouter</option>
+          <option value="nvidia">NVIDIA NIM</option>
           <option value="custom">Custom</option>
         </select>
         <select

@@ -35,6 +35,7 @@ KNOWN_PROVIDERS = frozenset(
         "gemini",
         "anthropic",
         "openrouter",
+        "nvidia",
         "tavily",
         "brave",
         "custom",
@@ -46,6 +47,7 @@ ENV_KEY_PREFIXES: dict[str, str] = {
     "GEMINI_API_KEY": "gemini",
     "GOOGLE_API_KEY": "gemini",
     "ANTHROPIC_API_KEY": "anthropic",
+    "NVIDIA_API_KEY": "nvidia",
     "OPENROUTER_API_KEY": "openrouter",
     "TAVILY_API_KEY": "tavily",
     "BRAVE_API_KEY": "brave",
@@ -53,8 +55,16 @@ ENV_KEY_PREFIXES: dict[str, str] = {
     "VAYU_PROVIDER_KEY": "custom",
 }
 _NUMBERED_ENV_RE = re.compile(
-    r"^(OPENAI_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|ANTHROPIC_API_KEY|OPENROUTER_API_KEY|TAVILY_API_KEY|BRAVE_API_KEY|VAYU_LLM_API_KEY|VAYU_PROVIDER_KEY)(?:_(\d+))?$"
+    r"^(" + "|".join(map(re.escape, ENV_KEY_PREFIXES)) + r")(?:_([0-9]+))?$"
 )
+
+
+def _env_order(name: str):
+    match = _NUMBERED_ENV_RE.fullmatch(name)
+    if not match:
+        return (name, 0, "", "")
+    digits = (match[2] or "").lstrip("0") or ("0" if match[2] else "")
+    return (match[1], len(digits), digits, name)
 
 
 class VaultError(ValueError):
@@ -107,6 +117,7 @@ class OwnerCredentialVault:
         self._fernet = fernet
         self._salt: str = secrets.token_hex(32)
         self._records: dict[str, dict[str, Any]] = {}
+        self._retired: set[str] = set()
         self._audit: deque[dict[str, Any]] = deque(maxlen=500)
         self.load()
 
@@ -148,6 +159,7 @@ class OwnerCredentialVault:
             payload = json.loads(raw.decode("utf-8"))
             if isinstance(payload, dict) and payload.get("schema_version") == 1:
                 self._salt = str(payload.get("salt") or self._salt)
+                self._retired = set(payload.get("retired", []))
                 recs = payload.get("records") or {}
                 if isinstance(recs, dict):
                     self._records = recs
@@ -163,6 +175,7 @@ class OwnerCredentialVault:
         payload = {
             "schema_version": 1,
             "salt": self._salt,
+            "retired": sorted(self._retired),
             "records": self._records,
             "audit": list(self._audit),
             "updated_at": _now_iso(),
@@ -201,7 +214,7 @@ class OwnerCredentialVault:
         discovered = 0
         skipped_malformed = 0
         duplicates = 0
-        for name in sorted(source_env.keys()):
+        for name in sorted(source_env, key=_env_order):
             match = _NUMBERED_ENV_RE.match(name)
             if not match:
                 continue
@@ -216,7 +229,7 @@ class OwnerCredentialVault:
                 skipped_malformed += 1
                 continue
             tag = self._dedup_tag(provider, raw_val)
-            if any(r.get("dedup_tag") == tag and r["status"] != "revoked" for r in self._records.values()):
+            if tag in self._retired or any(r.get("dedup_tag") == tag and r["status"] != "revoked" for r in self._records.values()):
                 duplicates += 1
                 continue
             label = f"{provider} env" + (f" #{suffix}" if suffix else " base")
@@ -333,6 +346,8 @@ class OwnerCredentialVault:
             if other_id != credential_id and other.get("dedup_tag") == new_tag and other["status"] != "revoked":
                 raise VaultConflictError("duplicate_credential")
         now = _now_iso()
+        if rec.get("dedup_tag") and rec["dedup_tag"] != new_tag:
+            self._retired.add(rec["dedup_tag"])
         rec["secret"] = clean_secret
         rec["dedup_tag"] = new_tag
         rec["masked_hint"] = _masked_hint(clean_secret)
@@ -378,6 +393,8 @@ class OwnerCredentialVault:
             raise VaultConflictError("version_conflict")
         rec["status"] = status
         if status == "revoked":
+            if rec.get("dedup_tag"):
+                self._retired.add(rec["dedup_tag"])
             rec["secret"] = ""
             rec["dedup_tag"] = ""
             rec["masked_hint"] = "revoked"
@@ -402,6 +419,8 @@ class OwnerCredentialVault:
         if not rec:
             raise KeyError("credential_not_found")
         provider = rec["provider"]
+        if rec.get("dedup_tag"):
+            self._retired.add(rec["dedup_tag"])
         del self._records[credential_id]
         self._log_admin(
             actor_principal=actor_principal,
@@ -465,7 +484,10 @@ class OwnerCredentialVault:
             items = [r for r in items if r["provider"] == p]
         if st:
             items = [r for r in items if r["status"] == st]
-        items.sort(key=lambda r: (r["provider"], r["label"], r["credential_id"]))
+        items.sort(key=lambda r: (
+            r["provider"], _env_order(r["source"].removeprefix("env:")),
+            r["label"], r["credential_id"]
+        ))
         total = len(items)
         safe_limit = max(1, min(limit, 200))
         safe_offset = max(0, offset)
@@ -597,7 +619,7 @@ class OwnerCredentialVault:
         Never serialize the return value into API responses, logs, or audit records.
         """
         prov = provider.strip().lower()
-        for rec in self._records.values():
+        for rec in sorted(self._records.values(), key=lambda r: _env_order(r["source"].removeprefix("env:"))):
             if rec["provider"] == prov and rec["status"] == "enabled" and rec.get("secret"):
                 return str(rec["secret"])
         return None

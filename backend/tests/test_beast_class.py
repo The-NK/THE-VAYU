@@ -359,3 +359,19 @@ def test_at237_at238_at239_bulk_file_ops_collision_and_rollback(tmp_path, monkey
     assert (root / "existing.txt").read_text(encoding="utf-8") == "KEEP_ME"
     assert not (root / "docs/archived.txt").exists()
 
+
+
+def test_nvidia_discovery_requires_fresh_owner(tmp_path, monkeypatch):
+    import os
+
+    for name in list(os.environ):
+        if name.startswith("NVIDIA_API_KEY"):
+            monkeypatch.delenv(name)
+    app, client = _make_client(tmp_path, monkeypatch)
+    route = "/owner/catalog/nvidia/discover"
+    member = _pair(client, USER_B_KEY)
+    assert client.post(route, headers=member).status_code == 403
+    owner = _pair(client, OWNER_KEY)
+    assert client.post(route, headers=owner).json() == {"status": "unconfigured", "models": []}
+    app.state.expire_reauth(owner["Authorization"])
+    assert client.post(route, headers=owner).status_code == 403

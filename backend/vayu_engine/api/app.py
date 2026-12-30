@@ -34,6 +34,7 @@ from vayu_engine.models.memory import (
     assert_no_credentials,
 )
 from vayu_engine.models.sqlite_store import SQLiteDurableStore, SQLiteIntegrityError
+from vayu_engine.providers.nvidia import inventory as nvidia_inventory
 from vayu_engine.providers.router import ProviderRouter
 from vayu_engine.providers.vault import OwnerCredentialVault, VaultConflictError, VaultError
 from vayu_engine.research.providers import provider_capabilities
@@ -780,6 +781,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             )
         except KeyError as exc:
             raise HTTPException(404, "credential_not_found") from exc
+
+    @app.post("/owner/catalog/nvidia/discover")
+    def owner_discover_nvidia(request: Request) -> dict:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        return nvidia_inventory(runtime.vault)
 
     @app.get("/owner/catalog")
     def owner_get_catalog(request: Request) -> list[dict[str, Any]]:
