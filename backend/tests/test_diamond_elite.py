@@ -301,12 +301,15 @@ def test_pairing_challenge_revocation_and_account_isolation(env_client):
     assert ok.status_code == 200
     dev_id = ok.json()["device_id"]
     dev_token = ok.json()["token"]
+    devices = {d["device_id"] for d in client.get("/devices").json()}
     # Replay rejected
     replay = client.post(
         "/pairing/redeem",
         json={"code": chg["code"], "account_id": "owner", "device_name": "Replay", "platform": "android"},
     )
     assert replay.status_code == 409
+    assert "token" not in replay.json()
+    assert {d["device_id"] for d in client.get("/devices").json()} == devices
 
     # Revoke device -> immediately blocks token
     assert client.delete(f"/devices/{dev_id}").status_code == 200

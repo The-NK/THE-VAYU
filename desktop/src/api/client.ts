@@ -36,6 +36,10 @@ export class ApiError extends Error {
     super(message);
   }
 }
+const explain = (code: string) =>
+  code === "sensitive_input"
+    ? "That looks like a password, code or other secret, so Vayu didn’t use or save it."
+    : code.replaceAll("_", " ");
 async function send(path: string, init: RequestInit = {}, credential = bearer) {
   const url = new URL(BASE_URL);
   if (
@@ -63,7 +67,7 @@ async function send(path: string, init: RequestInit = {}, credential = bearer) {
       response.status,
       response.status === 401
         ? "Pair again with your engine key."
-        : String(detail.detail || "Engine unavailable").replaceAll("_", " "),
+        : explain(String(detail.detail || "Engine unavailable")),
     );
   }
   return response;
@@ -112,7 +116,7 @@ export async function stream(
     buffer = lines.pop()!;
     for (const line of lines) {
       const item = JSON.parse(line);
-      if (item.error) throw new Error(item.error.replaceAll("_", " "));
+      if (item.error) throw new Error(explain(item.error));
       if (item.phase) phase(item.phase);
       if (item.task)
         return {
