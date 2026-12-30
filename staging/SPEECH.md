@@ -1,3 +1,5 @@
+> Superseded on 30 December 2026. Clearer synthetic voices and native recordings are recognised, and CE-082 now has [measured results per language](../docs/tinyasr-local.md#measured-accuracy). The findings below describe the first robotic test voice.
+
 # TinyASR diagnostic results · CE-082 remains failed
 
 On Linux x86-64 the original ABI 10 library used the pinned English, Hindi and Telugu packs and Silero VAD described in [the local guide](../docs/tinyasr-local.md). The synthetic inputs matched the earlier WAV hashes. No personal audio or external inference was used.

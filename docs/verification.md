@@ -1,5 +1,7 @@
 # Vayu Verification Report (v0.4.0 Beast-Class Universal Candidate)
 
+> The newest results are in the [evidence manifest](evidence-manifest.md). They replace the statements below that Windows control, always-on-top and the Windows and Android builds are unverified, but only for a virtual machine. The text below is history.
+
 **Branch:** `vayu/private-voice` · **Release Gate Decision:** **`NOT READY`**
 
 All software, API, research, skill, exporter, SQLite integrity, UI, container, security, and dependency checks supported in this headless Linux environment passed. The release gate stays **`NOT READY`** until the blocked general web search key, Windows/Android native hosts, bulk file rename/move engine, physical audio, manual screen-reader audits, and owner-approved live staging/rollback checks listed in `docs/native-blocker-runbook.md` are completed.

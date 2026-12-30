@@ -1,6 +1,47 @@
-# Local TinyASR file recognition
+# Local TinyASR speech
 
-This opt-in Python CLI processes one WAV on the machine running it. It has no HTTP route. It does not replace Vosk, send audio to a provider, run commands from speech or enable live microphone capture. Use a trusted local build only. A shared library executes with your privileges.
+TinyASR recognises Hindi, Hinglish, Telugu and English on the PC that runs the engine. It is off until you set `VAYU_SPEECH_DIR`. It never sends audio to a provider and never runs a command from speech: the text is a draft until you send it. Vosk stays the browser's own English recogniser. Use a trusted local build only. A shared library executes with your privileges.
+
+## Turn on dictation
+
+1. Build the library for your system, using one of the two sections below.
+2. Create a folder that only you can write to. Copy the library into it as `tinyasr.dll` on Windows or `libtinyasr.so` on Linux.
+3. Install the packs you want into the same folder, using **Select a pack** below: `en-es-it-pt.tzf.gz` for English, `hi-mr-ur.tzf.gz` for Hindi and Hinglish, and `ta-te-kn-ml.tzf.gz` for Telugu. The installer adds the voice activity model.
+4. Set `VAYU_SPEECH_DIR` to that folder and restart the engine. Only languages whose pack is installed are offered.
+5. In the app, allow the microphone in **Permissions**, choose the language and select **Dictate**.
+
+A recording can be up to 30 seconds. In the installed app, the text appeared 3.4 to 3.7 seconds after the last sound, including 1.45 seconds of waiting for silence.
+
+## Measured accuracy
+
+Measured on 30 December 2026 on the Windows Server 2022 virtual machine with 4 virtual CPUs, TinyASR `c2e03f2` (ABI 10) and the pinned packs. No microphone was involved. Case and punctuation are ignored. Spelling variants count as errors.
+
+Native speakers, 20 clips per language from the test split of [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0):
+
+| Language | Word error rate | Character error rate | Empty results | Time per clip, p50 | p95 |
+|---|---:|---:|---:|---:|---:|
+| English | 9.1% | 5.3% | 0 | 0.79 s | 0.86 s |
+| Hindi | 10.1% | 6.4% | 0 | 1.21 s | 2.18 s |
+| Telugu | 16.9% | 3.0% | 0 | 1.37 s | 2.04 s |
+
+The time covers loading the pack and recognising a clip of about 11 seconds. Other work was running on the same CPUs. Two of the Hindi clips contain numbers (100, 70), and every number was right.
+
+Synthetic voices:
+
+- **The three original CE-082 sentences.** English had no errors with any voice. Hindi had none with Kokoro voices. Telugu had one word split in two across four Piper clips. With the robotic eSpeak voice used in the first test, Hindi and Telugu still come back empty. That voice, not the recogniser setup, explains most of the earlier failure.
+- **Hinglish, 32 clips.** The Hindi pack in stream mode had a 23.6% word error rate and no empty results. The English pack had 72.2%, so Vayu uses the Hindi pack.
+- **Spoken PC commands**, from voice to the right action, on clips not used for tuning: 36 of 40 in Hindi and 32 of 42 in Telugu, at different speeds or with 15 dB noise. No miss became a different valid action.
+
+These figures don't promise the same accuracy with your voice, room or microphone.
+
+## Reproduce the Windows build
+
+Fetch the source as in the Linux section, then run this in PowerShell with Rust and the Visual Studio C++ build tools installed:
+
+```powershell
+rustc --edition=2024 --crate-type cdylib --crate-name tinyasr --cfg 'feature=\"std\"' --cfg 'feature=\"c-api\"' -C opt-level=3 -C panic=abort src/lib.rs -o tinyasr.dll
+Get-FileHash tinyasr.dll
+```
 
 ## Reproduce the Linux build
 
@@ -32,4 +73,4 @@ Use a 16 kHz mono PCM16 WAV up to ten minutes. The output contains the model's l
 
 ## Provenance and release boundary
 
-The 38 ASR archives and VAD in `voice/pins.py` use [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models) LFS metadata. Only the English/Spanish/Italian/Portuguese pack was loaded here. Only English speech was tested. Upstream declares Apache-2.0 for TinyASR and models, MIT for Silero VAD, YODAS v3 training attribution and a separate Uzbek credit. See the [upstream notices](https://github.com/dkaraush/tinyasr/blob/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/README.md#license). No weights or native binaries are committed. Distribution remains blocked pending independent license and notice review.
+The 38 ASR archives and VAD in `voice/pins.py` use [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models) LFS metadata. The English, Hindi and Telugu packs were loaded and tested here. Upstream declares Apache-2.0 for TinyASR and models, MIT for Silero VAD, YODAS v3 training attribution and a separate Uzbek credit. See the [upstream notices](https://github.com/dkaraush/tinyasr/blob/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/README.md#license). No weights or native binaries are committed. Distribution remains blocked pending independent license and notice review.

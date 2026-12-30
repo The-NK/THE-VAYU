@@ -1,3 +1,35 @@
+# Windows control, HTTPS pairing and local speech · NOT READY
+
+Branch `cursor/native-desktop-control-31a3`, based on `vayu/private-voice` at `6ca196e`. It is not merged and nothing is deployed. No paid inference was used. Read [what was checked](docs/evidence-manifest.md) and [how to run it](README.md#control-this-pc-pair-a-phone-and-dictate-in-hindi-or-telugu).
+
+## What works, on a Windows Server 2022 virtual machine
+
+- The system-wide floating control, its settings, approvals and stop keys.
+- Opening, arranging and closing apps, scrolling, clicking and typing, from the PC or from a paired phone client.
+- HTTPS pairing on a private network by QR code and one-time code.
+- Dictation in Hindi, Hinglish, Telugu and English. Spoken Hindi opened Notepad and typed approved text in the installed app.
+
+## Blocked, and what unblocks each
+
+1. **Physical Windows PC, Android phone, microphone and second monitor.** The owner follows the [runbook](docs/native-blocker-runbook.md). Covers BX-022, BX-063, BX-085, BX-087, BX-089, CE-088 to CE-090, CE-092 and AT-043.
+2. **Live web search and AI providers.** The owner adds a Tavily or Brave key, or a model key, in Owner AI Vault or as a Cursor secret, and approves the spending. The adapters are tested only against synthetic replies.
+3. **Wake word.** Not ready, and nothing listens in the background. The bar is at least 90% of clean phrases found and at most 5% of similar phrases wrongly accepted. The best setting of the sherpa-onnx gigaspeech keyword model found 72 of 82 (88%) and wrongly accepted 19 of 163 (12%). Its training data also has non-commercial access terms. A second approach, a speech gate followed by TinyASR, is still being measured.
+4. **NVDA and TalkBack.** These need a person.
+5. **Staging and rollback.** These need the owner's approval.
+
+## Known gaps
+
+- When two controls or windows match, Vayu refuses and gives a count. It does not list the choices.
+- After sign-in, the floating control can show the alert state of an old failed task until the next command.
+- Very short clips can come back empty. Vayu then asks for the command again and runs nothing.
+- The Hinglish figures come from synthetic voices only.
+
+## Next action
+
+Review the pull request, then run the physical checklist with the installers built by CI for that commit.
+
+---
+
 # VAYU paused · NOT READY
 
 The exact checkout verified before this handoff is `90e9137751f1ffcd36ad79e787d978da325b539d` on `vayu/private-voice`. The implementation is `1dd1c465792c2638a42d88740be530e0e8a56c16`. The pause commit adds this record and [the strict verification snapshot](docs/strict-verification.csv) only. Resolve the pause commit itself with `git log -1 --format=%H -- HANDOFF.md` at the paused checkout. Historical remote references below describe earlier runs.

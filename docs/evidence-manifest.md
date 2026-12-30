@@ -1,3 +1,48 @@
+# Windows control, HTTPS pairing and local speech · 30 December 2026
+
+Everything in this section ran on a Windows Server 2022 virtual machine with one 1024x768 monitor and no sound device. It is not evidence for a physical PC, phone, microphone or second monitor. Older sections below are history.
+
+| Check | Result |
+|---|---|
+| Backend `pytest` and `ruff` | 229 passed, ruff clean. The baseline at `6ca196e` was 131 |
+| Desktop TypeScript and build | Clean |
+| Rust unit tests | 13 passed |
+| Rust live tests, `desktop/src-tauri/live/live.ps1` | 5 passed against Notepad, Calculator and a fixture app |
+| Browser scripts | `smoke`, `boundaries`, `diamond_e2e`, `supreme_e2e`, `beast_e2e`, `voice_lifecycle`, `pairing_lifecycle`, `reminder_lifecycle` and `speech_e2e` (Hindi and Telugu) passed. `boundaries` must run after `smoke` on the same engine, because `smoke` grants the microphone |
+| Android unit tests and debug build | 16 passed, 1 skipped. The skipped test needs a live engine and passed separately |
+| `detect-secrets` 1.5.0 on changed files | 1 match, a policy category name. The test pairing key is not in the history |
+
+## What each new ledger status rests on
+
+| IDs | Evidence |
+|---|---|
+| BX-049, BX-053 | "open notepad" started the registered app. "open photoshop" reported that no such app is available. Two windows of the same app were refused as ambiguous |
+| BX-051, BX-059 | Closing Notepad with unsaved text left its save question open, forced nothing and reported that Notepad was still open. Typing was then refused until the question was answered |
+| BX-052, BX-055 | Fixture buttons changed the state they should. "click File in notepad" opened the menu, seen in a screenshot |
+| BX-056 | 10 steps down moved Notepad 30 lines and 4 steps up moved it back 12, seen in the recording |
+| BX-057, BX-054 (partial), BX-047 (partial) | Approved text arrived exactly, in English, Hindi and Telugu. Password fields, payment buttons, one-time codes, PowerShell, Command Prompt and Services were refused. Elevated dialogs, a locked session and other users' processes were not tested |
+| BX-060 | Three runs of a 900-character typing step followed by "open paint". The last character arrived 25, 69 and 119 ms after `Esc`. Nothing more arrived in the next 3.9 seconds. Paint never opened and its step was marked skipped |
+| BX-061, BX-062 | Notepad and Paint each took half of the 1024x728 work area. Paint was minimized and came back to the same place |
+| BX-045, BX-050 (partial) | Ambiguous controls and windows are refused with a count. The app does not list the choices yet |
+| AT-041, AT-042, AT-044 | Windows' own window state followed both settings, and both survived a restart. In three drags, the control was 0 px from the pointer, stopped at a screen edge and kept its place after a restart |
+| AT-323, R35.01, R35.07, R140.04 | `test_pairing_challenge_revocation_and_account_isolation` and `test_expired_pairing_code_pairs_nothing` |
+| R31.03, R31.09 | Tauri grants only named commands. `test_blocked_targets`, `test_no_permission_or_no_pc_never_looks_done` and `live_4_refusals` |
+| CE-082, AT-293, EXEC-122, EXEC-123, R130.03, R130.09 | The accuracy tables in [local speech](tinyasr-local.md) |
+| R130.08, R131.02, R131.05 | A transcript is a draft and runs nothing (`speech_e2e`). TinyASR was compiled with the Windows toolchain and runs in a child process |
+
+Strict counts, from `strict-verification.csv`. These are verified checks, not implementation percentages.
+
+| Family | Before | Now | Total |
+|---|---:|---:|---:|
+| R | 27 | 37 | 1440 |
+| AT | 9 | 14 | 385 |
+| EXEC | 20 | 22 | 342 |
+| CE | 31 | 32 | 140 |
+| BX | 6 | 17 | 162 |
+| WQ | 4 | 4 | 528 |
+
+---
+
 # Vayu Evidence Manifest (v0.4.0 Beast-Class Universal Candidate)
 
 Generated on branch `vayu/private-voice`. No real secrets, tokens, or personal credentials appear in any artifact listed below.

@@ -45,7 +45,10 @@ Notes / Defects: <exact repro steps if FAIL>
    `Get-FileHash .\Vayu_*.msi -Algorithm SHA256` (compare with `SHA256SUMS-windows.txt`).
 2. Install & launch Vayu; record startup time until pairing gate is interactive.
 3. Confirm native window renders cleanly at **100%**, **125%**, **150%**, and **175%** Windows DPI scaling (zero clipped buttons or blurred text).
-4. Toggle **Floating Orb**: confirm always-on-top over Notepad/Explorer, clean dragging, and snap-to-edge behavior.
+4. In **Settings → Floating assistant**, switch **Show floating voice orb** and **Always on top** off and on. Confirm each change over Notepad and Explorer, then drag the orb and confirm that it follows the pointer, stops at a screen edge and keeps its place after a restart.
+   - **PC control:** grant **PC control** in **Permissions**, select **Turn on**, then try "open notepad", "type hello in notepad", "snap notepad to the left" and "close notepad". Confirm that typing and closing ask first.
+   - **Stop:** approve a long typing command and press `Esc`. Confirm that typing ends at once. Repeat with `Ctrl+Alt+X` and confirm that PC control turns off.
+   - **Speech:** with `VAYU_SPEECH_DIR` set, dictate ten commands each in Hindi, Telugu and Hinglish through the real microphone. Record what was heard and whether each was right.
 5. **Multi-monitor unplug (`AT-155`)**: Drag orb onto secondary monitor, disconnect monitor (or switch display mode to "PC screen only"), confirm orb relocates inside primary work area.
 6. Verify keyboard shortcuts: `Ctrl+K` focuses composer, `Ctrl+Shift+P` opens Command Palette, `Ctrl+Shift+V` toggles orb, `Escape` cancels/restores focus.
 7. Verify privacy toggle (`Hide private previews` / `Show private previews`) masks previews on shared screen.
@@ -61,7 +64,9 @@ Notes / Defects: <exact repro steps if FAIL>
 **Step-by-step Physical Android Checklist:**
 1. Verify SHA-256: `shasum -a 256 app-debug.apk` (compare with `SHA256SUMS-android.txt`).
 2. Install via ADB: `adb install -r app-debug.apk` on a physical Android 12–15 device.
-3. Confirm pairing requires HTTPS backend URL (cleartext HTTP rejected by `usesCleartextTraffic="false"`).
+3. Start the engine with `python -m vayu_engine.serve --lan`. Scan the QR code from the PC's settings, confirm the address on the phone, then enter the one-time code. Confirm that a plain `http://` address is refused.
+   - Send "open notepad" from the phone and confirm that the phone shows it as done only after Notepad opens on the PC.
+   - Remove the phone from the device list on the PC and confirm that its next command is refused.
 4. Confirm Ask / Plan / Agent / Research modes work and Owner AI Vault is hidden for non-owner keys.
 5. **Overlay permission (`SYSTEM_ALERT_WINDOW`)**: Deny permission first → confirm clean notice and zero crash. Grant permission → confirm floating orb starts with `specialUse` foreground service and persistent notification showing **Stop** button.
 6. **Lock-screen privacy**: Lock phone → confirm notification uses `VISIBILITY_PRIVATE` (no message/task body exposed on lock screen).
