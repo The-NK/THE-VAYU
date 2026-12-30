@@ -1,6 +1,5 @@
 package com.vayu.agent.ui.command
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -373,26 +372,31 @@ private fun SecurityStatusPill(
 
 @Composable
 private fun VoiceCommandHero(
+    reducedMotion: Boolean,
     isListening: Boolean,
     isThinking: Boolean,
     amplitude: Float,
     partialTranscript: String,
     onOrbClick: () -> Unit
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "vayu_orb_pulse")
-    val idleBreath by infiniteTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "breath"
-    )
-    val activeScale by animateFloatAsState(
-        targetValue = if (isListening) 1.08f + (amplitude * 0.14f) else idleBreath,
-        label = "orb_scale"
-    )
+    val activeScale = if (reducedMotion) {
+        1f
+    } else {
+        val transition = rememberInfiniteTransition(label = "vayu_orb_pulse")
+        val idleBreath by transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.05f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2200, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "breath"
+        )
+        animateFloatAsState(
+            targetValue = if (isListening) 1.08f + amplitude * 0.14f else idleBreath,
+            label = "orb_scale"
+        ).value
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -428,6 +432,11 @@ private fun VoiceCommandHero(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     when {
+                        isThinking && reducedMotion -> Icon(
+                            imageVector = Icons.Rounded.Shield,
+                            contentDescription = "Checking safety",
+                            tint = VayuMistAccent
+                        )
                         isThinking -> CircularProgressIndicator(
                             color = VayuMistAccent,
                             strokeWidth = 2.5.dp,
@@ -452,7 +461,7 @@ private fun VoiceCommandHero(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        AnimatedVisibility(visible = isListening || isThinking || partialTranscript.isNotBlank()) {
+        if (isListening || isThinking || partialTranscript.isNotBlank()) {
             Text(
                 text = when {
                     isListening && partialTranscript.isNotBlank() -> "\"$partialTranscript\""
