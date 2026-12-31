@@ -426,6 +426,12 @@ A plan without dates asked which dates to use and returned no schedule. A plan l
 
 Tested source SHA: d6da21e9afc970e14b20632a09fddacec8464e5e. Verification: ruff clean; pytest **407 passed**; contract check 1125/1125 and 280/280. Pytest digest 35c10b3905679d7781362c56fd10a29845dc4769e41b887d5bf0e4c4f000cc2a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1981, IMPLEMENTED_NOT_VERIFIED 372, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 41
+
+Authorized file listing filtered text files and returned metadata only. The sensitive env file was skipped. Bulk preview returned the proposed move and left the original folder file unchanged. A conflicting destination was refused. Execute required the preview approval and rollback restored the file. User B listed no owner files. R108.07 stays open because the file id changed after rename. R108.08 stays open because this wave did not recheck generated deliverable overwrite.
+
+Tested source SHA: 424da8de40d6457554b4228192e6d777bcdd6731. Verification: ruff clean; pytest **408 passed**; contract check 1125/1125 and 280/280. Pytest digest b9132607d47a52767351548e61dbf55fa5507d82f5ec3c5bc29f41a3a1bd4660. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1974, IMPLEMENTED_NOT_VERIFIED 379, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
