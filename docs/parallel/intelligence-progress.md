@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `2dea4453e9e5543063677fc2c268cde26f0e5385`
+- Tested source SHA: `4a6b428063e0be4707c95faacf8c93e2958d25bf`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -673,6 +673,12 @@ Tested source SHA: 968f7fd1e9c95bf35401188e19381a3d2ea96237. Verification: ruff 
 A schema 1 database kept the legacy schedule after upgrade and gained the schema 2 columns. Restoring the pre-upgrade copy returned schema version 1 and the same schedule. Reopening that copy upgraded it again. Platform notes record that no hosting tier was deployed and that a host without durable disk would lose schedules notifications and backups.
 
 Tested source SHA: 2dea4453e9e5543063677fc2c268cde26f0e5385. Verification: ruff clean; pytest **469 passed**; contract check 1125/1125 and 280/280. Pytest digest 45ced1706df9461e2cdf8343f7e1ac37a604ebbaf3fed4b8ac55cd7f2b1736b1. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1660, IMPLEMENTED_NOT_VERIFIED 690, VERIFIED 26, BLOCKED 4. Release stays **NOT READY**.
+
+## Repair wave 82
+
+Two owner devices kept separate device ids on the owner account. The other account listed only its own devices. The second device read the task id created by the first device and the other account received 404. Device listing returned last_seen. A repeated idempotency key returned the same task. An explicit desktop confirmation kept the task id and returned Nothing sent. A repeated confirm was refused. Revoking the second device returned 401 on that device and left the first device signed in. R115.03 stays open because an unconfirmed dispatch from the second device was not separately refused.
+
+Tested source SHA: 4a6b428063e0be4707c95faacf8c93e2958d25bf. Verification: ruff clean; pytest **470 passed**; contract check 1125/1125 and 280/280. Pytest digest cf5f897a00c41faf6d1b7f9954a93177bac558ec8dcbf766251f18417628fa4e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1655, IMPLEMENTED_NOT_VERIFIED 695, VERIFIED 26, BLOCKED 4. Release stays **NOT READY**.
 
 ## Next executable action
 
