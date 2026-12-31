@@ -191,6 +191,7 @@ def build_citations(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "quote": quote[:_QUOTE_LIMIT],
                 "truncated": len(quote) > _QUOTE_LIMIT,
                 "claim_basis": item.get("claim_basis") or "direct_observation",
+                "locator": item.get("locator"),
             }
         )
     return citations
@@ -216,6 +217,7 @@ def support_research_claims(
                 "url": str(item.get("final_url") or item.get("url") or ""),
                 "supports_answer": bool(shared) or any(num in answer_text for num in _extract_numbers(snippet)),
                 "claim_basis": item.get("claim_basis") or "context_only",
+                "locator": item.get("locator"),
             }
         )
     units = [match.group(0).lower() for match in _UNIT_RE.finditer(answer_text or "")]
@@ -358,13 +360,25 @@ class WikipediaLiveSearchProvider:
     API_URL = "https://en.wikipedia.org/w/api.php"
     USER_AGENT = "VayuAssistant/0.3 (https://github.com/The-NK/THE-VAYU; local-research-verification)"
 
-    def search(self, query: str, *, limit: int = 4, timeout_seconds: float = 8.0) -> list[dict[str, Any]]:
+    def search(
+        self,
+        query: str,
+        *,
+        limit: int = 4,
+        timeout_seconds: float = 8.0,
+        page: int = 1,
+        locale: str = "en",
+    ) -> list[dict[str, Any]]:
+        bounded_limit = max(1, min(limit, 8))
+        bounded_page = max(1, min(page, 10))
         params = urllib.parse.urlencode(
             {
                 "action": "query",
                 "list": "search",
                 "srsearch": query,
-                "srlimit": max(1, min(limit, 8)),
+                "srlimit": bounded_limit,
+                "sroffset": (bounded_page - 1) * bounded_limit,
+                "uselang": locale.split("-", 1)[0],
                 "format": "json",
                 "utf8": "1",
             }
@@ -453,6 +467,9 @@ class ResearchEngine:
         force_refresh: bool = False,
         preferred_provider: str | None = None,
         require_general_search: bool = False,
+        locale: str = "en",
+        page: int = 1,
+        cancel: bool = False,
     ) -> dict[str, Any]:
         rid = f"res_{uuid.uuid4().hex[:10]}"
         cancel_ev = threading.Event()
@@ -461,6 +478,28 @@ class ResearchEngine:
         clean_preset = preset if preset in {"quick", "standard", "deep"} else "standard"
         preset_cap = {"quick": 2, "standard": 4, "deep": 6}[clean_preset]
         eff_limit = max(1, min(limit, preset_cap))
+        clean_page = max(1, min(int(page or 1), 10))
+        clean_locale = (locale or "en").strip() or "en"
+        if cancel:
+            record = {
+                "research_id": rid,
+                "account_id": account_id,
+                "query": query.strip(),
+                "status": "cancelled",
+                "search_request": {
+                    "query": query.strip(),
+                    "locale": clean_locale,
+                    "page": clean_page,
+                    "limit": eff_limit,
+                    "cancel": True,
+                },
+                "evidence": [],
+                "citations": [],
+                "answer": {"text": "Research query cancelled.", "grounded": False},
+                "uncertainty_note": "Research query cancelled.",
+            }
+            self._records[rid] = record
+            return record
 
         # Optional SSRF direct URL validation check
         if target_url:
@@ -477,7 +516,7 @@ class ResearchEngine:
             clean_query,
             domain_filter,
             freshness_days,
-            f"{test_fixture or 'live'}:{preferred_provider or 'auto'}:{int(require_general_search)}",
+            f"{test_fixture or 'live'}:{preferred_provider or 'auto'}:{int(require_general_search)}:{clean_locale}:{clean_page}",
             clean_preset,
         )
         if test_fixture is None and not force_refresh and cache_k in self._cache:
@@ -660,9 +699,11 @@ class ResearchEngine:
                             part_req = SearchRequest(
                                 query=part,
                                 preset=clean_preset,
+                                locale=clean_locale,
                                 domain_filter=domain_filter,
                                 freshness_days=freshness_days,
                                 limit=eff_limit,
+                                page=clean_page,
                             )
                             for item in adapter.search(part_req, api_key=key_val):
                                 url = str(item.get("url") or "")
@@ -705,7 +746,9 @@ class ResearchEngine:
                                     if calls_used >= call_budget:
                                         break
                                     calls_used += 1
-                                for item in self.live_provider.search(part, limit=eff_limit):
+                                for item in self.live_provider.search(
+                                    part, limit=eff_limit, page=clean_page, locale=clean_locale
+                                ):
                                     url = str(item.get("url") or "")
                                     if url and url not in seen_urls:
                                         seen_urls.add(url)
@@ -738,7 +781,9 @@ class ResearchEngine:
                             if calls_used >= call_budget:
                                 break
                             calls_used += 1
-                        for item in self.live_provider.search(part, limit=eff_limit):
+                        for item in self.live_provider.search(
+                            part, limit=eff_limit, page=clean_page, locale=clean_locale
+                        ):
                             url = str(item.get("url") or "")
                             if url and url not in seen_urls:
                                 seen_urls.add(url)
@@ -941,6 +986,16 @@ class ResearchEngine:
             "excluded_source_ids": [],
             "status": status,
             "filters": {"domain": domain_filter, "freshness_days": freshness_days},
+            "search_request": {
+                "query": clean_query,
+                "locale": clean_locale,
+                "domain_filter": domain_filter,
+                "freshness_days": freshness_days,
+                "limit": eff_limit,
+                "page": clean_page,
+                "preset": clean_preset,
+                "cancel": False,
+            },
             "answer": {
                 "text": answer_text,
                 "grounded": bool(clean_evidence) and not claim_check["unverified_numbers"],
@@ -1015,9 +1070,12 @@ class ResearchEngine:
             cited["retrieval_status"] = "opened"
             cited["retrieved_at"] = opened.get("retrieved_at")
             cited["final_url"] = opened.get("final_url") or item["url"]
-            page_date = opened.get("modified_at") or opened.get("published_at")
-            if page_date:
-                cited["published_at"] = page_date
+            cited["method"] = "https_fetch"
+            cited["locator"] = supporting_locator(query, opened, passage)
+            if opened.get("published_at"):
+                cited["published_at"] = opened.get("published_at")
+            if opened.get("modified_at"):
+                cited["modified_at"] = opened.get("modified_at")
             opened_evidence.append(cited)
         return opened_evidence, inaccessible
 
@@ -1104,6 +1162,37 @@ class ResearchEngine:
         rec["status"] = "cancelled"
         rec["uncertainty_note"] = "Research query cancelled."
         return rec
+
+    def delete(self, research_id: str, *, account_id: str) -> dict[str, Any]:
+        rec = self._records.get(research_id)
+        if not rec:
+            raise KeyError("research_not_found")
+        if rec["account_id"] != account_id:
+            raise KeyError("research_not_found")
+        self._records.pop(research_id, None)
+        self._revisions.pop(research_id, None)
+        self._cancel_flags.pop(research_id, None)
+        query = str(rec.get("query") or "").strip().lower()
+        stale_keys = [
+            key
+            for key in self._cache
+            if key.startswith(f"{account_id}|") and key.endswith(f"|{query}")
+        ]
+        for key in stale_keys:
+            self._cache.pop(key, None)
+        return {"research_id": research_id, "deleted": True}
+
+
+def supporting_locator(query: str, opened: dict[str, Any], passage: str) -> str | None:
+    """Return the section locator whose text supplied the cited passage."""
+    del query
+    for section in opened.get("sections") or []:
+        text = str(section.get("text") or "").strip()
+        if text and (text[:80] in passage or passage[:80] in text):
+            locator = section.get("locator")
+            if locator:
+                return str(locator)
+    return None
 
 
 def supporting_passage(query: str, opened: dict[str, Any]) -> str | None:

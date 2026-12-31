@@ -44,6 +44,7 @@ class SearchRequest:
     freshness_days: int | None = None
     limit: int = 4
     page: int = 1
+    cancel: bool = False
 
     def effective_limit(self) -> int:
         cap = PRESET_BUDGETS.get(self.preset, PRESET_BUDGETS["standard"])["max_results"]

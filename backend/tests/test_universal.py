@@ -425,7 +425,7 @@ def test_general_search_adapter_failover_and_honest_fallback(tmp_path, monkeypat
             ]
 
     class _StubWiki:
-        def search(self, query, *, limit=4):
+        def search(self, query, *, limit=4, page=1, locale="en"):
             return [
                 {
                     "title": "Fallback Wiki",

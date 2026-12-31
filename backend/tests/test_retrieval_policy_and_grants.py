@@ -852,3 +852,146 @@ def test_catalog_metadata_offline_refresh_and_typed_plan_stages(world):
     assert grant["status"] == "failed"
     sandbox = next(item for item in owner.get("/capabilities").json()["tools"] if item["id"] == "files.sandbox")
     assert sandbox["granted"] is False
+
+
+def test_typed_search_request_locators_and_research_delete(world, monkeypatch):
+    _cfg, app, owner, _other, user = world
+    caps = owner.get("/research/providers").json()
+    assert caps["general_web_search_enabled"] is False
+    assert caps["active_scope"] == "encyclopedia_and_direct_url_only"
+    wiki = next(item for item in caps["providers"] if item["id"] == "wikipedia")
+    assert wiki["scope"] == "encyclopedia_only"
+    assert wiki["general_web_search"] is False
+    refused = owner.post(
+        "/research/query",
+        json={"query": "public topic", "require_general_search": True},
+    ).json()
+    assert refused["status"] == "unavailable"
+    assert refused["evidence"] == []
+    assert "not configured" in (refused["uncertainty_note"] or "").lower()
+    typed = owner.post(
+        "/research/query",
+        json={
+            "query": "Estimate study",
+            "test_fixture": "conflict",
+            "locale": "en",
+            "page": 2,
+            "limit": 4,
+        },
+    ).json()
+    assert typed["search_request"]["locale"] == "en"
+    assert typed["search_request"]["page"] == 2
+    assert typed["search_request"]["query"] == "Estimate study"
+    assert owner.post("/research/query", json={"query": "Estimate study", "page": 11}).status_code == 422
+    cancelled = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict", "cancel": True},
+    ).json()
+    assert cancelled["status"] == "cancelled"
+    assert cancelled["evidence"] == []
+    passage = (
+        "The latency study recorded a median response of 42 ms across the opened document."
+    )
+    fetches: list[str] = []
+
+    class _Search:
+        def search(self, req, *, api_key):
+            del req, api_key
+            return [
+                {
+                    "title": "Latency",
+                    "url": "https://docs.example.test/latency",
+                    "snippet": "search snippet only",
+                    "source_id": "dup-1",
+                },
+                {
+                    "title": "Latency again",
+                    "url": "https://docs.example.test/latency",
+                    "snippet": "duplicate url",
+                    "source_id": "dup-2",
+                },
+            ]
+
+    class _Open:
+        def fetch(self, url, max_bytes_override=None):
+            del max_bytes_override
+            fetches.append(url)
+            return {
+                "retrieval_status": "retrieved",
+                "main_text": passage,
+                "sections": [{"locator": "sec_1/p_2", "text": passage}],
+                "final_url": url,
+                "retrieved_at": "2026-12-01T00:00:00+00:00",
+                "published_at": "2026-11-01",
+                "modified_at": "2026-11-20",
+            }
+
+    secret = "tvly-synthetic-page-key-0001"
+    assert owner.post("/owner/reauth", json={"pairing_key": OWNER_KEY}).status_code == 200
+    created = owner.post(
+        "/owner/credentials",
+        json={"provider": "tavily", "label": "page-search", "secret_value": secret},
+    )
+    assert created.status_code == 200
+    app.state.vayu.research._tavily_adapter = _Search()
+    app.state.vayu.research.retriever = _Open()
+    user.patch("/permissions/browser.research", json={"granted": True})
+    opened = user.post(
+        "/research/query",
+        json={"query": "latency study", "force_refresh": True, "page": 1, "locale": "en"},
+    ).json()
+    assert fetches == ["https://docs.example.test/latency"]
+    assert len(opened["evidence"]) == 1
+    assert opened["evidence"][0]["locator"] == "sec_1/p_2"
+    assert opened["evidence"][0]["published_at"] == "2026-11-01"
+    assert opened["evidence"][0]["modified_at"] == "2026-11-20"
+    assert opened["evidence"][0]["retrieved_at"] == "2026-12-01T00:00:00+00:00"
+    assert opened["evidence"][0]["method"] == "https_fetch"
+    assert opened["citations"][0]["locator"] == "sec_1/p_2"
+    assert opened["claim_support"]["links"][0]["locator"] == "sec_1/p_2"
+    assert secret not in str(opened)
+    assert user.get(f"/research/{opened['research_id']}").status_code == 200
+    assert owner.delete(f"/research/{opened['research_id']}").status_code == 404
+    deleted = user.delete(f"/research/{opened['research_id']}")
+    assert deleted.status_code == 200
+    assert deleted.json()["deleted"] is True
+    assert user.get(f"/research/{opened['research_id']}").status_code == 404
+    from vayu_engine.research.retrieval import parse_html_document
+
+    parsed = parse_html_document(
+        "<html><head><title>Safe</title><script>alert(1)</script></head>"
+        "<body><h1>Latency</h1><p>" + passage + "</p></body></html>",
+        base_url="https://docs.example.test/latency",
+    )
+    assert "alert" not in parsed["main_text"]
+    assert parsed["sections"][0]["locator"].startswith("sec_")
+    captured: list[str] = []
+
+    class _WikiResp:
+        status = 200
+
+        def read(self, _n):
+            return b'{"query":{"search":[]}}'
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    class _WikiOpen:
+        def open(self, req, timeout=8.0):
+            del timeout
+            captured.append(req.full_url)
+            return _WikiResp()
+
+    monkeypatch.setattr(
+        "vayu_engine.research.search.urllib.request.build_opener",
+        lambda *args, **kwargs: _WikiOpen(),
+    )
+    from vayu_engine.research.search import WikipediaLiveSearchProvider
+
+    WikipediaLiveSearchProvider().search("latency", limit=4, page=2, locale="en")
+    assert captured
+    assert "sroffset=4" in captured[0]
+    assert "srlimit=4" in captured[0]

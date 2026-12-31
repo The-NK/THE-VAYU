@@ -270,6 +270,9 @@ class ResearchQueryRequest(BaseModel):
     force_refresh: StrictBool = False
     preferred_provider: str | None = Field(default=None, pattern="^(tavily|brave)$")
     require_general_search: StrictBool = False
+    locale: str = Field(default="en", pattern="^[a-z]{2}(-[A-Za-z]{2})?$", max_length=8)
+    page: int = Field(default=1, ge=1, le=10)
+    cancel: StrictBool = False
 
 
 class BulkFilePreviewRequest(BaseModel):
@@ -1178,6 +1181,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 force_refresh=req.force_refresh,
                 preferred_provider=req.preferred_provider,
                 require_general_search=req.require_general_search,
+                locale=req.locale,
+                page=req.page,
+                cancel=req.cancel,
             )
         except ResearchSecurityError as exc:
             raise HTTPException(403, str(exc)) from exc
@@ -1288,6 +1294,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(404, "research_not_found") from exc
         except PermissionError as exc:
             raise HTTPException(403, "forbidden") from exc
+
+    @app.delete("/research/{research_id}")
+    def delete_research(research_id: str, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            return runtime.research.delete(research_id, account_id=acct)
+        except KeyError as exc:
+            raise HTTPException(404, "research_not_found") from exc
 
     @app.post("/research/{research_id}/cancel")
     def cancel_research(research_id: str, request: Request) -> dict[str, Any]:

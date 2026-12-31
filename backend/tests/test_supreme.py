@@ -383,7 +383,7 @@ def test_a_search_snippet_is_not_cited_until_the_document_opens(tmp_path, monkey
     _, user_hdr = _pair(client, USER_B_KEY)
 
     class _Wiki:
-        def search(self, query, *, limit=4):
+        def search(self, query, *, limit=4, page=1, locale="en"):
             return [
                 {
                     "title": "Python (programming language)",
