@@ -1,3 +1,19 @@
+# Pairing replay, price comparison and source exclusion · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Pairing replay | The first redeem returned 200. The same code returned 409 challenge_used |
+| Device revoke | After the phone device was revoked, its task read returned 401. The owner task read still returned 200 |
+| Account devices | The owner list had two devices. The second account list had one |
+| Incomplete price | Option B kept a null total and the unknown said the price was unavailable |
+| Mixed currency | USD and EUR options stayed conditional and named the mixed currencies |
+| Secondary credential | A secondary account credential registration returned 403 owner_required |
+| Source exclusion | Excluding wiki:23862 created revision 2. The regenerated answer no longer contained the excluded title. The evidence list still contained both source ids |
+
+---
+
 # Tampered checkpoint · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.

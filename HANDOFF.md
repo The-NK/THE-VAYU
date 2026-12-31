@@ -26,6 +26,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - A bad skill manifest was rejected. Research records stayed isolated. Grouped CSV totals matched. A workbook opened with its total formula. Note search stayed inside the account. PPTX returned 422 with no file. Deploy stayed blocked.
 - Local model listing, a completed local command, and a simulated denial were recorded separately. A colliding file rename stayed unexecuted. The emulator stayed offline.
 - After the sandbox permission was revoked, the agent note command failed. A direct note create still succeeded.
+- A used pairing code was rejected. A revoked phone session returned 401. A damaged checkpoint blocked pairing.
 
 ## Known gaps
 
