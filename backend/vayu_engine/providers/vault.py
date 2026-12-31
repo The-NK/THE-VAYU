@@ -809,6 +809,22 @@ class OwnerCredentialVault:
         safe_limit = max(1, min(limit, 500))
         return list(reversed(list(self._audit)[-safe_limit:]))
 
+    def quota_scope(self, provider: str) -> tuple[str, str]:
+        """Return the shared project group for enabled keys. Mixed groups stay unknown."""
+        names = {provider}
+        if provider in {"openai", "openai_compatible"}:
+            names.update({"openai", "openai_compatible"})
+        groups = {
+            str(rec.get("project_group") or "default")
+            for rec in self._records.values()
+            if rec["provider"] in names and rec["status"] == "enabled" and rec.get("secret")
+        }
+        if len(groups) == 1:
+            return next(iter(groups)), "known"
+        if not groups:
+            return "local", "known"
+        return f"unknown:{provider}", "unknown"
+
     def has_enabled_provider(self, provider: str) -> bool:
         return any(
             r["provider"] == provider and r["status"] == "enabled" and bool(r.get("secret"))

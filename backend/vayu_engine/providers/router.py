@@ -199,6 +199,7 @@ class ProviderRouter:
         )
         self.api_key_configured = api_key_configured
         self.project_id = project_id
+        self._vault: Any = None
         self._buckets: dict[str, BucketState] = {}
         self._project_cooldowns: dict[str, float] = {}
         self._project_inflight: dict[str, int] = {}
@@ -382,12 +383,15 @@ class ProviderRouter:
         if target in {"tavily", "brave"}:
             discoverability, modality = self._reported_capability(target)
             if simulated_status is not None and simulated_status >= 400:
+                project_id, quota_identity = self._quota_scope(target)
                 kind, cooldown, msg = self.classify_http_error(
                     simulated_status,
                     retry_after=retry_after,
                     quota_exhausted=quota_exhausted,
                     provider=target,
                     model=model,
+                    project_id=project_id,
+                    quota_identity=quota_identity,
                 )
                 authentication = (
                     "failed" if kind == ProviderErrorKind.INVALID_CREDENTIALS else "not_checked"
@@ -490,7 +494,10 @@ class ProviderRouter:
             self._last_checks[target] = result
             return result
 
-        cooling, rem = self.is_in_cooldown(target, model)
+        project_id, quota_identity = self._quota_scope(target)
+        cooling, rem = self.is_in_cooldown(
+            target, model, project_id=project_id, quota_identity=quota_identity
+        )
         if cooling and simulated_status is None:
             result = ProviderCheckResult(
                 provider=target,
@@ -532,12 +539,15 @@ class ProviderRouter:
             return result
 
         if simulated_status is not None and simulated_status >= 400:
+            project_id, quota_identity = self._quota_scope(target)
             kind, cooldown, msg = self.classify_http_error(
                 simulated_status,
                 retry_after=retry_after,
                 quota_exhausted=quota_exhausted,
                 provider=target,
                 model=model,
+                project_id=project_id,
+                quota_identity=quota_identity,
             )
             authentication = "failed" if kind == ProviderErrorKind.INVALID_CREDENTIALS else "not_checked"
             entitlement = "denied" if kind == ProviderErrorKind.ENTITLEMENT_DENIED else "not_checked"
@@ -734,7 +744,12 @@ class ProviderRouter:
         }
 
     def status_snapshot(self) -> dict[str, Any]:
-        cooling, rem = self.is_in_cooldown()
+        cooling, rem = self.is_in_cooldown(
+            self.active_provider,
+            self.active_model,
+            project_id=self._quota_scope(self.active_provider)[0],
+            quota_identity=self._quota_scope(self.active_provider)[1],
+        )
         providers = [
             self._provider_row("deterministic_local", "Local Deterministic Engine", "local_only"),
             self._provider_row("openai_compatible", "OpenAI-Compatible API", "cloud"),
@@ -778,7 +793,14 @@ class ProviderRouter:
             "providers": providers,
         }
 
+    def _quota_scope(self, provider: str) -> tuple[str, str]:
+        vault = self._vault
+        if vault is not None and hasattr(vault, "quota_scope"):
+            return vault.quota_scope(provider)
+        return self.project_id, "known"
+
     def sync_configured_from_vault(self, vault: Any) -> None:
+        self._vault = vault
         configured: set[str] = {"deterministic_local"}
         for spec in self.catalog.values():
             if spec.provider == "deterministic_local":
@@ -1034,8 +1056,14 @@ class ProviderRouter:
         for spec in self.catalog.values():
             if spec.provider == "deterministic_local" or not self._model_ready(spec):
                 continue
-            cooling, remaining = self.is_in_cooldown(spec.provider, spec.model_id)
-            bucket = self._buckets.get(self._bucket_key(spec.provider, spec.model_id))
+            project_id, quota_identity = self._quota_scope(spec.provider)
+            cooling, remaining = self.is_in_cooldown(
+                spec.provider,
+                spec.model_id,
+                project_id=project_id,
+                quota_identity=quota_identity,
+            )
+            bucket = self._buckets.get(self._bucket_key(spec.provider, spec.model_id, project_id))
             quota = bucket is not None and bucket.last_error_kind == ProviderErrorKind.QUOTA_EXHAUSTED
             if cooling and quota and remaining >= longest:
                 longest = remaining
