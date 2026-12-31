@@ -94,6 +94,25 @@ class CommandViewModel(
         refreshDashboard()
     }
 
+    private suspend fun restoreEngineTasks(started: Int) {
+        val tasks = repository.fetchTasks() ?: return
+        if (!live(started) || !repository.paired()) return
+        val current = _uiState.value.recentTasks
+        val fromEngine = tasks.map { incoming ->
+            val local = current.find { it.taskId == incoming.taskId }
+            if (ClientRecovery.keepExisting(local, incoming)) local!! else incoming
+        }
+        val localOnly = current.filter { local -> fromEngine.none { it.taskId == local.taskId } }
+        val merged = (fromEngine + localOnly).take(25)
+        _uiState.value = _uiState.value.copy(
+            recentTasks = merged,
+            activeTask = merged.firstOrNull() ?: _uiState.value.activeTask
+        )
+        merged.filter { it.status == TaskStage.EXECUTING || it.checking }.forEach { task ->
+            viewModelScope.launch { follow(task, started) }
+        }
+    }
+
     private fun persistLiveSession() {
         saveSessionToken(repository.sessionForStore())
         saveSessionId(sessionId)
@@ -363,13 +382,28 @@ class CommandViewModel(
     /** Work on the PC finishes after the engine has answered, so keep reading until it does. */
     private suspend fun follow(startedTask: TaskFeedItem, started: Int) {
         var task = startedTask
+        var missed = 0
         while ((task.status == TaskStage.EXECUTING || task.checking) && repository.paired() && live(started)) {
             delay(1500)
             if (!live(started)) return
             val shown = _uiState.value.recentTasks.find { it.taskId == startedTask.taskId } ?: return
             if (shown.status != TaskStage.EXECUTING && !shown.checking) return
-            task = repository.fetchTask(startedTask.taskId) ?: continue
+            val next = repository.fetchTask(startedTask.taskId)
             if (!live(started)) return
+            if (next == null) {
+                missed += 1
+                if (ClientRecovery.shouldLabelFollowDisconnect(missed)) {
+                    _uiState.value = _uiState.value.copy(
+                        statusBanner = ClientRecovery.followDisconnectMessage()
+                    )
+                }
+                continue
+            }
+            missed = 0
+            if (ClientRecovery.isFollowDisconnect(_uiState.value.statusBanner)) {
+                _uiState.value = _uiState.value.copy(statusBanner = null)
+            }
+            task = next
             replaceTask(task)
         }
         if (task !== startedTask && live(started)) refreshAuditAndSecurity(started)
@@ -536,6 +570,7 @@ class CommandViewModel(
                 memoryItems = memory
             )
             refreshAuditAndSecurity(started)
+            restoreEngineTasks(started)
         }
     }
 

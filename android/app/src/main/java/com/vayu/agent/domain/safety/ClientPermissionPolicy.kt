@@ -49,6 +49,25 @@ object ClientPermissionPolicy {
         )
     }
 
+    data class OverlayGrantPrompt(
+        val title: String,
+        val body: String,
+        val confirmLabel: String,
+        val dismissLabel: String,
+        val typedInputAvailable: Boolean = true
+    )
+
+    fun overlayGrantPrompt(): OverlayGrantPrompt = OverlayGrantPrompt(
+        title = "Allow display over other apps?",
+        body = "Vayu uses this optional overlay only for a floating control that opens the assistant or stops it. " +
+            "It does not cover permission prompts or read other apps. If you deny it, you can keep typing and using Vayu inside this app.",
+        confirmLabel = "Open overlay settings",
+        dismissLabel = "Keep using the app"
+    )
+
+    fun shouldOpenOverlaySettings(confirmed: Boolean, currentlyGranted: Boolean): Boolean =
+        confirmed && !currentlyGranted
+
     fun captureLostMessage(): String =
         "Microphone capture stopped. Type your command instead."
 }

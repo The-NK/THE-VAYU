@@ -24,6 +24,17 @@ class ClientRecoveryTest {
         assertFalse(ClientRecovery.keepExisting(task("t1", TaskStage.UNCERTAIN), task("t1", TaskStage.COMPLETED)))
     }
 
+    @Test
+    fun prolongedFollowMissesAreLabeledWithoutInventingCompletion() {
+        assertFalse(ClientRecovery.shouldLabelFollowDisconnect(2))
+        assertTrue(ClientRecovery.shouldLabelFollowDisconnect(3))
+        val message = ClientRecovery.followDisconnectMessage()
+        assertTrue(message.contains("last known", ignoreCase = true))
+        assertTrue(message.contains("Nothing was marked complete"))
+        assertTrue(ClientRecovery.isFollowDisconnect(message))
+        assertFalse(ClientRecovery.isFollowDisconnect("Opened Notepad."))
+    }
+
     private fun task(id: String, status: TaskStage) = TaskFeedItem(
         taskId = id,
         userInput = "study",

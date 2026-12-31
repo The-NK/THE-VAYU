@@ -26,4 +26,15 @@ object ClientRecovery {
         "Command unverified. Check activity before retrying. The typed command is still here."
 
     fun sessionExpiredMessage(): String = "Session expired. Pair again."
+
+    const val FOLLOW_MISS_LIMIT = 3
+
+    fun shouldLabelFollowDisconnect(missedFetches: Int): Boolean =
+        missedFetches >= FOLLOW_MISS_LIMIT
+
+    fun followDisconnectMessage(): String =
+        "Can’t reach your PC. The last known task state is still showing. Nothing was marked complete."
+
+    fun isFollowDisconnect(banner: String?): Boolean =
+        banner == followDisconnectMessage()
 }

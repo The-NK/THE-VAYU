@@ -42,6 +42,21 @@ class ClientPermissionPolicyTest {
     }
 
     @Test
+    fun overlayGrantExplainsPurposeAndFallbackBeforeSettings() {
+        val prompt = ClientPermissionPolicy.overlayGrantPrompt()
+        assertTrue(prompt.title.contains("overlay", ignoreCase = true) || prompt.title.contains("display over", ignoreCase = true))
+        assertTrue(prompt.body.contains("optional", ignoreCase = true))
+        assertTrue(prompt.body.contains("permission", ignoreCase = true))
+        assertTrue(prompt.body.contains("typing", ignoreCase = true) || prompt.body.contains("inside this app", ignoreCase = true))
+        assertTrue(prompt.typedInputAvailable)
+        assertEquals("Open overlay settings", prompt.confirmLabel)
+        assertEquals("Keep using the app", prompt.dismissLabel)
+        assertFalse(ClientPermissionPolicy.shouldOpenOverlaySettings(confirmed = false, currentlyGranted = false))
+        assertFalse(ClientPermissionPolicy.shouldOpenOverlaySettings(confirmed = true, currentlyGranted = true))
+        assertTrue(ClientPermissionPolicy.shouldOpenOverlaySettings(confirmed = true, currentlyGranted = false))
+    }
+
+    @Test
     fun safetyToggleReadsTheMicrophoneGrantOnly() {
         val permissions = listOf(
             PermissionItemUi("calendar.events", "Calendar", "Events", "device", true),

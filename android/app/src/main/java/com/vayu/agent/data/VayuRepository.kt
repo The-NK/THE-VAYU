@@ -174,6 +174,22 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
 
     private fun live(started: Long, active: Connection) = current(started) && active.epoch == epoch
 
+    /**
+     * Account tasks as the engine sees them now, or null when the list can't
+     * be read. Null is not an empty task list and must not invent completion.
+     */
+    suspend fun fetchTasks(): List<TaskFeedItem>? = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
+        runCatching {
+            active.client.newCall(Request.Builder().url("${active.url}/tasks").get().build()).execute().use {
+                json.parseToJsonElement(it.body?.string().orEmpty()).jsonArray.map { item ->
+                    parseTaskSession(item.jsonObject)
+                }
+            }
+        }.getOrNull()?.takeIf { live(started, active) }
+    }
+
     /** The task as the engine sees it now, or null when that can't be read. */
     suspend fun fetchTask(taskId: String): TaskFeedItem? = withContext(Dispatchers.IO) {
         val started = epoch

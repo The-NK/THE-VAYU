@@ -413,6 +413,32 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
             if (!canDraw) com.vayu.agent.service.VayuFloatingOrbService.stopIfRevoked(context)
         }
         val overlay = com.vayu.agent.domain.safety.ClientPermissionPolicy.overlayDecision(canDraw)
+        val grantPrompt = com.vayu.agent.domain.safety.ClientPermissionPolicy.overlayGrantPrompt()
+        var explainOverlayGrant by remember { androidx.compose.runtime.mutableStateOf(false) }
+        if (explainOverlayGrant) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { explainOverlayGrant = false },
+            title = { Text(grantPrompt.title) },
+            text = { Text(grantPrompt.body) },
+            confirmButton = {
+                Button(onClick = {
+                    explainOverlayGrant = false
+                    if (com.vayu.agent.domain.safety.ClientPermissionPolicy.shouldOpenOverlaySettings(
+                            confirmed = true,
+                            currentlyGranted = canDraw
+                        )
+                    ) {
+                        val intent = android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:${context.packageName}")
+                        )
+                        runCatching { context.startActivity(intent) }
+                    }
+                }) { Text(grantPrompt.confirmLabel) }
+            },
+            dismissButton = {
+                TextButton(onClick = { explainOverlayGrant = false }) { Text(grantPrompt.dismissLabel) }
+            }
+        )
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = VayuSurface,
@@ -454,13 +480,7 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                             com.vayu.agent.service.VayuFloatingOrbService.stopFromApp(context)
                         }) { Text("Stop orb") }
                     } else {
-                        TextButton(onClick = {
-                            val intent = android.content.Intent(
-                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                android.net.Uri.parse("package:${context.packageName}")
-                            )
-                            runCatching { context.startActivity(intent) }
-                        }) { Text("Grant overlay access") }
+                        TextButton(onClick = { explainOverlayGrant = true }) { Text("Grant overlay access") }
                     }
                 }
             }
