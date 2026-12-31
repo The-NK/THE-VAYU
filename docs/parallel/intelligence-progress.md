@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `33fdb0c7b207dbc2672397f62000b1be14917c56`
+- Tested source SHA: `47fb554634c6887a3c1571ac352080d7f8ea2d74`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -232,12 +232,20 @@ Provider check responses now include discoverability and modality. Simulated 401
 
 Tested source SHA: `33fdb0c7b207dbc2672397f62000b1be14917c56`. Verification: ruff clean; pytest **347 passed**; contract check 1125/1125 and 280/280. Pytest digest `a6b8a95d29c58451aed9ca1c0b73d156d8d560736d83ac1ba69924fed8b289bb`. Evidence class INTEGRATION. Release stays **NOT READY**.
 
+## Repair wave 10
+
+A present provider key still does not count as quota success. Simulated quota exhaustion cools the shared project. Unknown quota identity also cools another project on the same provider. A known identity on a different project did not inherit that cooldown.
+
+Retry-after is honored and a bounded jitter of at most five seconds is added. A fifth parallel acquire on one project is refused. Owner credential metadata keeps `project_group`. A regular user cannot list credentials, and user model, status and diagnostics responses omitted the project group.
+
+Tested source SHA: `47fb554634c6887a3c1571ac352080d7f8ea2d74`. Verification: ruff clean; pytest **351 passed**; contract check 1125/1125 and 280/280. Pytest digest `94054943dc54cda8c9fa6e49af9b7e94bb0804b3dc2e19a2bda41318099e0d77`. Evidence class INTEGRATION. Live provider quota remains unauthorized. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research, productivity and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open.
+Continue remaining offline research and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open.
 
 ```
-cd backend && python -m pytest -q tests/test_permission_scope.py tests/test_secret_setup_and_rollback.py tests/test_provider_status.py
+cd backend && python -m pytest -q tests/test_quota_capacity.py tests/test_provider_status.py tests/test_permission_scope.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
