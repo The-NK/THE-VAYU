@@ -484,6 +484,10 @@ class AgentOrchestrator:
             prior_ctx=prior_ctx,
             account_id=account_id,
         )
+        if proposals and proposals[0].parameters.get("clear_context"):
+            self.session_context[ctx_key] = {}
+            prior_ctx = {}
+            updated_ctx = {}
 
         # Step 4: Policy evaluation on every planned step
         planned_steps: list[PlannedStep] = []
@@ -2348,6 +2352,19 @@ class AgentOrchestrator:
         text = normalized_input.strip()
         lower = text.lower()
         ctx = dict(prior_ctx)
+
+        if re.fullmatch(r"(?:please\s+)?(?:start\s+a\s+)?new topic\.?", text, flags=re.IGNORECASE):
+            return [
+                ActionProposal(
+                    action_type="clarify_referent",
+                    summary="New topic started. Previous task context was cleared. Nothing ran.",
+                    raw_utterance=raw_input,
+                    parameters={
+                        "prompt": "New topic started. Previous task context was cleared. Nothing ran.",
+                        "clear_context": True,
+                    },
+                )
+            ], {}
 
         from vayu_engine.tools.reminder_intent import parse_reminder_command
 
