@@ -28,7 +28,6 @@ import {
   resetAppearanceOnly,
   resetVoiceOnly,
   defaultSettings,
-  loadSettings,
   snapFloatingOrbPosition,
   type AgentMode,
   type DensityChoice,
@@ -170,13 +169,6 @@ export function SettingsCenter({
 
   const set = <K extends keyof VayuSettings>(k: K, v: VayuSettings[K]) =>
     onUpdate({ ...settings, [k]: v });
-
-  useEffect(() => {
-    const stored = loadSettings();
-    if (stored.orbSnapEdge !== settings.orbSnapEdge) {
-      onUpdate({ ...settings, orbSnapEdge: stored.orbSnapEdge });
-    }
-  }, []);
 
   const moveSection = (delta: number) => {
     const buttons = [...(navRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];

@@ -19,8 +19,6 @@ import type { AgentMode } from "../types";
 import {
   clampFloatingOrbPosition,
   defaultFloatingOrbPosition,
-  loadSettings,
-  saveSettings,
   snapFloatingOrbAfterDrag,
   snapFloatingOrbPosition,
   type OrbSnapEdge,
@@ -57,7 +55,8 @@ interface Props {
   muted: boolean;
   onHide: () => void;
   position: { x: number; y: number } | null;
-  onPositionChange: (p: { x: number; y: number }) => void;
+  snapEdge: OrbSnapEdge;
+  onPlacementChange: (position: { x: number; y: number }, snapEdge: OrbSnapEdge) => void;
   reducedMotion: boolean;
   busy: boolean;
   micActive: boolean;
@@ -108,13 +107,6 @@ export function OrbIcon({ state }: { state: OrbState }) {
   }
 }
 
-function persistSnapEdge(edge: OrbSnapEdge, position: { x: number; y: number }) {
-  queueMicrotask(() => {
-    const stored = loadSettings();
-    saveSettings({ ...stored, orbSnapEdge: edge, orbPosition: position });
-  });
-}
-
 export function FloatingOrb({
   state,
   level,
@@ -130,7 +122,8 @@ export function FloatingOrb({
   muted,
   onHide,
   position,
-  onPositionChange,
+  snapEdge,
+  onPlacementChange,
   reducedMotion,
   busy,
   micActive,
@@ -156,7 +149,6 @@ export function FloatingOrb({
     h: window.innerHeight,
   }));
 
-  const snapEdge = loadSettings().orbSnapEdge;
   const pos = position ?? defaultFloatingOrbPosition(snapEdge);
   const safePos = clampFloatingOrbPosition(pos);
   const latestPosRef = useRef(safePos);
@@ -169,14 +161,13 @@ export function FloatingOrb({
       setViewport({ w, h });
       if (!position) return;
       const clamped = clampFloatingOrbPosition(position);
-      const edge = loadSettings().orbSnapEdge;
-      const snapped = snapFloatingOrbPosition(clamped, edge);
+      const snapped = snapFloatingOrbPosition(clamped, snapEdge);
       const docked = Math.abs(clamped.x - snapped.x) <= 2;
-      onPositionChange(docked ? snapped : clamped);
+      onPlacementChange(docked ? snapped : clamped, snapEdge);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [position]);
+  }, [position, snapEdge]);
 
   const collapse = () => {
     setExpanded(false);
@@ -375,7 +366,10 @@ export function FloatingOrb({
                       : null;
             if (!delta) return;
             e.preventDefault();
-            onPositionChange(clampFloatingOrbPosition({ x: safePos.x + delta[0], y: safePos.y + delta[1] }));
+            onPlacementChange(
+              clampFloatingOrbPosition({ x: safePos.x + delta[0], y: safePos.y + delta[1] }),
+              snapEdge,
+            );
           }}
           onPointerDown={(e) => {
             dragRef.current = {
@@ -395,7 +389,7 @@ export function FloatingOrb({
             }
             const next = clampFloatingOrbPosition({ x: nx, y: ny });
             latestPosRef.current = next;
-            onPositionChange(next);
+            onPlacementChange(next, snapEdge);
           }}
           onPointerUp={() => {
             const wasDrag = dragRef.current.moved;
@@ -403,8 +397,7 @@ export function FloatingOrb({
             if (!wasDrag) return;
             const snapped = snapFloatingOrbAfterDrag(latestPosRef.current);
             if (!snapped.edge) return;
-            onPositionChange(snapped.position);
-            persistSnapEdge(snapped.edge, snapped.position);
+            onPlacementChange(snapped.position, snapped.edge);
           }}
           onPointerCancel={() => {
             dragRef.current.active = false;

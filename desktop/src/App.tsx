@@ -1697,8 +1697,13 @@ export function App() {
           muted={settings.micMuted}
           onHide={() => updateSettings({ ...settings, orbEnabled: false })}
           position={settings.orbPosition}
-          onPositionChange={(p) =>
-            updateSettings({ ...settings, orbPosition: p })
+          snapEdge={settings.orbSnapEdge}
+          onPlacementChange={(position, snapEdge) =>
+            setSettings((prev) => {
+              const next = { ...prev, orbPosition: position, orbSnapEdge: snapEdge };
+              saveSettings(next);
+              return next;
+            })
           }
           reducedMotion={settings.reducedMotion}
           busy={busy}
