@@ -131,6 +131,12 @@ async function pair(page) {
 }
 
 const context = await browser.newContext({ permissions: ["microphone"] });
+// These cases drive the stand-in SpeechRecognition object. A restored
+// english.tar.gz makes the product load local speech instead, and the
+// stand-in never starts. Hide that optional file from this suite only.
+await context.route("**/english.tar.gz", (route) =>
+  route.fulfill({ status: 404, body: "missing" }),
+);
 const passed = [];
 
 try {
