@@ -363,6 +363,7 @@ ACTION_SKILLS = {
     "summarize_personal_note": "notes.personal",
     "draft_event": "assistant.plan",
     "draft_message": "assistant.plan",
+    "tutor_reply": "assistant.plan",
     "read_personal_note": "notes.personal",
     "select_personal_note": "notes.personal",
     "clarify_personal_note": "notes.personal",

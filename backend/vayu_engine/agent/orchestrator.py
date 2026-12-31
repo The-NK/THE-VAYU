@@ -51,6 +51,7 @@ from vayu_engine.tools.notes_intent import (
 )
 from vayu_engine.tools.notes_store import NotesAndConversationsStore
 from vayu_engine.tools.registry import ToolExecutionResult, ToolRegistry
+from vayu_engine.tools.tutor import classify_tutor_request, tutor_reply
 from vayu_engine.voice.pipeline import VoicePipeline
 
 READ_ONLY_ACTIONS = frozenset(
@@ -72,6 +73,7 @@ READ_ONLY_ACTIONS = frozenset(
         "clarify_reminder",
         "clarify_referent",
         "unverified_answer",
+        "tutor_reply",
     }
 )
 
@@ -1885,6 +1887,13 @@ class AgentOrchestrator:
         }:
             return self._run_notes_action(action, params, task)
 
+        if action == "tutor_reply":
+            reply = tutor_reply(params)
+            return ToolExecutionResult(
+                True,
+                str(reply["answer"]),
+                artifacts={**reply, "effect": "none"},
+            )
         if action == "draft_event":
             title = str(params.get("title") or "").strip()
             when = str(params.get("when") or "").strip()
@@ -2862,6 +2871,18 @@ class AgentOrchestrator:
                     summary=f"Draft message to {recipient}",
                     raw_utterance=raw_input,
                     parameters={"recipient": recipient, "body": body},
+                )
+            ], ctx
+
+        tutor = classify_tutor_request(text)
+        if tutor:
+            return [
+                ActionProposal(
+                    action_type="tutor_reply",
+                    target_app="Tutor",
+                    summary=f"Tutor {tutor['kind']}",
+                    raw_utterance=raw_input,
+                    parameters=tutor,
                 )
             ], ctx
 

@@ -78,6 +78,7 @@ from vayu_engine.tools.notes_store import NotesAndConversationsStore
 from vayu_engine.tools.registry import ToolRegistry
 from vayu_engine.tools.reminder_time import ReminderTimeError
 from vayu_engine.tools.reminder_time import reminder_utc as convert_reminder_utc
+from vayu_engine.tools.tutor import classify_tutor_request, review_subjects, tutor_reply
 from vayu_engine.voice.local_speech import (
     LocalSpeech,
     SpeechBusy,
@@ -604,6 +605,17 @@ class GenerateArtifactRequest(BaseModel):
     research_id: str | None = Field(default=None, max_length=40)
 
 
+class TutorRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=500)
+    research_id: str | None = Field(default=None, max_length=40)
+
+
+class TutorReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    subjects: list[str] = Field(min_length=1, max_length=8)
+
+
 class CodeInspectRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     project_name: str = Field(min_length=1, max_length=48)
@@ -1040,6 +1052,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             ],
             "speech_languages": runtime.speech.languages(),
             "attachments": _attachment_capabilities(),
+            "tutor": {
+                "local": True,
+                "provider_sent": False,
+                "modes": ["answer", "explain", "hint", "solution", "practice", "notes", "example"],
+            },
             "hard_blocks": [
                 "financial_and_banking",
                 "password_managers",
@@ -1408,6 +1425,32 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(403, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/tutor")
+    def api_tutor(req: TutorRequest, request: Request) -> dict[str, Any]:
+        classified = classify_tutor_request(req.text)
+        if classified is None:
+            raise HTTPException(422, "tutor_request_unclear")
+        if req.research_id:
+            try:
+                record = runtime.research.get(req.research_id, account_id=req_account(request))
+            except KeyError as exc:
+                raise HTTPException(404, "research_not_found") from exc
+            except PermissionError as exc:
+                raise HTTPException(403, "forbidden") from exc
+            cited = []
+            for item in list(record.get("citations") or []) + list(record.get("evidence") or []):
+                url = str(item.get("url") or "")
+                if not url.startswith("https://") or item.get("quarantined"):
+                    continue
+                if item.get("retrieved_at") or item.get("retrieval_status") in {"retrieved", "opened"}:
+                    cited.append(url)
+            classified["citations"] = list(dict.fromkeys(cited))
+        return tutor_reply(classified)
+
+    @app.post("/tutor/review")
+    def api_tutor_review(req: TutorReviewRequest) -> dict[str, Any]:
+        return review_subjects(req.subjects)
 
     @app.post("/research/compare")
     def research_compare(req: CompareOptionsRequest) -> dict[str, Any]:
