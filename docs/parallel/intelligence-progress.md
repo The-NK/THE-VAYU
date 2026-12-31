@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `869766050f804f99bd3bb573249eb6165a109652`
+- Tested source SHA: `abdffd5628dc9b2b359fe389905a2d2807b21f05`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -649,6 +649,12 @@ Tested source SHA: 3022b8a4a7f0a856c245e06d4902e0582e396b8f. Verification: ruff 
 Comparison kept list price, recurring charge and usage estimate distinct. Mixed currency and quote dates made the result conditional and left no ranking. A complete comparison named the lowest known option. The response stayed advice only and purchase executed false. R104.01 stays open because the comparison used supplied prices rather than retrieved source facts. R104.04 stays open because live price confirmation was not authorized. R104.08 stays open because the comparison did not cite an opened source.
 
 Tested source SHA: 869766050f804f99bd3bb573249eb6165a109652. Verification: ruff clean; pytest **463 passed**; contract check 1125/1125 and 280/280. Pytest digest e5c9f9b49be8711f7f9e8c874c92fd49362702a24e5704114dbc1e0ba27541a4. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1674, IMPLEMENTED_NOT_VERIFIED 675, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
+
+## Repair wave 78
+
+Tutor commands identified a hint, a solution, an explanation, practice questions, revision notes, an example problem and an illustrative experiment. A hint omitted the checked result. The solution checked 12 times 3 with the local calculator. A stated age used a short explanation and guessed no curriculum. Practice and example problems used original numbers and checked totals. Revision notes were written through the sandbox artifact exporter. An illustrative experiment was labeled as not performed. A programming solution was not executed. A fabricated reference was rejected. An academic claim without an opened source added no citation. An opened research record supplied https citations, and the other account could not use that record. Mathematics programming medicine history and law were reviewed for expert checks.
+
+Tested source SHA: abdffd5628dc9b2b359fe389905a2d2807b21f05. Verification: ruff clean; pytest **465 passed**; contract check 1125/1125 and 280/280. Pytest digest 2d973e4d0819e6d4dec4a0d6e22892fa5cb21c922645897e9226781da608a221. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1665, IMPLEMENTED_NOT_VERIFIED 684, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
 
 ## Next executable action
 
