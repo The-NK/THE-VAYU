@@ -715,6 +715,9 @@ class ResearchEngine:
             elif test_fixture == "blocked_403":
                 status = "blocked"
                 uncertainty_note = "Upstream source denied access (HTTP 403 / robots or paywall). No fabricated content returned."
+            elif test_fixture == "blocked_captcha":
+                status = "blocked"
+                uncertainty_note = "The source presented a CAPTCHA or paywall. The gate was not bypassed and no content was invented."
             elif test_fixture == "irrelevant":
                 raw_items = [
                     {

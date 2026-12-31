@@ -31,6 +31,24 @@ from vayu_engine.research.search import (
     validate_research_url,
 )
 
+_CAPTCHA_MARKERS = ("g-recaptcha", "hcaptcha", "cf-challenge", "captcha-form", "please complete the captcha")
+_PAYWALL_MARKERS = ("subscribe to continue reading", "this article is behind a paywall")
+
+
+def access_gate_reason(text: str) -> str | None:
+    visible = re.sub(r"<script[\s\S]*?</script>", " ", text, flags=re.IGNORECASE)
+    visible = re.sub(r"<style[\s\S]*?</style>", " ", visible, flags=re.IGNORECASE)
+    visible = re.sub(r"<[^>]+>", " ", visible)
+    lowered = " ".join(visible.split()).lower()
+    if len(lowered) > 1500:
+        return None
+    if any(marker in lowered for marker in _CAPTCHA_MARKERS):
+        return "The source presented a CAPTCHA. The gate was not bypassed."
+    if any(marker in lowered for marker in _PAYWALL_MARKERS):
+        return "The source presented a paywall. The gate was not bypassed."
+    return None
+
+
 ALLOWED_CONTENT_TYPES = frozenset(
     {
         "text/html",
@@ -484,6 +502,16 @@ class PublicSourceRetriever:
             )
             return base
         text = raw.decode("utf-8", errors="replace")
+        gate = access_gate_reason(text)
+        if gate:
+            return {
+                "url": target,
+                "final_url": final_url,
+                "retrieval_status": "blocked",
+                "content_type": raw_ct,
+                "error": gate,
+                "retrieved_at": retrieved_at,
+            }
         if raw_ct in {"text/html", "application/xhtml+xml"}:
             parsed = parse_html_document(text, base_url=final_url)
             base.update(parsed)
