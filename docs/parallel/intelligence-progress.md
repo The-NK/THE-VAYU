@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `eefa6bf8516dc26170688a921f007340a372f1c4`
+- Tested source SHA: `7aab20f0258936a2ac9377f01c815cd062b93266`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -709,6 +709,12 @@ Tested source SHA: 1856f0b3e09c5603185af9a5917bda0a5c9ddf51. Verification: ruff 
 Release compose, Dockerfiles, the workflow and render.yaml omitted SRIT. The Render blueprint keeps auto deploy off and secret placeholders unsynced. CI generates a disposable pairing key, and image publish stays limited to main. The desktop client reads VITE_VAYU_ENGINE_URL. The configured origin was allowed and a foreign origin returned 403. Deployment notes record free-tier cold start and sleep. Artifact checksums, build version 0.4.0 and release decision NOT READY were recorded. R122.03 stays BLOCKED because staged deployment was not authorized and Docker is not installed. R122.07 stays BLOCKED because no built image was available to roll back.
 
 Tested source SHA: eefa6bf8516dc26170688a921f007340a372f1c4. Verification: ruff clean; pytest **473 passed**; contract check 1125/1125 and 280/280. Pytest digest 15bd75f588780189e971ffe33607a2246479f81d2265b36fc3a57f8250929e14. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1627, IMPLEMENTED_NOT_VERIFIED 721, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 88
+
+Capabilities now list backend, browser, Windows and Android separately. Native display stays unverified, and Android stays unavailable because it was not run on this runner. Integrations name account, permission, adapter and device prerequisites. Live provider, coding execute and messaging send flags stayed false. Client 0.1.0 stayed compatible. Client 9.9.9 returned 426 upgrade_client. An unsupported pairing platform returned 422. Schedule quiet hours survived restart. Pairing again after revoke restored note reads. production_verified stayed false.
+
+Tested source SHA: 7aab20f0258936a2ac9377f01c815cd062b93266. Verification: ruff clean; pytest **474 passed**; contract check 1125/1125 and 280/280. Pytest digest 2c925b6f1fe61a2f2a2f42a47d5cd06dc72a9ef155967e16263bd31a67e6bb5a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1618, IMPLEMENTED_NOT_VERIFIED 730, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
