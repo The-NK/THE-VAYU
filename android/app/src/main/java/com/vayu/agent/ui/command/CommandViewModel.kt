@@ -74,6 +74,7 @@ class CommandViewModel(
     private var liveVoiceToken = 0
     private var pendingCommandText: String? = null
     private var pendingCommandKey: String? = null
+    private val liveFollows = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     init {
         _uiState.value.engine?.let(repository::use)
@@ -402,38 +403,44 @@ class CommandViewModel(
 
     /** Work on the PC finishes after the engine has answered, so keep reading until it does. */
     private suspend fun follow(startedTask: TaskFeedItem, started: Int) {
-        var task = startedTask
-        var missed = 0
-        while ((task.status == TaskStage.EXECUTING || task.checking) && repository.paired() && live(started)) {
-            delay(1500)
-            if (!live(started)) return
-            val shown = _uiState.value.recentTasks.find { it.taskId == startedTask.taskId } ?: return
-            if (shown.status != TaskStage.EXECUTING && !shown.checking) return
-            val next = repository.fetchTask(startedTask.taskId)
-            if (!live(started)) return
-            if (next == null) {
-                missed += 1
-                if (ClientRecovery.shouldLabelFollowDisconnect(missed)) {
+        val key = "$started:${startedTask.taskId}"
+        if (!liveFollows.add(key)) return
+        try {
+            var task = startedTask
+            var missed = 0
+            while ((task.status == TaskStage.EXECUTING || task.checking) && repository.paired() && live(started)) {
+                delay(1500)
+                if (!live(started)) return
+                val shown = _uiState.value.recentTasks.find { it.taskId == startedTask.taskId } ?: return
+                if (shown.status != TaskStage.EXECUTING && !shown.checking) return
+                val next = repository.fetchTask(startedTask.taskId)
+                if (!live(started)) return
+                if (next == null) {
+                    missed += 1
+                    if (ClientRecovery.shouldLabelFollowDisconnect(missed)) {
+                        _uiState.update { state ->
+                            state.copy(statusBanner = ClientRecovery.followDisconnectMessage())
+                        }
+                    }
+                    continue
+                }
+                missed = 0
+                if (ClientRecovery.isFollowDisconnect(_uiState.value.statusBanner)) {
                     _uiState.update { state ->
-                        state.copy(statusBanner = ClientRecovery.followDisconnectMessage())
+                        if (ClientRecovery.isFollowDisconnect(state.statusBanner)) {
+                            state.copy(statusBanner = null)
+                        } else {
+                            state
+                        }
                     }
                 }
-                continue
+                task = next
+                replaceTask(task)
             }
-            missed = 0
-            if (ClientRecovery.isFollowDisconnect(_uiState.value.statusBanner)) {
-                _uiState.update { state ->
-                    if (ClientRecovery.isFollowDisconnect(state.statusBanner)) {
-                        state.copy(statusBanner = null)
-                    } else {
-                        state
-                    }
-                }
-            }
-            task = next
-            replaceTask(task)
+            if (task !== startedTask && live(started)) refreshAuditAndSecurity(started)
+        } finally {
+            liveFollows.remove(key)
         }
-        if (task !== startedTask && live(started)) refreshAuditAndSecurity(started)
     }
 
     private fun replaceTask(task: TaskFeedItem) {

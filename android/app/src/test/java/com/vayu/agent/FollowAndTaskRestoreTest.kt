@@ -101,6 +101,45 @@ class FollowAndTaskRestoreTest {
     }
 
     @Test
+    fun restoreDoesNotStartASecondFollowForATaskAlreadyBeingFollowed() = runBlocking {
+        val commandArrived = java.util.concurrent.CountDownLatch(1)
+        var taskReads = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> {
+                        commandArrived.countDown()
+                        MockResponse().setBody(taskBody("executing", "Sent to your PC."))
+                    }
+                    path == "/tasks" -> {
+                        commandArrived.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                        MockResponse().setBody("[]")
+                    }
+                    path == "/tasks/t1" -> {
+                        taskReads += 1
+                        MockResponse().setBody(taskBody("executing", "Sent to your PC."))
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.EXECUTING) delay(20)
+        }
+        delay(4_200)
+        assertTrue(taskReads in 1..3)
+        assertEquals(TaskStage.EXECUTING, model.uiState.value.recentTasks.single().status)
+        assertNotEquals(TaskStage.COMPLETED, model.uiState.value.recentTasks.single().status)
+    }
+
+    @Test
     fun restoredSessionReloadsInFlightWorkFromTheEngine() = runBlocking {
         var reads = 0
         server.dispatcher = object : Dispatcher() {
