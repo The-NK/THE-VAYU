@@ -705,6 +705,25 @@ class ResearchEngine:
         planned_queries = plan_research_query(clean_query, freshness_days=freshness_days)[
             "independent_queries"
         ]
+        self._records[rid] = {
+            "research_id": rid,
+            "account_id": account_id,
+            "query": clean_query,
+            "status": "running",
+            "evidence": [],
+            "citations": [],
+            "answer": {"text": "", "grounded": False},
+            "search_request": {
+                "query": clean_query,
+                "locale": clean_locale,
+                "domain_filter": domain_filter,
+                "freshness_days": freshness_days,
+                "limit": eff_limit,
+                "page": clean_page,
+                "preset": clean_preset,
+                "cancel": False,
+            },
+        }
 
         if test_fixture:
             source_mode = f"fixture:{test_fixture}"
@@ -868,6 +887,8 @@ class ResearchEngine:
                         raw_items = []
                         seen_urls: set[str] = set()
                         for part_index, part in enumerate(planned_queries):
+                            if cancel_ev.is_set():
+                                break
                             if part_index:
                                 if calls_used >= call_budget:
                                     break
@@ -929,6 +950,8 @@ class ResearchEngine:
                             raw_items = []
                             seen_urls = set()
                             for part_index, part in enumerate(planned_queries):
+                                if cancel_ev.is_set():
+                                    break
                                 if part_index:
                                     if calls_used >= call_budget:
                                         break
@@ -964,6 +987,8 @@ class ResearchEngine:
                     raw_items = []
                     seen_urls = set()
                     for part_index, part in enumerate(planned_queries):
+                        if cancel_ev.is_set():
+                            break
                         if part_index:
                             if calls_used >= call_budget:
                                 break
@@ -983,7 +1008,6 @@ class ResearchEngine:
 
         if cancel_ev.is_set():
             status = "cancelled"
-            raw_items = []
             uncertainty_note = "Research query cancelled."
 
         if target_url and test_fixture is None:
@@ -1224,7 +1248,7 @@ class ResearchEngine:
                 "limit": eff_limit,
                 "page": clean_page,
                 "preset": clean_preset,
-                "cancel": False,
+                "cancel": status == "cancelled",
             },
             "answer": {
                 "text": answer_text,
@@ -1232,6 +1256,7 @@ class ResearchEngine:
                 "claim_verification": claim_check,
                 "definitive": review["definitive"] and not conflict_detected,
                 "fact_stability": review["fact_stability"],
+                "freshness": _answer_freshness(review, evidence),
                 **{
                     key: value
                     for key, value in build_research_brief(
@@ -1443,6 +1468,20 @@ class ResearchEngine:
         for key in stale_keys:
             self._cache.pop(key, None)
         return {"research_id": research_id, "deleted": True}
+
+
+def _answer_freshness(review: dict[str, Any], evidence: list[dict[str, Any]]) -> str:
+    """State source dates on the answer when the question asks for current status."""
+    if review.get("fact_stability") != "live":
+        return ""
+    bits: list[str] = []
+    for row in evidence:
+        published = str(row.get("published_at") or "").strip()
+        title = str(row.get("title") or row.get("url") or "source")
+        if published:
+            bits.append(f"{title} published {published} ({row.get('date_status') or 'dated'}).")
+    bits.extend(str(note) for note in review.get("date_notes") or [])
+    return " ".join(bits) or "No publication date was available."
 
 
 def supporting_locator(query: str, opened: dict[str, Any], passage: str) -> str | None:
