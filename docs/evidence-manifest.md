@@ -1,3 +1,27 @@
+# Inventory, capability and onboarding checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `13e446a`.
+
+| Check | Current observation |
+|---|---|
+| R01.02 inventory | The tree contains `android`, `desktop`, `backend` and `docs`. Android has Gradle files, desktop has `package.json`, Tauri and `orb.html`, and backend has `pyproject.toml`. CI workflows are `ci.yml` and `native-builds.yml` |
+| R01.05 tools | `/capabilities` listed ask, plan, agent and research as available. Files, calendar, microphone and browser research were permission-required. Messaging was unavailable |
+| R01.06 stores | Desktop settings use `localStorage` key `vayu.settings.v1`. The engine reads `VAYU_DATA_DIR`, `VAYU_ENCRYPTION_KEY` and `VAYU_SPEECH_DIR`. `.env.example` is present |
+| R01.08 prerequisites | README asks for Python 3.12 and Node 22. This session used the existing Python 3.12 virtual environment and Edge |
+| R01.09 locks | Desktop has `package-lock.json` and `Cargo.lock`. Backend `pyproject.toml` uses version bounds and has no lockfile. Android has no Gradle lockfile |
+| R02.01 matrix | `docs/architecture.md` separates backend, browser preview, Windows and Android capabilities |
+| R02.02 stack | The tree still uses FastAPI, React, Tauri and Android Gradle sources |
+| R02.07 records | `docs/adr.md` records ask, plan and agent modes, bound approvals and encrypted checkpoints |
+| R02.08 paid services | This session made no paid provider call |
+| R02.09 capability table | The live capability response used available, unavailable and permission-required states |
+| R05.01 welcome | After pairing, onboarding step 1 showed `Private, policy-gated action assistance` and a Skip control. The command field was already present |
+| R05.02 skip | Skip closed onboarding. Ask, the command field and Paired remained |
+| R05.04 speech | Onboarding step 2 showed `Local vs. cloud speech processing` |
+| R05.09 revisit | Settings Revisit onboarding showed the welcome card again |
+| R07.02 draft | Shift+Enter kept a second draft line. Enter on `What is 2 + 2` showed `2 + 2 = 4` |
+
+---
+
 # Speech, export and research fixture checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `13e446a`.
