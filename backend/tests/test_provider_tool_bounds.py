@@ -42,6 +42,11 @@ def test_provider_errors_and_routes_stay_distinct(client: TestClient):
     assert vision["model"]["selected"] is None
     assert vision["model"]["error"] == "no_vision_model_configured"
 
+    created = client.post(
+        "/owner/credentials",
+        json={"provider": "gemini", "label": "fallback", "secret_value": "gm-synthetic-fallback-03"},
+    )
+    assert created.status_code == 200
     fallback = client.post(
         "/providers/retry",
         json={"preferred_model": "gemini-2.5-flash", "simulated_status": 503, "expression": "2 + 2"},

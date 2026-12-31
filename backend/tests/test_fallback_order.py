@@ -35,6 +35,11 @@ def test_fallback_order_skips_unauthorized_cloud_and_keeps_local_text(client: Te
     )
     assert ordered.status_code == 200
     assert ordered.json()["fallback_order"] == ["gpt-4o-mini", "vayu-local-rules-v1"]
+    created = client.post(
+        "/owner/credentials",
+        json={"provider": "gemini", "label": "fallback", "secret_value": "gm-synthetic-fallback-02"},
+    )
+    assert created.status_code == 200
     fallback = client.post(
         "/providers/retry",
         json={"preferred_model": "gemini-2.5-flash", "simulated_status": 503, "expression": "2 + 2"},

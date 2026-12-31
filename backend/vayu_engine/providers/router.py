@@ -1058,6 +1058,8 @@ class ProviderRouter:
         spec = self.catalog.get(preferred_model)
         if spec is None or spec.provider == "deterministic_local":
             raise ValueError("preferred_model_unavailable")
+        if not self.provider_configured(spec.provider):
+            raise ValueError("preferred_model_unavailable")
         if require_vision:
             return {
                 "ok": False,

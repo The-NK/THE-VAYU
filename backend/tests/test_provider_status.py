@@ -151,6 +151,11 @@ def test_enabled_vision_catalog_does_not_accept_image_or_invent_a_description(cl
 
 
 def test_text_fallback_completes_locally_and_vision_does_not(client):
+    created = client.post(
+        "/owner/credentials",
+        json={"provider": "gemini", "label": "fallback", "secret_value": "gm-synthetic-fallback-01"},
+    )
+    assert created.status_code == 200
     text = client.post(
         "/providers/retry",
         json={

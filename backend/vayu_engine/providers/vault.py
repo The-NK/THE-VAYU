@@ -19,6 +19,7 @@ import json
 import os
 import re
 import secrets
+import threading
 import time
 import uuid
 from collections import deque
@@ -123,6 +124,7 @@ class OwnerCredentialVault:
         self._audit: deque[dict[str, Any]] = deque(maxlen=500)
         self._inflight: dict[str, int] = {}
         self._uncertain: set[str] = set()
+        self._lock = threading.RLock()
         self.load()
 
     def _require_owner(self, actor_role: str) -> None:
@@ -379,6 +381,26 @@ class OwnerCredentialVault:
         label: str | None = None,
     ) -> dict[str, Any]:
         self._require_owner(actor_role)
+        with self._lock:
+            return self._rotate_locked(
+                credential_id,
+                actor_principal=actor_principal,
+                new_secret_value=new_secret_value,
+                expected_version=expected_version,
+                overlap_seconds=overlap_seconds,
+                label=label,
+            )
+
+    def _rotate_locked(
+        self,
+        credential_id: str,
+        *,
+        actor_principal: str,
+        new_secret_value: str,
+        expected_version: int,
+        overlap_seconds: int,
+        label: str | None,
+    ) -> dict[str, Any]:
         rec = self._records.get(credential_id)
         if not rec:
             raise KeyError("credential_not_found")
@@ -443,6 +465,22 @@ class OwnerCredentialVault:
         expected_version: int | None = None,
     ) -> dict[str, Any]:
         self._require_owner(actor_role)
+        with self._lock:
+            return self._set_status_locked(
+                credential_id,
+                actor_principal=actor_principal,
+                status=status,
+                expected_version=expected_version,
+            )
+
+    def _set_status_locked(
+        self,
+        credential_id: str,
+        *,
+        actor_principal: str,
+        status: str,
+        expected_version: int | None,
+    ) -> dict[str, Any]:
         if status not in VALID_STATUSES:
             raise VaultError("invalid_status")
         rec = self._records.get(credential_id)
