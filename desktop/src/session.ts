@@ -45,14 +45,20 @@ export function listed(work: Work, tasks: TaskSession[]): Work {
         : []
       : tasks;
   const incoming = accountOf(incomingTasks);
-  const switched = Boolean(held && incoming && held !== incoming);
-  const base = switched ? NO_WORK : work;
-  const account = incoming ?? (switched ? null : held);
+  // A later list that names a different account is untrusted. Keep the current account.
+  if (held && incoming && held !== incoming) {
+    return {
+      tasks: scoped(work.tasks, held),
+      seen: work.seen,
+      account: held,
+    };
+  }
+  const account = incoming ?? held;
   const visible = scoped(incomingTasks, account);
-  const own = new Set(base.tasks.map((task) => task.task_id));
+  const own = new Set(work.tasks.map((task) => task.task_id));
   return {
     tasks: visible,
-    seen: base.seen ?? statuses(visible.filter((task) => !own.has(task.task_id))),
+    seen: work.seen ?? statuses(visible.filter((task) => !own.has(task.task_id))),
     account,
   };
 }

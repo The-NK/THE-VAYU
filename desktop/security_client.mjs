@@ -163,11 +163,11 @@ const cases = {
   async "listed and answered keep one account's tasks"() {
     const first = session.listed(session.NO_WORK, [task("a1", "alpha")]);
     assert.equal(first.account, "alpha");
-    const mixed = session.listed(first, [task("b1", "beta")]);
-    assert.equal(mixed.account, "beta");
+    const foreign = session.listed(first, [task("b1", "beta")]);
+    assert.equal(foreign.account, "alpha");
     assert.deepEqual(
-      mixed.tasks.map((item) => item.task_id),
-      ["b1"],
+      foreign.tasks.map((item) => item.task_id),
+      ["a1"],
     );
     const kept = session.answered(first, task("b1", "beta"));
     assert.deepEqual(
@@ -210,6 +210,22 @@ const cases = {
       ["a1"],
     );
     assert.equal(kept.account, "alpha");
+  },
+
+  async "a later list from another account is ignored"() {
+    const first = session.listed(session.NO_WORK, [task("a1", "alpha")]);
+    const ignored = session.listed(first, [task("b1", "beta")]);
+    assert.equal(ignored.account, "alpha");
+    assert.deepEqual(
+      ignored.tasks.map((item) => item.task_id),
+      ["a1"],
+    );
+    const unlabeled = session.listed(session.NO_WORK, [
+      { task_id: "u1", status: "completed", steps: [], summary: "u" },
+      task("a1", "alpha"),
+      task("b1", "beta"),
+    ]);
+    assert.equal(unlabeled.tasks.length, 0);
   },
 
   async "authorization helper fails closed without a session token"() {
