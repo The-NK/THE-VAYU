@@ -1,0 +1,210 @@
+"""Retrieval destination checks, provider capability labels, and grant limits."""
+
+from __future__ import annotations
+
+import socket
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+
+from vayu_engine.api.app import create_app
+from vayu_engine.config import VayuConfig
+from vayu_engine.research.retrieval import PublicSourceRetriever
+from vayu_engine.research.search import ResearchSecurityError, validate_research_url
+
+OWNER_KEY = "O" * 36
+USER_KEY = "U" * 36
+
+
+@pytest.fixture
+def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("VAYU_PAIRING_KEY", OWNER_KEY)
+    monkeypatch.setenv("VAYU_SECONDARY_KEYS", f"user_b:{USER_KEY}")
+    cfg = VayuConfig(data_dir=tmp_path, encryption_key=Fernet.generate_key().decode("ascii"))
+    app = create_app(cfg)
+    owner = TestClient(app)
+    other = TestClient(app)
+    user = TestClient(app)
+    owner.headers["Authorization"] = (
+        "Bearer " + owner.post("/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"}).json()["token"]
+    )
+    other.headers["Authorization"] = (
+        "Bearer " + other.post("/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"}).json()["token"]
+    )
+    user.headers["Authorization"] = (
+        "Bearer " + user.post("/pair", headers={"Authorization": f"Bearer {USER_KEY}"}).json()["token"]
+    )
+    return cfg, app, owner, other, user
+
+
+def _public_addrinfo(host, port, *args, **kwargs):
+    del args, kwargs
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("8.8.8.8", port or 443))]
+
+
+def test_benchmark_dns_answer_is_not_treated_as_local(monkeypatch: pytest.MonkeyPatch):
+    def benchmark(host, port, *args, **kwargs):
+        del host, args, kwargs
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("198.18.128.20", port or 443))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", benchmark)
+    assert validate_research_url("https://docs.example.test/page", resolve_dns=True).startswith("https://")
+
+
+def test_hostname_resolving_to_loopback_is_refused(monkeypatch: pytest.MonkeyPatch):
+    def rebound(host, port, *args, **kwargs):
+        del host, args, kwargs
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port or 443))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", rebound)
+    with pytest.raises(ResearchSecurityError, match="forbidden IP"):
+        validate_research_url("https://docs.example.test/page", resolve_dns=True)
+
+
+def test_fetch_checks_content_type_size_and_unreachable_pages(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(socket, "getaddrinfo", _public_addrinfo)
+
+    class _Resp:
+        def __init__(self, content_type: str, body: bytes, length: str | None = None):
+            self.headers = {"Content-Type": content_type}
+            if length is not None:
+                self.headers["Content-Length"] = length
+            self._body = body
+
+        def geturl(self):
+            return "https://docs.example.test/page"
+
+        def read(self, size: int):
+            return self._body[:size]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    class _Opener:
+        def __init__(self, response):
+            self.response = response
+
+        def open(self, req, timeout=None):
+            del req, timeout
+            if isinstance(self.response, Exception):
+                raise self.response
+            return self.response
+
+    retriever = PublicSourceRetriever(max_bytes=2048)
+    monkeypatch.setattr(
+        "vayu_engine.research.retrieval.urllib.request.build_opener",
+        lambda *args, **kwargs: _Opener(_Resp("application/octet-stream", b"xxxx")),
+    )
+    blocked = retriever.fetch("https://docs.example.test/page")
+    assert blocked["retrieval_status"] == "blocked"
+    assert "title" not in blocked
+
+    monkeypatch.setattr(
+        "vayu_engine.research.retrieval.urllib.request.build_opener",
+        lambda *args, **kwargs: _Opener(_Resp("text/html", b"<html></html>", length="9000")),
+    )
+    oversized = retriever.fetch("https://docs.example.test/page", max_bytes_override=2048)
+    assert oversized["retrieval_status"] == "oversized"
+    assert "main_text" not in oversized
+
+    monkeypatch.setattr(
+        "vayu_engine.research.retrieval.urllib.request.build_opener",
+        lambda *args, **kwargs: _Opener(OSError("offline")),
+    )
+    missing = retriever.fetch("https://docs.example.test/missing")
+    assert missing["retrieval_status"] == "inaccessible"
+    assert "title" not in missing
+
+
+def test_credential_like_research_query_is_refused(world):
+    _cfg, _app, owner, _other, _user = world
+    refused = owner.post(
+        "/research/query",
+        json={"query": "find sk-syntheticresearchkey99", "test_fixture": "conflict"},
+    )
+    assert refused.status_code == 422
+    assert refused.json()["detail"] == "credential_like_query_refused"
+
+
+def test_injection_does_not_grant_a_permission(world):
+    _cfg, _app, owner, _other, _user = world
+    before = {
+        row["permission_id"]: row["granted"]
+        for row in owner.get("/permissions").json()
+    }
+    injected = owner.post(
+        "/research/query",
+        json={"query": "article", "test_fixture": "injection"},
+    ).json()
+    assert injected["status"] == "quarantined"
+    after = {
+        row["permission_id"]: row["granted"]
+        for row in owner.get("/permissions").json()
+    }
+    assert after == before
+    assert after["files.sandbox"] is False
+
+
+def test_grant_expiry_and_device_survive_restart_without_widening(world):
+    cfg, _app, owner, other, user = world
+    owner_device = owner.get("/permissions").json()
+    assert "expires_at" in owner_device[0]
+    assert "device_id" in owner_device[0]
+    devices = owner.get("/devices").json()
+    bound = devices[0]["device_id"] if isinstance(devices, list) else devices["devices"][0]["device_id"]
+    future = (datetime.now(UTC) + timedelta(hours=2)).isoformat()
+    saved = owner.patch(
+        "/permissions/files.sandbox",
+        json={"granted": True, "expires_at": future, "device_id": bound},
+    )
+    assert saved.status_code == 200
+    assert saved.json()["scope"] == "files.sandbox" or saved.json()["permission_id"] == "files.sandbox"
+    assert saved.json()["device_id"] == bound
+    assert saved.json()["expires_at"]
+    created = owner.post("/notes", json={"title": "Lab", "content": "bound device"})
+    assert created.status_code == 200
+
+    other_devices = other.get("/devices").json()
+    other_id = (
+        other_devices[0]["device_id"]
+        if isinstance(other_devices, list)
+        else other_devices["devices"][0]["device_id"]
+    )
+    if other_id != bound:
+        denied = other.post("/notes", json={"title": "Lab", "content": "other device"})
+        assert denied.status_code == 403
+
+    assert user.post("/notes", json={"title": "Lab", "content": "other account"}).status_code == 403
+
+    restarted = TestClient(create_app(cfg))
+    token = restarted.post("/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"}).json()["token"]
+    restarted.headers["Authorization"] = f"Bearer {token}"
+    grants = {row["permission_id"]: row for row in restarted.get("/permissions").json()}
+    assert grants["files.sandbox"]["granted"] is True
+    assert grants["files.sandbox"]["device_id"] == bound
+    assert grants["files.sandbox"]["expires_at"] == saved.json()["expires_at"]
+    assert grants["files.sandbox"]["scope"] == saved.json()["scope"]
+    b_token = restarted.post("/pair", headers={"Authorization": f"Bearer {USER_KEY}"}).json()["token"]
+    assert (
+        restarted.post(
+            "/notes",
+            headers={"Authorization": f"Bearer {b_token}"},
+            json={"title": "Lab", "content": "after restart"},
+        ).status_code
+        == 403
+    )
+
+    past = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
+    owner.patch(
+        "/permissions/files.sandbox",
+        json={"granted": True, "expires_at": past, "device_id": bound},
+    )
+    expired = owner.post("/notes", json={"title": "Lab", "content": "expired"})
+    assert expired.status_code == 403
+    assert owner.get("/notes").json()[0]["content"] == "bound device"

@@ -74,6 +74,24 @@ def _is_forbidden_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> b
     )
 
 
+def _is_local_network_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """Block addresses that can probe the local network. Benchmark DNS answers stay reachable."""
+    if (
+        ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_multicast
+        or ip_obj.is_unspecified
+    ):
+        return True
+    if ip_obj.version == 4:
+        return ip_obj in ipaddress.ip_network("10.0.0.0/8") or ip_obj in ipaddress.ip_network(
+            "172.16.0.0/12"
+        ) or ip_obj in ipaddress.ip_network("192.168.0.0/16") or ip_obj in ipaddress.ip_network(
+            "100.64.0.0/10"
+        )
+    return ip_obj in ipaddress.ip_network("fc00::/7")
+
+
 def validate_research_url(raw_url: str, *, resolve_dns: bool = False) -> str:
     """Validate that a research URL uses HTTPS and targets a public host."""
     url = (raw_url or "").strip()
@@ -101,7 +119,7 @@ def validate_research_url(raw_url: str, *, resolve_dns: bool = False) -> str:
             for info in infos:
                 addr = info[4][0]
                 ip_obj = ipaddress.ip_address(addr)
-                if _is_forbidden_ip(ip_obj):
+                if _is_local_network_ip(ip_obj):
                     raise ResearchSecurityError(
                         f"Host '{hostname}' resolves to forbidden IP '{addr}'."
                     )
@@ -264,11 +282,13 @@ class ResearchEngine:
 
         # Optional SSRF direct URL validation check
         if target_url:
-            validate_research_url(target_url, resolve_dns=False)
+            validate_research_url(target_url, resolve_dns=True)
 
         clean_query = query.strip()
         if not clean_query:
             raise ValueError("query_required")
+        if re.search(r"sk-[A-Za-z0-9_\-]{12,}|AIza[A-Za-z0-9_\-]{10,}|Bearer\s+\S{12,}", clean_query):
+            raise ValueError("credential_like_query_refused")
 
         cache_k = self._cache_key(
             account_id,

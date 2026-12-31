@@ -55,11 +55,15 @@ def test_status_lists_implemented_providers_without_claiming_inference(client):
     assert gemini["inference"] == "not_run"
     assert gemini["status"] == "not_configured"
     assert by_id["anthropic"]["status"] == "not_configured"
-    assert by_id["nvidia"]["discoverability"] == "not_checked"
+    assert by_id["nvidia"]["discoverability"] == "discovery_only"
     assert by_id["groq"]["status"] == "not_implemented"
     assert by_id["groq"]["inference"] == "not_implemented"
-    assert gemini["discoverability"] == "not_checked"
-    assert gemini["modality"] == "not_checked"
+    assert gemini["discoverability"] == "catalog_only"
+    assert gemini["modality"] == "catalog_text_and_vision_unverified"
+    groq_check = client.post("/providers/check", json={"provider": "groq"}).json()
+    assert groq_check["status"] == "not_implemented"
+    assert groq_check["error_kind"] == "not_implemented"
+    assert groq_check["inference"] == "not_implemented"
     assert "secret" not in str(body).lower()
 
 
@@ -71,8 +75,8 @@ def test_unconfigured_check_is_not_reported_as_bad_credentials(client):
     assert checked["configuration"] == "not_configured"
     assert checked["inference"] == "not_run"
     assert checked["model"] != "vayu-local-rules-v1"
-    assert checked["discoverability"] == "not_checked"
-    assert checked["modality"] == "not_checked"
+    assert checked["discoverability"] == "catalog_only"
+    assert checked["modality"] == "catalog_text_and_vision_unverified"
     denied = client.post(
         "/providers/check",
         json={"provider": "gemini", "simulated_status": 403},

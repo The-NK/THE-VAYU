@@ -103,7 +103,7 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
         if self.redirect_count > self.max_redirects:
             raise ResearchSecurityError(f"Too many redirects (>{self.max_redirects}).")
         resolved = urllib.parse.urljoin(req.full_url, newurl)
-        validate_research_url(resolved, resolve_dns=False)
+        validate_research_url(resolved, resolve_dns=True)
         self.redirect_chain.append(resolved)
         return super().redirect_request(req, fp, code, msg, headers, resolved)
 
@@ -381,7 +381,7 @@ class PublicSourceRetriever:
 
     def fetch(self, raw_url: str, *, max_bytes_override: int | None = None) -> dict[str, Any]:
         """Fetch and safely parse an HTTPS public URL with strict SSRF and size guards."""
-        target = validate_research_url(raw_url, resolve_dns=False)
+        target = validate_research_url(raw_url, resolve_dns=True)
         cap = max_bytes_override if max_bytes_override is not None else self.max_bytes
         retrieved_at = datetime.now(UTC).isoformat()
         redir_handler = _SafeRedirectHandler(max_redirects=self.max_redirects)
@@ -395,7 +395,7 @@ class PublicSourceRetriever:
         )
         try:
             with opener.open(req, timeout=self.timeout_seconds) as resp:
-                final_url = validate_research_url(resp.geturl() or target, resolve_dns=False)
+                final_url = validate_research_url(resp.geturl() or target, resolve_dns=True)
                 raw_ct = (resp.headers.get("Content-Type") or "text/plain").split(";")[0].strip().lower()
                 if raw_ct not in ALLOWED_CONTENT_TYPES:
                     return {

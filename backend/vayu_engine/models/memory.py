@@ -101,6 +101,8 @@ class PermissionGrant(BaseModel):
     scope: str  # e.g. "android.microphone", "calendar.read_write", "files.sandbox"
     granted: bool = False
     updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    expires_at: str | None = None
+    device_id: str | None = None
 
 
 class RoutineSuggestion(BaseModel):
@@ -415,18 +417,53 @@ class MemoryStore:
             self.account_permissions[account] = existing
         return existing
 
-    def permission_granted(self, permission_id: str, account_id: str = "owner") -> bool:
+    def permission_granted(
+        self, permission_id: str, account_id: str = "owner", device_id: str | None = None
+    ) -> bool:
         grant = self.grants_for(account_id).get(permission_id)
-        return bool(grant and grant.granted)
+        if not grant or not grant.granted:
+            return False
+        if grant.expires_at:
+            try:
+                expires = datetime.fromisoformat(grant.expires_at)
+            except ValueError:
+                return False
+            if expires.tzinfo is None:
+                expires = expires.replace(tzinfo=UTC)
+            if datetime.now(UTC) >= expires:
+                return False
+        return not (grant.device_id and grant.device_id != device_id)
 
     def set_permission(
-        self, permission_id: str, granted: bool, account_id: str = "owner"
+        self,
+        permission_id: str,
+        granted: bool,
+        account_id: str = "owner",
+        expires_at: str | None = None,
+        device_id: str | None = None,
+        *,
+        set_expiry: bool = False,
+        set_device: bool = False,
     ) -> PermissionGrant:
         grants = self.grants_for(account_id)
         if permission_id not in grants:
             raise KeyError(f"Unknown permission '{permission_id}'.")
         perm = grants[permission_id]
         perm.granted = granted
+        if not granted:
+            perm.expires_at = None
+            perm.device_id = None
+        else:
+            if set_expiry:
+                if expires_at:
+                    parsed = datetime.fromisoformat(expires_at)
+                    if parsed.tzinfo is None:
+                        parsed = parsed.replace(tzinfo=UTC)
+                    perm.expires_at = parsed.isoformat()
+                else:
+                    perm.expires_at = None
+            if set_device:
+                perm.device_id = device_id or None
         perm.updated_at = datetime.now(UTC).isoformat()
         self._save()
         return perm

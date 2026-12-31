@@ -193,6 +193,8 @@ class UpdateRoutineRequest(Input):
 class UpdatePermissionRequest(Input):
     granted: StrictBool
     account_id: str | None = None
+    expires_at: str | None = Field(default=None, max_length=40)
+    device_id: str | None = Field(default=None, max_length=80)
 
 
 class AddCredentialRequest(BaseModel):
@@ -670,7 +672,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         """The PC's heartbeat. It also collects the next approved job and any stop signal."""
         acct, device = req_account(request), request.state.device_id
         desktop = runtime.tools.desktop
-        permitted = runtime.memory.permission_granted("desktop.control", acct)
+        permitted = runtime.memory.permission_granted("desktop.control", acct, device)
         if req.enabled and permitted:
             expire_desktop_jobs()
             job, stop = desktop.poll(acct, device, req.pc_id)
@@ -801,7 +803,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     "label": "Sandbox notes & files",
                     "status": "permission_required",
                     "granted": runtime.memory.permission_granted(
-                        "files.sandbox", req_account(request)
+                        "files.sandbox",
+                        req_account(request),
+                        getattr(request.state, "device_id", None),
                     ),
                 },
                 {
@@ -809,7 +813,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     "label": "Calendar & reminders",
                     "status": "permission_required",
                     "granted": runtime.memory.permission_granted(
-                        "calendar.events", req_account(request)
+                        "calendar.events",
+                        req_account(request),
+                        getattr(request.state, "device_id", None),
                     ),
                 },
                 {
@@ -817,7 +823,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     "label": "Microphone & voice",
                     "status": "permission_required",
                     "granted": runtime.memory.permission_granted(
-                        "voice.microphone", req_account(request)
+                        "voice.microphone",
+                        req_account(request),
+                        getattr(request.state, "device_id", None),
                     ),
                 },
                 {
@@ -825,7 +833,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     "label": "Allowlisted browser links",
                     "status": "permission_required",
                     "granted": runtime.memory.permission_granted(
-                        "browser.research", req_account(request)
+                        "browser.research",
+                        req_account(request),
+                        getattr(request.state, "device_id", None),
                     ),
                 },
                 {"id": "apps.messaging", "label": "Outbound messaging", "status": "unavailable", "reason": "No messaging provider connected. Preview only."},
@@ -834,7 +844,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     "label": "PC control",
                     "status": "available" if pc_online else "unavailable",
                     "granted": runtime.memory.permission_granted(
-                        "desktop.control", req_account(request)
+                        "desktop.control",
+                        req_account(request),
+                        getattr(request.state, "device_id", None),
                     ),
                     "reason": None if pc_online else "Open Vayu on the PC and turn on PC control.",
                 },
@@ -1357,8 +1369,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
-    def require_notes_write(account_id: str) -> None:
-        if not runtime.memory.permission_granted("files.sandbox", account_id):
+    def require_notes_write(account_id: str, device_id: str | None = None) -> None:
+        if not runtime.memory.permission_granted("files.sandbox", account_id, device_id):
             raise HTTPException(403, "permission_required")
 
     @app.get("/notes")
@@ -1374,7 +1386,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     @app.post("/notes")
     def api_create_note(req: NoteCreateRequest, request: Request) -> dict[str, Any]:
-        require_notes_write(req_account(request))
+        require_notes_write(req_account(request), getattr(request.state, "device_id", None))
         try:
             assert_no_credentials(req.content)
             assert_no_credentials(req.title)
@@ -1403,7 +1415,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             runtime.notes_store.get_note(note_id, account_id=acct)
         except KeyError as exc:
             raise HTTPException(404, "note_not_found") from exc
-        require_notes_write(acct)
+        require_notes_write(acct, getattr(request.state, "device_id", None))
         if req.expected_revision is None:
             raise HTTPException(422, "expected_revision_required")
         try:
@@ -1438,7 +1450,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             runtime.notes_store.get_note(note_id, account_id=acct)
         except KeyError as exc:
             raise HTTPException(404, "note_not_found") from exc
-        require_notes_write(acct)
+        require_notes_write(acct, getattr(request.state, "device_id", None))
         try:
             runtime.notes_store.delete_note(note_id, account_id=acct)
             return {"deleted": True}
@@ -1883,7 +1895,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         language: str = Query(pattern="^[a-z]{2}$"),
     ) -> dict[str, Any]:
         """Recognise one recording on this machine. The text is a draft and runs nothing."""
-        if not runtime.memory.permission_granted("voice.microphone", req_account(request)):
+        if not runtime.memory.permission_granted(
+            "voice.microphone", req_account(request), getattr(request.state, "device_id", None)
+        ):
             raise HTTPException(403, "permission_required")
         start = time.perf_counter()
         try:
@@ -2376,7 +2390,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     "delete_event": "calendar.events",
                 }.get(target.action_type)
                 if not scope or not runtime.memory.permission_granted(
-                    scope, req_account(request)
+                    scope, req_account(request), getattr(request.state, "device_id", None)
                 ):
                     raise HTTPException(403, "permission_required")
             result = runtime.audit.reverse_action(entry_id)
@@ -2495,9 +2509,19 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         app.state.require_owner(request)
         account = req.account_id or "owner"
         try:
-            saved = runtime.memory.set_permission(permission_id, req.granted, account_id=account)
+            saved = runtime.memory.set_permission(
+                permission_id,
+                req.granted,
+                account_id=account,
+                expires_at=req.expires_at,
+                device_id=req.device_id,
+                set_expiry="expires_at" in req.model_fields_set,
+                set_device="device_id" in req.model_fields_set,
+            )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="invalid_expiry") from exc
         body = saved.model_dump()
         body["account_id"] = account
         return body

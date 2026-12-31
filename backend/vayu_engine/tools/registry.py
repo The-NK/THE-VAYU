@@ -50,6 +50,7 @@ class ToolRegistry:
         self.calendar_events: dict[str, dict[str, Any]] = {}
         self.sent_messages: list[dict[str, Any]] = []
         self.desktop = DesktopBroker()
+        self.current_device_id: str | None = None
 
     def sandbox_for_account(self, account_id: str = "owner") -> SandboxExecutor:
         """Owner keeps the historical sandbox. Other accounts get a separate jail."""
@@ -70,7 +71,7 @@ class ToolRegistry:
         return box
 
     def _require_permission(self, permission_id: str, account_id: str = "owner") -> None:
-        if not self.memory.permission_granted(permission_id, account_id):
+        if not self.memory.permission_granted(permission_id, account_id, self.current_device_id):
             raise PermissionError(
                 f"Permission '{permission_id}' is not granted. Enable it in Settings & Permissions."
             )

@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field, ValidationError
 class ProviderErrorKind(str, Enum):
     NONE = "none"
     NOT_CONFIGURED = "not_configured"
+    NOT_IMPLEMENTED = "not_implemented"
     INVALID_CREDENTIALS = "invalid_credentials"
     ENTITLEMENT_DENIED = "entitlement_denied"
     RATE_LIMITED = "rate_limited"
@@ -344,6 +345,27 @@ class ProviderRouter:
         target = (provider or self.active_provider).strip().lower()
         model = self._model_for_provider(target)
         configured = self.provider_configured(target)
+        discoverability, modality = self._reported_capability(target)
+
+        if target in {"groq", "xai", "mistral"}:
+            result = ProviderCheckResult(
+                provider=target,
+                model="not_set",
+                ok=False,
+                status="not_implemented",
+                error_kind=ProviderErrorKind.NOT_IMPLEMENTED,
+                message="This provider has no adapter. A key would not enable inference.",
+                latency_ms=round((time.perf_counter() - start) * 1000, 2),
+                configuration="not_implemented",
+                authentication="not_implemented",
+                entitlement="not_implemented",
+                inference="not_implemented",
+                task_quality="not_run",
+                discoverability="not_implemented",
+                modality="not_implemented",
+            )
+            self._last_checks[target] = result
+            return result
 
         if target == "deterministic_local" and simulated_status is None:
             latency = round((time.perf_counter() - start) * 1000, 2)
@@ -361,8 +383,8 @@ class ProviderRouter:
                 entitlement="not_applicable",
                 inference="local_rules",
                 task_quality="not_run",
-                discoverability="local",
-                modality="text",
+                discoverability=discoverability,
+                modality=modality,
             )
             self._last_checks[target] = result
             return result
@@ -383,6 +405,8 @@ class ProviderRouter:
                 authentication="not_checked",
                 entitlement="not_checked",
                 inference="not_run",
+                discoverability=discoverability,
+                modality=modality,
             )
             self._last_checks[target] = result
             return result
@@ -400,6 +424,8 @@ class ProviderRouter:
                 authentication="not_checked",
                 entitlement="not_checked",
                 inference="not_run",
+                discoverability=discoverability,
+                modality=modality,
             )
             self._last_checks[target] = result
             return result
@@ -428,6 +454,8 @@ class ProviderRouter:
                 authentication=authentication,
                 entitlement=entitlement,
                 inference="not_run",
+                discoverability=discoverability,
+                modality=modality,
             )
             self._last_checks[target] = result
             return result
@@ -445,6 +473,8 @@ class ProviderRouter:
                 authentication="not_checked",
                 entitlement="not_checked",
                 inference="not_run",
+                discoverability=discoverability,
+                modality=modality,
             )
             self._last_checks[target] = result
             return result
@@ -466,6 +496,8 @@ class ProviderRouter:
                     authentication="not_checked",
                     entitlement="not_checked",
                     inference="not_run",
+                    discoverability=discoverability,
+                    modality=modality,
                 )
                 self._last_checks[target] = result
                 return result
@@ -484,6 +516,8 @@ class ProviderRouter:
             authentication="not_checked",
             entitlement="not_checked",
             inference="not_run",
+            discoverability=discoverability,
+            modality=modality,
         )
         self._last_checks[target] = result
         return result
@@ -517,6 +551,17 @@ class ProviderRouter:
         p95 = ordered[min(n - 1, int(n * 0.95))]
         return {"samples": n, "p50_ms": p50, "p95_ms": p95, "calls": b.call_count}
 
+    def _reported_capability(self, provider: str) -> tuple[str, str]:
+        if provider == "deterministic_local":
+            return "local", "text"
+        if provider == "nvidia":
+            return "discovery_only", "not_checked"
+        spec = self.catalog.get(self._model_for_provider(provider))
+        if spec is None:
+            return "not_checked", "not_checked"
+        modality = "catalog_text_and_vision_unverified" if spec.supports_vision else "catalog_text_unverified"
+        return "catalog_only", modality
+
     def provider_configured(self, provider: str) -> bool:
         target = provider.strip().lower()
         if target == "deterministic_local":
@@ -544,6 +589,7 @@ class ProviderRouter:
         configured = self.provider_configured(provider_id)
         last = self._last_checks.get(provider_id)
         local = provider_id == "deterministic_local"
+        discoverability, modality = self._reported_capability(provider_id)
         if local:
             status = "available"
         elif not configured:
@@ -560,12 +606,13 @@ class ProviderRouter:
             "egress": egress,
             "configured": configured,
             "configuration": "configured" if configured else "not_configured",
-            "discoverability": "local" if local else "not_checked",
+            "discoverability": discoverability,
             "authentication": "not_applicable" if local else (last.authentication if last else "not_checked"),
             "entitlement": "not_applicable" if local else (last.entitlement if last else "not_checked"),
             "inference": "local_rules" if local else "not_run",
-            "modality": "text" if local else "not_checked",
+            "modality": modality,
             "task_quality": "not_run",
+            "last_check_status": None if last is None else last.status,
         }
 
     def status_snapshot(self) -> dict[str, Any]:

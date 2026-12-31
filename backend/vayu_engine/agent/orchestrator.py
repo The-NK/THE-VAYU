@@ -985,7 +985,9 @@ class AgentOrchestrator:
         suggestion = (
             self.memory.record_pattern(task.normalized_input, account_id=task.account_id)
             if not had_failure
-            and self.memory.permission_granted("memory.patterns", task.account_id)
+            and self.memory.permission_granted(
+                "memory.patterns", task.account_id, task.devices[-1] if task.devices else None
+            )
             else None
         )
 
@@ -1414,6 +1416,7 @@ class AgentOrchestrator:
     ) -> ToolExecutionResult:
         action = proposal.action_type.lower()
         params = proposal.parameters
+        self.tools.current_device_id = task.devices[-1] if task.devices else None
 
         if action == "list_events":
             self.tools._require_permission("calendar.events", task.account_id)
@@ -1799,7 +1802,9 @@ class AgentOrchestrator:
                 artifacts={"note_id": cite["note_id"], "revision": cite["revision"]},
             )
         if action == "update_personal_note":
-            if not self.memory.permission_granted("files.sandbox", task.account_id):
+            if not self.memory.permission_granted(
+                "files.sandbox", task.account_id, task.devices[-1] if task.devices else None
+            ):
                 return ToolExecutionResult(False, "permission_required")
             note_id = str(params.get("note_id") or "")
             expected = params.get("expected_revision")
@@ -1862,7 +1867,9 @@ class AgentOrchestrator:
             )
             return ToolExecutionResult(True, summary, artifacts={"count": len(items)})
 
-        if not self.memory.permission_granted("calendar.events", task.account_id):
+        if not self.memory.permission_granted(
+            "calendar.events", task.account_id, task.devices[-1] if task.devices else None
+        ):
             return ToolExecutionResult(False, "permission_required", artifacts={"effect": "none"})
 
         if action == "create_reminder":
