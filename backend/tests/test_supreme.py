@@ -623,6 +623,8 @@ def test_at146_safe_decimal_calculator(tmp_path, monkeypatch):
     assert safe_calculate("0.1 + 0.2")["result"] == "0.3"
     assert safe_calculate("(12 + 8) * 5")["result"] == "100"
     assert safe_calculate("sqrt(144)")["result"] == "12"
+    assert safe_calculate("15% of 80")["result"] == "12"
+    assert safe_calculate("15 percent of 80")["result"] == "12"
     with pytest.raises(CalculatorError):
         safe_calculate("__import__('os').system('id')")
     with pytest.raises(CalculatorError):
@@ -637,6 +639,13 @@ def test_at146_safe_decimal_calculator(tmp_path, monkeypatch):
     ).json()
     assert task["status"] == "completed"
     assert "60" in task["summary"]
+    percent = client.post(
+        "/commands",
+        headers=hdr,
+        json={"text": "What is 15% of 80", "mode": "ask", "device": "desktop"},
+    ).json()
+    assert percent["status"] == "completed"
+    assert "12" in percent["summary"]
 
 
 def test_at147_at148_scoped_code_inspector(tmp_path, monkeypatch):

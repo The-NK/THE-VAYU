@@ -1471,6 +1471,22 @@ class AgentOrchestrator:
                 *del_actions,
             ], ctx
 
+        percent_match = re.fullmatch(
+            r"(?:(?:calculate|compute|calc|what\s+is)\s+)?([0-9]+(?:\.[0-9]+)?)\s*(?:%|percent)\s+of\s+([0-9]+(?:\.[0-9]+)?)",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if percent_match:
+            expr = f"{percent_match.group(1)}% of {percent_match.group(2)}"
+            return [
+                ActionProposal(
+                    action_type="calculate",
+                    summary=f"Calculate {expr}",
+                    raw_utterance=raw_input,
+                    parameters={"expression": expr},
+                )
+            ], ctx
+
         calc_match = re.fullmatch(
             r"(?:calculate|compute|calc|what\s+is)\s+([0-9+\-*/().%\s,sqrtabminxound]+)",
             text,

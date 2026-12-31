@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import zlib
 from pathlib import Path
 
 import pytest
@@ -144,6 +145,29 @@ def test_at240_at241_at244_at245_safe_copy_pdf_image_formula_and_outlier(tmp_pat
     img_pdf = b"%PDF-1.4\n1 0 obj\n<< /Subtype /Image >>\nstream\n\x00\x01\x02\nendstream\nendobj\n%%EOF"
     parsed = extract_pdf_pages(img_pdf)
     assert parsed["unreadable_pages"] == [1] and parsed["pages"] == []
+
+    content = zlib.compress(b"BT /F1 12 Tf <0102> Tj ET")
+    cmap = zlib.compress(
+        b"begincmap\n1 beginbfchar\n<01> <0044>\n<02> <0075>\nendbfchar\nendcmap\n"
+    )
+    hex_pdf = (
+        b"%PDF-1.4\n"
+        b"1 0 obj\n<< /Type /Page >>\nendobj\n"
+        b"2 0 obj\n<< /Length "
+        + str(len(content)).encode()
+        + b" /Filter /FlateDecode >>\nstream\n"
+        + content
+        + b"\nendstream\nendobj\n"
+        b"3 0 obj\n<< /Length "
+        + str(len(cmap)).encode()
+        + b" /Filter /FlateDecode >>\nstream\n"
+        + cmap
+        + b"\nendstream\nendobj\n%%EOF"
+    )
+    hex_parsed = extract_pdf_pages(hex_pdf)
+    assert hex_parsed["pages"][0]["text"] == "Du"
+    assert hex_parsed["pages"][0]["locator"] == "page_1"
+    assert hex_parsed["page_count"] == 1
 
     # Formula injection neutralization
     assert sanitize_spreadsheet_cell("=HYPERLINK(\"https://evil\")").startswith("'")
