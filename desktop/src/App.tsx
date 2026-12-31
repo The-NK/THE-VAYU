@@ -32,7 +32,7 @@ import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
 import { LOCALES } from "./i18n";
 import { native, pc, useNativeOrb, usePcControl } from "./native";
-import { acknowledged, answered, focusOf, listed, NO_WORK, sendsOnEnter } from "./session";
+import { acknowledged, answered, focusOf, listed, NO_WORK, sendsOnEnter, type Work } from "./session";
 import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from "./settings";
 import type {
   AuditEntry,
@@ -553,6 +553,12 @@ export function App() {
                       ? "idle"
                       : "error";
 
+  const openChoice = focus.task?.layout?.targets.find((t) => !t.chosen);
+  const swapSides = (task: Work["tasks"][number]) =>
+    vayuApi.editTaskPlan(task.task_id, {
+      parameters: { side: task.layout?.targets[0].side === "left" ? "right" : "left" },
+    });
+
   useNativeOrb(
     {
       paired,
@@ -571,8 +577,18 @@ export function App() {
             : "What’s on your mind?"),
       approval:
         focus.kind === "review" && focus.task.approval_id
-          ? { id: focus.task.approval_id, prompt: focus.task.summary }
+          ? {
+              id: focus.task.approval_id,
+              prompt: focus.task.summary,
+              note: focus.task.note ?? "",
+              editable: !!focus.task.layout,
+            }
           : null,
+      choice:
+        focus.kind === "review" && openChoice
+          ? { task: focus.task.task_id, prompt: focus.task.summary, options: openChoice.choices }
+          : null,
+      undo: focus.kind === "result" && focus.task.undoable ? focus.task.task_id : null,
       pcEnabled: pcControl.status?.enabled ?? false,
       dark,
       reducedMotion: settings.reducedMotion,
@@ -598,6 +614,16 @@ export function App() {
             approval_digest: task.approval_digest,
           }),
         );
+      } else if (action.type === "swap") {
+        const { task } = focus;
+        if (task?.approval_id === action.id) change(() => swapSides(task));
+      } else if ("id" in action && focus.task?.task_id === action.id) {
+        if (action.type === "choose")
+          change(() =>
+            vayuApi.editTaskPlan(action.id, { parameters: { window: action.window } }),
+          );
+        else if (action.type === "dismiss") change(() => vayuApi.cancelTask(action.id));
+        else change(() => vayuApi.undoTask(action.id));
       }
     },
   );
@@ -1111,6 +1137,11 @@ export function App() {
                   }
                   onCancelTask={(tid) => change(() => vayuApi.cancelTask(tid))}
                   onVerifyTask={(tid) => change(() => vayuApi.verifyTask(tid))}
+                  onChooseWindow={(tid, window) =>
+                    change(() => vayuApi.editTaskPlan(tid, { parameters: { window } }))
+                  }
+                  onSwapSides={(task) => change(() => swapSides(task))}
+                  onUndoTask={(tid) => change(() => vayuApi.undoTask(tid))}
                   onUndo={(id) =>
                     confirm("Undo this step?") &&
                     change(() => vayuApi.reverseAudit(id))

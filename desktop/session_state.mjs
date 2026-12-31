@@ -57,6 +57,16 @@ function fakeEngine(state) {
     else if (["/reminders", "/permissions", "/audit", "/devices"].includes(path)) body = [];
     else if (path === "/session/me") body = { account_id: state.account, role: "owner", scopes: [] };
     else if (path.endsWith("/cancel")) body = task(path.split("/")[2], "cancelled");
+    else if (/^\/tasks\/.+\/(plan|undo|confirm)$/.test(path)) {
+      state.sent.push([path.split("/")[3], request.postDataJSON()]);
+      body = state.next();
+      // The engine lists what it just changed.
+      const others = (state.tasks[state.account] ?? []).filter((t) => t.task_id !== body.task_id);
+      state.tasks[state.account] = [body, ...others];
+    } else if (/^\/desktop\/jobs\/.+\/result$/.test(path)) {
+      state.sent.push(["result", request.postDataJSON()]);
+      body = { recorded: true };
+    }
     let status = 200;
     if (path === "/tasks" && state.reply) ({ status, body } = state.reply);
     if (state.revoked) [status, body] = [401, { detail: "Unauthorized" }];
@@ -84,7 +94,7 @@ async function open(tasks) {
   const context = await browser.newContext();
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
-  const state = { tasks, account: "", calls: [], hold: {}, next: () => task("new", "completed") };
+  const state = { tasks, account: "", calls: [], sent: [], hold: {}, next: () => task("new", "completed") };
   page.on("dialog", (d) => d.accept());
   await page.clock.install();
   await page.addInitScript(() => {
@@ -107,9 +117,15 @@ async function open(tasks) {
       unregisterCallback: (id) => callbacks.delete(id),
       invoke: async (name, args) => {
         if (name === "plugin:event|listen") return listeners.set(next, args), next++;
+        if (name === "plugin:event|emit_to" && args.event === "orb-action")
+          return void (window.actions ??= []).push(args.payload);
         if (name === "plugin:event|emit_to" && args.event === "orb-view") return void window.views.push(args.payload);
         if (name.startsWith("plugin:event|")) return;
         window.invoked.push(name);
+        (window.args ??= []).push([name, args]);
+        if (name === "plugin:window|show") return;
+        if (name === "pc_run") return window.report;
+        if (name === "orb_expand") return { left: true, up: true };
         return {
           ...window.pcStatus, enabled: false,
         };
@@ -292,6 +308,98 @@ const cases = {
     await press({});
     await t.page.waitForTimeout(150);
     assert.equal(sent(), 1);
+    await t.context.close();
+  },
+
+  async "a layout can be chosen, swapped, asked about, approved and undone"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const target = (side, chosen, choices = []) => ({ name: "notes", side, chosen, choices });
+    const edge = { window: "e", app: "Edge", label: "Edge" };
+    const twins = ["n1", "n2"].map((window) => ({ window, app: "Notepad", label: window }));
+    const at = (extra) => ({ ...review("study"), ...extra });
+    t.state.next = () =>
+      at({ approval_id: null, layout: { targets: [target("right", edge), target("left", null, twins)] } });
+    await t.act({ type: "send", text: "చదువుకోవడానికి విండోస్ సర్దు" });
+    const asked = await t.until("choice", (v) => v.choice && !v.busy);
+    assert.equal(asked.approval, null);
+    assert.deepEqual(asked.choice.options.map((o) => o.window), ["n1", "n2"]);
+    assert.equal(await t.page.getByRole("button", { name: "Approve plan" }).count(), 0);
+
+    const ready = { layout: { targets: [target("right", edge), target("left", twins[1])] } };
+    t.state.next = () => at({ ...ready, note: "Only those two move." });
+    await t.act({ type: "choose", id: "study", window: "n2" });
+    const first = await t.until("review", (v) => v.approval && !v.busy);
+    assert.equal(first.approval.editable, true);
+    assert.equal(first.approval.note, "Only those two move.");
+
+    t.state.next = () => at({ ...ready, approval_id: "apr_2", plan_version: 2 });
+    await t.act({ type: "swap", id: first.approval.id });
+    await t.until("fresh approval", (v) => v.approval?.id === "apr_2" && !v.busy);
+    // The button that belonged to the first version does nothing now.
+    await t.act({ type: "approve", id: first.approval.id });
+    await t.page.waitForTimeout(150);
+    assert.deepEqual(t.state.sent, [
+      ["plan", { parameters: { window: "n2" }, device: "desktop" }],
+      ["plan", { parameters: { side: "left" }, device: "desktop" }],
+    ]);
+    t.state.next = () => task("study", "completed", { undoable: true });
+    await t.act({ type: "approve", id: "apr_2" });
+    await t.until("undo offer", (v) => v.undo === "study" && !v.busy);
+    assert.equal(t.state.sent.at(-1)[1].plan_version, 2);
+    t.state.next = () => task("back", "completed");
+    await t.act({ type: "undo", id: "study" });
+    await t.until("undone", (v) => v.undo === null && /back/.test(v.text));
+    assert.equal(t.state.sent.at(-1)[0], "undo");
+    await t.context.close();
+  },
+
+  async "the floating panel sends typed words instead of approving"() {
+    const t = await open({ a: [] });
+    await t.page.goto(new URL("orb.html", server.resolvedUrls.local[0]).href);
+    const p = t.page;
+    await p.waitForFunction(() => window.actions?.some((a) => a.type === "ready"));
+    const show = (extra) =>
+      p.evaluate((e) => window.fire("orb-view", {
+        paired: true, state: "awaiting_approval", busy: false, micActive: false, text: "", approval: null,
+        choice: null, undo: null, pcEnabled: true, dark: true, reducedMotion: false, ...e,
+      }), extra);
+    const actions = () => p.evaluate(() => window.actions.filter((a) => a.type !== "ready"));
+    await show({ approval: { id: "one", prompt: "Move both?", note: "", editable: true } });
+    const box = p.getByLabel("Command", { exact: true });
+    await box.fill("notes on the right");
+    assert.equal(await p.getByRole("button", { name: "Approve" }).count(), 0);
+    await box.press("Enter");
+    assert.deepEqual(await actions(), [{ type: "send", text: "notes on the right" }]);
+    await p.getByRole("button", { name: "Approve" }).click();
+    assert.deepEqual((await actions()).at(-1), { type: "approve", id: "one" });
+    await show({ approval: { id: "two", prompt: "Close Notepad?", note: "", editable: false } });
+    await p.getByText("Close Notepad?").waitFor();
+    assert.equal(await box.count(), 0);
+    await show({ choice: { task: "t", prompt: "Which one?", options: [{ window: "w2", label: "Notepad" }] } });
+    await p.getByRole("button", { name: "Notepad" }).click();
+    assert.deepEqual((await actions()).at(-1), { type: "choose", id: "t", window: "w2" });
+    await t.context.close();
+  },
+
+  async "a slow delivery makes a job older, and what the PC saw is passed on"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const seen = { screen: 1, screens: 1, windows: [] };
+    await t.page.evaluate((s) => (window.report = { outcome: "done", detail: "Looked.", seen: s }), seen);
+    const slow = gate();
+    t.state.hold["/desktop/poll"] = slow.wait;
+    t.state.job = { job_id: "j", step_id: "s", action: "desktop_look", params: { targets: ["notes"] }, age_ms: 400 };
+    await t.enablePc();
+    await t.page.clock.runFor(900);
+    slow.open();
+    await t.page.waitForFunction(() => window.args?.some(([name]) => name === "pc_run"));
+    const [, args] = await t.page.evaluate(() => window.args.find(([name]) => name === "pc_run"));
+    assert.equal(args.stepId, "s");
+    assert.deepEqual(args.job, { action: "desktop_look", params: { targets: ["notes"] } });
+    assert(Number.isInteger(args.ageMs) && args.ageMs >= 1300 && args.ageMs < 4000, String(args.ageMs));
+    await t.page.waitForTimeout(200);
+    assert.deepEqual(t.state.sent, [["result", { outcome: "done", detail: "Looked.", seen }]]);
     await t.context.close();
   },
 

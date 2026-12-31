@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
-import { ArrowUp, Maximize2, Mic, Square, X } from "lucide-react";
+import { ArrowLeftRight, ArrowUp, Maximize2, Mic, RotateCcw, Square, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import ReactDOM from "react-dom/client";
 import { OrbIcon, STATE_META } from "./components/FloatingOrb";
@@ -16,6 +16,8 @@ const IDLE: OrbView = {
   micActive: false,
   text: "",
   approval: null,
+  choice: null,
+  undo: null,
   pcEnabled: false,
   dark: true,
   reducedMotion: false,
@@ -51,8 +53,8 @@ function Orb() {
     return () => offs.forEach((off) => void off.then((stop) => stop()));
   }, []);
 
-  // An approval must be seen, so it opens the panel by itself.
-  const approval = view.approval?.id;
+  // A question from Vayu must be seen, so it opens the panel by itself.
+  const approval = view.approval?.id ?? view.choice?.task;
   useEffect(() => {
     if (approval) void toggle(true);
   }, [approval]);
@@ -70,6 +72,40 @@ function Orb() {
     setDraft("");
   }
 
+  const composer = (rows: number, placeholder: string) => (
+    <textarea
+      ref={field}
+      rows={rows}
+      maxLength={1500}
+      aria-label="Command"
+      placeholder={placeholder}
+      value={draft}
+      disabled={!view.paired}
+      onChange={(e) => setDraft(e.target.value)}
+      onKeyDown={(e) => {
+        if (sendsOnEnter(e)) send();
+      }}
+    />
+  );
+  const speak = (
+    <button
+      disabled={!view.paired}
+      onClick={() => act({ type: view.micActive ? "stop" : "dictate" })}
+    >
+      {view.micActive ? <Square aria-hidden="true" /> : <Mic aria-hidden="true" />}
+      {view.micActive ? "Finish" : "Speak"}
+    </button>
+  );
+  const sendButton = (
+    <button
+      className="primary"
+      aria-label="Send"
+      disabled={!view.paired || view.busy || !draft.trim()}
+      onClick={send}
+    >
+      <ArrowUp aria-hidden="true" />
+    </button>
+  );
   const meta = view.paired ? STATE_META[view.state] : { label: "Not paired", tone: "idle" };
   return (
     <div
@@ -100,17 +136,66 @@ function Orb() {
           </header>
           {view.approval ? (
             <>
-              <p className="ask">{view.approval.prompt}</p>
+              <div className="ask">
+                <p>{view.approval.prompt}</p>
+                <p className="note" role="status">
+                  {view.approval.note}
+                </p>
+              </div>
+              {view.approval.editable && composer(1, "Change it or ask about it")}
               <footer>
                 <button onClick={() => act({ type: "decline", id: view.approval!.id })}>
                   Cancel
                 </button>
+                {view.approval.editable && (
+                  <>
+                    <button
+                      aria-label="Swap sides"
+                      title="Swap sides"
+                      disabled={view.busy}
+                      onClick={() => act({ type: "swap", id: view.approval!.id })}
+                    >
+                      <ArrowLeftRight aria-hidden="true" />
+                    </button>
+                    {speak}
+                  </>
+                )}
+                {/* With words typed, Enter and the main button send them. Neither approves. */}
+                {view.approval.editable && draft.trim() ? (
+                  sendButton
+                ) : (
+                  <button
+                    className="primary"
+                    disabled={view.busy}
+                    onClick={() => act({ type: "approve", id: view.approval!.id })}
+                  >
+                    Approve
+                  </button>
+                )}
+              </footer>
+            </>
+          ) : view.choice ? (
+            <>
+              <div className="ask">
+                <p>{view.choice.prompt}</p>
+                {view.choice.options.map((option) => (
+                  <button
+                    key={option.window}
+                    disabled={view.busy}
+                    onClick={() =>
+                      act({ type: "choose", id: view.choice!.task, window: option.window })
+                    }
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <footer>
                 <button
-                  className="primary"
                   disabled={view.busy}
-                  onClick={() => act({ type: "approve", id: view.approval!.id })}
+                  onClick={() => act({ type: "dismiss", id: view.choice!.task })}
                 >
-                  Approve
+                  Cancel
                 </button>
               </footer>
             </>
@@ -119,27 +204,17 @@ function Orb() {
               <p className="reply" aria-live="polite">
                 {view.paired ? view.text : "Open Vayu and pair to start."}
               </p>
-              <textarea
-                ref={field}
-                rows={2}
-                maxLength={1500}
-                aria-label="Command"
-                placeholder="Try: open Notepad"
-                value={draft}
-                disabled={!view.paired}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (sendsOnEnter(e)) send();
-                }}
-              />
+              {composer(2, "Try: open Notepad")}
               <footer>
-                <button
-                  disabled={!view.paired}
-                  onClick={() => act({ type: view.micActive ? "stop" : "dictate" })}
-                >
-                  {view.micActive ? <Square aria-hidden="true" /> : <Mic aria-hidden="true" />}
-                  {view.micActive ? "Finish" : "Speak"}
-                </button>
+                {speak}
+                {view.undo && (
+                  <button
+                    disabled={view.busy}
+                    onClick={() => act({ type: "undo", id: view.undo! })}
+                  >
+                    <RotateCcw aria-hidden="true" /> Undo
+                  </button>
+                )}
                 {view.state === "executing" && (
                   <button
                     onClick={() => {
@@ -150,14 +225,7 @@ function Orb() {
                     <Square aria-hidden="true" /> Stop
                   </button>
                 )}
-                <button
-                  className="primary"
-                  aria-label="Send"
-                  disabled={!view.paired || view.busy || !draft.trim()}
-                  onClick={send}
-                >
-                  <ArrowUp aria-hidden="true" />
-                </button>
+                {sendButton}
               </footer>
             </>
           )}

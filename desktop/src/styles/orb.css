@@ -118,6 +118,23 @@ body,
   overflow-wrap: anywhere;
   flex: 1;
 }
+.orb-window .ask {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.orb-window .ask p {
+  flex: none;
+}
+.orb-window .note {
+  color: var(--sub);
+}
+.orb-window .note:empty {
+  display: none;
+}
 .orb-window .reply {
   color: var(--sub);
 }

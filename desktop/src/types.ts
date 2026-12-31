@@ -54,6 +54,25 @@ export interface TaskSession {
   reversible_entry_ids: string[];
   created_at: string;
   updated_at?: string;
+  layout?: WindowLayout | null;
+  /** The answer to a question about the plan. It never changes the plan. */
+  note?: string | null;
+  undoable?: boolean;
+}
+
+export interface WindowChoice {
+  window: string;
+  app: string;
+  label: string;
+}
+
+export interface WindowLayout {
+  targets: Array<{
+    name: string;
+    side: "left" | "right";
+    chosen?: WindowChoice | null;
+    choices: WindowChoice[];
+  }>;
 }
 
 export interface AuditEntry {

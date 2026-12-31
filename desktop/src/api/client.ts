@@ -79,6 +79,22 @@ async function send(path: string, init: RequestInit = {}, credential = bearer) {
   }
   return response;
 }
+export interface PcJob {
+  job_id: string;
+  step_id: string;
+  action: string;
+  params: Record<string, unknown>;
+  /** Time since a person last asked for or approved this work. */
+  age_ms: number;
+}
+
+export interface PcReport {
+  outcome: "done" | "failed" | "stopped" | "unverified";
+  detail: string;
+  seen?: unknown;
+  code?: string;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     return await (await send(path, init)).json();
@@ -182,7 +198,12 @@ export const vayuApi = {
     }),
   editTaskPlan: (
     taskId: string,
-    payload: { step_index?: number; recipient?: string; summary?: string },
+    payload: {
+      step_index?: number;
+      recipient?: string;
+      summary?: string;
+      parameters?: { side: string } | { window: string };
+    },
   ) =>
     request<TaskSession>(`/tasks/${taskId}/plan`, {
       method: "PATCH",
@@ -197,13 +218,18 @@ export const vayuApi = {
     request<TaskSession>(`/tasks/${taskId}/cancel`, { method: "POST" }),
   verifyTask: (taskId: string) =>
     request<TaskSession>(`/tasks/${taskId}/verify`, { method: "POST" }),
+  undoTask: (taskId: string) =>
+    request<TaskSession>(`/tasks/${taskId}/undo`, {
+      method: "POST",
+      body: JSON.stringify({ device: "desktop" }),
+    }),
   desktopPoll: (enabled: boolean) =>
     request<{
-      job: { job_id: string; action: string; params: Record<string, unknown> } | null;
+      job: PcJob | null;
       stop: boolean;
       permitted: boolean;
     }>("/desktop/poll", { method: "POST", body: JSON.stringify({ enabled }) }),
-  desktopResult: (jobId: string, result: { outcome: string; detail: string }) =>
+  desktopResult: (jobId: string, result: PcReport) =>
     request<{ recorded: boolean }>(`/desktop/jobs/${jobId}/result`, {
       method: "POST",
       body: JSON.stringify(result),

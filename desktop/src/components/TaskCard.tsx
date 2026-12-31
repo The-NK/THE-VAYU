@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  ArrowLeftRight,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -26,6 +27,9 @@ interface Props {
   onEditStepRecipient: (taskId: string, recipient: string) => void;
   onCancelTask: (taskId: string) => void;
   onVerifyTask: (taskId: string) => void;
+  onChooseWindow: (taskId: string, window: string) => void;
+  onSwapSides: (task: TaskSession) => void;
+  onUndoTask: (taskId: string) => void;
   onUndo: (entryId: string) => void;
   onDeleteThatNote: () => void;
 }
@@ -43,6 +47,9 @@ export function TaskCard({
   onEditStepRecipient,
   onCancelTask,
   onVerifyTask,
+  onChooseWindow,
+  onSwapSides,
+  onUndoTask,
   onUndo,
   onDeleteThatNote,
 }: Props) {
@@ -61,6 +68,7 @@ export function TaskCard({
   const hasAmbiguous = task.steps.some((s) =>
     Boolean(s.proposal.parameters?.ambiguous_contacts),
   );
+  const openChoice = task.layout?.targets.find((t) => !t.chosen);
   const modeLabel = (task.mode || "agent").toUpperCase();
 
   return (
@@ -112,8 +120,24 @@ export function TaskCard({
       {task.status === "awaiting_confirmation" && (
         <div className="review-box warn">
           <p className="review-title">
-            <ShieldAlert aria-hidden="true" /> Review before approval · v{task.plan_version || 1}
+            <ShieldAlert aria-hidden="true" />{" "}
+            {openChoice ? "Choose a window" : `Review before approval · v${task.plan_version || 1}`}
           </p>
+          {task.note && <p role="status">{task.note}</p>}
+          {openChoice && (
+            <div className="row" role="group" aria-label={task.summary}>
+              {openChoice.choices.map((choice) => (
+                <button
+                  type="button"
+                  key={choice.window}
+                  disabled={busy}
+                  onClick={() => onChooseWindow(task.task_id, choice.window)}
+                >
+                  {choice.label}
+                </button>
+              ))}
+            </div>
+          )}
           {task.approval_id && (
             <small className="mono">
               Approval ID: {task.approval_id}
@@ -156,7 +180,7 @@ export function TaskCard({
           <div className="row">
             {isMessage ? (
               <span className="vayu-muted">Preview only · Messaging unavailable</span>
-            ) : (
+            ) : openChoice ? null : (
               <button
                 type="button"
                 disabled={busy || hasAmbiguous}
@@ -164,6 +188,11 @@ export function TaskCard({
                 onClick={() => onApprove(task)}
               >
                 Approve plan
+              </button>
+            )}
+            {task.layout && !openChoice && (
+              <button type="button" disabled={busy} onClick={() => onSwapSides(task)}>
+                <ArrowLeftRight aria-hidden="true" /> Swap sides
               </button>
             )}
             {isMessage && (
@@ -257,6 +286,11 @@ export function TaskCard({
           >
             {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
             Steps ({task.steps.length})
+          </button>
+        )}
+        {task.undoable && (
+          <button type="button" disabled={busy} onClick={() => onUndoTask(task.task_id)}>
+            <RotateCcw aria-hidden="true" /> Put windows back
           </button>
         )}
         {task.reversible_entry_ids.map((id, i) => (

@@ -1,7 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, vayuApi } from "./api/client";
+import { ApiError, vayuApi, type PcJob, type PcReport } from "./api/client";
 import type { OrbState } from "./components/FloatingOrb";
 
 export const native = isTauri();
@@ -22,17 +22,16 @@ export interface PcApp {
   name: string;
   allowed: boolean;
 }
-export interface PcReport {
-  outcome: "done" | "failed" | "stopped" | "unverified";
-  detail: string;
-}
 export interface OrbView {
   paired: boolean;
   state: OrbState;
   busy: boolean;
   micActive: boolean;
   text: string;
-  approval: { id: string; prompt: string } | null;
+  /** `editable` plans take a correction or a question while they wait. */
+  approval: { id: string; prompt: string; note: string; editable: boolean } | null;
+  choice: { task: string; prompt: string; options: Array<{ window: string; label: string }> } | null;
+  undo: string | null;
   pcEnabled: boolean;
   dark: boolean;
   reducedMotion: boolean;
@@ -40,7 +39,9 @@ export interface OrbView {
 export type OrbAction =
   | { type: "ready" | "dictate" | "stop" | "seen" }
   | { type: "send"; text: string }
-  | { type: "approve" | "decline"; id: string };
+  | { type: "approve" | "decline"; id: string }
+  | { type: "swap" | "undo" | "dismiss"; id: string }
+  | { type: "choose"; id: string; window: string };
 
 export const pc = {
   status: () => invoke<PcStatus>("pc_status"),
@@ -48,8 +49,13 @@ export const pc = {
   stop: () => invoke<void>("pc_stop"),
   apps: () => invoke<PcApp[]>("pc_apps"),
   allow: (id: string, allowed: boolean) => invoke<void>("pc_allow", { id, allowed }),
-  run: (jobId: string, job: { action: string; params: Record<string, unknown> }) =>
-    invoke<PcReport>("pc_run", { jobId, job }),
+  run: ({ job_id, step_id, action, params }: PcJob, ageMs: number) =>
+    invoke<PcReport>("pc_run", {
+      jobId: job_id,
+      stepId: step_id,
+      ageMs,
+      job: { action, params },
+    }),
   keys: (openKey: string, stopKey: string) =>
     invoke<PcStatus>("pc_keys", { openKey, stopKey }),
   orb: (visible: boolean) => invoke<void>("orb_visible", { visible }),
@@ -103,6 +109,7 @@ export function usePcControl(
     const tick = async () => {
       if (polling.current) return;
       polling.current = true;
+      const asked = performance.now();
       try {
         const next = await vayuApi.desktopPoll(true);
         if (!live) {
@@ -118,10 +125,11 @@ export function usePcControl(
           await pc.stop();
         } else if (next.job && !running.current) {
           running.current = true;
-          const { job_id, action, params } = next.job;
+          const { job_id, action, age_ms } = next.job;
           setCurrent(action);
+          // Counted from before the request, so a slow reply makes the job older, never newer.
           void pc
-            .run(job_id, { action, params })
+            .run(next.job, Math.ceil(Math.max(0, age_ms) + performance.now() - asked))
             .catch((): PcReport => ({
               outcome: "unverified",
               detail: "This PC couldn’t confirm the action. Check the PC.",
