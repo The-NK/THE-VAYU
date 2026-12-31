@@ -1,3 +1,15 @@
+# Ask, plan and agent side effects · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Ask | Write note buy coffee completed as read-only and said no action was executed |
+| Plan | The same phrase stayed planned and said no actions were executed yet |
+| Agent | The same phrase saved one sandbox note file |
+
+---
+
 # Branch inventory and backend baseline · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
