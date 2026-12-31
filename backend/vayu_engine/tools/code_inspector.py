@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Any
 
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
 
 _SAFE_PROJECT_RE = re.compile(r"^[a-zA-Z0-9_-]{1,48}$")
-_FORBIDDEN_CODE_ACTIONS = frozenset({"commit", "merge", "push", "deploy", "force_push"})
+_FORBIDDEN_CODE_ACTIONS = frozenset({"commit", "merge", "push", "deploy", "force_push", "execute"})
 
 
 def inspect_scoped_project(
@@ -80,14 +81,31 @@ def inspect_scoped_project(
         }
 
     if act == "diff_preview":
+        current_sha = None
+        current_text = None
+        if relative_file:
+            target = sandbox.resolve_safe_path(f"projects/{proj}/{relative_file.strip()}")
+            if project_root not in target.parents:
+                raise SandboxViolationError("Path escapes scoped project directory.")
+            if not target.is_file():
+                raise FileNotFoundError(f"File '{relative_file}' not found in project '{proj}'.")
+            current_bytes = target.read_bytes()
+            current_sha = hashlib.sha256(current_bytes).hexdigest()
+            current_text = current_bytes.decode("utf-8", errors="replace")
+        proposal = proposed_patch or ""
         return {
             "project": proj,
             "exists": True,
             "action": "diff_preview",
             "file": relative_file or "",
             "applied": False,
+            "suggestion_only": True,
             "approval_required": True,
-            "preview": (proposed_patch or "")[:8000],
+            "current_sha256": current_sha,
+            "proposal_matches_current": bool(current_text is not None and proposal == current_text),
+            "tests_run": False,
+            "tests_note": "No project tests were run. Coding execution is not enabled.",
+            "preview": proposal[:8000],
             "message": "Preview only — no files modified and no git commit/push executed.",
         }
 

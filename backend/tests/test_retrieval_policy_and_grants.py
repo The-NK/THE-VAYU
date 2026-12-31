@@ -609,3 +609,27 @@ def test_research_artifact_keeps_citation_provenance_and_stays_on_account(world)
     user.patch("/permissions/files.sandbox", json={"granted": True})
     listed = user.get("/files/list").json()
     assert all(item.get("name") != "study.md" for item in listed.get("items") or [])
+
+
+def test_code_diff_preview_stays_a_suggestion_and_execution_is_refused(world):
+    _cfg, app, owner, _other, _user = world
+    project = app.state.vayu.tools.sandbox_for_account("owner").workspace_dir / "projects" / "demo"
+    project.mkdir(parents=True)
+    source = project / "main.py"
+    source.write_text("print('hello')\n", encoding="utf-8")
+    preview = owner.post(
+        "/code/inspect",
+        json={
+            "project_name": "demo",
+            "action": "diff_preview",
+            "relative_file": "main.py",
+            "proposed_patch": "print('changed')\n",
+        },
+    ).json()
+    assert preview["applied"] is False
+    assert preview["suggestion_only"] is True
+    assert preview["tests_run"] is False
+    assert preview["proposal_matches_current"] is False
+    assert source.read_text(encoding="utf-8") == "print('hello')\n"
+    refused = owner.post("/code/inspect", json={"project_name": "demo", "action": "execute"})
+    assert refused.status_code == 403
