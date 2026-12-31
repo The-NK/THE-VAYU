@@ -1,3 +1,20 @@
+# Outage, security, backup and documentation checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. Nothing was deployed.
+
+| Check | Current observation |
+|---|---|
+| R45 offline | With the browser offline, the page showed Offline and `Engine unreachable`. The draft `What is 9 + 9` stayed in the command field and no result appeared |
+| R46 audit | Desktop `npm audit --omit=dev` reported 0 vulnerabilities. The only tracked env file is `backend/.env.example`, and its pairing and encryption values are blank. `docs/threat-model.md` is present |
+| R47 blueprint | `render.yaml` uses the backend Dockerfile, region singapore, plan free, health path `/health` and automatic deploy off. The Dockerfile runs as user `vayu` and binds `PORT` or 8420. No deployment was made |
+| R48 backup | Owner backup reported `contains_secrets` false and did not contain the pairing key. A wrong digest returned 422 `backup_sha256_mismatch`. Restore returned `restored_schedules` 1, and the schedule list then contained `backup-marker` |
+| R49 CI | Pull-request workflows cover backend, desktop, browser, docker, Windows installer and Android APK. The browser job generates a pairing key. The container job uses `GITHUB_TOKEN` |
+| R50 release | The handoff and README still say NOT READY while required gates remain open |
+| R51 docs | README describes Ask, Plan, Agent, Research, the floating orb, local dictation and phone pairing, and says the verified client is Chromium on loopback. Screenshot files are present. They were not recaptured against this build |
+| R52 handoff | `HANDOFF.md` records the branch, the open AX counts and NOT READY. The current heading does not name the commit hash |
+
+---
+
 # Memory, provider, API and diagnostics checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`.
