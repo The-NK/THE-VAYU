@@ -56,7 +56,9 @@ function fakeEngine(state) {
       body = { job: state.job ?? null, stop: false, permitted: true };
       state.job = null;
     }
-    else if (["/reminders", "/permissions", "/audit", "/devices"].includes(path)) body = [];
+    else if (path === "/permissions")
+      body = state.permissions ?? [];
+    else if (["/reminders", "/audit", "/devices"].includes(path)) body = [];
     else if (path === "/session/me") body = { account_id: state.account, role: "owner", scopes: [] };
     else if (path.endsWith("/cancel")) body = task(path.split("/")[2], "cancelled");
     else if (/^\/tasks\/.+\/(plan|undo|confirm)$/.test(path)) {
@@ -135,6 +137,24 @@ async function open(tasks) {
         };
       },
     };
+    class FakeRec {
+      start() {
+        window.__recCalls = [];
+      }
+      abort() {
+        (window.__recCalls ??= []).push("abort");
+        this.onend?.();
+      }
+      stop() {
+        (window.__recCalls ??= []).push("stop");
+        this.onend?.();
+      }
+    }
+    window.SpeechRecognition = FakeRec;
+    window.webkitSpeechRecognition = FakeRec;
+    const audio = new AudioContext();
+    const dest = audio.createMediaStreamDestination();
+    navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
   });
   await page.route(`${ENGINE}/**`, fakeEngine(state));
   await page.goto(server.resolvedUrls.local[0]);
@@ -215,6 +235,62 @@ const cases = {
     await t.act({ type: "stop" });
     await t.page.waitForTimeout(200);
     assert(t.state.calls.includes("POST /tasks/running/cancel"), t.state.calls.join());
+    await t.context.close();
+  },
+
+  async "native orb Stop cancels listening instead of finishing capture"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.act({ type: "stop" });
+    await t.page.waitForTimeout(200);
+    assert.deepEqual(
+      await t.page.evaluate(() => window.__recCalls || []),
+      ["abort"],
+      "Native orb Stop finished capture instead of cancelling it",
+    );
+    const heading = await t.page.locator("h1").first().innerText();
+    assert.notEqual(heading, "Listening");
+    assert.notEqual(heading, "Understanding");
+    await t.context.close();
+  },
+
+  async "listening Stop does not cancel a running task"() {
+    const t = await open({ a: [task("running", "executing")] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.until("running", (v) => v.state === "executing" || v.state === "listening");
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.act({ type: "stop" });
+    await t.page.waitForTimeout(200);
+    assert.deepEqual(await t.page.evaluate(() => window.__recCalls || []), ["abort"]);
+    assert.equal(t.state.calls.includes("POST /tasks/running/cancel"), false, t.state.calls.join());
+    await t.context.close();
+  },
+
+  async "Inspector hides the latest task dump when private previews are hidden"() {
+    const t = await open({ a: [task("secret", "completed")] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Inspector", exact: true }).click();
+    await t.page.getByText("summary of secret").waitFor();
+    await t.page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Hide private previews" }).click();
+    await t.page.getByRole("button", { name: "Inspector", exact: true }).click();
+    await t.page.getByText("Private previews hidden.").waitFor();
+    assert.equal(await t.page.getByText("summary of secret").count(), 0);
     await t.context.close();
   },
 

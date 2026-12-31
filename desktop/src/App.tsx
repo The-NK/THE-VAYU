@@ -712,9 +712,13 @@ export function App() {
       if (action.type === "send") submit(action.text);
       else if (action.type === "dictate") startDictation();
       else if (action.type === "stop") {
-        if (voice.phase === "Listening") voice.end.current();
-        else cancel();
-        if (focus.kind === "running") change(() => vayuApi.cancelTask(focus.task.task_id));
+        // Listening Stop cancels capture, matching the in-page orb. It does not finish into Understanding.
+        // A running task is cancelled only when listening is not the active capture.
+        if (voice.phase === "Listening" || voice.micActive) voice.stop();
+        else {
+          cancel();
+          if (focus.kind === "running") change(() => vayuApi.cancelTask(focus.task.task_id));
+        }
       } else if (action.type === "seen") {
         setHistory(acknowledged);
       } else if (action.type === "approve" || action.type === "decline") {
@@ -1322,7 +1326,11 @@ export function App() {
               Allowed research hosts:{" "}
               {security?.allowed_research_hosts.join(", ") || "None"}
             </p>
-            {tasks[0] ? (
+            {maskPrivate ? (
+              <p className="vayu-muted" role="status">
+                Private previews hidden.
+              </p>
+            ) : tasks[0] ? (
               <pre
                 style={{
                   background: "#080b10",
