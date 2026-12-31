@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `32277f5ebf6481c2abc9c46218b8e75d104ac0b7`
+- Tested source SHA: `5686961c2a3046403c96275213a8f3a005586d67`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -566,9 +566,15 @@ Current render.yaml matched the baseline blueprint. Inspected Render and staging
 
 Tested source SHA: 32277f5ebf6481c2abc9c46218b8e75d104ac0b7. Verification: ruff clean; pytest **434 passed**; contract check 1125/1125 and 280/280. Pytest digest e60a0d2d9a2ff37ec7305cb550993c397417596aac5c9e496e9e9d975f935c34. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1755, IMPLEMENTED_NOT_VERIFIED 594, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
 
+## Repair wave 64
+
+HEAD resolved and the handoff still marks release NOT READY. Backend desktop and Android lockfiles and browser scripts were present. Full pytest finished 436 passed with no live credentials. Progress keeps the baseline denied-marker gap. Version features were listed and code inspect execute returned 403. Central ledgers stayed unchanged. Platform notes record Python Node and the missing Docker Rust and Android runs. The backend lock pins fastapi and CI installs with that lock. Desktop typecheck passed. CI names only GITHUB_TOKEN. Android and Rust checks stayed not run. Release stays NOT READY. R01.02 still needs Android and Rust runs. R01.05 still needs a complete tool map. R49.08 still needs Android and Rust failure counts.
+
+Tested source SHA: 5686961c2a3046403c96275213a8f3a005586d67. Verification: ruff clean; pytest **436 passed**; contract check 1125/1125 and 280/280. Pytest digest 17deba12038f0ed375df1c45667eb0d7b692d2a9ba5b3d6f43f5687fc1b176d9. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1736, IMPLEMENTED_NOT_VERIFIED 613, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline Agent B lead rows, including early process rows and later intelligence modules. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. R159.06 stays BLOCKED because live provider calls were not authorized. R76.05 stays BLOCKED because no service was deployed. R94.05 stays BLOCKED because live search was not authorized. R94.06 stays open because an actual client was not used. R160.04 stays open because requirement mapping is incomplete. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline intelligence and process rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. R159.06 stays BLOCKED because live provider calls were not authorized. R76.05 stays BLOCKED because no service was deployed. R94.05 stays BLOCKED because live search was not authorized. R94.06 stays open because an actual client was not used. R160.04 stays open because requirement mapping is incomplete. R01.02 stays open for Android and Rust runs. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
