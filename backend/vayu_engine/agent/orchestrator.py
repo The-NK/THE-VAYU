@@ -366,6 +366,26 @@ class AgentOrchestrator:
             turns = turns[-limit:]
         ctx["turns"] = turns
         ctx["omitted_turns"] = omitted
+        unresolved = [
+            {
+                "task_id": item.task_id,
+                "status": item.status.value,
+                "summary": (item.summary or "")[:160],
+            }
+            for item in self.tasks.values()
+            if item.account_id == task.account_id
+            and item.session_id == task.session_id
+            and item.status.value == "awaiting_confirmation"
+        ]
+        verification = task.context_snapshot.get("state_verification") or {}
+        if verification:
+            verification_status = "matched" if verification.get("matched") else "unverified"
+        elif task.status.value == "completed":
+            verification_status = "response_checked"
+        else:
+            verification_status = task.status.value
+        ctx["unresolved_decisions"] = unresolved
+        ctx["verification_status"] = verification_status
         ctx["context_summary"] = (
             f"{omitted} earlier turns omitted. {len(turns)} recent turns retained."
             if omitted
@@ -378,6 +398,8 @@ class AgentOrchestrator:
             "retained": len(turns),
             "omitted_turns": omitted,
             "summary": ctx["context_summary"],
+            "unresolved_decisions": unresolved,
+            "verification_status": verification_status,
         }
         task.context_snapshot = snapshot
 
