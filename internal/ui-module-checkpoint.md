@@ -70,6 +70,14 @@ After the fix:
 - Native Windows orb window was not retested in this pass.
 - Screen reader output was not observed.
 
+## Coordinator verification
+
+- Diamond with Edge against the worktree client `http://127.0.0.1:1420` passed, including AT-014.
+- After integration, diamond against the rebuilt client `http://127.0.0.1:8080` passed, including AT-014.
+- Independent 320px probe: saved orb `{x:16,y:16}` rendered at `{x:16,y:76}`, and the Assistant click hit the nav button.
+- `session_state.mjs` first rerun failed the first case on a 5 second navigation timeout. The following rerun passed 17.
+- `voice_gates.mjs` after integration passed 42. Wake stayed off.
+
 ## Resume action
 
-On `cursor/premium-ui-a11y-be14` in `C:\agent\worktrees\a-ui-be14`, serve the desktop source, then rerun `desktop/diamond_e2e.mjs` and `desktop/session_state.mjs` with Edge. Do not push unless the coordinator asks.
+On `cursor/native-product-agent-a-be14`, the next UI defect is the unused `orbSnapEdge`. Do not push unless the coordinator asks.

@@ -98,15 +98,34 @@ Integrated after independent reruns:
 - Security stand-in tests: `security_client.mjs` 8 passed, `security_native.mjs` 4 passed. Session-state suite: 17 passed on rerun. One earlier rerun failed the first case on a 5 second navigation timeout.
 - Android unit tests: 80 tests, 0 failures, 1 skipped after overlay protection, encrypted session restore, overlay-grant explanation, follow-disconnect labeling, task restore, and Hide. Device behavior was not observed. The APK was not installed.
 
-Not integrated:
+Integrated after the later independent reruns:
 
-- Premium UI commits `2283e1c` and `2988e00` stay off this branch. Diamond against the UI worktree client at `http://127.0.0.1:1420` failed the 320px Assistant click because the collapsed orb intercepted the button.
-- Windows native recovery is still in progress on its worktree.
+- Windows native recovery `08c0f30`: lock and secure-prompt hide the orb, look and Undo refuse off the user desktop, corrupt or leftover session files recover, and orb placement clamps, snaps, and records display identity. Unreadable `native.json` is set aside.
+- Premium UI `f6e2e65`, `3a99ebb`, and `99dfed6`: keyboard orb use, text-scale and contrast repairs, and a 320px clamp that keeps the collapsed orb below the nav.
+
+## Coordinator reruns after those integrations
+
+| Check | Result |
+| --- | --- |
+| `cargo test --bin vayu-desktop` | 30 passed, 0 failed, 38 ignored |
+| First full `live.ps1` on this continuation | 37 passed, 1 failed. `live_9` last letter p95 106 ms. Gate stays 100 ms. |
+| Isolated command with an incomplete test name | Ran 0 tests. Not counted as a pass. |
+| Quiet isolated `live_9` | Passed. last letter n=100 p50=9 p95=86 max=163 ms |
+| Second full `live.ps1` | 37 passed, 1 failed. `live_9` p95 101 ms. Gate stays 100 ms. |
+| Third full `live.ps1` | **38 passed, 0 failed**. `live_9` last letter n=100 p50=13 p95=63 max=173 ms. `live_36` passed on a desktop switch. |
+| Diamond on the UI worktree `http://127.0.0.1:1420` | Passed, including AT-014 |
+| Diamond on the rebuilt client `http://127.0.0.1:8080` | Passed, including AT-014 |
+| 320px probe with saved orb `{x:16,y:16}` | Orb rendered at `{x:16,y:76}`. Assistant click hit the nav button. |
+| `session_state.mjs` | First run failed the first case on a 5 second navigation timeout. Rerun: 17 passed. |
+| `voice_gates.mjs` after the UI integration | 42 stand-in cases passed. Wake stayed off. No microphone. |
+| Android `testDebugUnitTest --rerun-tasks` | 80 tests, 0 failures, 1 skipped |
+
+The earlier coordinator full live run on the Windows worktree also missed `live_9` at p95 102 ms. Those misses stay recorded. Notepad and Calculator were closed before each live run. The workstation was not locked. The installed app was not rebuilt for these native changes. Real lock screen, second display, microphone, and Android device behavior were not observed.
 
 ## Agent B interface, rechecked
 
-Agent B head is now `ef8f82e47ed926ae3e051991fea47d26fa65e51f`. `ResearchEngine.query` still creates a cancel flag, then stores `_records` only when the query returns. `cancel()` still raises `research_not_found` when the record is absent. The request lock still wraps authenticated routes other than `/voice/transcribe`. The desktop can abort its own wait. That does not cancel the provider.
+Agent B head is now `b041bd71b5a5fc7f2028ad101a3efc9c426cc133`. `query` still creates a research id and cancel flag, then stores `_records` only when the query returns. `cancel()` still raises `research_not_found` when the record is absent. The request lock still wraps authenticated routes other than the recording path. The desktop can abort its own wait. That does not cancel the provider. Agent B was not edited.
 
 ## Next independent action
 
-Finish the Windows package, repair the 320px orb intercept before integrating the UI commits, and leave device certification open. Agent C can inspect this branch. Release stays **NOT READY**.
+Hide private orb previews in presentation mode, retry Android task restore when `GET /tasks` first fails, and make the in-page orb honor the stored snap edge. Leave device certification open. Agent C can inspect this branch. Release stays **NOT READY**.

@@ -48,6 +48,21 @@ Release stays **NOT READY**. This file is the Agent A Windows-module checkpoint 
 
 Notepad and Calculator were closed before every live run. The workstation was not locked.
 
+## Coordinator reruns on the integrated recovery branch
+
+These are separate from the worker table above.
+
+| Check | Result |
+| --- | --- |
+| `cargo test --bin vayu-desktop` | 30 passed, 0 failed, 38 ignored |
+| Full `live.ps1` | 37 passed, 1 failed. `live_9` p95 106 ms. Gate stays 100 ms. |
+| Isolated command with an incomplete test name | 0 tests ran. Not a pass. |
+| Quiet isolated `live_9` | Passed. p50=9 p95=86 max=163 ms |
+| Second full `live.ps1` | 37 passed, 1 failed. `live_9` p95 101 ms. |
+| Third full `live.ps1` | 38 passed, 0 failed. `live_9` p50=13 p95=63 max=173 ms. `live_36` passed. |
+
+The installed app was not rebuilt. Real lock screen was not used.
+
 ## Remaining defects and blockers
 
 - AT-155 multi-monitor hardware drag, dock, and unplug: one display only.

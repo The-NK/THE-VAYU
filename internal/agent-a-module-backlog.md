@@ -22,12 +22,20 @@ Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT RE
 
 ## Continuation status
 
-- Android, voice, and security slices were integrated after independent reruns. Device overlay behavior remains unobserved.
-- UI commits are held back after a diamond 320px failure: the collapsed orb intercepted the Assistant button.
-- Windows recovery is still unfinished.
+- Android, voice, security, Windows, and UI slices are integrated after independent reruns.
+- The 320px Assistant intercept is fixed on this branch. A saved orb at `{x:16,y:16}` rendered at `{x:16,y:76}` and the Assistant click succeeded.
+- Windows live suite: full-suite `live_9` misses at p95 106 ms and 101 ms, quiet isolated pass at 86 ms, later full suite 38 passed with p95 63 ms. Gate stays 100 ms.
+- Device overlay behavior, real lock screen, second display, and microphone remain unobserved.
+
+## Next executable package
+
+1. P0 Windows: hide private orb previews in presentation mode (R138.09).
+2. P1 Android: retry task restore when the first `GET /tasks` fails.
+3. P1 UI: apply the stored `orbSnapEdge` to the in-page orb.
+4. P2 UI: settings section keyboard movement and remaining untranslated strings, without a full rewrite.
 
 ## External blockers
 
 - Android runtime, Docker, second display, microphone, NVDA, TalkBack, real lock screen
-- Agent B in-flight research cancel. Rechecked on `ef8f82e`: cancel still requires a stored record, and the live query stores that record when it returns.
+- Agent B in-flight research cancel. Rechecked on `b041bd7`: cancel still requires a stored record, and the live query stores that record when it returns.
 
