@@ -27,6 +27,7 @@ const BASE_URL =
   import.meta.env.VITE_VAYU_ENGINE_URL || "http://127.0.0.1:8420";
 
 let bearer = "";
+let accountId = "";
 let signedIn = new AbortController();
 let conversation = crypto.randomUUID();
 let generation = 0;
@@ -48,9 +49,9 @@ function takeToken(value: unknown) {
     throw new ApiError(401, "Pair again with your engine key.");
   return value;
 }
-function redact(message: string, secret = "") {
+function redact(message: string, ...secrets: string[]) {
   let text = message.replace(/Bearer\s+\S+/gi, "Bearer [redacted]");
-  if (secret) text = text.split(secret).join("[redacted]");
+  for (const secret of secrets) if (secret) text = text.split(secret).join("[redacted]");
   if (bearer) text = text.split(bearer).join("[redacted]");
   return text.replace(/\b[0-9a-f]{64}\b/gi, "[redacted]");
 }
@@ -58,8 +59,13 @@ function redact(message: string, secret = "") {
 export function endSession() {
   generation += 1;
   bearer = "";
+  accountId = "";
   signedIn.abort();
   signedIn = new AbortController();
+}
+/** Account bound by the last successful /session/me for this sign-in. */
+export function sessionAccount() {
+  return accountId || null;
 }
 /** Epoch of the current sign-in. Native work started under an older epoch must stop. */
 export function sessionEpoch() {
@@ -68,8 +74,8 @@ export function sessionEpoch() {
 export function sessionActive() {
   return Boolean(bearer);
 }
-const explain = (code: string, secret = "") => {
-  const safe = redact(code, secret);
+const explain = (code: string, ...secrets: string[]) => {
+  const safe = redact(code, ...secrets);
   return safe === "sensitive_input"
     ? "That looks like a password, code or other secret, so Vayu didn’t use or save it."
     : safe === "origin_denied"
@@ -83,6 +89,7 @@ async function send(
   init: RequestInit = {},
   credential = bearer,
   epoch = generation,
+  hidden = "",
 ) {
   keep(epoch);
   if (!credential) throw new ApiError(401, "Pair again with your engine key.");
@@ -117,7 +124,7 @@ async function send(
       response.status,
       response.status === 401
         ? "Pair again with your engine key."
-        : explain(String(detail.detail || "Engine unavailable"), credential),
+        : explain(String(detail.detail || "Engine unavailable"), credential, hidden),
     );
   }
   return response;
@@ -138,15 +145,15 @@ export interface PcReport {
   code?: string;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, hidden = ""): Promise<T> {
   const epoch = generation;
   try {
-    const body = await (await send(path, init, bearer, epoch)).json();
+    const body = await (await send(path, init, bearer, epoch, hidden)).json();
     keep(epoch);
     return body;
   } catch (err) {
     if (!init && err instanceof TypeError && live(epoch) && bearer) {
-      const body = await (await send(path, undefined, bearer, epoch)).json();
+      const body = await (await send(path, undefined, bearer, epoch, hidden)).json();
       keep(epoch);
       return body;
     }
@@ -403,12 +410,22 @@ export const vayuApi = {
   },
   getCapabilities: () => request<CapabilityTable>("/capabilities"),
   getDiagnostics: () => request<DiagnosticsSnapshot>("/diagnostics"),
-  getSessionMe: () => request<SessionMe>("/session/me"),
+  getSessionMe: async () => {
+    const epoch = generation;
+    const me = await request<SessionMe>("/session/me");
+    keep(epoch);
+    accountId = typeof me.account_id === "string" ? me.account_id : "";
+    return me;
+  },
   ownerReauth: (pairing_key: string) =>
-    request<{ reauth_fresh: boolean; reauth_expires_in: number }>("/owner/reauth", {
-      method: "POST",
-      body: JSON.stringify({ pairing_key }),
-    }),
+    request<{ reauth_fresh: boolean; reauth_expires_in: number }>(
+      "/owner/reauth",
+      {
+        method: "POST",
+        body: JSON.stringify({ pairing_key }),
+      },
+      pairing_key,
+    ),
   listModels: () => request<ModelSpec[]>("/models"),
   ownerListCredentials: (params?: { q?: string; provider?: string; status?: string; offset?: number; limit?: number }) => {
     const qs = new URLSearchParams();
@@ -426,18 +443,26 @@ export const vayuApi = {
     project_group?: string;
     quota_identity?: string;
   }) =>
-    request<CredentialMetadata>("/owner/credentials", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
+    request<CredentialMetadata>(
+      "/owner/credentials",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      payload.secret_value,
+    ),
   ownerRotateCredential: (
     credentialId: string,
     payload: { new_secret_value: string; expected_version: number; overlap_seconds?: number },
   ) =>
-    request<CredentialMetadata>(`/owner/credentials/${credentialId}`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    }),
+    request<CredentialMetadata>(
+      `/owner/credentials/${credentialId}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      },
+      payload.new_secret_value,
+    ),
   ownerSetCredentialStatus: (credentialId: string, status: "enabled" | "disabled" | "revoked", expected_version?: number) =>
     request<CredentialMetadata>(`/owner/credentials/${credentialId}/status`, {
       method: "PATCH",

@@ -228,6 +228,95 @@ const cases = {
     assert.equal(unlabeled.tasks.length, 0);
   },
 
+  async "an empty first list cannot bind a later foreign account"() {
+    globalThis.fetch = async (url) => {
+      if (new URL(url).pathname === "/session/me")
+        return json({
+          principal_id: "p",
+          account_id: "alpha",
+          role: "owner",
+          scopes: [],
+          device_id: "d",
+          reauth_fresh: true,
+          reauth_expires_in: 60,
+        });
+      return json([]);
+    };
+    client.adoptSession("token-a");
+    await client.vayuApi.getSessionMe();
+    const empty = session.listed(session.NO_WORK, []);
+    assert.equal(empty.account, "alpha");
+    const foreign = session.listed(empty, [task("b1", "beta")]);
+    assert.equal(foreign.account, "alpha");
+    assert.equal(foreign.tasks.length, 0);
+    const own = session.listed(empty, [task("a1", "alpha")]);
+    assert.equal(own.account, "alpha");
+    assert.deepEqual(
+      own.tasks.map((item) => item.task_id),
+      ["a1"],
+    );
+    const unlabeled = session.listed(session.NO_WORK, [
+      { task_id: "u1", status: "completed", steps: [], summary: "u" },
+    ]);
+    const later = session.listed(unlabeled, [task("b1", "beta")]);
+    assert.equal(later.account, "alpha");
+    assert.deepEqual(
+      later.tasks.map((item) => item.task_id),
+      ["u1"],
+    );
+    const firstForeign = session.listed(session.NO_WORK, [task("b1", "beta")]);
+    assert.equal(firstForeign.account, "alpha");
+    assert.equal(firstForeign.tasks.length, 0);
+    const answered = session.answered(empty, task("b1", "beta"));
+    assert.equal(answered.tasks.length, 0);
+    const accepted = session.answered(empty, task("a1", "alpha"));
+    assert.deepEqual(
+      accepted.tasks.map((item) => item.task_id),
+      ["a1"],
+    );
+  },
+
+  async "owner reauth and vault errors redact secrets sent in the request"() {
+    const pairing = "owner-pairing-key-not-hex-value";
+    const added = "sk-live-not-hex-secret-value";
+    const rotated = "sk-rotate-not-hex-secret-value";
+    client.adoptSession("session-token-value");
+    globalThis.fetch = async (url) => {
+      const path = new URL(url).pathname;
+      if (path === "/owner/reauth") return json({ detail: `failed for ${pairing}` }, 500);
+      if (path === "/owner/credentials") return json({ detail: `vault rejected ${added}` }, 422);
+      return json({ detail: `rotate rejected ${rotated}` }, 422);
+    };
+    await assert.rejects(client.vayuApi.ownerReauth(pairing), (err) => {
+      assert.doesNotMatch(err.message, new RegExp(pairing));
+      assert.match(err.message, /\[redacted\]/);
+      return true;
+    });
+    await assert.rejects(
+      client.vayuApi.ownerAddCredential({
+        provider: "openai",
+        label: "probe",
+        secret_value: added,
+      }),
+      (err) => {
+        assert.doesNotMatch(err.message, new RegExp(added));
+        assert.match(err.message, /\[redacted\]/);
+        return true;
+      },
+    );
+    await assert.rejects(
+      client.vayuApi.ownerRotateCredential("cred-1", {
+        new_secret_value: rotated,
+        expected_version: 1,
+      }),
+      (err) => {
+        assert.doesNotMatch(err.message, new RegExp(rotated));
+        assert.match(err.message, /\[redacted\]/);
+        return true;
+      },
+    );
+  },
+
   async "authorization helper fails closed without a session token"() {
     client.endSession();
     assert.throws(() => client.sessionAuthorization(), (err) => err.code === 401);

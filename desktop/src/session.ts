@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from "react";
+import { sessionAccount } from "./api/client";
 import type { TaskSession } from "./types";
 
 /** The account's tasks, and which of them this sign-in has already accounted for. */
@@ -34,9 +35,12 @@ const isRunning = (task: TaskSession) =>
 const statuses = (tasks: TaskSession[]) =>
   new Map(tasks.filter((task) => !isRunning(task)).map((task) => [task.task_id, task.status]));
 
+const heldAccount = (work: Work) =>
+  sessionAccount() ?? work.account ?? accountOf(work.tasks);
+
 /** The first list after sign-in is history, except for commands already sent from here. */
 export function listed(work: Work, tasks: TaskSession[]): Work {
-  const held = work.account ?? accountOf(work.tasks);
+  const held = heldAccount(work);
   // A list that names more than one account is untrusted. Keep the current account only.
   const incomingTasks =
     accountsOf(tasks).length > 1
@@ -53,7 +57,7 @@ export function listed(work: Work, tasks: TaskSession[]): Work {
       account: held,
     };
   }
-  const account = incoming ?? held;
+  const account = held ?? incoming;
   const visible = scoped(incomingTasks, account);
   const own = new Set(work.tasks.map((task) => task.task_id));
   return {
@@ -64,11 +68,11 @@ export function listed(work: Work, tasks: TaskSession[]): Work {
 }
 
 export function answered(work: Work, task: TaskSession): Work {
-  const held = work.account ?? accountOf(work.tasks);
+  const held = heldAccount(work);
   if (held && task.account_id && held !== task.account_id) return work;
   return {
     ...work,
-    tasks: [task, ...work.tasks.filter((old) => old.task_id !== task.task_id)],
+    tasks: [task, ...scoped(work.tasks, held).filter((old) => old.task_id !== task.task_id)],
     account: task.account_id ?? held,
   };
 }
