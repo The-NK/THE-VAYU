@@ -47,7 +47,7 @@ from vayu_engine.providers.vault import OwnerCredentialVault, VaultConflictError
 from vayu_engine.research.providers import provider_capabilities
 from vayu_engine.research.retrieval import PublicSourceRetriever, extract_pdf_pages
 from vayu_engine.research.search import ResearchEngine, ResearchSecurityError, compare_options
-from vayu_engine.safety.policy_engine import PolicyEngine
+from vayu_engine.safety.policy_engine import PolicyEngine, PolicyVerdict, RiskLevel
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
 from vayu_engine.skills.registry import SkillRegistry, SkillValidationError
 from vayu_engine.tools.boundaries import BoundaryError, calculate
@@ -3352,6 +3352,19 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail="invalid_expiry") from exc
+        runtime.audit.record(
+            session_id="permission",
+            device=getattr(request.state, "device_id", "owner"),
+            account_id="owner",
+            action_type="permission.update",
+            summary=f"{permission_id} granted {req.granted} for {account}",
+            verdict=PolicyVerdict.ALLOW,
+            risk_level=RiskLevel.MEDIUM,
+            rule_id="permission.typed",
+            outcome=AuditOutcome.EXECUTED,
+            reason="owner_permission_decision",
+            metadata={"permission_id": permission_id, "account_id": account, "granted": req.granted},
+        )
         body = saved.model_dump()
         body["account_id"] = account
         return body
