@@ -51,6 +51,9 @@ class SkillManifest:
     available: bool = True
     unavailable_reason: str | None = None
     arbitrary_exec: bool = False
+    parameters: tuple[str, ...] = ()
+    confirmation_rule: str = "none"
+    verification_method: str = "policy_result"
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -63,6 +66,9 @@ class SkillManifest:
             "required_scopes": list(self.required_scopes),
             "side_effect_class": self.side_effect_class,
             "requires_verification": self.requires_verification,
+            "parameters": list(self.parameters),
+            "confirmation_rule": self.confirmation_rule,
+            "verification_method": self.verification_method,
             "available": self.available,
             "unavailable_reason": self.unavailable_reason,
         }
@@ -104,6 +110,10 @@ def validate_manifest(raw: dict[str, Any]) -> SkillManifest:
         requires_verification=bool(raw.get("requires_verification", side_fx in {"write", "destructive"})),
         available=bool(raw.get("available", True)),
         unavailable_reason=(str(raw["unavailable_reason"])[:200] if raw.get("unavailable_reason") else None),
+        parameters=tuple(str(p).strip()[:40] for p in (raw.get("parameters") or []) if str(p).strip()),
+        confirmation_rule=str(raw.get("confirmation_rule") or "none").strip()[:80] or "none",
+        verification_method=str(raw.get("verification_method") or "policy_result").strip()[:80]
+        or "policy_result",
     )
 
 
@@ -117,6 +127,9 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend", "browser", "desktop", "android"),
             required_scopes=("research:read",),
             side_effect_class="read",
+            parameters=("query",),
+            confirmation_rule="none",
+            verification_method="opened_citation",
         ),
         SkillManifest(
             skill_id="research.public_url",
@@ -126,6 +139,9 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend", "browser", "desktop"),
             required_scopes=("research:read",),
             side_effect_class="read",
+            parameters=("url",),
+            confirmation_rule="none",
+            verification_method="fetch_status",
         ),
         SkillManifest(
             skill_id="research.general_web",
@@ -135,6 +151,9 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend", "browser", "desktop"),
             required_scopes=("research:read",),
             side_effect_class="read",
+            parameters=("query",),
+            confirmation_rule="owner_key_required",
+            verification_method="opened_citation",
             available=False,
             unavailable_reason="Owner must add TAVILY_API_KEY or BRAVE_API_KEY in Settings -> Owner AI Vault.",
         ),
@@ -146,6 +165,9 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend", "browser", "desktop", "android"),
             required_scopes=("assistant:read",),
             side_effect_class="read",
+            parameters=("expression",),
+            confirmation_rule="none",
+            verification_method="exact_decimal",
         ),
         SkillManifest(
             skill_id="data.csv_analysis",
@@ -155,6 +177,9 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend", "browser", "desktop"),
             required_scopes=("data:analyze",),
             side_effect_class="read",
+            parameters=("content", "group_by", "value_col"),
+            confirmation_rule="none",
+            verification_method="schema_check",
         ),
         SkillManifest(
             skill_id="artifacts.export",
@@ -165,6 +190,9 @@ def default_skills() -> list[SkillManifest]:
             required_scopes=("artifacts:export", "files.sandbox:write"),
             side_effect_class="write",
             requires_verification=True,
+            parameters=("format", "relative_path", "content"),
+            confirmation_rule="files.sandbox",
+            verification_method="independent_parser",
         ),
         SkillManifest(
             skill_id="notes.personal",
@@ -175,6 +203,9 @@ def default_skills() -> list[SkillManifest]:
             required_scopes=("notes:read", "notes:write"),
             side_effect_class="write",
             requires_verification=True,
+            parameters=("title", "content", "expected_revision"),
+            confirmation_rule="delete_requires_confirmation",
+            verification_method="revision_and_account",
         ),
         SkillManifest(
             skill_id="code.scoped_inspect",
@@ -184,6 +215,9 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend", "browser", "desktop"),
             required_scopes=("code:inspect",),
             side_effect_class="read",
+            parameters=("project", "path"),
+            confirmation_rule="none",
+            verification_method="sandbox_path",
         ),
         SkillManifest(
             skill_id="files.bulk_organizer",
@@ -194,6 +228,9 @@ def default_skills() -> list[SkillManifest]:
             required_scopes=("files.sandbox:read", "files.sandbox:write"),
             side_effect_class="write",
             requires_verification=True,
+            parameters=("operations", "approval_id"),
+            confirmation_rule="single_use_approval",
+            verification_method="rollback_record",
         ),
         SkillManifest(
             skill_id="media.video_render",
@@ -203,6 +240,9 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend",),
             required_scopes=("artifacts:export",),
             side_effect_class="write",
+            parameters=("prompt",),
+            confirmation_rule="unavailable",
+            verification_method="provider_unavailable",
             available=False,
             unavailable_reason="No authorized video rendering provider configured.",
         ),
