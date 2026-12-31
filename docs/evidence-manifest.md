@@ -1,3 +1,15 @@
+# Device revoke and repeated-task memory · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX-25.3 stayed NOT_RUN.
+
+| Check | Current observation |
+|---|---|
+| Revoke | Before revoke, the phone session listed tasks and opened the event socket. After the owner revoked that device, tasks returned 401 and the socket was rejected. The owner session still listed tasks |
+| Memory | Working set rose from 60755968 bytes to 62517248 after 20 asks and 10 cancel requests, and stayed there after 2 seconds. Handles stayed 182 |
+| Cancel | A planned list-events task returned cancelled |
+
+---
+
 # Version, notices and a reachable Stop · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX-11.3 stayed NOT_RUN.

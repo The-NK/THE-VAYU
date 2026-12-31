@@ -42,6 +42,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Keyboard navigation reached Stop on a waiting Open Notepad task. Focus did not return to the command field. AX-11.2 stayed open.
 - At a narrow scaled layout, Stop sat below the viewport. AX-11.3 stayed open.
 - Scrolling brought that Stop fully into view. An old client version returned 426. A repeated notice stayed one record.
+- Revoking a device stopped its tasks and event socket. Repeated tasks left the engine working set above the idle sample. AX-25.3 stayed open.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.

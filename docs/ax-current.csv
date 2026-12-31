@@ -97,7 +97,7 @@ AX-24.3,VERIFIED,After cancel, a late done report left the task cancelled and di
 AX-24.4,VERIFIED,On the rebuilt install a damaged move record was set aside and Undo moved nothing.
 AX-25.1,VERIFIED,The same 100-stop measurement met the 100 ms p95 limit.
 AX-25.2,VERIFIED,supreme_e2e kept the page usable with a 600 ms injected delay.
-AX-25.3,NOT_RUN,"On the listening engine, working set moved from 66674688 bytes at idle to 66945024 after six completed ask tasks and four cancelled plans. Handle count stayed 217. No growth limit was recorded for this sample."
+AX-25.3,NOT_RUN,"A throwaway engine working set moved from 60755968 bytes at idle to 60817408 after pairing, 62144512 after 20 ask tasks, and 62517248 after 10 cancel requests. Two seconds later it stayed 62517248. Handle count stayed 182. A separate planned task cancelled as cancelled. The recovered sample did not return to the idle working set."
 AX-25.4,VERIFIED,"After a PC poll was turned off, the restarted engine answered health in 1081 ms. The same PC id polled again in 2 ms and received no leftover job."
 AX-26.1,VERIFIED,The rebuilt installer ran on this Windows Server 2022 virtual machine and arranged real windows.
 AX-26.2,VERIFIED,The observer recorded Edge and Notepad moves made by the installed app.
