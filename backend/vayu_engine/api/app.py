@@ -518,7 +518,17 @@ class ReminderTickRequest(BaseModel):
 
 class SchedulePatchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    status: str = Field(pattern="^(active|paused|cancelled|expired)$")
+    status: str | None = Field(default=None, pattern="^(active|paused|cancelled|expired)$")
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    interval_minutes: int | None = Field(default=None, ge=1, le=10080)
+    next_run_utc: str | None = Field(default=None, min_length=10, max_length=64)
+    end_at_utc: str | None = Field(default=None, min_length=10, max_length=64)
+
+
+class ScheduleCapRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    account_id: str | None = Field(default=None, max_length=64)
+    provider_call_cap: int | None = Field(default=None, ge=0, le=100000)
 
 
 class ScheduleTickRequest(BaseModel):
@@ -2080,6 +2090,30 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             view["next_run_local"] = view["next_run_utc"]
         return view
 
+    @app.get("/schedule-execution")
+    def api_schedule_execution() -> dict[str, Any]:
+        return {
+            "execution_mechanism": "explicit_tick",
+            "background_scheduler": False,
+            "reliable_while_host_sleeps": False,
+            "render_free_tier_note": "A sleeping free tier is not a reliable background scheduler.",
+        }
+
+    @app.get("/schedule-caps")
+    def api_get_schedule_caps(request: Request) -> dict[str, Any]:
+        return runtime.sqlite.get_schedule_cap(account_id=req_account(request))
+
+    @app.put("/schedule-caps")
+    def api_put_schedule_caps(req: ScheduleCapRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request)
+        account = req.account_id or "owner"
+        try:
+            return runtime.sqlite.set_schedule_cap(
+                account_id=account, provider_call_cap=req.provider_call_cap
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.get("/schedule-preferences")
     def api_get_schedule_preferences(request: Request) -> dict[str, Any]:
         return runtime.sqlite.get_schedule_preferences(account_id=req_account(request))
@@ -2134,9 +2168,16 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.patch("/schedules/{schedule_id}")
     def api_patch_schedule(schedule_id: str, req: SchedulePatchRequest, request: Request) -> dict[str, Any]:
         try:
-            return runtime.sqlite.update_schedule_status(
-                schedule_id, account_id=req_account(request), status=req.status
+            updated = runtime.sqlite.update_schedule(
+                schedule_id,
+                account_id=req_account(request),
+                title=req.title,
+                interval_minutes=req.interval_minutes,
+                next_run_utc=req.next_run_utc,
+                end_at_utc=req.end_at_utc,
+                status=req.status,
             )
+            return schedule_view(updated)
         except KeyError as exc:
             raise HTTPException(404, "schedule_not_found") from exc
         except PermissionError as exc:

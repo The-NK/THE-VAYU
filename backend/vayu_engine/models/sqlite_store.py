@@ -166,6 +166,13 @@ class SQLiteDurableStore:
                 )"""
             )
             conn.execute(
+                """CREATE TABLE IF NOT EXISTS schedule_caps (
+                    account_id TEXT PRIMARY KEY,
+                    provider_call_cap INTEGER,
+                    provider_calls_used INTEGER NOT NULL DEFAULT 0
+                )"""
+            )
+            conn.execute(
                 "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)",
                 (self.SCHEMA_VERSION, _now_iso()),
             )
@@ -273,6 +280,76 @@ class SQLiteDurableStore:
             conn.commit()
         return self.get_schedule(schedule_id, account_id=account_id)
 
+    def update_schedule(
+        self,
+        schedule_id: str,
+        *,
+        account_id: str,
+        title: str | None = None,
+        interval_minutes: int | None = None,
+        next_run_utc: str | None = None,
+        end_at_utc: str | None = None,
+        status: str | None = None,
+    ) -> dict[str, Any]:
+        current = self.get_schedule(schedule_id, account_id=account_id)
+        if status is not None and status not in {"active", "paused", "cancelled", "expired"}:
+            raise ValueError("invalid_schedule_status")
+        fields: list[str] = []
+        values: list[Any] = []
+        if title is not None:
+            cleaned = title.strip()[:120]
+            if not cleaned:
+                raise ValueError("invalid_schedule_title")
+            fields.append("title = ?")
+            values.append(cleaned)
+        if interval_minutes is not None:
+            if interval_minutes < 1:
+                raise ValueError("invalid_schedule_interval")
+            fields.append("interval_minutes = ?")
+            values.append(int(interval_minutes))
+        if next_run_utc is not None:
+            fields.append("next_run_utc = ?")
+            values.append(_schedule_instant(next_run_utc, str(current["timezone"])))
+        if end_at_utc is not None:
+            fields.append("end_at_utc = ?")
+            values.append(_schedule_instant(end_at_utc, str(current["timezone"])))
+        if status is not None:
+            fields.append("status = ?")
+            values.append(status)
+        if not fields:
+            raise ValueError("schedule_update_required")
+        values.append(schedule_id)
+        with self._connect() as conn:
+            conn.execute(f"UPDATE schedules SET {', '.join(fields)} WHERE schedule_id = ?", values)
+            conn.commit()
+        return self.get_schedule(schedule_id, account_id=account_id)
+
+    def set_schedule_cap(self, *, account_id: str, provider_call_cap: int | None) -> dict[str, Any]:
+        if provider_call_cap is not None and provider_call_cap < 0:
+            raise ValueError("invalid_provider_call_cap")
+        with self._connect() as conn:
+            existing = conn.execute(
+                "SELECT provider_calls_used FROM schedule_caps WHERE account_id = ?", (account_id,)
+            ).fetchone()
+            used = int(existing["provider_calls_used"]) if existing else 0
+            conn.execute(
+                """INSERT INTO schedule_caps (account_id, provider_call_cap, provider_calls_used)
+                VALUES (?, ?, ?)
+                ON CONFLICT(account_id) DO UPDATE SET provider_call_cap = excluded.provider_call_cap""",
+                (account_id, provider_call_cap, used),
+            )
+            conn.commit()
+        return self.get_schedule_cap(account_id=account_id)
+
+    def get_schedule_cap(self, *, account_id: str) -> dict[str, Any]:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM schedule_caps WHERE account_id = ?", (account_id,)
+            ).fetchone()
+        if not row:
+            return {"account_id": account_id, "provider_call_cap": None, "provider_calls_used": 0}
+        return dict(row)
+
     def delete_schedule(self, schedule_id: str, *, account_id: str) -> bool:
         self.get_schedule(schedule_id, account_id=account_id)
         with self._connect() as conn:
@@ -340,12 +417,17 @@ class SQLiteDurableStore:
                         "SELECT * FROM schedule_preferences WHERE account_id = ?", (account_id,)
                     ).fetchone()
                 }
+                cap_rows = conn.execute(
+                    "SELECT * FROM schedule_caps WHERE account_id = ?", (account_id,)
+                ).fetchall()
             else:
                 rows = conn.execute("SELECT * FROM schedules WHERE status = 'active'").fetchall()
                 prefs = {
                     row["account_id"]: row
                     for row in conn.execute("SELECT * FROM schedule_preferences").fetchall()
                 }
+                cap_rows = conn.execute("SELECT * FROM schedule_caps").fetchall()
+            caps = {row["account_id"]: dict(row) for row in cap_rows}
             for row in rows:
                 if row["condition_met"]:
                     conn.execute(
@@ -394,6 +476,28 @@ class SQLiteDurableStore:
                 private = bool(row["private"])
                 delivery = "suppressed_quiet_hours" if quiet else "due"
                 message = "Private reminder" if private or quiet else row["title"]
+                provider_call = "not_requested"
+                if row["external_action"]:
+                    cap = caps.get(row["account_id"])
+                    limit = None if not cap else cap.get("provider_call_cap")
+                    used = 0 if not cap else int(cap.get("provider_calls_used") or 0)
+                    if limit is not None and used >= int(limit):
+                        provider_call = "capped"
+                    else:
+                        provider_call = "counted" if limit is not None else "uncapped"
+                        if limit is not None:
+                            used += 1
+                            conn.execute(
+                                """INSERT INTO schedule_caps (account_id, provider_call_cap, provider_calls_used)
+                                VALUES (?, ?, ?)
+                                ON CONFLICT(account_id) DO UPDATE SET provider_calls_used = excluded.provider_calls_used""",
+                                (row["account_id"], int(limit), used),
+                            )
+                            caps[row["account_id"]] = {
+                                "account_id": row["account_id"],
+                                "provider_call_cap": int(limit),
+                                "provider_calls_used": used,
+                            }
                 fired.append(
                     {
                         "schedule_id": row["schedule_id"],
@@ -405,10 +509,12 @@ class SQLiteDurableStore:
                         "missed_slots": missed,
                         "recovery_policy": "one_catch_up",
                         "delivery": delivery,
+                        "check_result": "missed" if missed else "on_time",
                         "task_completed": False,
                         "notification_message": message,
                         "external_action": bool(row["external_action"]),
                         "external_send": False,
+                        "provider_call": provider_call,
                     }
                 )
             conn.commit()
