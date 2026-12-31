@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import random
 import time
+import uuid
 from collections import deque
 from dataclasses import dataclass, field
 from enum import Enum
@@ -99,6 +100,7 @@ class BudgetConfig:
     per_task_limit_usd: float = 0.50
     alert_threshold_pct: int = 80
     hard_stop: bool = False
+    preview_threshold_usd: float = 0.01
 
 
 ALLOWED_PLAN_ACTIONS = frozenset(
@@ -195,6 +197,7 @@ class ProviderRouter:
             self.active_provider, self.api_key_configured
         )
         self.budget = BudgetConfig()
+        self._spend_previews: dict[str, dict[str, Any]] = {}
         self._configured_providers: set[str] = {"deterministic_local"}
         self._last_checks: dict[str, ProviderCheckResult] = {}
         self._estimated_spend_usd: float = 0.0
@@ -792,6 +795,7 @@ class ProviderRouter:
         per_task_limit_usd: float | None = None,
         alert_threshold_pct: int | None = None,
         hard_stop: bool | None = None,
+        preview_threshold_usd: float | None = None,
     ) -> dict[str, Any]:
         if monthly_limit_usd is not None:
             if monthly_limit_usd < 0 or monthly_limit_usd > 100000:
@@ -807,7 +811,47 @@ class ProviderRouter:
             self.budget.alert_threshold_pct = int(alert_threshold_pct)
         if hard_stop is not None:
             self.budget.hard_stop = bool(hard_stop)
+        if preview_threshold_usd is not None:
+            if preview_threshold_usd < 0 or preview_threshold_usd > 1000:
+                raise ValueError("invalid_preview_threshold")
+            self.budget.preview_threshold_usd = round(preview_threshold_usd, 4)
         return self.usage_summary()
+
+    def preview_spend(self, *, model_id: str, tokens: int) -> dict[str, Any]:
+        spec = self.catalog.get(model_id)
+        if spec is None:
+            raise KeyError("model_not_found")
+        if tokens < 1 or tokens > 100000:
+            raise ValueError("invalid_token_estimate")
+        estimate = round((tokens / 1000.0) * float(spec.est_cost_per_1k_tokens_usd), 6)
+        allowed, reason = self.check_task_budget(estimate)
+        preview_id = f"prv_{uuid.uuid4().hex[:12]}"
+        record = {
+            "preview_id": preview_id,
+            "model_id": model_id,
+            "tokens": tokens,
+            "estimated_cost_usd": estimate,
+            "is_estimate": True,
+            "above_threshold": estimate >= self.budget.preview_threshold_usd,
+            "cancellable": True,
+            "started": False,
+            "cancelled": False,
+            "within_budget": allowed,
+            "budget_reason": reason,
+            "paid_called": False,
+        }
+        self._spend_previews[preview_id] = record
+        return dict(record)
+
+    def cancel_spend_preview(self, preview_id: str) -> dict[str, Any]:
+        record = self._spend_previews.get(preview_id)
+        if record is None:
+            raise KeyError("preview_not_found")
+        if record["started"]:
+            raise ValueError("preview_already_started")
+        record["cancelled"] = True
+        record["started"] = False
+        return dict(record)
 
     def usage_summary(self) -> dict[str, Any]:
         limit = self.budget.monthly_limit_usd
@@ -838,6 +882,7 @@ class ProviderRouter:
                 "per_task_limit_usd": self.budget.per_task_limit_usd,
                 "alert_threshold_pct": self.budget.alert_threshold_pct,
                 "hard_stop": self.budget.hard_stop,
+                "preview_threshold_usd": self.budget.preview_threshold_usd,
             },
             "utilization_pct": pct,
             "alert_triggered": pct >= self.budget.alert_threshold_pct,

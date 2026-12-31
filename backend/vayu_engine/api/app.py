@@ -235,6 +235,13 @@ class BudgetUpdateRequest(BaseModel):
     per_task_limit_usd: float | None = Field(default=None, ge=0, le=1000)
     alert_threshold_pct: int | None = Field(default=None, ge=1, le=100)
     hard_stop: StrictBool | None = None
+    preview_threshold_usd: float | None = Field(default=None, ge=0, le=1000)
+
+
+class SpendPreviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_id: str = Field(min_length=1, max_length=80)
+    tokens: int = Field(ge=1, le=100000)
 
 
 class ResearchQueryRequest(BaseModel):
@@ -1026,9 +1033,30 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 per_task_limit_usd=req.per_task_limit_usd,
                 alert_threshold_pct=req.alert_threshold_pct,
                 hard_stop=req.hard_stop,
+                preview_threshold_usd=req.preview_threshold_usd,
             )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/owner/spend/preview")
+    def owner_spend_preview(req: SpendPreviewRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        try:
+            return runtime.providers.preview_spend(model_id=req.model_id, tokens=req.tokens)
+        except KeyError as exc:
+            raise HTTPException(404, "model_not_found") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/owner/spend/preview/{preview_id}/cancel")
+    def owner_cancel_spend_preview(preview_id: str, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        try:
+            return runtime.providers.cancel_spend_preview(preview_id)
+        except KeyError as exc:
+            raise HTTPException(404, "preview_not_found") from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
     @app.get("/owner/audit")
     def owner_audit(request: Request, limit: int = Query(100, ge=1, le=500)) -> dict[str, Any]:
