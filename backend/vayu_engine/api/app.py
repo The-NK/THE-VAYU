@@ -548,6 +548,11 @@ class ScheduleTickRequest(BaseModel):
     now_utc: str = Field(min_length=10, max_length=64)
 
 
+class ResumeAgentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    checkpoint_id: str = Field(min_length=1, max_length=80)
+
+
 class NotificationEmitRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     dedup_key: str = Field(min_length=1, max_length=80)
@@ -828,6 +833,38 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     except (CheckpointError, ValueError):
         app.state.checkpoint_ok = False
 
+    pause_path = runtime.config.data_dir / "agent_pause.json"
+
+    def _checkpoint_id() -> str:
+        path = runtime.checkpoints.path
+        if not path.is_file():
+            return "none"
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def _load_pause() -> dict[str, Any]:
+        if not pause_path.is_file():
+            return {"paused": False, "checkpoint_id": None}
+        try:
+            data = json.loads(pause_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {"paused": True, "checkpoint_id": None}
+        return {
+            "paused": bool(data.get("paused")),
+            "checkpoint_id": data.get("checkpoint_id"),
+        }
+
+    app.state.agent_pause = _load_pause()
+
+    def _save_pause() -> None:
+        pause_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = pause_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(app.state.agent_pause), encoding="utf-8")
+        temporary.replace(pause_path)
+
+    def _require_running() -> None:
+        if app.state.agent_pause.get("paused"):
+            raise HTTPException(409, "agent_paused")
+
     def persist_state() -> None:
         if not app.state.checkpoint_ok:
             raise HTTPException(503, "checkpoint_recovery_required")
@@ -1003,6 +1040,52 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "status": "ready" if app.state.checkpoint_ok else "degraded",
             "checkpoint_ok": app.state.checkpoint_ok,
         }
+
+    @app.get("/owner/agent-state")
+    def owner_agent_state(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        active_tasks = [
+            {
+                "task_id": task.task_id,
+                "status": task.status.value,
+                "account_id": task.account_id,
+            }
+            for task in runtime.orchestrator.tasks.values()
+            if task.status.value in {"executing", "awaiting_confirmation", "planned"}
+        ]
+        active_schedules = [
+            {"schedule_id": item["schedule_id"], "status": item["status"], "title": item["title"]}
+            for item in runtime.sqlite.list_schedules(account_id="owner")
+            if item.get("status") == "active"
+        ]
+        pause = app.state.agent_pause
+        return {
+            "paused": bool(pause.get("paused")),
+            "checkpoint_id": pause.get("checkpoint_id") or _checkpoint_id(),
+            "restart_command": "POST /owner/resume with the recorded checkpoint_id",
+            "active_tasks": active_tasks,
+            "active_schedules": active_schedules,
+        }
+
+    @app.post("/owner/pause")
+    def owner_pause(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        app.state.agent_pause = {"paused": True, "checkpoint_id": _checkpoint_id()}
+        _save_pause()
+        return owner_agent_state(request)
+
+    @app.post("/owner/resume")
+    def owner_resume(req: ResumeAgentRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        pause = app.state.agent_pause
+        if not pause.get("paused"):
+            raise HTTPException(409, "agent_not_paused")
+        recorded = pause.get("checkpoint_id")
+        if req.checkpoint_id != recorded or _checkpoint_id() != recorded:
+            raise HTTPException(409, "checkpoint_mismatch")
+        app.state.agent_pause = {"paused": False, "checkpoint_id": recorded}
+        _save_pause()
+        return owner_agent_state(request)
 
     @app.get("/capabilities")
     def capabilities(request: Request) -> dict[str, Any]:
@@ -1553,6 +1636,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     @app.post("/research/query")
     def research_query(req: ResearchQueryRequest, request: Request) -> dict[str, Any]:
+        _require_running()
         acct = req_account(request)
         try:
             return runtime.research.query(
@@ -1981,6 +2065,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     @app.post("/notes")
     def api_create_note(req: NoteCreateRequest, request: Request) -> dict[str, Any]:
+        _require_running()
         require_notes_write(req_account(request), getattr(request.state, "device_id", None))
         try:
             assert_no_credentials(req.content)
@@ -2235,6 +2320,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     @app.post("/schedules")
     def api_create_schedule(req: ScheduleCreateRequest, request: Request) -> dict[str, Any]:
+        _require_running()
         try:
             created = runtime.sqlite.create_schedule(
                 account_id=req_account(request),
@@ -2296,6 +2382,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     @app.post("/schedules/tick")
     def api_tick_schedules(req: ScheduleTickRequest, request: Request) -> dict[str, Any]:
+        _require_running()
         fired = runtime.sqlite.tick_schedules(now_utc=req.now_utc, account_id=req_account(request))
         return {"fired": fired, "count": len(fired)}
 
@@ -3322,6 +3409,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return run(req, request)
 
     def run(req: CommandRequest, request: Request, progress=None):
+        _require_running()
         acct = req_account(request)
         if bool(req.text) == bool(req.voice_transcript_hint):
             raise HTTPException(422, "one_command_required")
