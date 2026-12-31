@@ -98,6 +98,30 @@ def test_at230_mixed_script_preservation(tmp_path, monkeypatch):
     assert "మరియు" in fetched[0]["content"]
 
 
+def test_at374_damaged_sqlite_restarts_with_a_valid_schema(tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    data.mkdir()
+    damaged = data / "vayu_state.db"
+    damaged.write_bytes(b"not a sqlite database")
+    app, client = _make_client(tmp_path, monkeypatch)
+    assert client.get("/health").status_code == 200
+    assert app.state.vayu.sqlite.verify_integrity() is True
+    assert app.state.vayu.sqlite.recovered_from_damage is True
+    assert damaged.exists()
+    assert any(path.name.startswith("vayu_state.db.damaged-") for path in data.iterdir())
+
+
+def test_at360_unsupported_inspect_action_is_rejected_before_missing_project(tmp_path, monkeypatch):
+    _, client = _make_client(tmp_path, monkeypatch)
+    hdr = _pair(client, USER_B_KEY)
+    missing = client.post(
+        "/code/inspect",
+        headers=hdr,
+        json={"project_name": "demo", "action": "run"},
+    )
+    assert missing.status_code == 422
+
+
 def test_at232_at236_quiz_plan_conflict_and_troubleshooting(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
     hdr = _pair(client, USER_B_KEY)

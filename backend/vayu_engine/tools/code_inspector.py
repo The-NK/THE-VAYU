@@ -29,6 +29,8 @@ def inspect_scoped_project(
         raise PermissionError(
             f"Unauthorized repository action '{act}' blocked; explicit owner approval required."
         )
+    if act not in {"list", "read", "diff_preview"}:
+        raise ValueError(f"Unsupported inspect action '{act}'.")
 
     project_root = sandbox.resolve_safe_path(f"projects/{proj}")
     if not project_root.exists():

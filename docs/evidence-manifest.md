@@ -1,3 +1,48 @@
+# Recovery, visual and release checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test includes the inspect and SQLite recovery changes in this record.
+
+| Check | Current observation |
+|---|---|
+| AT-006 credential | A simulated 401 returned `invalid_credentials` after one attempt. The response did not contain a secret marker |
+| AT-007 unavailable | A simulated 503 returned `service_unavailable` after one attempt |
+| AT-278 IDs | The historical ledger still has 2997 unique IDs. The contract check retained 1440 requirements and 385 scenarios |
+| AT-283 licenses | No product LICENSE file is present. fastapi MIT, pydantic MIT, uvicorn BSD-3-Clause, cryptography Apache-2.0 OR BSD-3-Clause. Desktop lockfile React 18.3.1 MIT, Vite 6.4.6 MIT, Tauri API 2.13.0 Apache-2.0 OR MIT |
+| AT-330 quota | A simulated 429 returned `rate_limited` with retry 12. The next check returned cooldown and 0 attempts |
+| AT-342 group | Two owner credentials were stored in project group `shared-quota`. The list did not contain either synthetic secret. A later quota check returned cooldown with 0 attempts. The HTTP check did not name the credential group |
+| AT-348 failure | Removing `b.txt` after preview made execute return 409 `source_missing_at_execute`. `a.txt` stayed in place and neither destination was created |
+| AT-360 script | Reading a file that asked for a shell command returned the text and did not create the marker file. Action `run` now returns 422 |
+| AT-361 scan | detect-secrets reported no findings for the synthetic diff or for a control fixture |
+| AT-365 migrate | Stored settings without a version still applied dark theme, compact density and 115 percent text after reload |
+| AT-366 reset | Reset voice settings left theme dark and density comfortable, and returned playback speed to 1 |
+| AT-368 Telugu | At 390 by 844 and 130 percent text, the command field and send control stayed fully inside the browser viewport |
+| AT-369 mixed | A command containing Arabic, `https://example.com/path` and 42 copied back unchanged |
+| AT-370 en-XA | After the long-string locale, the six navigation labels stayed Assistant, Inspector, Activity, Memory, Permissions and Settings |
+| AT-372 bomb | A declared 6 MiB attachment returned 413. A 40-byte zip inspect returned supported and did not decompress content |
+| AT-374 restart | Before the recovery change, a damaged `vayu_state.db` stopped the engine from listening. After the change, restart returned ready, integrity true, and kept one damaged copy |
+| AT-376 disk | Free space was recorded. A disk-full condition was not applied, and `What is 2 + 2` still completed |
+| AT-377 concurrent | Six concurrent conflict queries each completed and none contained another query marker |
+| AT-378 stream | Closing the stream after the Thinking phase left one later history row, `3 + 3 = 6` |
+| AT-380 config | `render.yaml` names no SRIT service and keeps automatic deploy off |
+| AT-384 physical | No physical PC, phone or microphone evidence was added. The physical gate stays blocked |
+| AT-385 release | The handoff still states NOT READY |
+| R03.01 symbol | The paired browser brand showed VAYU with a wind icon |
+| R03.02 palette | Computed light background `#f5f7f6`, ink `#152e2c` and accent `#106959` |
+| R03.03 type | Computed font stack started with Inter, then Segoe UI and system-ui |
+| R03.04 density | Compact density set `--density-pad` to 14px |
+| R03.05 radius | Computed `--radius-md` was 14px |
+| R03.06 motion | Computed `--motion-normal` was 0.22s |
+| R03.08 contrast | Earlier composited button contrast stayed at least 5.05 to 1 in light. This wave did not recapture spin frames |
+| R04.01 tokens | `tokens.css` and `vayu.css` both define semantic color tokens. The light accent is `#0f6354` in `tokens.css` and `#106959` in `vayu.css` |
+| R04.03 Android | Android color tokens use the same dark background `#0C1618` and light background `#F5F7F6` |
+| Policy | Owner permission read returned 200 with 8 rows. The secondary account returned 403 `owner_required` |
+| AX-28.1 sample | One historical PASSED, VERIFIED or PASS row was sampled from each populated family. The historical ledger columns are only ID and Status |
+| Browser CI | `ee381bf` failed private browser integration because an old failure came back as thinking. The same session-state cases passed locally after the engine URL override was cleared. `f4a3e99` had passed that job |
+
+Finding register still open: direct note create after sandbox revoke, 403 versus 404 task existence, education and quiz templates, command path that ignores spend budget, repeated note writes, and the secret scan that did not flag the synthetic fixtures.
+
+---
+
 # Replay, schedule and inspect checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `13e446a`.

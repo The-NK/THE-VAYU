@@ -1549,6 +1549,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "request_id": getattr(request.state, "request_id", ""),
             "checkpoint_ok": app.state.checkpoint_ok,
             "sqlite_integrity_ok": runtime.sqlite.verify_integrity(),
+            "sqlite_recovered_from_damage": runtime.sqlite.recovered_from_damage,
             "memory_enabled": runtime.memory.enabled_for(acct),
             "task_count": len(acct_tasks),
             "reminder_count": sum(1 for r in reminders.values() if r["account_id"] == acct),

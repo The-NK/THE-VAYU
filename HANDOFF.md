@@ -1,3 +1,37 @@
+# Recovery, visual and release checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+- Inspect action `run` is rejected before a missing project can hide the unsupported action.
+- A damaged SQLite file is set aside and the engine starts a new valid database. The damaged copy is kept.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- Backend tests passed 313.
+- Owner permission reads returned 200. A secondary account received 403.
+- A simulated 401, 429 and 503 each used one attempt, and a later check stayed in cooldown.
+- Six concurrent research fixtures did not leak another query marker.
+- A damaged database restart now returns ready and keeps the damaged copy.
+- Browser checks recorded the VAYU brand, compact density, voice reset, settings migration, Telugu text at 130 percent, and mixed RTL copy.
+- The long-string locale left the six navigation labels in English.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- Direct note create still succeeds after the sandbox permission is revoked.
+- A guessed owner task id returns 403, and a missing id returns 404.
+- The available secret scan did not flag the synthetic fixtures.
+- Navigation labels are not taken from the long-string locale.
+- The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+- Private browser integration failed on `ee381bf`. The same session-state cases passed locally.
+
+---
+
 # Replay, schedule and inspect checks · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `13e446a`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
