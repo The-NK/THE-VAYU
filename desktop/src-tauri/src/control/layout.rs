@@ -445,11 +445,14 @@ pub fn place(
             }
         }
     }
+    let going = || stop.check("").is_ok();
     // The second try is for a window that resizes itself when it reaches another screen.
     let fits = || plain(hwnd) && close_to(visible_frame(hwnd), goal);
     let placed = (0..2).any(|_| {
-        set_frame(hwnd, goal, layer);
-        wait_until(LIMIT / 2, fits)
+        going() && {
+            set_frame(hwnd, goal, layer);
+            wait_until(LIMIT / 2, fits)
+        }
     });
     focus_back(front);
     let side = side.name();
@@ -460,7 +463,8 @@ pub fn place(
             format!("Moved {app} to the {side} half."),
         ));
     }
-    if window.alive() && put_back(hwnd, &before) {
+    // After Stop nothing moves again, not even back.
+    if window.alive() && going() && put_back(hwnd, &before) {
         focus_back(front);
         update(step, State::NotRun, goal);
         return fail(format!(
@@ -571,9 +575,42 @@ fn left_alone(app: &str) -> Report {
     )
 }
 
-pub fn unplace(app: &str, step: &str, ticket: &Ticket, stop: &Stop) -> Step<Report> {
+/// Undo obeys the owner's app list and open dialogs just as the move did.
+fn may_put_back(app: &str, window: Identity, allowed: &[String]) -> Step<Option<Report>> {
+    let hwnd = window.window();
+    let listed = find_app(&installed_apps(allowed), app).is_ok_and(|a| a.allowed);
+    if !listed || process_info(hwnd).is_none_or(|(_, elevated, _)| elevated) {
+        return Ok(Some(Report::new(
+            Outcome::Done,
+            format!("Vayu may no longer control {app}. It stays as it is."),
+        )));
+    }
+    if !unsafe { IsWindowEnabled(hwnd) }.as_bool() {
+        return fail(format!("{app} is waiting for an answer in a dialog."));
+    }
+    Ok(None)
+}
+
+pub fn unplace(
+    app: &str,
+    step: &str,
+    allowed: &[String],
+    ticket: &Ticket,
+    stop: &Stop,
+) -> Step<Report> {
     if with_book(|b| b.closed.contains(&ticket.step)) {
         return fail("This action already ran once and won’t repeat.");
+    }
+    let moved = with_book(|b| {
+        b.receipts
+            .iter()
+            .find(|r| r.step == step && matches!(r.state, State::Moved | State::Unsure))
+            .map(|r| r.window)
+    });
+    if let Some(window) = moved.filter(|w| w.alive()) {
+        if let Some(refused) = may_put_back(app, window, allowed)? {
+            return Ok(refused);
+        }
     }
     let kept = |why: &str| {
         Ok(Report::new(

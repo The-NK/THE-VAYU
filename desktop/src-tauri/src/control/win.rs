@@ -754,7 +754,9 @@ fn execute(action: Action, ticket: &Ticket, allowed: &[String], stop: &Stop) -> 
         Action::DesktopPlace { app, window, side } => {
             return layout::place(app, window, *side, allowed, ticket, stop)
         }
-        Action::DesktopUnplace { app, step } => return layout::unplace(app, step, ticket, stop),
+        Action::DesktopUnplace { app, step } => {
+            return layout::unplace(app, step, allowed, ticket, stop)
+        }
         _ => {}
     }
     let apps = installed_apps(allowed);

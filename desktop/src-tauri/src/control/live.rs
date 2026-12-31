@@ -295,9 +295,7 @@ impl Win {
     }
 
     fn rect(&self) -> (i32, i32, i32, i32) {
-        let mut r = RECT::default();
-        unsafe { GetWindowRect(self.hwnd, &mut r) }.unwrap();
-        (r.left, r.top, r.right, r.bottom)
+        rect_of(self.hwnd)
     }
 
     fn nudge(&self, x: i32, y: i32) {
@@ -322,6 +320,12 @@ impl Drop for Win {
         let _ = self.child.wait();
         std::thread::sleep(Duration::from_millis(200));
     }
+}
+
+fn rect_of(hwnd: HWND) -> (i32, i32, i32, i32) {
+    let mut r = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut r) }.unwrap();
+    (r.left, r.top, r.right, r.bottom)
 }
 
 fn work_area() -> RECT {
@@ -593,6 +597,24 @@ fn live_7_layout_refuses_what_changed_since_the_review() {
     let token = look(only)[0].0.clone();
     refused("r6", &token, "put it back");
     assert_eq!(wide.rect(), start);
+
+    // Stop while Vayu is still trying: no second try, and no move back either.
+    let token = look(only)[0].0.clone();
+    let line = StopLine::new();
+    let handle = wide.hwnd.0 as isize;
+    let (report, at_stop) = std::thread::scope(|s| {
+        let at_stop = s.spawn(|| {
+            std::thread::sleep(Duration::from_millis(400));
+            line.stop();
+            std::thread::sleep(Duration::from_millis(50));
+            rect_of(HWND(handle as *mut _))
+        });
+        let report = place_as("r7", 0, "Vayu Fixture", &token, "left", &line);
+        (report, at_stop.join().unwrap())
+    });
+    assert_eq!(report.outcome, Outcome::Unverified, "{}", report.detail);
+    assert_ne!(at_stop, start, "the Stop came before the first try");
+    assert_eq!(wide.rect(), at_stop, "the window moved again after Stop");
     let (_, caret, rect) = essay_state(&essay);
     assert_eq!((caret, rect), (typing.1, typing.2));
 }
@@ -630,6 +652,42 @@ fn live_8_layout_restores_minimized_and_maximized_windows() {
     }
     done("desktop_window", r#"{"app":"Vayu Fixture","op":"restore"}"#);
     assert_eq!(web.rect(), start, "the normal size was lost");
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_8b_undo_obeys_the_app_list_and_open_dialogs() {
+    let web = fixture(&[]);
+    let start = web.rect();
+    let token = look(r#"["Vayu Fixture"]"#)[0].0.clone();
+    assert_eq!(
+        place("d1", "Vayu Fixture", &token, "right").outcome,
+        Outcome::Done
+    );
+    done("desktop_click", r#"{"app":"Vayu Fixture","control":"Ask"}"#);
+    let waiting = unplace("Vayu Fixture", "d1");
+    assert_eq!(waiting.outcome, Outcome::Failed, "{}", waiting.detail);
+    assert!(waiting.detail.contains("dialog"), "{}", waiting.detail);
+    done("desktop_click", r#"{"app":"Vayu Fixture","control":"OK"}"#);
+
+    // The owner takes the app off the list after the move.
+    let json = r#"{"action":"desktop_unplace","params":{"app":"Vayu Fixture","step":"d1"}}"#;
+    let ticket = Ticket::new("d2", 0);
+    let report = run(
+        serde_json::from_str(json).unwrap(),
+        ticket,
+        &[],
+        &StopLine::new(),
+    );
+    assert!(
+        report.detail.contains("no longer control"),
+        "{}",
+        report.detail
+    );
+    assert!(web.fills(Side::Right));
+
+    assert_eq!(unplace("Vayu Fixture", "d1").code, Some("put_back"));
+    assert_eq!(web.rect(), start);
 }
 
 /// How long typing goes on after a local Stop, read from Notepad itself.
