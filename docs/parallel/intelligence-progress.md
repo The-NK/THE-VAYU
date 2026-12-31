@@ -187,9 +187,13 @@ The 500 original utterances were a separate experiment. The first run returned `
 
 Tested source SHA: `d1058c5a1ae46731a5d563766b37a7ece921cfba`. Verification: ruff clean; pytest **334 passed**. Pytest log digest `5fd38d3d97331b15c0afa2473c5324ba2c1fa3766b1eafc7d894b098bb31837b`. Evidence class INTEGRATION. Release stays **NOT READY**.
 
+## Dialogue observation
+
+The 450 guided turns were sent to the dry adapter and the utterance planner with expected labels withheld. Both adapters returned unclassified for all 450 turns and dispatched nothing. No dialogue session state, revision, or field plan exists yet. This observation is not a scored pass.
+
 ## Next executable action
 
-Run the 450 guided dialogue turns as a separate experiment. Keep expected labels outside the adapter. Live providers, reminder UI, AX-21.3 delayed reply and Agent C retest stay open.
+Add a stateful dialogue planner for the 450 guided turns, then score route, intent, revision, fields and dispatch count separately. Live providers, reminder UI, AX-21.3 delayed reply and Agent C retest stay open.
 
 ```
 cd backend && python -m pytest -q tests/test_utterance_plan.py tests/test_dry_boundaries.py
