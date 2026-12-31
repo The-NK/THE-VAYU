@@ -1,3 +1,20 @@
+# Events, diagnostics and deployment files · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. WQ-001 stayed BLOCKED in the historical ledger.
+
+| Check | Current observation |
+|---|---|
+| Idempotency | The same idempotency key returned the same completed task twice |
+| Event stream | A paired socket received task.updated with sequence 1 and version 1.0 |
+| Socket refusal | A bad token and a foreign origin were both rejected with HTTP 403 before the socket opened |
+| Diagnostics | secrets_exposed was false. The response named checkpoint, device count and request id |
+| Ready | Ready returns status and checkpoint_ok only |
+| Deployment files | render.yaml names the backend Dockerfile, health path /health, and pairing, encryption and CORS variables with sync false. The backend image runs as user vayu and binds PORT or 8420 |
+| Secrets in git | No .env file is tracked. .gitignore excludes .env |
+| Key file | The certification data directory contained a separate key file beside the encrypted memory store |
+
+---
+
 # Session bounds, devices and provider errors · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
