@@ -256,6 +256,89 @@ class EnginePairingTest {
     }
 
     @Test
+    fun aLateUnauthorizedReplyAfterPairingAgainDoesNotEndTheNewSession() = runBlocking {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        var tokens = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/pairing/redeem" -> MockResponse().setBody("""{"token":"t${++tokens}"}""")
+                "/permissions" -> {
+                    entered.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                    MockResponse().setResponseCode(401)
+                }
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        serve(leaf().build())
+        val repository = VayuRepository().apply { use(endpoint()) }
+        assertEquals(PairResult.PAIRED, repository.pair("code", "owner"))
+        val stale = async(Dispatchers.IO) { repository.fetchPermissions() }
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        assertEquals(PairResult.PAIRED, repository.pair("code", "owner"))
+        release.countDown()
+        stale.await()
+        assertTrue(repository.paired())
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/permissions" -> MockResponse().setBody("[]")
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        assertEquals(emptyList<Any>(), repository.fetchPermissions())
+        val first = server.takeRequest()
+        assertEquals("/pairing/redeem", first.path)
+        val staleCall = server.takeRequest()
+        assertEquals("/permissions", staleCall.path)
+        val second = server.takeRequest()
+        assertEquals("/pairing/redeem", second.path)
+        val fresh = server.takeRequest()
+        assertEquals("/permissions", fresh.path)
+        assertEquals("Bearer t2", fresh.getHeader("Authorization"))
+    }
+
+    @Test
+    fun aRefusedPairingDropsThePreviousSession() = runBlocking {
+        var accept = true
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/pairing/redeem" -> if (accept) MockResponse().setBody("""{"token":"old"}""")
+                else MockResponse().setResponseCode(401)
+                "/permissions" -> MockResponse().setBody("[]")
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        serve(leaf().build())
+        val repository = VayuRepository().apply { use(endpoint()) }
+        assertEquals(PairResult.PAIRED, repository.pair("code", "owner"))
+        accept = false
+        assertEquals(PairResult.REJECTED, repository.pair("wrong", "owner"))
+        assertFalse(repository.paired())
+        assertEquals(emptyList<Any>(), repository.fetchPermissions())
+    }
+
+    @Test
+    fun sendsNothingWhenTheCertificateIsNotYetValid() {
+        val now = System.currentTimeMillis()
+        serve(leaf().validityInterval(now + TimeUnit.DAYS.toMillis(1), now + TimeUnit.DAYS.toMillis(9)).build())
+        assertEquals(PairResult.UNTRUSTED, pair())
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun doesNotFollowARedirectToAnotherEngine() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) =
+                MockResponse().setResponseCode(302).setHeader("Location", "https://192.168.1.99:8443/pairing/redeem")
+        }
+        serve(leaf().build())
+        assertEquals(PairResult.REJECTED, pair())
+        assertEquals(1, server.requestCount)
+        assertEquals("/pairing/redeem", server.takeRequest().path)
+    }
+
+    @Test
     fun aNewPairingStartsANewConversation() = runBlocking {
         val sessions = mutableListOf<String>()
         server.dispatcher = object : Dispatcher() {
