@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `9d5d8604936e3e4a3f75cc6c372f6797106df208`
+- Tested source SHA: `4de433079f8caea47263b76def8ea6d0cf8b3cab`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -685,6 +685,12 @@ Tested source SHA: 4a6b428063e0be4707c95faacf8c93e2958d25bf. Verification: ruff 
 A second device execute of a phone plan returned 409 handoff_required and wrote no note. The originating device then executed the same plan. An explicit handoff let the other device start the layout plan, and revoke of that device still ended the run. The first full pytest on 7faac40 failed because another device could no longer run a plan at all. The later commit requires an explicit handoff and keeps that revoke path.
 
 Tested source SHA: 9d5d8604936e3e4a3f75cc6c372f6797106df208. Verification: ruff clean; pytest **470 passed**; contract check 1125/1125 and 280/280. Pytest digest 4ec912a13f86f140092e293dcaf700d9cca54a8062f79b33b076d90f37ed5ec2. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1654, IMPLEMENTED_NOT_VERIFIED 696, VERIFIED 26, BLOCKED 4. Release stays **NOT READY**.
+
+## Repair wave 84
+
+The Linux CI push run for tutoring evidence commit 8fc1621 failed one backup check. Chmod of the main database file alone still allowed a schedule write and returned 200 instead of 503. The later pull-request run of the same commit passed. Schedule creation now refuses the write when the database, WAL, shared-memory file, or data directory is not writable. The backup check locks the database and sidecar files and expects 503 storage_unavailable.
+
+Tested source SHA: 4de433079f8caea47263b76def8ea6d0cf8b3cab. Verification: ruff clean; pytest **470 passed**; contract check 1125/1125 and 280/280. Pytest digest c3dc1bb9ccd3f5ba51bbd80bc676fd3375862ca896f9321b83d9e1af4335b1d0. Evidence class INTEGRATION. Ledger unchanged by this repair. Release stays **NOT READY**.
 
 ## Next executable action
 
