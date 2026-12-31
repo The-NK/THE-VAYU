@@ -1,3 +1,15 @@
+# Skills, research isolation and filters · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Bad skill | An incomplete manifest and an arbitrary-exec manifest both returned 422. The skill count stayed 10 |
+| Research isolation | The owner could read the research record. A second account received 403 |
+| Domain filter | Filtering to docs.python.org returned no evidence and said no verified evidence matched the query and filters |
+
+---
+
 # Requirement IDs and search limits · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
