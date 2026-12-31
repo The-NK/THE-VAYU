@@ -8,7 +8,8 @@ Private checkpoint on the isolated Agent A branch. The central AX ledger and his
 - Parent Agent A head: `4b458602cf602110efeb434aeb7ed0cbe46b52da` on `cursor/native-product-agent-a-3c3f`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - Previous tested product revision: `96237e214068cb4c6ec0c55a8c4e58e420a79f12`
-- Tested product revision for this slice: `5cb3579c9b575bd62ad996657e7f6d3a4c013faa`
+- Tested product revision for this slice: `1792d79d74a2ceb9f547eb76d520da2b0f7230e5`
+- Earlier text-scale and keyboard repair: `5cb3579c9b575bd62ad996657e7f6d3a4c013faa`
 - This slice: desktop accessibility and floating-control UI in the browser. Native live window tests were not run.
 - Runner: Windows Server 2022 VM, Edge as the Playwright browser, stand-in engine and Tauri bridge. No NVDA, no TalkBack.
 - Installed app: not replaced.
@@ -57,6 +58,46 @@ Product repair `5cb3579c9b575bd62ad996657e7f6d3a4c013faa` was tested from this b
 4. Floating-control buttons were 32 px high, header icon buttons were 30 px wide, and long choice labels were clipped when the ask list shrank them.
 
 The dashboard review, Stop and Undo controls still start below a 390×844 fold when the task card is long. Scrolling brought each measured control fully into view. That is a browser layout observation, not an installed AX-11.3 pass.
+
+## Follow-up · high contrast, motion, keyboard, and other client surfaces
+
+These observations used Edge, the stand-in engine, and a stand-in Tauri bridge on product revision `1792d79d74a2ceb9f547eb76d520da2b0f7230e5`, except the before-repair rows, which were taken on `aaea363f1aecdd6f5cf31aa1bb44b4ac57bec476`. They do not close AX-11.
+
+| Check | Result |
+| --- | --- |
+| Pairing, light, normal contrast | Pairing key contrast 14.39. Keyboard focus on Pairing key and Connect showed a 3 px solid outline. Tab order from Pairing key: Connect, Switch theme, page body, Pairing key. |
+| Pairing, light, high contrast | `data-contrast` high. Ink `#081211`, accent `#07473b`. Connect contrast 10.64. |
+| Dashboard review, light, normal | Approve plan contrast 6.59. Focus outline 3 px solid. Floating view `highContrast` false. |
+| Dashboard review, light, high | Tokens ink `#081211`, accent `#07473b`. Approve plan contrast 10.64. Floating view `highContrast` true. |
+| Dashboard review, dark, normal | Approve plan contrast 10.5. Floating view `highContrast` false, `dark` true. |
+| Dashboard review, dark, high | Tokens ink `#ffffff`, accent `#8cf5d7`. Approve plan contrast 14.33. Floating view `highContrast` true. |
+| Settings Appearance | High contrast checkbox, reached by Tab, showed a 3 px outline. Space set `data-contrast` high. Reduced motion set `data-reduced-motion` true and button transition to none. After repair the checkbox was 24×24. |
+| Settings Accessibility | Reduced-motion checkbox set `data-reduced-motion` true and button transition to none. Before repair the shortcut list omitted the command palette. After repair it listed Ctrl / ⌘ Shift P. |
+| OS `prefers-reduced-motion: reduce` with no saved settings | `data-reduced-motion` true. Button transition none. This is a browser media query, not a Windows system text-size check. |
+| Browser orb executing | Default spinner animation `vayu-spin`. With reduced motion, animation none and transform none. The status label stayed Applying. |
+| Native `orb.html` thinking, compact | Default spinner animation `orb-spin`. With reduced motion, animation none and transform none. Label stayed Thinking. |
+| Native orb review contrast | Dark normal Approve 10.61. Dark high 14.33. Light normal 7.16. Light high 10.64. `highContrast` set `data-contrast`. Focus outline 2 px solid. |
+| Native orb unpaired | Accessible name `Vayu, Not paired. Open the floating control.` |
+| Native orb Enter | Panel opened and focus moved to Command, with a 2 px outline. Open Vayu and Collapse were 44×44. |
+| Native editable review Tab | Cancel, Swap sides, Speak, Approve, then the orb button. Focus outlines stayed 2 px solid on those controls. |
+| Dashboard keyboard | From Command, Tab reached Stop and Approve plan. Both showed a 3 px solid outline. Dark Stop contrast 10.5. Escape during review left Approve plan on screen. |
+| Browser orb Enter, after a paint wait | Focus moved to Floating command draft with a 3 px outline. Tab then reached Voice and Hide orb. |
+| Browser orb panel at 390×844 and 130%, before repair | Ask, Plan, Agent and Research were 34 px high and in view. |
+| Browser orb panel at 390×844 and 130%, after repair | Those mode buttons were 44 px high and in view. No horizontal overflow. |
+| Command palette, before repair | Ctrl+K focused Command and did not open the palette. Ctrl+Shift+P opened it and focused Filter commands. No launcher button was present. Tab left the dialog after Switch to dark theme. Escape closed it and restored Command. Escape during a review left Approve plan on screen. |
+| Command palette, after repair | Header launcher Open command palette was 44×44. Ctrl+Shift+P still opened the dialog and focused Filter commands. Tab wrapped from Switch to dark theme to Filter commands. Shift+Tab from the filter moved to Switch to dark theme. Escape closed the dialog. At 390×844 the header buttons stayed 44×44 and in view, with no horizontal overflow. |
+| `npm run build` | typecheck and Vite build passed |
+| `desktop/session_state.mjs` with Edge | 17 cases passed |
+| NVDA / TalkBack / installed native window / system text size | Not run. |
+
+## Follow-up defects reproduced and repaired
+
+1. Tab left the command palette after the last enabled action, even though the dialog is marked modal.
+2. The Accessibility shortcut list and the header had no way to discover the command palette, which opens with Ctrl+Shift+P.
+3. In-page floating mode buttons were 34 px high.
+4. Settings checkboxes were 22×22.
+
+Dashboard selects observed in this run included Speech language at 31 px high and Theme mode, Density, and Text scale at 37 px high. Those sizes were recorded and not changed in this follow-up.
 
 ## Checkpoint · AX-08.3 / J04
 
@@ -111,8 +152,8 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 
 ## Next independent action
 
-Agent C can inspect `5cb3579c9b575bd62ad996657e7f6d3a4c013faa` and the earlier product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. Installed AX-11 still needs a native window, system text size, and NVDA. Do not treat the browser bounds above as installed evidence.
+Agent C can inspect `1792d79d74a2ceb9f547eb76d520da2b0f7230e5`, `5cb3579c9b575bd62ad996657e7f6d3a4c013faa`, and the earlier product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. Installed AX-11 still needs a native window, system text size, and NVDA. Do not treat the browser bounds above as installed evidence.
 
 ## Interface proposal
 
-No shared service contract change. Native move receipts remain on the Windows client. Agent B keeps common authorization and planner schemas. A stale or replaced window still fails closed and asks for a new review. The floating view gained optional `textScale` and `highContrast` fields for the native orb window only.
+No shared service contract change. Native move receipts remain on the Windows client. Agent B keeps common authorization and planner schemas. A stale or replaced window still fails closed and asks for a new review. The floating view gained optional `textScale` and `highContrast` fields for the native orb window only. Browser observation confirmed that `highContrast` reached the native `orb.html` view and changed Approve contrast.
