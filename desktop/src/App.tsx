@@ -421,6 +421,7 @@ export function App() {
     work.current?.abort();
     voice.stop();
     preview("");
+    window.dispatchEvent(new Event("vayu-stop"));
   }
 
   useEffect(() => {

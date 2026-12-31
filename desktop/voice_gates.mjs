@@ -1038,6 +1038,38 @@ try {
   }
 
   {
+    let release;
+    const hold = new Promise((r) => {
+      release = r;
+    });
+    const extra = {
+      holdResearch: hold,
+      researchAnswer: "escape late research answer",
+      cancelPosts: 0,
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").fill("escape query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Cancel", exact: true }).waitFor({
+      state: "hidden",
+    });
+    release();
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByText("escape late research answer").count(), 0);
+    assert.equal(extra.cancelPosts, 0);
+    passed.push("Escape stops the desktop research wait and ignores a late result");
+    await page.close();
+  }
+
+  {
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on("dialog", (d) => d.accept());

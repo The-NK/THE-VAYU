@@ -111,6 +111,12 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   }, []);
 
   useEffect(() => {
+    const stop = () => cancelActive();
+    window.addEventListener("vayu-stop", stop);
+    return () => window.removeEventListener("vayu-stop", stop);
+  });
+
+  useEffect(() => {
     if (initialQuery) setQuery(initialQuery);
   }, [initialQuery]);
 
@@ -197,8 +203,9 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
     // The engine stores a research record only after the provider returns, and
     // this wait has no in-flight id. Abort the desktop request and ignore a late
     // result. Server-side cancel during the provider wait is still Agent B.
+    if (!searchAbort.current) return;
     searchGen.current += 1;
-    searchAbort.current?.abort();
+    searchAbort.current.abort();
     searchAbort.current = null;
     setLoading(false);
     onNotice("Stopped waiting for this search. A late result will be ignored.");
