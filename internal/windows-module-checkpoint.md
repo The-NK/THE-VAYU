@@ -5,6 +5,7 @@ Release stays **NOT READY**. This file is the Agent A Windows-module checkpoint 
 - Worktree: `C:\agent\worktrees\a-windows-be14`
 - Branch: `cursor/windows-native-recovery-be14`
 - Base commit: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
+- Product commit: `dcec1e63f43e56c2b02d7d1fc8c22b29f329c26e`
 - Coordinator checkout left untouched by this worker: `C:\agent\repos\THE-VAYU`
 - Ownership: `desktop/src-tauri/**` plus this checkpoint
 - Push: not requested and not done
@@ -68,4 +69,4 @@ Notepad and Calculator were closed before every live run. The workstation was no
 
 ## Resume
 
-Stay on `cursor/windows-native-recovery-be14` in `C:\agent\worktrees\a-windows-be14`. Do not push unless asked. Next independent action: Agent C can inspect the commit named below, then a hardware run can cover second display, microphone, and a real lock screen. Release stays **NOT READY**.
+Stay on `cursor/windows-native-recovery-be14` in `C:\agent\worktrees\a-windows-be14`. Do not push unless asked. Next independent action: inspect `dcec1e63f43e56c2b02d7d1fc8c22b29f329c26e`, then a hardware run can cover second display, microphone, and a real lock screen. Release stays **NOT READY**.
