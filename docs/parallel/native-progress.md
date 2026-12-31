@@ -10,6 +10,7 @@ Private checkpoint on the isolated Agent A Windows worktree branch. The central 
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - Tested product revision: `b974b34a1735f17a06aa947786763287978f9d78`
 - Documentation revision: this checkpoint commit, recorded after the product commit
+- Wave 15 documentation revision: this commit, after development-build orb observations
 - Runner: Windows Server 2022 VM, one interactive desktop, one display `DISPLAY2` 1024x768, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator attached. `query user` listed only `docker` on the console.
 - Toolchain observed this run: rustc 1.101.0, cargo 1.101.0, node v22.24.0, WebView2 131.0.2903.86
 - Machine class: Cloud Hypervisor, model cloud-hypervisor, Windows Server 2022 Datacenter 10.0.20348. These Windows results are VM results.
@@ -154,8 +155,8 @@ Isolated `live_6`, `live_7`, `live_8`, and the first essay-setup attempts failed
 
 Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`.
 
-- IMPLEMENTED_NOT_VERIFIED: AX-02.3, AX-03.4, AX-04.1, AX-05.3, AX-06.1, AX-06.2, AX-07.1, AX-07.2, AX-07.3, AX-07.4, AX-08.1, AX-08.2, AX-08.3, AX-08.4, AX-09.1, AX-09.2, AX-23.1, AX-23.4, AX-24.1, AX-25.1, AX-26.4, AX-28.3, AX-29.1, AX-30.4, BX-044, BX-045, BX-047, BX-048, BX-049, BX-050, BX-051, BX-052, BX-053, BX-054, BX-055, BX-056, BX-057, BX-059, BX-060, BX-061, BX-062, BX-064, BX-066, BX-076
-- BLOCKED: AX-06.3, AX-06.4, AX-09.4, BX-024, BX-063, AX-26.1, AX-27.1, AX-29.2
+- IMPLEMENTED_NOT_VERIFIED: AX-02.3, AX-03.4, AX-04.1, AX-05.3, AX-06.1, AX-06.2, AX-07.1, AX-07.2, AX-07.3, AX-07.4, AX-08.1, AX-08.2, AX-08.3, AX-08.4, AX-09.1, AX-09.2, AX-23.1, AX-23.4, AX-24.1, AX-25.1, AX-26.4, AX-28.3, AX-29.1, AX-30.4, BX-044, BX-045, BX-047, BX-048, BX-049, BX-050, BX-051, BX-052, BX-053, BX-054, BX-055, BX-056, BX-057, BX-059, BX-060, BX-061, BX-062, BX-064, BX-066, BX-076, AT-042
+- BLOCKED: AX-06.3, AX-06.4, AX-09.4, BX-024, BX-063, AX-26.1, AX-27.1, AX-29.2, AT-043
 - AX-04.2 remains `NOT_RUN`. A local review request was observed. Installed policy UI was not opened.
 - AX-09.3 remains `NOT_RUN`. Independent rerun cancel timed out at 2000.0 ms and 10010.7 ms while the local backend process held the delayed provider request.
 - AX-25.2 remains `NOT_RUN`. Independent rerun note create timed out at 2011.0 ms and 10001.2 ms while that same backend process held the delayed provider request.
@@ -163,13 +164,30 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 - AX-30.3 remains `NOT_RUN`. Clean-rebuild Windows hashes and the debug APK were recorded. No approved candidate manifest was present.
 - AX-26.2 remains `NOT_RUN`. Harness `live_34` observed a permitted place. Installed Windows was not used.
 - AX-26.3 remains `NOT_RUN`. Harness lost-receipt and partial-interruption cases ran. Installed S01 was not repeated.
-- Counts: 44 IMPLEMENTED_NOT_VERIFIED, 8 BLOCKED, 2287 NOT_RUN, 0 VERIFIED
+- Counts: 45 IMPLEMENTED_NOT_VERIFIED, 9 BLOCKED, 2285 NOT_RUN, 0 VERIFIED
 - Central `docs/ax-current.csv` unchanged
 - Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and other-user checks remain open
 - AX-25.1 is recorded as harness timing only. Installed Stop latency remains open. Misses at p95 120 ms and p95 102 ms stay recorded.
 - Joint client/service runs with Agent B were not started
 - Full live suite passing rerun: 37 passed, 0 failed. `live_14` and `live_15` passed
 - Release recommendation: **NOT READY**
+
+## Wave 15 · native orb and pairing screen
+
+Development build `desktop\src-tauri\target\release\vayu-desktop.exe`, SHA-256 `9CB7A37B0A01AF5273503067879DC4FF1303D20C4FC6FC365CF071514AF8FACF`, was launched and closed. The product was not installed. Engine PID 1244 stayed on `127.0.0.1:8420` and `/health` returned 200. Notepad and Calculator were not open. `live.ps1` was not needed. Pairing from the native window returned `Engine unreachable. Check the connection and refresh history.` Settings was not opened. No pairing key is recorded here.
+
+| Check | Result |
+| --- | --- |
+| AT-041 | Still open. Native orb `Vayu floating control` was visible at 72x72 while `native.json` had `orb_visible` true. Settings enable then disable was not run. |
+| AT-042 | `IMPLEMENTED_NOT_VERIFIED`. On the single 1024x768 display, drag moved the orb from right edge 944,624 to 8,244. Position stayed reachable. Reopen kept 8,244. No multi-monitor result. |
+| AT-043 | `BLOCKED`. One display `DISPLAY2`. No live layout-change harness. Unit test `relocates_orb_when_secondary_monitor_removed` passed. No display-change event. |
+| AT-044 | Still open. Orb `WS_EX_TOPMOST` was true while `orb_on_top` was true. Main window was not topmost. Expand and drag moved foreground to the orb. Always-on-top was not toggled from settings. |
+| AT-045 | Still open. Expand, collapse and reopen changed native size 72x72 to 340x372 and back. State stayed `Not paired`. Command was disabled, so no draft was typed. |
+| AT-003 | Still open. Development launch showed pairing, not a usable workspace. Relaunch showed the orb after 3565 ms. No screen recording. |
+| AT-008 | Still open. Pairing screen switched to dark and stayed dark after reopen. Theme was restored to light. Principal screens were not opened. |
+| AT-012 | Still open. Tab moved through Connect, Switch theme and Pairing key on the unpaired screen. Composer, settings, mode selector and modal were not reached. |
+
+Window unit tests: 3 passed. Cargo compile of the test binary used the existing worktree target. Install-dependent AT-097, AT-153 and AT-207, multi-monitor AT-155, NVDA AT-158, and emulator rows were not retried.
 
 ## Next independent action
 
