@@ -1,3 +1,16 @@
+# Research fetch and arithmetic · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Private fetch | HTTP, file, localhost and 127.0.0.1 targets returned 403 |
+| Public fetch | https://example.com returned 200 |
+| Research | A public query opened two sources with retrieval times |
+| Arithmetic | Ask mode completed 19.99 * 3 + 0.03 as 60 |
+
+---
+
 # Credential vault and budget isolation · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. The synthetic credential value is not recorded here.
