@@ -402,6 +402,12 @@ CSV analysis counted missing mixed duplicate and malformed rows and did not corr
 
 Tested source SHA: 1b14a8ccf7a795a57fd5b77622852fcf96bc35bf. Verification: ruff clean; pytest **403 passed**; contract check 1125/1125 and 280/280. Pytest digest acaae7ee6845bb28b92528e33e16ce7620684ff71ac3af7a0d8c1ef8f8c0035d. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2010, IMPLEMENTED_NOT_VERIFIED 343, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 37
+
+PDF XLSX HTML slides and Markdown exports returned real files with format size and hash. The PDF used a Courier font kept heading before body and included a citation URI. Page text and line width were checked. A slide kept its title and chart label. An unlabeled chart slide was refused. The workbook returned a SUM formula. Revising a copy left the original markdown unchanged. The owner PDF was absent from the user B workspace. An mp4 export was refused with no fake file.
+
+Tested source SHA: d327b92decf38fd3da79ccc63c9f4f87ef783aab. Verification: ruff clean; pytest **404 passed**; contract check 1125/1125 and 280/280. Pytest digest 8f4bd5cfe3c427c9b0670e1e499ce715a7f365d089282d4be0b7931a4fea6fee. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2001, IMPLEMENTED_NOT_VERIFIED 352, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
