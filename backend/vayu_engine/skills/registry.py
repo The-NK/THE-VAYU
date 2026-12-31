@@ -246,7 +246,165 @@ def default_skills() -> list[SkillManifest]:
             available=False,
             unavailable_reason="No authorized video rendering provider configured.",
         ),
+        SkillManifest(
+            skill_id="calendar.session",
+            version="1.0",
+            label="Session Calendar",
+            purpose="List and change events stored for the current Vayu session.",
+            platforms=("backend", "desktop", "android"),
+            required_scopes=("calendar.events:read", "calendar.events:write"),
+            side_effect_class="write",
+            parameters=("title", "when"),
+            confirmation_rule="calendar.events",
+            verification_method="session_event_readback",
+        ),
+        SkillManifest(
+            skill_id="reminders.personal",
+            version="1.0",
+            label="Personal Reminders",
+            purpose="Create, list, edit, and cancel reminders for the calling account.",
+            platforms=("backend", "desktop", "android"),
+            required_scopes=("assistant:read",),
+            side_effect_class="write",
+            parameters=("title", "due_at", "timezone"),
+            confirmation_rule="none",
+            verification_method="reminder_record",
+        ),
+        SkillManifest(
+            skill_id="files.sandbox_workspace",
+            version="1.0",
+            label="Sandbox Workspace Files",
+            purpose="List, read, create, and organize files inside the account sandbox.",
+            platforms=("backend", "desktop"),
+            required_scopes=("files.sandbox:read", "files.sandbox:write"),
+            side_effect_class="write",
+            parameters=("path", "content"),
+            confirmation_rule="files.sandbox",
+            verification_method="sandbox_readback",
+        ),
+        SkillManifest(
+            skill_id="desktop.control",
+            version="1.0",
+            label="Paired Desktop Control",
+            purpose="Named desktop window and input actions on a paired PC.",
+            platforms=("desktop",),
+            required_scopes=("assistant:read",),
+            side_effect_class="write",
+            parameters=("app",),
+            confirmation_rule="desktop_input",
+            verification_method="desktop_result",
+        ),
+        SkillManifest(
+            skill_id="messaging.external",
+            version="1.0",
+            label="External Messaging",
+            purpose="Prepare a message. An external send stays unverified until a provider confirms it.",
+            platforms=("backend", "android", "desktop"),
+            required_scopes=("assistant:read",),
+            side_effect_class="write",
+            parameters=("recipient", "body"),
+            confirmation_rule="send_requires_confirmation",
+            verification_method="provider_send_unverified",
+        ),
+        SkillManifest(
+            skill_id="assistant.plan",
+            version="1.0",
+            label="Assistant Plan",
+            purpose="Clarify, calculate follow-up, or refuse an unsupported command without a side effect.",
+            platforms=("backend", "desktop", "android"),
+            required_scopes=("assistant:read",),
+            side_effect_class="read",
+            parameters=(),
+            confirmation_rule="none",
+            verification_method="response_check",
+        ),
     ]
+
+
+ACTION_SKILLS = {
+    "search_personal_notes": "notes.personal",
+    "read_personal_note": "notes.personal",
+    "select_personal_note": "notes.personal",
+    "clarify_personal_note": "notes.personal",
+    "update_personal_note": "notes.personal",
+    "list_events": "calendar.session",
+    "create_event": "calendar.session",
+    "delete_event": "calendar.session",
+    "list_reminders": "reminders.personal",
+    "create_reminder": "reminders.personal",
+    "edit_reminder": "reminders.personal",
+    "cancel_reminder": "reminders.personal",
+    "clarify_reminder": "reminders.personal",
+    "list_files": "files.sandbox_workspace",
+    "read_file": "files.sandbox_workspace",
+    "create_note": "files.sandbox_workspace",
+    "delete_file": "files.sandbox_workspace",
+    "organize_files": "files.sandbox_workspace",
+    "browse_research": "research.wikipedia",
+    "calculate": "math.calculator",
+    "inspect_code": "code.scoped_inspect",
+    "generate_artifact": "artifacts.export",
+    "render_video": "media.video_render",
+    "send_message": "messaging.external",
+    "open_app": "desktop.control",
+    "desktop_window": "desktop.control",
+    "desktop_close": "desktop.control",
+    "desktop_scroll": "desktop.control",
+    "desktop_click": "desktop.control",
+    "desktop_type": "desktop.control",
+    "desktop_look": "desktop.control",
+    "desktop_place": "desktop.control",
+    "desktop_unplace": "desktop.control",
+    "desktop_check": "desktop.control",
+    "assistant_plan": "assistant.plan",
+    "clarify_referent": "assistant.plan",
+    "unverified_answer": "assistant.plan",
+    "send_payment": "assistant.plan",
+    "install_software": "assistant.plan",
+    "disable_firewall": "assistant.plan",
+    "vault_admin_denied": "assistant.plan",
+    "cancel_task": "assistant.plan",
+}
+
+ACTION_REQUIRED_INPUTS = {
+    "update_personal_note": ("note_id", "content", "expected_revision"),
+    "create_note": ("path", "content"),
+    "calculate": ("expression",),
+    "render_video": ("prompt",),
+}
+
+
+def bind_dispatch(action_type: str, parameters: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Name the supported skill and input schema for one dispatched action."""
+    action = (action_type or "").strip().lower()
+    params = parameters or {}
+    skill_id = ACTION_SKILLS.get(action)
+    if action == "browse_research":
+        url = str(params.get("url") or "")
+        skill_id = (
+            "research.wikipedia" if "wikipedia.org" in url or not url else "research.public_url"
+        )
+    if skill_id is None:
+        return {
+            "skill_id": None,
+            "input_schema": [],
+            "skill_available": False,
+            "unavailable_reason": "No supported skill is registered for this action.",
+            "schema_ok": False,
+        }
+    skill = next(item for item in default_skills() if item.skill_id == skill_id)
+    required = ACTION_REQUIRED_INPUTS.get(action, ())
+    missing = [name for name in required if params.get(name) in (None, "")]
+    reason = skill.unavailable_reason
+    if missing:
+        reason = "Missing required input: " + ", ".join(missing)
+    return {
+        "skill_id": skill.skill_id,
+        "input_schema": list(skill.parameters),
+        "skill_available": skill.available and not missing,
+        "unavailable_reason": None if skill.available and not missing else reason,
+        "schema_ok": not missing,
+    }
 
 
 class SkillRegistry:

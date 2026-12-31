@@ -2398,3 +2398,109 @@ def test_usage_budget_reservation_and_unknown_cost(world):
     shared = app.state.vayu.providers.shared_quota_units("openai", "proj", 3)
     assert shared["quota_units"] == 1
     assert shared["multiplied_by_keys"] is False
+
+
+def test_task_execution_keeps_approval_and_verification_bounds(world):
+    _cfg, _app, owner, _other, _user = world
+    skills = owner.get("/skills").json()
+    research = next(item for item in skills if item["skill_id"] == "research.wikipedia")
+    assert research["parameters"] == ["query"]
+    assert research["confirmation_rule"] == "none"
+    assert research["verification_method"] == "opened_citation"
+    invalid = owner.post("/skills/validate", json={"id": "x"})
+    assert invalid.status_code == 422
+    assert invalid.json()["detail"] == "invalid_skill_id"
+    owner.patch("/permissions/files.sandbox", json={"granted": True})
+    owner.patch("/permissions/calendar.events", json={"granted": True})
+    created = owner.post("/notes", json={"title": "Lab", "content": "12 mL"}).json()
+    planned = owner.post(
+        "/commands",
+        json={"text": "List events then Change Lab to 15 mL", "mode": "plan"},
+    ).json()
+    assert planned["status"] == "planned"
+    assert len(planned["steps"]) == 2
+    assert planned["steps"][0]["skill_id"] == "calendar.session"
+    assert planned["steps"][1]["skill_id"] == "notes.personal"
+    assert planned["steps"][1]["input_schema"] == ["title", "content", "expected_revision"]
+    assert planned["steps"][1]["decision"]["requires_reversibility"] is True
+    assert planned["steps"][1]["result_summary"] == "Planned only — not executed."
+    listed = owner.post("/commands", json={"text": "List events", "mode": "agent"}).json()
+    assert listed["status"] == "completed"
+    assert listed["steps"][0]["skill_id"] == "calendar.session"
+    task = owner.post(
+        "/commands",
+        json={"text": "Change Lab to 15 mL", "mode": "agent"},
+    ).json()
+    assert task["status"] == "awaiting_confirmation"
+    assert task["approval_id"]
+    assert task["approval_digest"]
+    assert task["progress"]["pending_action"]
+    assert task["progress"]["cancelled"] is False
+    assert "15 mL" in task["confirmation_prompt"]
+    edited = owner.patch(
+        f"/tasks/{task['task_id']}/plan",
+        json={"parameters": {"content": "16 mL"}},
+    )
+    assert edited.status_code == 200
+    assert edited.json()["plan_version"] == 2
+    assert edited.json()["approval_digest"] != task["approval_digest"]
+    stale = owner.post(
+        f"/tasks/{task['task_id']}/confirm",
+        json={
+            "approved": True,
+            "approval_id": task["approval_id"],
+            "plan_version": task["plan_version"],
+            "approval_digest": task["approval_digest"],
+        },
+    )
+    assert stale.status_code == 409
+    assert stale.json()["detail"] == "approval_mismatch"
+    unchanged = owner.get(f"/notes/{created['note_id']}").json()
+    assert unchanged["content"] == "12 mL"
+    headers = {"Idempotency-Key": "resume-list-1"}
+    first = owner.post(
+        "/commands", json={"text": "List events", "mode": "agent"}, headers=headers
+    ).json()
+    second = owner.post(
+        "/commands", json={"text": "List events", "mode": "agent"}, headers=headers
+    ).json()
+    assert second["task_id"] == first["task_id"]
+    fresh = owner.post(
+        "/commands",
+        json={"text": "Change Lab to 15 mL", "mode": "agent"},
+    ).json()
+    approved = owner.post(
+        f"/tasks/{fresh['task_id']}/confirm",
+        json={
+            "approved": True,
+            "approval_id": fresh["approval_id"],
+            "plan_version": fresh["plan_version"],
+            "approval_digest": fresh["approval_digest"],
+        },
+    ).json()
+    assert approved["status"] == "completed"
+    verified = owner.post(f"/tasks/{fresh['task_id']}/verify").json()
+    assert verified["context_snapshot"]["state_verification"]["matched"] is True
+    assert verified["context_snapshot"]["state_verification"]["trusted_success_label"] is False
+    assert owner.get(f"/notes/{created['note_id']}").json()["content"] == "15 mL"
+    waiting = owner.post(
+        "/commands",
+        json={"text": "Change Lab to 16 mL", "mode": "agent"},
+    ).json()
+    cancelled = owner.post(f"/tasks/{waiting['task_id']}/cancel").json()
+    assert cancelled["status"] == "cancelled"
+    assert cancelled["progress"]["cancelled"] is True
+    video = owner.post(
+        "/commands",
+        json={"text": "make a video of the lab", "mode": "agent"},
+    ).json()
+    assert video["status"] == "blocked"
+    assert video["summary"] == "No authorized video rendering provider configured."
+    assert video["steps"][0]["skill_id"] == "media.video_render"
+    assert video["steps"][0]["skill_available"] is False
+    message = owner.post(
+        "/commands",
+        json={"text": "send a message to alex", "mode": "agent"},
+    ).json()
+    assert message["status"] == "awaiting_confirmation"
+    assert "sent" not in (message.get("summary") or "").lower()

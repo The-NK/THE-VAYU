@@ -26,7 +26,7 @@ from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field, PrivateAttr, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_validator
 
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.desktop import actions as desktop
@@ -42,6 +42,7 @@ from vayu_engine.safety.policy_engine import (
     RiskLevel,
 )
 from vayu_engine.sandbox.executor import SandboxViolationError
+from vayu_engine.skills.registry import bind_dispatch
 from vayu_engine.tools.notes_intent import (
     citation_for,
     clarification_text,
@@ -100,6 +101,10 @@ class PlannedStep(BaseModel):
     audit_entry_id: str | None = None
     # The running copy of Vayu this step was handed to. Only that copy knows what became of it.
     pc_id: str | None = None
+    skill_id: str | None = None
+    input_schema: list[str] = Field(default_factory=list)
+    skill_available: bool = True
+    unavailable_reason: str | None = None
 
 
 class TaskSession(BaseModel):
@@ -143,6 +148,31 @@ class TaskSession(BaseModel):
     stages: list[dict[str, Any]] = Field(default_factory=list)
     _authorised_at: float | None = PrivateAttr(default=None)
 
+    @computed_field
+    @property
+    def progress(self) -> dict[str, Any]:
+        completed = sum(1 for step in self.steps if step.status == "completed")
+        pending = self.confirmation_prompt
+        if self.status == TaskStatus.CANCELLED:
+            pending = None
+        elif not pending:
+            waiting = next(
+                (
+                    step
+                    for step in self.steps
+                    if step.status in {"awaiting_confirmation", "running", "pending", "planned"}
+                ),
+                None,
+            )
+            pending = waiting.proposal.summary if waiting is not None else None
+        return {
+            "completed_steps": completed,
+            "total_steps": len(self.steps),
+            "status": self.status.value,
+            "pending_action": pending,
+            "cancelled": self.status == TaskStatus.CANCELLED,
+        }
+
     @model_validator(mode="after")
     def describe_stages(self) -> TaskSession:
         if self.stages or not self.steps:
@@ -180,6 +210,8 @@ def compute_approval_digest(task_id: str, plan_version: int, steps: list[Planned
                 "target_path": s.proposal.target_path,
                 "recipient": s.proposal.recipient,
                 "parameters": s.proposal.parameters,
+                "skill_id": s.skill_id,
+                "input_schema": s.input_schema,
             }
             for s in steps
         ],
@@ -392,7 +424,7 @@ class AgentOrchestrator:
         planned_steps: list[PlannedStep] = []
         for proposal in proposals:
             decision = self.policy.evaluate(proposal)
-            planned_steps.append(PlannedStep(proposal=proposal, decision=decision))
+            planned_steps.append(self._bound_step(proposal, decision))
 
         # Step 5: Hard block check (any blocked step halts the entire plan in ALL modes)
         blocked_step = next(
@@ -708,7 +740,12 @@ class AgentOrchestrator:
             step.proposal.parameters.update(parameters)
 
         # Re-evaluate safety policy on the edited proposal.
-        step.decision = self.policy.evaluate(step.proposal)
+        rebound = self._bound_step(step.proposal, self.policy.evaluate(step.proposal))
+        step.decision = rebound.decision
+        step.skill_id = rebound.skill_id
+        step.input_schema = rebound.input_schema
+        step.skill_available = rebound.skill_available
+        step.unavailable_reason = rebound.unavailable_reason
         task.plan_version += 1
         task.active_device = device
         task.updated_at = datetime.now(UTC).isoformat()
@@ -829,18 +866,23 @@ class AgentOrchestrator:
         return self._settle_undo(task)
 
     def verify_task(self, *, task_id: str) -> TaskSession:
-        """Verify current sandbox state for an uncertain task without re-running writes."""
+        """Verify current state for a finished or uncertain task without re-running writes."""
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task '{task_id}' not found.")
-        if task.status != TaskStatus.UNCERTAIN:
-            return task
-        if any(
+        if task.status == TaskStatus.UNCERTAIN and any(
             s.status == "uncertain" and s.proposal.action_type in (layouts.PLACE, layouts.UNPLACE)
             for s in task.steps
         ):
             return self._ask_what_happened(task)
+        if task.status not in {
+            TaskStatus.UNCERTAIN,
+            TaskStatus.COMPLETED,
+            TaskStatus.FAILED,
+        }:
+            return task
         checked: list[str] = []
+        matched = True
         for step in task.steps:
             if step.proposal.action_type == "create_note" and step.proposal.target_path:
                 exists = (
@@ -849,11 +891,44 @@ class AgentOrchestrator:
                     .is_file()
                 )
                 checked.append(f"{step.proposal.target_path}: {'exists' if exists else 'not found'}")
-        task.summary = (
-            "State verification complete (" + "; ".join(checked) + "). Review before retrying."
-            if checked
-            else "No verifiable sandbox artifact found. Review activity before retrying."
-        )
+                matched = matched and exists
+            elif (
+                step.proposal.action_type == "update_personal_note"
+                and self.notes_store is not None
+                and step.proposal.parameters.get("note_id")
+            ):
+                note_id = str(step.proposal.parameters.get("note_id"))
+                expected = str(step.proposal.parameters.get("content") or "")
+                try:
+                    note = self.notes_store.get_note(note_id, account_id=task.account_id)
+                except KeyError:
+                    checked.append(f"{note_id}: not found")
+                    matched = False
+                    continue
+                current = str(note.get("content") or "")
+                same = current == expected
+                checked.append(f"{note_id}: {'matches' if same else 'differs'}")
+                matched = matched and same
+            elif step.proposal.action_type == "list_events":
+                count = sum(
+                    1
+                    for event in self.tools.calendar_events.values()
+                    if event.get("account_id", "owner") == task.account_id
+                )
+                checked.append(f"events: {count}")
+        snapshot = dict(task.context_snapshot)
+        snapshot["state_verification"] = {
+            "matched": matched if checked else False,
+            "observations": checked,
+            "trusted_success_label": False,
+        }
+        task.context_snapshot = snapshot
+        if task.status == TaskStatus.UNCERTAIN:
+            task.summary = (
+                "State verification complete (" + "; ".join(checked) + "). Review before retrying."
+                if checked
+                else "No verifiable sandbox artifact found. Review activity before retrying."
+            )
         task.updated_at = datetime.now(UTC).isoformat()
         return task
 
@@ -1256,9 +1331,8 @@ class AgentOrchestrator:
             for target in task.layout.targets:
                 proposal = layouts.place_proposal(target, task.raw_input, keep)
                 decision = self.policy.evaluate(proposal)
-                step = PlannedStep(
-                    proposal=proposal, decision=decision, status="awaiting_confirmation"
-                )
+                step = self._bound_step(proposal, decision)
+                step.status = "awaiting_confirmation"
                 task.steps.append(step)
                 if decision.verdict == PolicyVerdict.HARD_BLOCK:
                     step.status = "blocked"
@@ -1296,9 +1370,7 @@ class AgentOrchestrator:
                 proposal = layouts.unplace_proposal(
                     str(moved.proposal.target_app), moved.step_id, raw
                 )
-                steps.append(
-                    PlannedStep(proposal=proposal, decision=self.policy.evaluate(proposal))
-                )
+                steps.append(self._bound_step(proposal, self.policy.evaluate(proposal)))
         task = TaskSession(
             session_id=session_id or original.session_id,
             account_id=original.account_id,
@@ -1481,12 +1553,39 @@ class AgentOrchestrator:
                 task.status = TaskStatus.UNCERTAIN
                 task.summary = "Vayu restarted during this task. Check the result before retrying."
 
+    def _bound_step(self, proposal: ActionProposal, decision: PolicyDecision) -> PlannedStep:
+        bound = bind_dispatch(proposal.action_type, proposal.parameters)
+        if decision.verdict != PolicyVerdict.HARD_BLOCK and not bound["skill_available"]:
+            decision = PolicyDecision(
+                verdict=PolicyVerdict.HARD_BLOCK,
+                risk_level=RiskLevel.HIGH,
+                block_category=BlockCategory.NONE,
+                reason=str(bound["unavailable_reason"] or "Skill unavailable."),
+                confirmation_prompt=None,
+                requires_reversibility=False,
+                rule_id="SKILL_UNAVAILABLE",
+            )
+        return PlannedStep(
+            proposal=proposal,
+            decision=decision,
+            skill_id=bound["skill_id"],
+            input_schema=list(bound["input_schema"]),
+            skill_available=bool(bound["skill_available"]),
+            unavailable_reason=bound["unavailable_reason"],
+        )
+
     def _dispatch_step(
         self, proposal: ActionProposal, task: TaskSession, step: PlannedStep
     ) -> ToolExecutionResult:
         action = proposal.action_type.lower()
         params = proposal.parameters
         self.tools.current_device_id = task.devices[-1] if task.devices else None
+        bound = bind_dispatch(proposal.action_type, proposal.parameters)
+        if not bound["skill_available"] or not bound["schema_ok"]:
+            return ToolExecutionResult(
+                False,
+                str(bound["unavailable_reason"] or "Skill unavailable."),
+            )
 
         if action == "list_events":
             self.tools._require_permission("calendar.events", task.account_id)
@@ -2030,6 +2129,22 @@ class AgentOrchestrator:
         notes_plan = self._plan_notes(text, raw_input, ctx, account_id)
         if notes_plan is not None:
             return notes_plan
+
+        video_request = re.search(
+            r"\b(?:make|render|generate|create)\b.{0,40}\bvideo\b|"
+            r"\bvideo\b.{0,20}\b(?:render|generation)\b",
+            lower,
+        )
+        if video_request:
+            return [
+                ActionProposal(
+                    action_type="render_video",
+                    target_app="Video",
+                    summary="Render video",
+                    raw_utterance=raw_input,
+                    parameters={"prompt": text},
+                )
+            ], ctx
 
         # Text inside quotes is content, not another step.
         parts = re.split(
