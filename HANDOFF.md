@@ -52,6 +52,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - A Plan draft survived resize and an offline switch. At 320 by 720 the command field started below the viewport.
 - Dictate without microphone permission showed a notice and left text entry available.
 - At 320 by 720, scrolling brought the command field into view. A simulated 401 credential check returned auth_error and did not print the secret.
+- A non-WAV audio payload returned 422. A silent WAV validated and was not stored.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.

@@ -1,3 +1,14 @@
+# Audio validation · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-025 stayed NOT_RUN.
+
+| Check | Current observation |
+|---|---|
+| Malformed audio | A non-WAV payload returned 422 invalid_audio_format. Health stayed 200 |
+| Silent WAV | A 16 kHz mono WAV returned valid true, stored false |
+
+---
+
 # Command field at 320 pixels · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-014 stayed NOT_RUN.
