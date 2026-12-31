@@ -820,3 +820,43 @@ fn live_10_undo_survives_reopening_the_saved_record() {
     super::layout::reset_book();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_11_an_unfinished_receipt_is_settled_from_the_window() {
+    let dir = std::env::temp_dir().join(format!("vayu-live-unsure-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    super::layout::reset_book();
+    super::layout::keep_in(dir.clone());
+
+    let web = fixture(&[]);
+    let start = web.rect();
+    let only = r#"["Vayu Fixture"]"#;
+    let seen = look(only);
+    assert_eq!(
+        place("u1", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    assert!(web.fills(Side::Left));
+    let placed = web.rect();
+
+    // The window moved, and the process stopped before the receipt said so.
+    let path = dir.join("moves.json");
+    let mut kept: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    kept["receipts"][0]["state"] = serde_json::json!("Unsure");
+    std::fs::write(&path, serde_json::to_vec(&kept).unwrap()).unwrap();
+    super::layout::reset_book();
+    super::layout::keep_in(dir.clone());
+
+    let settled = check("Vayu Fixture", "u1", 0);
+    assert_eq!(settled.outcome, Outcome::Done, "{}", settled.detail);
+    assert_eq!(web.rect(), placed, "checking moved the window");
+    assert_eq!(check("Vayu Fixture", "u1", 0).outcome, Outcome::Done);
+    assert_eq!(unplace("Vayu Fixture", "u1").code, Some("put_back"));
+    assert_eq!(web.rect(), start);
+
+    super::layout::reset_book();
+    let _ = std::fs::remove_dir_all(&dir);
+}

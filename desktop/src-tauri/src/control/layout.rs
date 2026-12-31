@@ -997,6 +997,34 @@ pub fn check(app: &str, step: &str, back: bool, ticket: &Ticket) -> Report {
                 Report::new(Outcome::Done, format!("{app} was moved."))
             }
             Some((State::NotRun, _)) => not_run(book),
+            // The window is already where this unfinished move meant to leave it.
+            // Record that once. Do not move it again, and do not guess from any other place.
+            Some((State::Unsure, _))
+                if !back
+                    && book
+                        .receipts
+                        .iter()
+                        .find(|r| r.step == step)
+                        .is_some_and(still_there) =>
+            {
+                if let Some(r) = book.receipts.iter_mut().find(|r| r.step == step) {
+                    r.state = State::Moved;
+                }
+                save(book);
+                if saved(book) {
+                    Report::new(Outcome::Done, format!("{app} was moved."))
+                } else {
+                    if let Some(r) = book.receipts.iter_mut().find(|r| r.step == step) {
+                        r.state = State::Unsure;
+                    }
+                    Report::new(
+                        Outcome::Unverified,
+                        format!(
+                            "This PC couldn’t confirm where {app} ended up. Check it on the PC."
+                        ),
+                    )
+                }
+            }
             Some((State::Unsure, _)) => Report::new(
                 Outcome::Unverified,
                 format!("This PC couldn’t confirm where {app} ended up. Check it on the PC."),
@@ -1136,6 +1164,23 @@ mod kept_tests {
         keep_in(other);
         write(receipt("kept"));
         assert_eq!(ask("kept", 0).outcome, Outcome::Done);
+        reset_book();
+    }
+
+    #[test]
+    fn an_unfinished_move_stays_unknown_when_the_window_is_gone() {
+        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        reset_book();
+        let dir = scratch("unsure");
+        keep_in(dir.clone());
+        let mut lost = receipt("s1");
+        lost.state = State::Unsure;
+        write(lost);
+        reset_book();
+        keep_in(dir);
+        let report = ask("s1", 0);
+        assert_eq!(report.outcome, Outcome::Unverified);
+        assert_ne!(report.code, Some("not_run"));
         reset_book();
     }
 }

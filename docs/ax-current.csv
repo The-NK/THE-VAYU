@@ -1,0 +1,121 @@
+id,status,evidence
+AX-01.1,NOT_RUN,The rebuilt installer was produced on this machine. A clean checkout of the commit was not rebuilt separately.
+AX-01.2,IMPLEMENTED_NOT_VERIFIED,The branch diff was not re-audited for unrelated files in this pass. Historical ledger labels were left unchanged.
+AX-01.3,IMPLEMENTED_NOT_VERIFIED,HANDOFF.md records the last installed checks and the open gaps. A second agent did not resume from it.
+AX-01.4,IMPLEMENTED_NOT_VERIFIED,Backend 305 tests and the earlier native cases still ran. No test was removed.
+AX-02.1,VERIFIED,No microphone second monitor or phone was available. Native window checks and browser checks continued.
+AX-02.2,VERIFIED,An unfinished move stayed unknown after the app was killed. The check now settles it only when the window is at the intended rectangle. The live test and the installed kill both passed.
+AX-02.3,VERIFIED,A complete positioning command still runs without a review when no review is open. That choice stays recorded for the owner.
+AX-02.4,BLOCKED,Live providers need owner keys and approval to spend. No paid call was made.
+AX-03.1,NOT_RUN,A research-and-draft workflow was not run as a native task in this pass.
+AX-03.2,NOT_RUN,External send was not exercised.
+AX-03.3,NOT_RUN,A changed recipient or file was not exercised.
+AX-03.4,NOT_RUN,A delayed adapter acknowledgement was not exercised.
+AX-04.1,VERIFIED,With one Notepad allowed the command moved it once to the right half. Edge stayed put. History recorded ALLOW_SAFE_ACTION.
+AX-04.2,VERIFIED,Typing hello in Notepad asked first. The observer saw no window change.
+AX-04.3,NOT_RUN,Revocation during a queued job was recorded on an earlier install and was not repeated on this binary.
+AX-04.4,NOT_RUN,Policy after a service restart was not compared field by field.
+AX-05.1,NOT_RUN,Approval replay from a second device was not repeated on this binary.
+AX-05.2,NOT_RUN,A plan edit after approval was not repeated on this binary.
+AX-05.3,NOT_RUN,Cancel of a queued plan was not repeated on this binary.
+AX-05.4,VERIFIED,Killing the app after the first move left the reply missing. Verify did not repeat the move. Notepad stayed put.
+AX-06.1,VERIFIED,Two windows titled notes.txt were offered separately. The second moved and the first kept its rectangle.
+AX-06.2,FAILED,The chosen Notepad was closed and a window with the same title opened. The replacement was not moved. The same approval still moved Edge.
+AX-06.3,BLOCKED,This machine has one monitor. A display change was not applied.
+AX-06.4,BLOCKED,A real lock screen was not available. A covered desktop was only a stand-in on an earlier install.
+AX-07.1,VERIFIED,Five written study forms each moved Edge and one Notepad then Undo restored both. The observer recorded the rectangles.
+AX-07.2,VERIFIED,The review was changed from the front Notepad to the second. Only the shopping window moved. The class-notes window stayed.
+AX-07.3,VERIFIED,Ctrl+Alt+X after Edge landed left both Notepad windows unmoved. The same shortcut also turned PC control off.
+AX-07.4,VERIFIED,After the killed move Verify named only Edge. Undo put only Edge back.
+AX-08.1,VERIFIED,On the rebuilt install Undo after quit and reopen put Edge and Notepad back. The observer recorded both returns.
+AX-08.2,VERIFIED,On the rebuilt install the app was killed after Edge moved. Notepad never moved. Verify settled the Edge receipt once and Undo restored Edge.
+AX-08.3,VERIFIED,Notepad was moved away and back while Vayu stayed open. Undo left that Notepad and put Edge back.
+AX-08.4,IMPLEMENTED_NOT_VERIFIED,On the rebuilt install a damaged record was set aside and Undo moved nothing. The engine said the earlier PC was not connected. A second valid job beside one damaged receipt was checked only in the unit test.
+AX-09.1,VERIFIED,100 live stops: last letter p95 68 ms max 144 ms. The 95th percentile stayed within 100 ms.
+AX-09.2,VERIFIED,Stop after the first study move prevented the Notepad move.
+AX-09.3,NOT_RUN,Stop while waiting for a provider was not run. Paid providers were not used.
+AX-09.4,BLOCKED,This machine has no microphone. Capture after Stop could not be observed. BX-024 stays PARTIAL.
+AX-10.1,NOT_RUN,The floating control over another app was not rechecked on this binary.
+AX-10.2,NOT_RUN,Drag and snap across a restart was not rechecked.
+AX-10.3,NOT_RUN,Native rendering of visual settings was not rechecked.
+AX-10.4,IMPLEMENTED_NOT_VERIFIED,The Windows installer built. A clean container build of orb assets was not run.
+AX-11.1,IMPLEMENTED_NOT_VERIFIED,supreme_e2e passed 4 times and once missed a live Wikipedia domain. Contrast frames were not recaptured for this binary.
+AX-11.2,NOT_RUN,Keyboard reach of Stop was not rechecked.
+AX-11.3,NOT_RUN,Text scaling was not rechecked.
+AX-11.4,BLOCKED,NVDA and TalkBack were not available.
+AX-12.1,NOT_RUN,The 2000 phrases were not sent through this engine in this pass.
+AX-12.2,NOT_RUN,A sealed holdout was not reserved.
+AX-12.3,VERIFIED,Move Notepad with two Notepad windows open ran nothing. The observer saw no move.
+AX-12.4,VERIFIED,The five study forms produced the same Edge-right and Notepad-left rectangles.
+AX-13.1,NOT_RUN,Speech corpus hashes were not replayed.
+AX-13.2,NOT_RUN,Held-out speech cases were not scored.
+AX-13.3,NOT_RUN,Silence and model failure were not replayed.
+AX-13.4,BLOCKED,No microphone was available to end a capture.
+AX-14.1,BLOCKED,Wake word stayed off. Earlier measurements missed the 90 percent and 5 percent bar.
+AX-14.2,BLOCKED,Mute and capture release need a microphone.
+AX-14.3,BLOCKED,No microphone device is present to show the unavailable state from hardware.
+AX-14.4,NOT_RUN,Push-to-talk with wake failure was not exercised.
+AX-15.1,NOT_RUN,QR replay and expiry were not repeated.
+AX-15.2,NOT_RUN,A revoked phone was not repeated.
+AX-15.3,BLOCKED,No Android emulator or phone was used for overlay denial.
+AX-15.4,NOT_RUN,Duplicate commands after reconnect were not repeated.
+AX-16.1,VERIFIED,supreme_e2e checked that a non-owner cannot administer vault credentials.
+AX-16.2,NOT_RUN,Numbered credential gaps were not rechecked.
+AX-16.3,NOT_RUN,List-model without inference was not rechecked.
+AX-16.4,NOT_RUN,Credential deletion across restart was not rechecked.
+AX-17.1,NOT_RUN,An image task on a text model was not run.
+AX-17.2,NOT_RUN,Provider fallback was not run.
+AX-17.3,NOT_RUN,Shared capacity exhaustion was not run.
+AX-17.4,VERIFIED,No paid provider was called. Spending stayed unused.
+AX-18.1,NOT_RUN,A hostile page instruction was not injected in this pass.
+AX-18.2,FAILED,One supreme_e2e run did not show wikipedia.org in the live research panel. Four later runs did.
+AX-18.3,NOT_RUN,A search outage was not induced in this pass.
+AX-18.4,NOT_RUN,insufficient_evidence was not rechecked.
+AX-19.1,NOT_RUN,field_checks matched 350 calculations. That is kit comparison and is not product evidence.
+AX-19.2,NOT_RUN,Generated files were not opened with independent parsers.
+AX-19.3,NOT_RUN,Invalid document data was not submitted.
+AX-19.4,NOT_RUN,An unsupported format was not submitted.
+AX-20.1,NOT_RUN,File collision was not exercised.
+AX-20.2,NOT_RUN,A mid-batch file crash was not injected.
+AX-20.3,NOT_RUN,Path traversal was covered by an existing unit test and was not re-read as a new observation.
+AX-20.4,NOT_RUN,File undo after replacement was not exercised.
+AX-21.1,NOT_RUN,User B isolation was not rechecked beyond the vault denial in supreme_e2e.
+AX-21.2,NOT_RUN,Memory opt-out was not rechecked.
+AX-21.3,VERIFIED,session_state kept an old result as history after sign-in and dropped a job that arrived after sign-out.
+AX-21.4,NOT_RUN,A diagnostic export was not inspected.
+AX-22.1,NOT_RUN,Malformed role checks were not replayed.
+AX-22.2,NOT_RUN,Private-network fetch attempts were not replayed.
+AX-22.3,NOT_RUN,A forged job acknowledgement was not sent.
+AX-22.4,IMPLEMENTED_NOT_VERIFIED,The lost-receipt gap now has a live test. Other historical findings were not re-triaged.
+AX-23.1,IMPLEMENTED_NOT_VERIFIED,The installer built from this tree. Dependency versions were not compared with a clean machine.
+AX-23.2,NOT_RUN,A synthetic secret scan of the new bundle was not run.
+AX-23.3,NOT_RUN,An SBOM was not produced.
+AX-23.4,VERIFIED,The installer is described as a test build. It is not called a signed release.
+AX-24.1,NOT_RUN,Crash injection at every stage was not run. The kit interruptions are a model only.
+AX-24.2,NOT_RUN,Two workers claiming one action was not exercised.
+AX-24.3,NOT_RUN,Late success after cancel was not exercised.
+AX-24.4,VERIFIED,On the rebuilt install a damaged move record was set aside and Undo moved nothing.
+AX-25.1,VERIFIED,The same 100-stop measurement met the 100 ms p95 limit.
+AX-25.2,VERIFIED,supreme_e2e kept the page usable with a 600 ms injected delay.
+AX-25.3,NOT_RUN,Repeated jobs were not measured for resource growth.
+AX-25.4,NOT_RUN,Reconnect under load was not measured.
+AX-26.1,VERIFIED,The rebuilt installer ran on this Windows Server 2022 virtual machine and arranged real windows.
+AX-26.2,VERIFIED,The observer recorded Edge and Notepad moves made by the installed app.
+AX-26.3,VERIFIED,Study space and the lost reply after a kill were repeated on the rebuilt install.
+AX-26.4,VERIFIED,These results are labeled as virtual-machine results.
+AX-27.1,NOT_RUN,The debug APK was not installed. Unit tests passed 17 with 1 skipped.
+AX-27.2,BLOCKED,No emulator or phone was used for pairing.
+AX-27.3,NOT_RUN,Denied Android permissions were not exercised on a device.
+AX-27.4,BLOCKED,No physical phone was available.
+AX-28.1,IMPLEMENTED_NOT_VERIFIED,This ledger cites the runs above. The historical CSV was not re-sampled.
+AX-28.2,VERIFIED,Physical and live-provider gaps are not counted as passes.
+AX-28.3,VERIFIED,Kit checks field calculations and product runs are recorded separately.
+AX-28.4,VERIFIED,The closed-window failure and the Wikipedia miss each have a next step in HANDOFF.md.
+AX-29.1,VERIFIED,Missing microphone evidence did not stop the window checks.
+AX-29.2,BLOCKED,No Android emulator was available so the APK was not installed.
+AX-29.3,VERIFIED,Each blocked row names the missing device or approval.
+AX-29.4,VERIFIED,Release stays NOT READY.
+AX-30.1,IMPLEMENTED_NOT_VERIFIED,The report will name the commit after this change is committed.
+AX-30.2,IMPLEMENTED_NOT_VERIFIED,HANDOFF.md lists what was checked and what remains.
+AX-30.3,VERIFIED,Installer release exe and installed exe SHA-256 values were recorded after the rebuild.
+AX-30.4,VERIFIED,Mandatory physical microphone monitor and phone evidence is absent so the release stays NOT READY.

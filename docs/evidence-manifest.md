@@ -1,3 +1,54 @@
+# Lost move receipt after the desktop app stops · 30 December 2026
+
+Revision is the commit that contains this note. The parent is `26e8547`. Windows Server 2022 virtual machine, one 1024x768 monitor, no sound device. Unit, browser, native and comparison results stay separate. No physical-device evidence. Current AX statuses are in `docs/ax-current.csv`. Kit results are not product evidence.
+
+## Unit and simulated
+
+| Check | Result |
+|---|---|
+| Backend `pytest` and `ruff` | 305 passed, ruff clean. The PC in these tests is simulated |
+| Rust unit tests | 18 passed, including an unfinished receipt whose window is gone |
+| Android unit tests | 17 passed, 1 skipped |
+
+## Browser
+
+| Check | Result |
+|---|---|
+| `session_state.mjs` | All 16 cases passed |
+| `smoke`, `boundaries`, `beast_e2e`, `diamond_e2e` | Passed |
+| `supreme_e2e` | Passed 4 times. One run failed because the live research panel did not contain `wikipedia.org` |
+
+## Native Windows
+
+`live/live.ps1` passed 12 of 12. The new case rewrites a finished receipt as unfinished, reopens the record, and the check settles it without moving the window. Undo then puts the window back. Stop fence, 100 runs: last letter p50 14 ms, p95 68 ms, max 144 ms.
+
+Installed rebuilt app. A separate program recorded positions.
+
+| Case | What the separate program saw |
+|---|---|
+| Five written study forms | Each form moved Edge to the right half and one Notepad to the left half. Undo put both back |
+| Change the chosen Notepad during review | Only the second Notepad moved. The other stayed |
+| Close the chosen Notepad and open the same title again | The replacement was not moved. Edge still moved to the right half |
+| Stop after Edge landed | Neither Notepad moved. PC control turned off |
+| Kill Vayu after Edge moved | Notepad never moved. After reopen, Verify said Edge had moved and did not move it again. Undo put Edge back |
+| Quit, reopen, Undo | Edge and Notepad went back |
+| Quit, move Notepad by hand, Undo | Notepad stayed. Edge went back |
+| Quit, damage the record, Undo | Nothing moved |
+
+Installer SHA-256 `91dde14742c1158c2bd050c3bb7c76530d1feb4dd77e86444d11892cadb7435c`. Release exe `8296998023d6f67c25fce85b29f081c96981bf2f3b382ff16b8cefd1d392aee0`. Installed exe `ede3042b5d605f0f41861b5e025968405ee5bb04f94e4647f97944a3160c1122`.
+
+## Comparison
+
+`run_checks.py` verified the kit only and left the expected holds open. `field_checks.py` matched 350 of 350. Neither changes the ledger.
+
+The five "move the selected Notes window" phrases, said while a study review was open, rewrote the plan to put Edge on the left and Notepad on the right. After approval the observer saw both of those moves. The unselected Notepad stayed.
+
+## Ledger
+
+No historical status changed. BX-024 stays PARTIAL.
+
+---
+
 # Undo after the desktop app closes · 30 December 2026
 
 Revision `8003a5f`, Windows Server 2022 virtual machine, one 1024x768 monitor, no sound device. Unit, browser, native and comparison results stay separate. No physical-device evidence.

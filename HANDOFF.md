@@ -1,3 +1,34 @@
+# Lost move receipt after the desktop app stops · NOT READY
+
+Tested revision: this commit, on `cursor/native-desktop-control-31a3`. The parent is `26e8547`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+If Vayu stops after a window has moved and before the saved record says the move finished, a later check used to leave that move unknown even when the window was already at the intended rectangle. The check now marks the move done only when the same window is still at that rectangle. It does not move the window again. Any other place stays unknown.
+
+## What was checked
+
+Windows Server 2022 virtual machine, one 1024x768 monitor. These are separate from the kit calculations. The current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed.
+
+- Backend: 305 passed, ruff clean.
+- Rust: 18 unit tests. Native live tests: 12 of 12. In 100 stops, the last letter arrived within 68 ms in 95 of them. The longest was 144 ms.
+- Installed app, positions read by a separate program: five study forms moved Edge and one Notepad, then Undo restored both. Changing the chosen Notepad moved only the second window. Closing the chosen window did not move the replacement, and the same approval still moved Edge. Stop after the first move left both Notepad windows unmoved, and that shortcut also turned PC control off. Killing the app after Edge moved left Notepad unmoved. After reopen, Verify settled the Edge move once and Undo put Edge back. Quit and reopen, a hand move after reopen, and a damaged record were repeated on this install.
+- Browser: `session_state` 16 cases, `smoke`, `boundaries`, `beast_e2e` and `diamond_e2e` passed. `supreme_e2e` passed 4 times. One run did not show the live Wikipedia domain.
+- Android unit tests: 17 passed, 1 skipped. The APK was not installed.
+- Kit `run_checks.py` and `field_checks.py` 350 of 350. Comparison only, not product evidence.
+
+Installer SHA-256 `91dde14742c1158c2bd050c3bb7c76530d1feb4dd77e86444d11892cadb7435c`. Release exe `8296998023d6f67c25fce85b29f081c96981bf2f3b382ff16b8cefd1d392aee0`. Installed exe `ede3042b5d605f0f41861b5e025968405ee5bb04f94e4647f97944a3160c1122`. The installer patches the exe, so those two exe hashes differ.
+
+## Known gaps
+
+- A complete command such as "move Notepad to the right" still runs without a review when no review is open.
+- Closing the chosen window after review still lets the same approval move the other window.
+- While a study review is open, "move the selected Notes window to the right" rewrites the plan to swap sides. It does not move only the selected Notes window.
+- If a window is moved away and back while Vayu is closed, and it ends where Vayu left it, Undo cannot see that it was touched.
+- Not observed here: a physical PC, phone, microphone, second monitor, NVDA, TalkBack, or a real lock.
+
+---
+
 # Undo after the desktop app closes · NOT READY
 
 Tested revision: `8003a5f`, on `cursor/native-desktop-control-31a3`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
