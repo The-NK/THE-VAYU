@@ -1,3 +1,14 @@
+# Requirement IDs and search limits · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| ID set | `docs/strict-verification.csv` still has 2997 unique IDs. Every ID appears in the Diamond 10 master |
+| General search | Providers reported general web search disabled. A required general search returned no evidence and said the keys are not configured |
+
+---
+
 # Artifact export · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
