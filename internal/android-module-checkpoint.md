@@ -5,9 +5,10 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 - Worker branch: `cursor/android-overlay-lifecycle-be14`
 - Worktree: `C:\agent\worktrees\a-android-be14`
 - Base commit: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Reset onto: `6be924fdbd330987e616842808b9b04af9763725`
+- Reset onto: `7e5e144b134485d1defdf10fc3a0f05ff929ac46`
 - AT-306 inspection commit: `9bcde3f9df757d88bd2122d8b38ba9876e9dadcf`
 - Permission/follow session product commit: `1f61b111f1a672a7a205d27ef0b5fef358936279`
+- Routines/memory failed-read product commit: `912bea6153fd0294a847c9259a972bedecfd7bfd`
 - Follow-ownership product commit: `6dd2f47b9bfa2ada0c71e2f5db325f18e506dcae`
 - A9 product commit: `63430fe3e062e0c7ca53ac91071fa8b3fd3b4059`
 - Ownership: `android/**` plus this checkpoint
@@ -28,6 +29,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 - Bounded `GET /tasks` restore retry while the same session stays live; a failed list does not invent completion
 - One live follow owns a task; restore does not start a second follow for a task already being followed
 - AT-306 finding: `MainActivity.onStop()` already ends capture; no overlay Stop-listening action was added
+- A failed Safety permission read keeps the last known grant; a 401 during follow signs out without inventing completion
 
 ## Prioritized backlog
 
@@ -39,6 +41,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 | P0 | A12 | R139.06 | Restore after pair could start a second `follow()` for local task `t1`. | Fixed in `6dd2f47`. One live follow owns a task. |
 | P0 | A13 | R138.08, R139.04, AT-306 | AT-306 needs active listening with the main window hidden and a visible stop. Android cancels capture in `MainActivity.onStop()`, and the overlay cannot start listening. | Finding kept from `9bcde3f`. No overlay Stop-listening action was added. Device observation remains open. |
 | P0 | A14 | R139.05, R139.01 | A failed `GET /permissions` returned `[]` and `refreshDashboard()` wrote that empty list, turning an existing Safety grant off. A 401 during `follow()` left the UI paired. | Fixed in `1f61b11`. A failed read keeps the last known grant. A later successful read may restore the engine grant. A 401 during follow signs out and does not invent completion. |
+| P1 | A15 | R139.05 | A failed `GET /routines` or `GET /memory` returned `[]` and `refreshDashboard()` wrote that empty list, clearing routines or memory already shown. | Fixed in `912bea6`. A failed read keeps the previously loaded list. |
 | P1 | A4 | R10.06, EXEC-176 | Overlay placement ignored density, insets, IME, rotation, and drag. | Fixed in `6d0e012` in code. Drag/rotation still need a device. |
 | P1 | A5 | R139.03, R139.04 | Show/Stop used background-unsafe `startService`. | Fixed in `6d0e012`. Device observation remains open. |
 | P1 | A6 | R10.02, R139.01 | Overlay grant jumped to system settings with no in-context explanation. | Fixed in `6b29577`. Dialog appearance needs a device. |
@@ -82,11 +85,11 @@ Those edits were discarded only because the AT-306 turn asked for an inspection 
 
 Command: `android\gradlew.bat testDebugUnitTest --offline --rerun-tasks` in `C:\agent\worktrees\a-android-be14`
 
-- Result after `1f61b11`: **87 tests, 0 failures, 1 skipped** (`EnginePairingTest.liveEngine` without `VAYU_LIVE_LINK`)
-- Existing 84 tests preserved, including the expected liveEngine skip
+- Result after `912bea6`: **88 tests, 0 failures, 1 skipped** (`EnginePairingTest.liveEngine` without `VAYU_LIVE_LINK`)
+- Existing 87 tests preserved, including the expected liveEngine skip
 - The existing 15 second follow-disconnect wait was not changed. `prolongedFollowDisconnectIsLabeledAndLaterUsesTheEngineResult` passed
-- New coverage: a failed permission read does not turn an existing Safety grant off; a later successful retry restores the engine grant without inventing one first; a 401 during follow signs out and does not invent completion
-- AT-306 inspection added no tests. Restore retry and follow ownership were not redone.
+- New coverage this slice: a failed routines read and a failed memory read keep the previously loaded lists
+- AT-306 finding kept. No overlay Stop-listening action was added. Restore retry, follow ownership, and the Safety-read repair were not redone.
 
 Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and device were not re-probed.
 
@@ -98,4 +101,4 @@ Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and de
 
 ## Resume
 
-Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding from `9bcde3f`. Hardware-independent Safety-read and follow-revocation repair is in `1f61b11`. Remaining work is device observation (A10) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime.
+Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding from `9bcde3f`. Hardware-independent routines/memory failed-read repair is in `912bea6`. Remaining work is device observation (A10) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime.
