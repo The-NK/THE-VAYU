@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowUp,
   AudioLines,
+  Command,
   Bell,
   CalendarDays,
   Globe,
@@ -737,6 +738,13 @@ export function App() {
           <b>{tabs.find((t) => t[0] === tab)?.[1]}</b>
           <span className="grow" />
           <small>{offline ? "Offline" : busy ? "Working…" : "Paired"}</small>
+          <button
+            aria-label="Open command palette"
+            title="Command palette (Ctrl+Shift+P)"
+            onClick={() => setPaletteOpen(true)}
+          >
+            <Command aria-hidden="true" />
+          </button>
           <button
             aria-label="Toggle floating orb"
             title={copy.floatingOrb}
