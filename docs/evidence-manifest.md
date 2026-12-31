@@ -1,3 +1,19 @@
+# Quota, redaction, storage and view checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Browser checks used Edge.
+
+| Check | Current observation |
+|---|---|
+| AT-086 | Two synthetic credentials shared one quota identity. Two simulated exhausted checks each returned `quota_exhausted` after one attempt |
+| AT-087 | No model double exists that returns an invalid structured plan. The local command path was not given that fixture |
+| AT-110 | Browser local and session storage did not contain a synthetic credential or the pairing key. Settings stayed in `vayu.settings.v1`. The secret was added through the API, not the owner form |
+| AT-111 | A simulated 401 returned `invalid_credentials`. The synthetic secrets were not in the response or the engine log |
+| AT-277 | Ask `What is 6 + 6` completed as `6 + 6 = 12`. Earlier waves already covered research, files and Slack review |
+| AT-279 | Assistant, Settings, Permissions and Memory each rendered text without `undefined` or `NaN`. Screenshots were not stored |
+| AT-312 | This continuation resumed from the existing ledger and did not repeat the closed-window or citation fixes |
+
+---
+
 # Artifact resume, competing session and pairing replay · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
