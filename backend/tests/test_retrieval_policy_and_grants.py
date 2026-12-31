@@ -2339,3 +2339,62 @@ def test_model_routing_keeps_capability_and_error_boundaries(world):
     assert unsupported["error"] == "unsupported_feature"
     assert unsupported["fabricated"] is False
     assert user.post("/owner/models/probe", json={"model_ids": ["vayu-local-rules-v1"]}).status_code == 403
+
+
+def test_usage_budget_reservation_and_unknown_cost(world):
+    _cfg, app, owner, _other, _user = world
+    assert owner.post("/owner/reauth", json={"pairing_key": OWNER_KEY}).status_code == 200
+    updated = owner.patch(
+        "/owner/budget",
+        json={
+            "daily_limit_usd": 0.001,
+            "per_task_limit_usd": 0.50,
+            "hard_stop": True,
+            "paid_fallback_authorized": False,
+        },
+    ).json()
+    assert updated["budget"]["daily_limit_usd"] == 0.001
+    assert updated["budget"]["per_task_limit_usd"] == 0.50
+    preview = owner.post(
+        "/owner/spend/preview",
+        json={"model_id": "gpt-4o-mini", "tokens": 1000},
+    ).json()
+    assert preview["pricing_source"] == "documented_catalog"
+    assert preview["estimated_at"]
+    assert preview["cost_known"] is True
+    app.state.vayu.providers.catalog["gpt-4o-mini"].est_cost_per_1k_tokens_usd = 0.0
+    unknown = owner.post(
+        "/owner/spend/preview",
+        json={"model_id": "gpt-4o-mini", "tokens": 1000},
+    ).json()
+    assert unknown["cost_known"] is False
+    assert unknown["estimated_cost_usd"] is None
+    app.state.vayu.providers.catalog["gpt-4o-mini"].est_cost_per_1k_tokens_usd = 0.0003
+    reserved = owner.post(
+        "/owner/spend/reserve",
+        json={"model_id": "gpt-4o-mini", "tokens": 1000},
+    ).json()
+    assert reserved["status"] == "reserved"
+    assert reserved["paid_called"] is False
+    usage = owner.get("/owner/usage").json()
+    assert usage["reserved_usd"] > 0
+    blocked = owner.post(
+        "/owner/spend/reserve",
+        json={"model_id": "gpt-4o-mini", "tokens": 100000},
+    ).json()
+    assert blocked["within_budget"] is False
+    completed = owner.post(
+        f"/owner/spend/reserve/{reserved['reservation_id']}/complete",
+        json={"actual_tokens": 800, "prompt_tokens": 500, "output_tokens": 300},
+    ).json()
+    assert completed["reconciled"] is True
+    after = owner.get("/owner/usage").json()
+    assert after["reserved_usd"] == 0
+    assert after["usage_breakdown"]["prompt_tokens"] == 500
+    assert after["usage_breakdown"]["cache_tokens"] is None
+    fallback = owner.get("/owner/spend/fallback").json()
+    assert fallback["authorized"] is False
+    assert fallback["auto_enabled"] is False
+    shared = app.state.vayu.providers.shared_quota_units("openai", "proj", 3)
+    assert shared["quota_units"] == 1
+    assert shared["multiplied_by_keys"] is False

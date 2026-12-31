@@ -306,12 +306,23 @@ class BudgetUpdateRequest(BaseModel):
     hard_stop: StrictBool | None = None
     preview_threshold_usd: float | None = Field(default=None, ge=0, le=1000)
     search_call_limit: int | None = Field(default=None, ge=0, le=100000)
+    daily_limit_usd: float | None = Field(default=None, ge=0, le=100000)
+    paid_fallback_authorized: StrictBool | None = None
 
 
 class SpendPreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model_id: str = Field(min_length=1, max_length=80)
     tokens: int = Field(ge=1, le=100000)
+
+
+class SpendCompleteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    actual_tokens: int | None = Field(default=None, ge=0, le=100000)
+    prompt_tokens: int | None = Field(default=None, ge=0, le=100000)
+    output_tokens: int | None = Field(default=None, ge=0, le=100000)
+    cache_tokens: int | None = Field(default=None, ge=0, le=100000)
+    tool_tokens: int | None = Field(default=None, ge=0, le=100000)
 
 
 class ResearchQueryRequest(BaseModel):
@@ -1228,6 +1239,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 alert_threshold_pct=req.alert_threshold_pct,
                 hard_stop=req.hard_stop,
                 preview_threshold_usd=req.preview_threshold_usd,
+                daily_limit_usd=req.daily_limit_usd,
+                paid_fallback_authorized=req.paid_fallback_authorized,
             )
             if req.search_call_limit is not None:
                 runtime.research.set_search_call_limit(req.search_call_limit)
@@ -1235,6 +1248,38 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             return summary
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/owner/spend/reserve")
+    def owner_reserve_spend(req: SpendPreviewRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.reserve_spend(model_id=req.model_id, tokens=req.tokens)
+        except KeyError as exc:
+            raise HTTPException(404, "model_not_found") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/owner/spend/reserve/{reservation_id}/complete")
+    def owner_complete_spend(
+        reservation_id: str, req: SpendCompleteRequest, request: Request
+    ) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.complete_reservation(
+                reservation_id,
+                actual_tokens=req.actual_tokens,
+                prompt_tokens=req.prompt_tokens,
+                output_tokens=req.output_tokens,
+                cache_tokens=req.cache_tokens,
+                tool_tokens=req.tool_tokens,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "reservation_not_found") from exc
+
+    @app.get("/owner/spend/fallback")
+    def owner_paid_fallback(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        return runtime.providers.paid_fallback_allowed()
 
     @app.post("/owner/spend/preview")
     def owner_spend_preview(req: SpendPreviewRequest, request: Request) -> dict[str, Any]:

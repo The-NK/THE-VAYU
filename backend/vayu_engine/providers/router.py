@@ -107,6 +107,8 @@ class BudgetConfig:
     alert_threshold_pct: int = 80
     hard_stop: bool = False
     preview_threshold_usd: float = 0.01
+    daily_limit_usd: float = 5.0
+    paid_fallback_authorized: bool = False
 
 
 ALLOWED_PLAN_ACTIONS = frozenset(
@@ -216,6 +218,15 @@ class ProviderRouter:
         self._usage_events: deque[dict[str, Any]] = deque(maxlen=200)
         self._model_events: deque[dict[str, Any]] = deque(maxlen=50)
         self._privacy: dict[str, str] = {}
+        self._daily_spend_usd: float = 0.0
+        self._reserved_usd: float = 0.0
+        self._reservations: dict[str, dict[str, Any]] = {}
+        self._usage_breakdown: dict[str, int | None] = {
+            "prompt_tokens": None,
+            "output_tokens": None,
+            "cache_tokens": None,
+            "tool_tokens": None,
+        }
 
     def _bucket_key(self, provider: str, model: str, project_id: str | None = None) -> str:
         return f"{project_id or self.project_id}:{provider}:{model}"
@@ -1077,9 +1088,12 @@ class ProviderRouter:
     def check_task_budget(self, estimated_cost_usd: float) -> tuple[bool, str]:
         if estimated_cost_usd > self.budget.per_task_limit_usd:
             return False, f"Estimated task cost (${estimated_cost_usd:.4f}) exceeds per-task cap (${self.budget.per_task_limit_usd:.2f})."
-        projected = self._estimated_spend_usd + estimated_cost_usd
+        projected = self._estimated_spend_usd + self._reserved_usd + estimated_cost_usd
         if self.budget.hard_stop and projected > self.budget.monthly_limit_usd:
             return False, f"Monthly spend hard-stop reached (${self.budget.monthly_limit_usd:.2f})."
+        daily_projected = self._daily_spend_usd + self._reserved_usd + estimated_cost_usd
+        if self.budget.hard_stop and daily_projected > self.budget.daily_limit_usd:
+            return False, f"Daily spend hard-stop reached (${self.budget.daily_limit_usd:.2f})."
         return True, "within_budget"
 
     def authorize_spend(self, estimated_cost_usd: float) -> tuple[bool, str]:
@@ -1108,6 +1122,8 @@ class ProviderRouter:
         alert_threshold_pct: int | None = None,
         hard_stop: bool | None = None,
         preview_threshold_usd: float | None = None,
+        daily_limit_usd: float | None = None,
+        paid_fallback_authorized: bool | None = None,
     ) -> dict[str, Any]:
         if monthly_limit_usd is not None:
             if monthly_limit_usd < 0 or monthly_limit_usd > 100000:
@@ -1127,6 +1143,12 @@ class ProviderRouter:
             if preview_threshold_usd < 0 or preview_threshold_usd > 1000:
                 raise ValueError("invalid_preview_threshold")
             self.budget.preview_threshold_usd = round(preview_threshold_usd, 4)
+        if daily_limit_usd is not None:
+            if daily_limit_usd < 0 or daily_limit_usd > 100000:
+                raise ValueError("invalid_daily_limit")
+            self.budget.daily_limit_usd = round(daily_limit_usd, 4)
+        if paid_fallback_authorized is not None:
+            self.budget.paid_fallback_authorized = bool(paid_fallback_authorized)
         return self.usage_summary()
 
     def preview_spend(self, *, model_id: str, tokens: int) -> dict[str, Any]:
@@ -1135,16 +1157,22 @@ class ProviderRouter:
             raise KeyError("model_not_found")
         if tokens < 1 or tokens > 100000:
             raise ValueError("invalid_token_estimate")
-        estimate = round((tokens / 1000.0) * float(spec.est_cost_per_1k_tokens_usd), 6)
-        allowed, reason = self.check_task_budget(estimate)
+        pricing_known = spec.provider == "deterministic_local" or spec.est_cost_per_1k_tokens_usd > 0
+        estimate = (
+            round((tokens / 1000.0) * float(spec.est_cost_per_1k_tokens_usd), 6) if pricing_known else None
+        )
+        allowed, reason = self.check_task_budget(estimate or 0.0)
         preview_id = f"prv_{uuid.uuid4().hex[:12]}"
         record = {
             "preview_id": preview_id,
             "model_id": model_id,
             "tokens": tokens,
             "estimated_cost_usd": estimate,
+            "cost_known": pricing_known,
+            "pricing_source": "documented_catalog" if pricing_known else "unknown",
+            "estimated_at": datetime.now(UTC).isoformat(),
             "is_estimate": True,
-            "above_threshold": estimate >= self.budget.preview_threshold_usd,
+            "above_threshold": bool(estimate is not None and estimate >= self.budget.preview_threshold_usd),
             "cancellable": True,
             "started": False,
             "cancelled": False,
@@ -1164,6 +1192,78 @@ class ProviderRouter:
         record["cancelled"] = True
         record["started"] = False
         return dict(record)
+
+    def reserve_spend(self, *, model_id: str, tokens: int) -> dict[str, Any]:
+        preview = self.preview_spend(model_id=model_id, tokens=tokens)
+        if not preview["within_budget"] or not preview["cost_known"]:
+            preview["reserved"] = False
+            preview["started"] = False
+            return preview
+        reservation_id = f"rsv_{uuid.uuid4().hex[:12]}"
+        amount = float(preview["estimated_cost_usd"] or 0.0)
+        self._reserved_usd += amount
+        record = {
+            "reservation_id": reservation_id,
+            "model_id": model_id,
+            "tokens": tokens,
+            "reserved_usd": amount,
+            "started": False,
+            "paid_called": False,
+            "status": "reserved",
+        }
+        self._reservations[reservation_id] = record
+        return dict(record)
+
+    def complete_reservation(
+        self,
+        reservation_id: str,
+        *,
+        actual_tokens: int | None = None,
+        prompt_tokens: int | None = None,
+        output_tokens: int | None = None,
+        cache_tokens: int | None = None,
+        tool_tokens: int | None = None,
+    ) -> dict[str, Any]:
+        record = self._reservations.get(reservation_id)
+        if record is None:
+            raise KeyError("reservation_not_found")
+        self._reserved_usd = max(0.0, self._reserved_usd - float(record["reserved_usd"]))
+        actual = record["reserved_usd"]
+        if actual_tokens is not None:
+            spec = self.catalog[record["model_id"]]
+            actual = round((actual_tokens / 1000.0) * float(spec.est_cost_per_1k_tokens_usd), 6)
+        self._estimated_spend_usd += actual
+        self._daily_spend_usd += actual
+        for key, value in {
+            "prompt_tokens": prompt_tokens,
+            "output_tokens": output_tokens,
+            "cache_tokens": cache_tokens,
+            "tool_tokens": tool_tokens,
+        }.items():
+            if value is not None:
+                current = self._usage_breakdown[key]
+                self._usage_breakdown[key] = (current or 0) + value
+        record["status"] = "completed"
+        record["actual_cost_usd"] = actual
+        record["reconciled"] = actual_tokens is not None
+        record["paid_called"] = False
+        return dict(record)
+
+    def paid_fallback_allowed(self) -> dict[str, Any]:
+        return {
+            "authorized": self.budget.paid_fallback_authorized,
+            "auto_enabled": False,
+            "paid_called": False,
+        }
+
+    def shared_quota_units(self, provider: str, project_group: str, key_count: int) -> dict[str, Any]:
+        return {
+            "provider": provider,
+            "project_group": project_group,
+            "key_count": key_count,
+            "quota_units": 1,
+            "multiplied_by_keys": False,
+        }
 
     def usage_summary(self) -> dict[str, Any]:
         limit = self.budget.monthly_limit_usd
@@ -1195,7 +1295,12 @@ class ProviderRouter:
                 "alert_threshold_pct": self.budget.alert_threshold_pct,
                 "hard_stop": self.budget.hard_stop,
                 "preview_threshold_usd": self.budget.preview_threshold_usd,
+                "daily_limit_usd": self.budget.daily_limit_usd,
+                "paid_fallback_authorized": self.budget.paid_fallback_authorized,
             },
+            "daily_spend_usd": round(self._daily_spend_usd, 6),
+            "reserved_usd": round(self._reserved_usd, 6),
+            "usage_breakdown": dict(self._usage_breakdown),
             "utilization_pct": pct,
             "alert_triggered": pct >= self.budget.alert_threshold_pct,
             "error_counts": dict(self.error_counts),
