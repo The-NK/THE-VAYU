@@ -207,6 +207,7 @@ class ProviderRouter:
         self.catalog: dict[str, ModelSpec] = _default_catalog(
             self.active_provider, self.api_key_configured
         )
+        self.fallback_order: list[str] = ["vayu-local-rules-v1"]
         self.budget = BudgetConfig()
         self._spend_previews: dict[str, dict[str, Any]] = {}
         self._configured_providers: set[str] = {"deterministic_local"}
@@ -966,6 +967,33 @@ class ProviderRouter:
             if simulated_status == 408
             else ProviderErrorKind.SERVICE_UNAVAILABLE
         )
+        chosen = None
+        skipped: list[str] = []
+        for model_id in self.fallback_order:
+            candidate = self.catalog.get(model_id)
+            if candidate is None or model_id == preferred_model:
+                skipped.append(model_id)
+                continue
+            if candidate.provider == "deterministic_local":
+                chosen = model_id
+                break
+            if not self.budget.paid_fallback_authorized or not candidate.configured:
+                skipped.append(model_id)
+                continue
+            skipped.append(model_id)
+        if chosen != "vayu-local-rules-v1":
+            return {
+                "ok": False,
+                "fallback_used": False,
+                "fallback_model": None,
+                "fallback_order": list(self.fallback_order),
+                "skipped": skipped,
+                "reason": "fallback_not_authorized",
+                "attempts": 1,
+                "paid_called": False,
+                "inference": "not_run",
+                "result": None,
+            }
         try:
             calculated = safe_calculate(expression)
         except CalculatorError as exc:
@@ -973,7 +1001,9 @@ class ProviderRouter:
         return {
             "ok": True,
             "fallback_used": True,
-            "fallback_model": "vayu-local-rules-v1",
+            "fallback_model": chosen,
+            "fallback_order": list(self.fallback_order),
+            "skipped": skipped,
             "original_model": preferred_model,
             "original_error": kind.value,
             "attempts": 2,
@@ -982,6 +1012,18 @@ class ProviderRouter:
             "result": calculated["result"],
             "expression": calculated["expression"],
         }
+
+    def set_fallback_order(self, model_ids: list[str]) -> dict[str, Any]:
+        if not model_ids or len(model_ids) > 8:
+            raise ValueError("invalid_fallback_order")
+        cleaned: list[str] = []
+        for model_id in model_ids:
+            if model_id not in self.catalog:
+                raise ValueError("unknown_fallback_model")
+            if model_id not in cleaned:
+                cleaned.append(model_id)
+        self.fallback_order = cleaned
+        return {"fallback_order": list(self.fallback_order)}
 
     def select_model_for_task(
         self,

@@ -327,6 +327,11 @@ class BudgetUpdateRequest(BaseModel):
     paid_fallback_authorized: StrictBool | None = None
 
 
+class FallbackOrderRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_ids: list[str] = Field(min_length=1, max_length=8)
+
+
 class SpendPreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model_id: str = Field(min_length=1, max_length=80)
@@ -1265,6 +1270,19 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         summary = runtime.providers.usage_summary()
         summary["search"] = runtime.research.search_usage()
         return summary
+
+    @app.get("/owner/fallback-order")
+    def owner_fallback_order(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        return {"fallback_order": list(runtime.providers.fallback_order)}
+
+    @app.patch("/owner/fallback-order")
+    def owner_set_fallback_order(req: FallbackOrderRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.set_fallback_order(req.model_ids)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.patch("/owner/budget")
     def owner_update_budget(req: BudgetUpdateRequest, request: Request) -> dict[str, Any]:
