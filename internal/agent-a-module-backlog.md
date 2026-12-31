@@ -29,14 +29,9 @@ Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT RE
 - Failed Android routines and memory reads, foreign task-list isolation, existing-catalog Settings strings, and keyboard orb place restore are integrated after independent reruns.
 - Device overlay behavior, real lock screen, second display, microphone, native orb window, and real presentation mode remain unobserved.
 
-## Next executable package
+## Pause
 
-1. UI: collapsed native orb Stop while Listening maps to finish. The in-page orb Stop cancels. Fix the native mapping and add a regression. Do not treat this as a native-window observation.
-2. Android: a failed audit or security-status read still writes an empty default and can clear previously shown state. Confirm and fix with unit tests if the defect is real.
-3. Voice: attach the session abort to research fetch if the in-flight wait still ignores disconnect. Do not implement Agent B cancel.
-4. Security: inspect remaining fail-closed gaps in owned files. Presentation masking of the Inspector dump is App-owned.
-5. Windows: expanded lock-hide restore is integrated in `6e973c8`. Coordinator cargo: 44 passed, 38 ignored. Native window and real lock screen were not observed.
-6. Do not re-probe missing hardware. Do not implement Agent B research cancel on this branch.
+Work is paused at the user's request. Completed integrations, unfinished voice work, failed or incomplete reruns, and the resume action are in `internal/agent-a-pause-checkpoint.md`. Do not start the next package until the user asks to resume.
 
 ## External blockers
 

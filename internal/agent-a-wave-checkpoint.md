@@ -30,4 +30,6 @@ A successful settings load now also drops a leftover `native.tmp`. Coordinator c
 
 Later integrated repairs: Android failed routines and memory reads keep the previous lists; a foreign task list is ignored; Settings catalog strings follow the display locale; a keyboard orb place survives restore. Coordinator reruns: Android 88 tests with 1 skip, security-client 14 passed, security-native 5 passed, session-state 18 passed on rerun, diamond passed on the matching 1420 client, voice gates 50 passed, cargo 42 passed and 38 ignored.
 
-An expanded orb panel now restores from its collapsed anchor after lock hide. Coordinator cargo: 44 passed, 0 failed, 38 ignored. Product disconnect research abort was recorded from source inspection. Release stays **NOT READY**.
+An expanded orb panel now restores from its collapsed anchor after lock hide. Coordinator cargo: 44 passed, 0 failed, 38 ignored. Product disconnect research abort was recorded from source inspection.
+
+Later: Android audit and security failed reads keep shown state, empty history stays bound to the signed-in account, native orb Stop cancels listening, and the Inspector dump hides with private previews. Android unit tests: 90 with 1 skip. Integrated security-client: 16 passed. Integrated session-state did not record a full pass: two runs failed only the first case on the 5 second navigation timeout, and the other 20 cases passed. Voice Speaking-phase work is unfinished and uncommitted. The user asked to pause. Resume from `internal/agent-a-pause-checkpoint.md`. Release stays **NOT READY**.

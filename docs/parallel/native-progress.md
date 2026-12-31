@@ -203,6 +203,17 @@ Later:
 - `6e973c8`: lock reveal grows an expanded panel from the saved collapsed anchor, so a right or bottom dock does not place the panel past the work area. Worker-tree and integrated `cargo test --bin vayu-desktop`: 44 passed, 0 failed, 38 ignored. The native orb window was not observed. A real lock screen was not triggered. The live suite was not rerun.
 - `c78c492`: voice checkpoint records that product Disconnect and 401 `reset()` unmount `ResearchPanel`, and cleanup aborts the held research waits. Coordinator source inspection agrees: unpaired App returns the pairing screen, and `ResearchPanel` is mounted only in the paired tree. The worker's Edge hold observation was not independently rerun. No product code change. Voice gates were not rerun.
 
-## Next independent action
+Later integrated after independent worker-tree reruns, then coordinator checks where noted:
 
-Integrate the Android failed audit and security read repair, the native orb Stop mapping, and any later security finding only after independent reruns. Leave device certification, real presentation mode, and Agent C inspection open. Release stays **NOT READY**.
+- `3dd7004`: failed Android audit and security-status reads keep previously shown state. Worker-tree and integrated unit tests: 90 tests, 0 failures, 1 skipped.
+- `754c866`: empty history stays bound to the signed-in account, and owner request errors redact the secret just sent. Integrated `security_client.mjs`: 16 passed. Typecheck passed.
+- `f8584d3`: native orb Stop cancels listening, and the Inspector dump is hidden with private previews. UI-worktree session-state: 21 passed. Diamond passed on the 1420 client.
+- `daeed90`: Windows inspection recorded no new hardware-independent native defect.
+
+Integrated `session_state.mjs` after hiding the ignored `english.tar.gz` and waiting for recognition start: two runs each failed only the first case on the existing 5 second navigation timeout. The other 20 cases passed, including the new Stop and Inspector cases. A full 21-case pass was not recorded. Integrated `security_native.mjs` was not rerun after these commits.
+
+Unfinished voice Speaking-phase work remains uncommitted on `C:\agent\worktrees\a-voice-be14` and was not verified.
+
+## Pause
+
+The user asked to pause. Resume details are in `internal/agent-a-pause-checkpoint.md`. Release stays **NOT READY**.

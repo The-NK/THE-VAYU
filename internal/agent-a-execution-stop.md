@@ -16,7 +16,7 @@ This record uses observed evidence only. Release stays **NOT READY**.
 - Branch: `cursor/native-product-agent-a-be14`
 - PR: https://github.com/The-NK/THE-VAYU/pull/10
 - Head at the start of this continuation: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Immediate resume action: continue from the latest recovery head on `cursor/native-product-agent-a-be14`. Latest integrated product commit is `6e973c8`. Independently rerun and integrate the Android audit and security failed-read repair and the native orb Stop mapping. Do not re-probe missing hardware. Keep the live_9 gate at 100 ms. See `docs/parallel/native-progress.md`.
+- Immediate resume action: wait for the user's resume instruction. Then continue from the pause commit on `cursor/native-product-agent-a-be14`. See `internal/agent-a-pause-checkpoint.md`. Do not re-probe missing hardware. Keep the live_9 gate at 100 ms.
 
 ## Later observed misses, not a stop
 

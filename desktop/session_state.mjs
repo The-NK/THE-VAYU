@@ -157,6 +157,11 @@ async function open(tasks) {
     navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
   });
   await page.route(`${ENGINE}/**`, fakeEngine(state));
+  // A restored english.tar.gz makes the product load local speech, and the
+  // stand-in recognition never starts. Hide that optional file from this suite.
+  await page.route("**/english.tar.gz", (route) =>
+    route.fulfill({ status: 404, body: "missing" }),
+  );
   await page.goto(server.resolvedUrls.local[0]);
   const view = () => page.evaluate(() => window.views.at(-1));
   const until = async (what, test) => {
@@ -248,6 +253,7 @@ const cases = {
     if (await skip.isVisible()) await skip.click();
     await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
     await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.waitForFunction(() => Array.isArray(window.__recCalls));
     await t.act({ type: "stop" });
     await t.page.waitForTimeout(200);
     assert.deepEqual(
@@ -272,6 +278,7 @@ const cases = {
     await t.until("running", (v) => v.state === "executing" || v.state === "listening");
     await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
     await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.waitForFunction(() => Array.isArray(window.__recCalls));
     await t.act({ type: "stop" });
     await t.page.waitForTimeout(200);
     assert.deepEqual(await t.page.evaluate(() => window.__recCalls || []), ["abort"]);
