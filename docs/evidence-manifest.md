@@ -1,3 +1,28 @@
+# Draft, timeline, contrast and reconnect · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX-25.4 is now VERIFIED. Other open gates stayed open.
+
+| Check | Current observation |
+|---|---|
+| Research and draft | A comparison query returned two evidence items. The plan phrase stayed an unsupported step. A later agent note saved one sandbox file |
+| Observed result | Open Notepad stayed executing until the PC reported. The names were executing and completed |
+| Contrast | 43 labeled buttons stayed at least 5.67 to 1 in light and 8.46 to 1 in dark, including pressed and fixed spin frames |
+| Keyboard and scale | Tab from the command field did not show Stop. At 390 px and 200 percent text, five suggestion controls sat outside the viewport |
+| Orb package | orb.html and its four assets resolved. A browser load returned an empty body and a missing Tauri callback |
+| Resources | After completed and cancelled tasks, handles stayed 217. Working set moved from 66674688 to 66945024 bytes |
+| Reconnect | Restart health took 1081 ms. The same PC id polled in 2 ms and received no leftover job |
+| Permissions | The owner permission list returned 200. A secondary account returned 403 |
+| History | The owner search returned one task. The second account search returned none |
+| Correction | The plan phrase normalized to Call Maya and stayed planned |
+| Unknown command | teleport the moon failed as an unsupported command |
+| Missing recipient | send a message stayed planned and marked the step allow |
+| Follow-up | After 4 + 4 = 8, the next ask phrase did not multiply that result |
+| Path escape | A rename from ../secret.txt stayed unready and named path_escape |
+| Inventory | React, Vite and Tauri API matched the lockfile. No expected inventory file exists |
+| Evidence sample | 26 verified families were sampled. Most evidence cells named no revision or digest |
+
+---
+
 # Model catalog and secret memory rejection · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.

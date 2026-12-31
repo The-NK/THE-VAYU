@@ -7,10 +7,10 @@ AX-02.1,VERIFIED,No microphone second monitor or phone was available. Native win
 AX-02.2,VERIFIED,An unfinished move stayed unknown after the app was killed. The check now settles it only when the window is at the intended rectangle. The live test and the installed kill both passed.
 AX-02.3,VERIFIED,A complete positioning command still runs without a review when no review is open. That choice stays recorded for the owner.
 AX-02.4,BLOCKED,Live providers need owner keys and approval to spend. No paid call was made.
-AX-03.1,NOT_RUN,A fresh research query returned two evidence items and an answer. The plan command stayed planned with one step. The data directory had no separate draft file.
+AX-03.1,NOT_RUN,"A research query for a list and tuple comparison returned two evidence items and an answer. The plan phrase stayed planned as one unsupported step and asked for no confirmation. A separate agent note command then saved one sandbox file. The combined research-and-draft workflow did not create that draft."
 AX-03.2,VERIFIED,Plan mode prepared a WhatsApp draft and executed nothing. After the engine restarted, the task was still planned and the audit had no send.
 AX-03.3,VERIFIED,Changing the recipient from John to Ravi raised the plan version and asked for a new review. The earlier approval returned 409. Nothing was sent.
-AX-03.4,NOT_RUN,On this revision the task stayed executing before the PC poll and after the job was claimed. It completed only after the PC reported. The timeline names were executing and completed.
+AX-03.4,NOT_RUN,"Open Notepad stayed executing with the step running before the PC poll and after the job was claimed. It completed only after the PC reported Opened Notepad. The recorded names were executing and completed."
 AX-04.1,VERIFIED,On the rebuilt install one Notepad was moved from the middle to the right half. Edge stayed put. History recorded ALLOW_SAFE_ACTION.
 AX-04.2,VERIFIED,Typing hello in Notepad asked first. The observer saw no window change.
 AX-04.3,VERIFIED,A phone approved a study layout and was then revoked. The replay returned 401. The observer saw no window move. The task was cancelled and no further action ran.
@@ -38,10 +38,10 @@ AX-09.4,BLOCKED,This machine has no microphone. Capture after Stop could not be 
 AX-10.1,NOT_RUN,The floating control over another app was not rechecked on this binary.
 AX-10.2,NOT_RUN,Drag and snap across a restart was not rechecked.
 AX-10.3,NOT_RUN,Native rendering of visual settings was not rechecked.
-AX-10.4,IMPLEMENTED_NOT_VERIFIED,"The clean checkout dist contains orb.html and its four referenced assets, with no developer path. An offline-blocked load rendered the label Vayu, Not paired. Open the floating control. The CI container build of 92b51f1 was served from cache and did not list files inside the image."
-AX-11.1,IMPLEMENTED_NOT_VERIFIED,"All 123 labeled buttons were at least 5.05 to 1 in light and dark themes at rest, hover and focus. Pressed and animation frames were not recaptured across every theme."
-AX-11.2,NOT_RUN,Keyboard focus reached Stop during a running task and Enter cancelled it. A later idle tab run moved through speech, history and summary controls. Escape left focus on Copy summary. Not every essential control was checked.
-AX-11.3,NOT_RUN,At 390 px width and 200 percent text, Stop sat below the fold and measured 83 by 44 after scrolling. Display language offers English and two pseudo-locales. Hindi and Telugu display labels are not in that list.
+AX-10.4,IMPLEMENTED_NOT_VERIFIED,"The current dist contains orb.html and its four referenced assets, with no developer path. A browser load of orb.html returned 200 and an empty body, and the page reported a missing Tauri callback. The CI container builds of 8d8bb66 finished in a few seconds and did not list files inside the image. This machine has no Docker."
+AX-11.1,IMPLEMENTED_NOT_VERIFIED,"Across Assistant, Inspector, Activity, Memory, Permissions and Settings, 43 labeled buttons stayed at least 5.67 to 1 in light and 8.46 to 1 in dark at rest, hover, focus, pressed and three fixed spin frames. An earlier pass counted 123 buttons. This pass did not recapture that full set."
+AX-11.2,NOT_RUN,"From the command field, Tab reached speech, history, navigation, Refresh, theme and Disconnect. Enter on Dictate did not show Stop. Escape left focus on Dictate. Not every essential control was checked."
+AX-11.3,NOT_RUN,"At 390 px width, 200 percent root text and the long-string locale, the command field measured 208 by 45 and stayed on screen. Five suggestion controls sat outside the viewport. Display language still offers English and two pseudo-locales."
 AX-11.4,BLOCKED,NVDA and TalkBack were not available.
 AX-12.1,VERIFIED,"The product dry-run boundary accepted only the fixture and utterance. All 2000 rows returned route, intent, argument and dispatch count 0. The separate scorer matched 2000 of 2000, including 200 complete contrasts in each language. The task list did not change."
 AX-12.2,VERIFIED,"The sealed holdout digest matched and all six phrases sit outside the 2000-row pack. Each dry-run request returned 422 unclassified and dispatched nothing. The task list stayed empty. The failure class is unclassified holdout."
@@ -86,8 +86,8 @@ AX-21.4,VERIFIED,A prompt marker, a preference marker and a vault secret were se
 AX-22.1,VERIFIED,A command with no text and a command with a numeric text both returned 422. A valid ask command returned 200.
 AX-22.2,VERIFIED,HTTP and private HTTPS destinations returned 403. A redirect to 127.0.0.1 was rejected by the product redirect guard and was not added to the redirect chain.
 AX-22.3,VERIFIED,A second enrolled PC sent a completion for a job claimed by the first PC and received 404. The task stayed executing until the first PC reported once.
-AX-22.4,IMPLEMENTED_NOT_VERIFIED,The lost-receipt gap now has a live test. Other historical findings were not re-triaged.
-AX-23.1,IMPLEMENTED_NOT_VERIFIED,"The clean checkout resolved React 18.3.1, Vite 6.4.6, Tauri 2.13.1, 437 Cargo packages and Kotlin stdlib 2.0.21. An expected inventory file was not compared, and the installed app was not replaced."
+AX-22.4,IMPLEMENTED_NOT_VERIFIED,"Layout, desktop-control and access tests passed 131. A path-escape preview stayed unready and named path_escape. A complete finding register was not assembled, so historical findings were not all re-triaged."
+AX-23.1,IMPLEMENTED_NOT_VERIFIED,"Installed React 18.3.1, Vite 6.4.6 and Tauri API 2.13.0 matched the desktop lockfile. Cargo metadata named vayu-desktop 0.4.0. No expected inventory file exists, and the installed app was not replaced."
 AX-23.2,VERIFIED,"A new server marker was set, then the clean client and NSIS package were rebuilt. The client files, installer, release exe and engine log contained no copy of the marker."
 AX-23.3,NOT_RUN,"Installed engine packages were fastapi 0.170.5, pydantic 2.14.4, pydantic-settings 2.16.4, uvicorn 0.58.0, cryptography 51.0.1 and tzdata 2026.6, with license metadata present. The desktop lockfile resolved React 18.3.1, Vite 6.4.6 and Tauri API 2.13.0. The product tree has no bundled font files. Android still has no Gradle dependency lockfile. Speech components live outside the candidate tree. Those omissions stay unresolved."
 AX-23.4,VERIFIED,The installer is described as a test build. It is not called a signed release.
@@ -97,8 +97,8 @@ AX-24.3,VERIFIED,After cancel, a late done report left the task cancelled and di
 AX-24.4,VERIFIED,On the rebuilt install a damaged move record was set aside and Undo moved nothing.
 AX-25.1,VERIFIED,The same 100-stop measurement met the 100 ms p95 limit.
 AX-25.2,VERIFIED,supreme_e2e kept the page usable with a 600 ms injected delay.
-AX-25.3,NOT_RUN,On the listening engine process, working set moved from 61407232 bytes at idle to 62226432 after twelve completed ask tasks and stayed there. Handle count stayed 182. Cancelled tasks were not included in this sample.
-AX-25.4,NOT_RUN,After eight completed ask tasks and one pending plan, the restarted engine answered health in 1081 ms and returned that plan as planned in 2 ms. Nine tasks were listed. A disconnected peer was not restored.
+AX-25.3,NOT_RUN,"On the listening engine, working set moved from 66674688 bytes at idle to 66945024 after six completed ask tasks and four cancelled plans. Handle count stayed 217. No growth limit was recorded for this sample."
+AX-25.4,VERIFIED,"After a PC poll was turned off, the restarted engine answered health in 1081 ms. The same PC id polled again in 2 ms and received no leftover job."
 AX-26.1,VERIFIED,The rebuilt installer ran on this Windows Server 2022 virtual machine and arranged real windows.
 AX-26.2,VERIFIED,The observer recorded Edge and Notepad moves made by the installed app.
 AX-26.3,VERIFIED,Study space and the lost reply after a kill were repeated on the rebuilt install.
@@ -107,7 +107,7 @@ AX-27.1,NOT_RUN,The debug APK was not installed. Unit tests passed 17 with 1 ski
 AX-27.2,BLOCKED,No emulator or phone was used for pairing.
 AX-27.3,NOT_RUN,Denied Android permissions were not exercised on a device.
 AX-27.4,BLOCKED,No physical phone was available.
-AX-28.1,IMPLEMENTED_NOT_VERIFIED,"One verified row was sampled from each of 26 populated families. Phrase predictions hash d9a394a0d1182062be8fcb31378c5207bc4682739cc4ef36aebf4142a5d3575e and the desktop control test file were retrieved. Not every sampled row was matched to a fresh artifact digest. The historical CSV was not re-sampled."
+AX-28.1,IMPLEMENTED_NOT_VERIFIED,"One verified row was sampled from each of 26 populated families. Every sampled evidence cell was present. Most sampled cells named neither a revision nor an artifact digest. The evidence manifest digest was 6b045ff6bbce2758e20aa2b2881068484a851ff47a1e10451ad41bb649aad8d0 before this wave."
 AX-28.2,VERIFIED,Physical and live-provider gaps are not counted as passes.
 AX-28.3,VERIFIED,Kit checks field calculations and product runs are recorded separately.
 AX-28.4,VERIFIED,AX-12.1 and AX-19.1 remain matched on the product boundaries. The sealed holdout was evaluated and stayed unclassified. Release stays NOT READY because mandatory gates remain open.
