@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `a81ec94b0f7e62cb2a9be96c9db3d4c0f2241f5a`
+- Tested source SHA: `c83f49a56077bae7382d1fa6f0ddea60f02591f1`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -468,9 +468,15 @@ SQLite and the encrypted checkpoint existed on disk. Restart kept the todo. A re
 
 Tested source SHA: e1cbe791762f3852d2a836c5d0fd5d54716bb8aa. Verification: ruff clean; pytest **414 passed**; contract check 1125/1125 and 280/280. Pytest digest 9b63128f22c5206040ce1e2e41832c7b155db7893d9347a241f2e3d2f2b46f5b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1924, IMPLEMENTED_NOT_VERIFIED 429, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 48
+
+Required general search without a provider stayed unavailable. An opened known URL stayed direct URL and general web search stayed unused. Fixture queries for government technical educational and local subjects kept an https URL and title. A 30-day freshness filter kept only Recent Update. Fixture snippets stayed context only. Page 2 returned a different URL than page 1 and a repeated page 1 request was cached. A domain miss returned insufficient evidence. A stubbed HTTP 429 returned rate limited with no evidence. Owner search call limit zero returned budget exceeded. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized.
+
+Tested source SHA: c83f49a56077bae7382d1fa6f0ddea60f02591f1. Verification: ruff clean; pytest **415 passed**; contract check 1125/1125 and 280/280. Pytest digest 0f3fc8c6fa7d21e1d34c81c6b3dbdad4d7cf328b722590c5c3c3a3ce269d24a3. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1915, IMPLEMENTED_NOT_VERIFIED 437, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
