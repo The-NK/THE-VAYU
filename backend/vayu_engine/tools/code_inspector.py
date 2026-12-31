@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,52 @@ _FUNC_RE = re.compile(r"^\s*(?:def|class|function)\s+([A-Za-z_][A-Za-z0-9_]*)", 
 _TRACE_RE = re.compile(
     r"(?:File \"([^\"]+\.py)\", line (\d+))|([A-Za-z0-9_./\\-]+\.py):(\d+)"
 )
+_DEP_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*")
+
+
+def _dependency_name(spec: str) -> str | None:
+    match = _DEP_NAME_RE.match(spec.strip())
+    return match.group(0) if match else None
+
+
+def _scoped_runtime(project_root: Path) -> dict[str, Any]:
+    supported = "not declared in scoped project"
+    dependencies: list[str] = []
+    source = "none"
+    requirements = project_root / "requirements.txt"
+    if requirements.is_file() and not requirements.is_symlink():
+        source = "requirements.txt"
+        for line in requirements.read_text(encoding="utf-8", errors="replace").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith(("#", "-")):
+                continue
+            name = _dependency_name(stripped)
+            if name and name not in dependencies:
+                dependencies.append(name)
+    pyproject = project_root / "pyproject.toml"
+    if pyproject.is_file() and not pyproject.is_symlink():
+        try:
+            data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        except tomllib.TOMLDecodeError:
+            data = {}
+        project = data.get("project") if isinstance(data, dict) else None
+        if isinstance(project, dict):
+            source = "pyproject.toml"
+            declared = project.get("requires-python")
+            if isinstance(declared, str) and declared.strip():
+                supported = declared.strip()
+            for spec in project.get("dependencies") or []:
+                if not isinstance(spec, str):
+                    continue
+                name = _dependency_name(spec)
+                if name and name not in dependencies:
+                    dependencies.append(name)
+    return {
+        "supported_runtime": supported,
+        "dependencies": dependencies[:40],
+        "dependency_source": source,
+        "assistant_runtime": "Python >=3.11",
+    }
 
 
 def inspect_scoped_project(
@@ -85,9 +132,8 @@ def inspect_scoped_project(
             "files": files[:100],
             "count": len(files),
             "requires_approval_for_writes": True,
-            "supported_runtime": "Python >=3.11",
-            "dependencies": ["fastapi", "pydantic", "cryptography"],
             "repository_modified": False,
+            **_scoped_runtime(project_root),
         }
 
     if act == "read":
@@ -158,6 +204,8 @@ def inspect_scoped_project(
             "tests_run": False,
             "tests_note": "Diagnosis used the supplied trace and test text only. No project tests were run.",
             "invented": False,
+            "analysis_kind": "static",
+            "execution_results": None,
         }
 
     if act == "diff_preview":

@@ -2861,14 +2861,29 @@ def test_slides_keep_narrative_notes_and_single_slide_regeneration(world):
 
 
 def test_code_assist_stays_scoped_static_and_draft_only(world):
-    _cfg, app, owner, _other, _user = world
+    _cfg, app, owner, _other, user = world
     project = app.state.vayu.tools.sandbox_for_account("owner").workspace_dir / "projects" / "assist"
     project.mkdir(parents=True)
     (project / "main.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+    (project / "pyproject.toml").write_text(
+        "[project]\nrequires-python = \">=3.11\"\ndependencies = [\"httpx>=0.27.0\"]\n",
+        encoding="utf-8",
+    )
     listed = owner.post("/code/inspect", json={"project_name": "assist", "action": "list"}).json()
-    assert listed["files"] == ["main.py"]
-    assert listed["supported_runtime"] == "Python >=3.11"
-    assert "fastapi" in listed["dependencies"]
+    assert listed["files"] == ["main.py", "pyproject.toml"]
+    assert listed["supported_runtime"] == ">=3.11"
+    assert listed["dependencies"] == ["httpx"]
+    assert listed["dependency_source"] == "pyproject.toml"
+    read = owner.post(
+        "/code/inspect",
+        json={"project_name": "assist", "action": "read", "relative_file": "main.py"},
+    ).json()
+    assert "def add" in read["content"]
+    foreign = user.post(
+        "/code/inspect",
+        json={"project_name": "assist", "action": "read", "relative_file": "main.py"},
+    ).json()
+    assert foreign["exists"] is False
     escaped = owner.post(
         "/code/inspect",
         json={"project_name": "assist", "action": "read", "relative_file": "../outside.py"},
@@ -2885,6 +2900,8 @@ def test_code_assist_stays_scoped_static_and_draft_only(world):
     assert refused.status_code == 403
     reset = owner.post("/code/inspect", json={"project_name": "assist", "action": "reset"})
     assert reset.status_code == 403
+    forced = owner.post("/code/inspect", json={"project_name": "assist", "action": "force_push"})
+    assert forced.status_code == 403
     preview = owner.post(
         "/code/inspect",
         json={
@@ -2897,6 +2914,7 @@ def test_code_assist_stays_scoped_static_and_draft_only(world):
     assert preview["secrets_detected"] is True
     assert "supersecretvalue" not in preview["preview"]
     assert preview["rollback_plan"]
+    assert preview["minimal_change"] is True
     assert preview["draft"] is True
     assert preview["repository_modified"] is False
     assert preview["synthetic_inputs_run"] is False
