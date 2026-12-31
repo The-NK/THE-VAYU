@@ -318,9 +318,15 @@ A stubbed Tavily adapter received `current cricket score` and `latest tennis ran
 
 Tested source SHA: `a81ec94b0f7e62cb2a9be96c9db3d4c0f2241f5a`. Verification: ruff clean; pytest **384 passed**; contract check 1125/1125 and 280/280. Pytest digest `40139914ad8afd9cf1b94856ea0f3997c7843b2c83b24f2f151e7fddba8ae0cf`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2121, IMPLEMENTED_NOT_VERIFIED 232, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 23
+
+Research records now label each source as primary or secondary and mark fixture snippets as context only. A current fixture query stayed non-definitive without a primary source. An old archive item was marked stale for a current claim, and a 2024 query marked the fixture publication year as different from the event year. A medical dosage fixture query stayed non-definitive. A repeated search URL was kept once and opened once. The conflict fixture stopped with evidence_collected and kept the disagreement visible.
+
+Tested source SHA: d375fbeb26f9bb7ef3b4e277a87642cbbc98062b. Verification: ruff clean; pytest **388 passed**; contract check 1125/1125 and 280/280. Pytest digest 7348300bbd528af1ab374d943961773c4493997172da7eef4d3fa40b67d1b72f. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2112, IMPLEMENTED_NOT_VERIFIED 241, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists.
+Continue remaining offline citation, retrieval-policy, and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists.
 
 ```
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
