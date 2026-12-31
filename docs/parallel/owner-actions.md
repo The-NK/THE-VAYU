@@ -9,7 +9,7 @@ Ordered checklist. This file contains no secret values. Release stays NOT READY.
 5. Provide a Docker host if container build and staging TLS checks must run. This runner has no Docker.
 6. Provide Windows and Android devices for native window, microphone, reminder UI, and pairing display checks. Agent A owns those surfaces.
 7. Ask Agent C to retest the recorded SHAs independently.
-8. Provide a previous compatible notes schema before an R37.08 upgrade test.
+8. Ask Agent C to retest the schema 1 upgrade and the restored pre-upgrade copy for R37.08.
 9. Provide an isolated coding runner before execute, reset, or suggested tests can run.
 10. Provide a compatible spreadsheet application before workbook recalculation, and a browser measurement before slide overflow can close.
 11. Record an advisory scan before dependency findings can close.

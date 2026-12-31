@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `968f7fd1e9c95bf35401188e19381a3d2ea96237`
+- Tested source SHA: `2dea4453e9e5543063677fc2c268cde26f0e5385`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -668,9 +668,15 @@ A shareable copy kept the email phone and author line when redaction was not req
 
 Tested source SHA: 968f7fd1e9c95bf35401188e19381a3d2ea96237. Verification: ruff clean; pytest **468 passed**; contract check 1125/1125 and 280/280. Pytest digest 1956070dfc8080726ef4f3da2be82fb72659af081da1133c99025f25574471da. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1662, IMPLEMENTED_NOT_VERIFIED 687, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
 
+## Repair wave 81
+
+A schema 1 database kept the legacy schedule after upgrade and gained the schema 2 columns. Restoring the pre-upgrade copy returned schema version 1 and the same schedule. Reopening that copy upgraded it again. Platform notes record that no hosting tier was deployed and that a host without durable disk would lose schedules notifications and backups.
+
+Tested source SHA: 2dea4453e9e5543063677fc2c268cde26f0e5385. Verification: ruff clean; pytest **469 passed**; contract check 1125/1125 and 280/280. Pytest digest 45ced1706df9461e2cdf8343f7e1ac37a604ebbaf3fed4b8ac55cd7f2b1736b1. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1660, IMPLEMENTED_NOT_VERIFIED 690, VERIFIED 26, BLOCKED 4. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline intelligence rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. R159.06 stays BLOCKED because live provider calls were not authorized. R76.05 stays BLOCKED because no service was deployed. R94.05 stays BLOCKED because live search was not authorized. R94.06 stays open because an actual client was not used. R160.04 stays open because requirement mapping is incomplete. R01.02 stays open for Android and Rust runs. R18.07 stays open for an authorized paid fallback order. R39.01 stays open for live credential validation. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline intelligence rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 is IMPLEMENTED_NOT_VERIFIED after a schema 1 upgrade and restore. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. R159.06 stays BLOCKED because live provider calls were not authorized. R76.05 stays BLOCKED because no service was deployed. R94.05 stays BLOCKED because live search was not authorized. R94.06 stays open because an actual client was not used. R160.04 stays open because requirement mapping is incomplete. R01.02 stays open for Android and Rust runs. R18.07 stays open for an authorized paid fallback order. R39.01 stays open for live credential validation. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
