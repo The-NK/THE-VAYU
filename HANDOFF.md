@@ -18,6 +18,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Backend tests on this tree passed 311.
 - A new server marker was absent from the rebuilt client, installer and engine log.
 - Historical AT rows were exercised in the browser and API and their stored labels were left unchanged.
+- An unknown desktop app stayed waiting for the PC instead of returning a missing-app result.
 
 ## Known gaps
 

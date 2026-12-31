@@ -1,3 +1,23 @@
+# Current acceptance checks · 30 December 2026
+
+Windows Server 2022 virtual machine. These observations do not change historical ledger labels in `docs/strict-verification.csv`.
+
+| Check | Current observation |
+|---|---|
+| Ask and plan | Ask skipped the write. Plan stayed planned. No note file was written |
+| Recipient correction | Ravi was replaced with Maya at plan version 2. The old approval returned 409 |
+| Ambiguous contact | Two Maya contacts stayed awaiting confirmation. Confirm returned 400 |
+| Cancel | A planned note was cancelled and no note file appeared |
+| Desktop permission | Open Notepad failed with the permission explanation when desktop control was off |
+| Offline PC | With permission on and no PC, the task failed and said nothing ran |
+| Missing app | With a PC polling, an unknown app stayed executing and waited for the PC |
+| Files | Path traversal was refused. The sandbox list returned 200 |
+| Memory | A second account did not receive the owner's phrase. A password-like preference returned 400 and was absent from export and the log. Memory off returned 403 for a later write |
+| Accounts and size | A second account reading the owner's task received 403. An oversized command returned 413 and health stayed 200 |
+| Declined send | Declining the Slack draft cancelled the task |
+
+---
+
 # Marker scan and crash cuts · 30 December 2026
 
 Windows Server 2022 virtual machine. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 82. FAILED 0. NOT_RUN 20. Historical ledger labels were not changed.
