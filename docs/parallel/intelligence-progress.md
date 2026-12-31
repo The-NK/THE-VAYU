@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `87fe3939f0424a15b92a3603da4fe93310c2b37d`
+- Tested source SHA: `2ca61c68c2668b9d3fd1480d95f398fef80b124a`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -540,9 +540,15 @@ A Kolkata schedule kept its timezone and showed the next run at 09:30 local. An 
 
 Tested source SHA: 87fe3939f0424a15b92a3603da4fe93310c2b37d. Verification: ruff clean; pytest **426 passed**; contract check 1125/1125 and 280/280. Pytest digest 8728d657b3684a5a86944356e3f9ea3e4ef1959e8ae52ae2545627e0b5ac740e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1816, IMPLEMENTED_NOT_VERIFIED 536, VERIFIED 26, BLOCKED 2. Joint R153 rows stay open for Agent A display and Agent C retest. Release stays **NOT READY**.
 
+## Repair wave 60
+
+Analyzed documents stayed untrusted and an injection fixture stayed quarantined. A parent artifact path was refused and a non-owner credential list returned 403. Another account could not patch the reminder. An oversized attachment returned 413 and a decompression bomb was refused. A cookie without a bearer token returned 401 and a foreign origin returned 403. A repeated idempotency key returned the same reminder. Audit output omitted the note marker and a limit of 500 returned 422. A non-owner backup returned 403 and a mismatched backup hash returned 422. Dependency status stayed not run and did not claim absolute safety. R156.09 still needs an advisory scan.
+
+Tested source SHA: 2ca61c68c2668b9d3fd1480d95f398fef80b124a. Verification: ruff clean; pytest **427 passed**; contract check 1125/1125 and 280/280. Pytest digest 59ae2b74fc5202e22eec41d4e5b9990580bda40373d89c859a8d4e126df41d51. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1807, IMPLEMENTED_NOT_VERIFIED 545, VERIFIED 26, BLOCKED 2. Joint R156 rows stay open for Agent C retest. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline security isolation rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline backup and migration rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
