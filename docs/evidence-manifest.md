@@ -1,3 +1,18 @@
+# Authorization, export and offline reminder checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
+
+| Check | Current observation |
+|---|---|
+| AT-061 | Editing city from Pune to Kochi left Kochi in memory and removed Pune |
+| AT-063 | The owner memory export contained Kochi and did not contain the other account marker |
+| AT-083 | Reading the other account's task returned 403 `forbidden`. A missing task id returned 404 `Task not found` |
+| AT-084 | A 20000-character command returned 413 `payload_too_large`. Health stayed 200 |
+| AT-085 | A simulated 429 returned `rate_limited` after one attempt |
+| AT-088 | While the browser was offline, an agent reminder showed `Private reminder alert` and `Only in this tab`. It did not show Scheduled reminders |
+
+---
+
 # Device, file and block checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
