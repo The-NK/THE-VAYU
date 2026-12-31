@@ -532,6 +532,205 @@ def test_malformed_window_lists_are_refused(world):
     assert pc.reply(job, good).status_code == 200
 
 
+def lose_first_move(phone, pc, now):
+    """The first window moves, and the PC's reply never arrives."""
+    task = review(phone, pc)
+    approve(phone, task)
+    pc.run(pc.poll())
+    now[0] += 61
+    pc.poll()
+    return task
+
+
+def test_revoking_the_device_that_tapped_undo_or_run_ends_it(world):
+    phone, make_pc, device, *_ = world
+    pc, second, third = make_pc(), device(), device()
+    task = review(phone, pc)
+    approve(phone, task)
+    pc.step(), pc.step()
+    undo = second.post(f"/tasks/{task['task_id']}/undo", json={}).json()
+    phone.delete(f"/devices/{second.device_id}")
+    assert get(phone, undo)["status"] == "cancelled" and pc.poll() is None
+    assert not any(pc.restores.values()) and get(phone, task)["undoable"]
+
+    plan = say(phone, "move Notepad to the left", mode="plan")
+    assert third.post(f"/tasks/{plan['task_id']}/execute", json={}).json()["status"] == "executing"
+    phone.delete(f"/devices/{third.device_id}")
+    assert pc.poll() is None
+
+
+def test_revoking_the_device_that_changed_a_plan_ends_it(world):
+    phone, make_pc, device, *_ = world
+    pc, second = make_pc(), device()
+    task = review(phone, pc)
+    second.patch(f"/tasks/{task['task_id']}/plan", json={"step_index": 1, "parameters": {"side": "left"}})
+    phone.delete(f"/devices/{second.device_id}")
+    assert get(phone, task)["status"] == "cancelled"
+
+
+def test_only_the_pc_that_moved_a_window_can_say_what_happened(world):
+    phone, make_pc, _, now, _ = world
+    one = make_pc()
+    task = lose_first_move(phone, one, now)
+    now[0] += 11
+    two = make_pc()
+    after = phone.post(f"/tasks/{task['task_id']}/verify").json()
+    assert two.poll() is None
+    assert after["status"] == "uncertain" and not after["checking"]
+    assert after["summary"] == "మీ PC నుంచి జవాబు రాలేదు. Microsoft Edge కదిలి ఉండవచ్చు. PCలో చూడండి."
+    # Even with both on, the question goes to the right one.
+    one.poll(), two.poll()
+    assert phone.post(f"/tasks/{task['task_id']}/verify").json()["checking"]
+    assert two.poll() is None
+    one.step()
+    after = get(phone, task)
+    assert after["steps"][1]["status"] == "completed" and after["undoable"] and not after["checking"]
+
+
+def test_a_second_pc_never_gets_the_moves_or_the_undo(world):
+    phone, make_pc, _, now, _ = world
+    one = make_pc()
+    task = review(phone, one)
+    now[0] += 11
+    two = make_pc()
+    assert "isn’t connected" in approve(phone, task).json()["summary"]
+    assert two.poll() is None
+
+
+def test_an_unanswered_check_never_says_nothing_ran(world):
+    phone, make_pc, _, now, _ = world
+    pc = make_pc()
+    task = lose_first_move(phone, pc, now)
+    assert phone.post(f"/tasks/{task['task_id']}/verify").json()["checking"]
+    now[0] += 21
+    after = get(phone, task)
+    assert after["status"] == "uncertain" and not after["checking"]
+    assert "Nothing ran" not in after["summary"] and "Microsoft Edge" in after["summary"]
+
+
+def test_cancel_never_hides_an_uncertain_move(world):
+    phone, make_pc, _, now, _ = world
+    pc = make_pc()
+    task = lose_first_move(phone, pc, now)
+    assert phone.post(f"/tasks/{task['task_id']}/cancel").json()["status"] == "uncertain"
+
+    # Stop first, then the reply is lost: the move can still be checked and undone.
+    task = review(phone, pc)
+    approve(phone, task)
+    pc.run(pc.poll())
+    phone.post(f"/tasks/{task['task_id']}/cancel")
+    now[0] += 61
+    pc.poll()
+    assert get(phone, task)["status"] == "uncertain"
+    phone.post(f"/tasks/{task['task_id']}/verify")
+    pc.step()
+    after = get(phone, task)
+    assert after["status"] == "cancelled" and after["undoable"]
+    assert [s["status"] for s in after["steps"]] == ["completed", "completed", "cancelled"]
+
+
+def test_a_restart_after_stop_leaves_nothing_stopping(world):
+    phone, make_pc, _, _, app = world
+    pc = make_pc()
+    task = review(phone, pc)
+    approve(phone, task)
+    pc.poll()
+    phone.post(f"/tasks/{task['task_id']}/cancel")
+    app.state.vayu.orchestrator.recover_interrupted()
+    after = get(phone, task)
+    assert after["status"] == "uncertain"
+    assert [s["status"] for s in after["steps"]] == ["completed", "uncertain", "cancelled"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "open Notepad then set up my study space",
+        "set up my study space then type hello in Notepad",
+        "put Notepad on the left and Paint on the right then move Calculator to the left",
+    ],
+)
+def test_a_layout_inside_a_longer_command_is_refused_whole(world, text):
+    phone, make_pc, *_ = world
+    pc = make_pc()
+    task = say(phone, text)
+    assert task["status"] == "failed" and "on its own" in task["summary"]
+    assert pc.poll() is None
+
+
+@pytest.mark.parametrize(
+    ("action", "result"),
+    [
+        ("look", {"code": "put_back"}),
+        ("place", {"code": "put_back"}),
+        ("place", {"code": "not_run"}),
+        ("place", {"outcome": "failed", "code": "not_run"}),
+        ("check", {"outcome": "done", "code": "not_run"}),
+        ("check", {"outcome": "done", "code": "kept"}),
+        ("undo", {"outcome": "failed", "code": "put_back"}),
+    ],
+)
+def test_a_report_that_does_not_fit_its_job_is_refused(world, action, result):
+    phone, make_pc, _, now, _ = world
+    pc = make_pc()
+    if action == "look":
+        task = say(phone, "set up my study space")
+    elif action == "check":
+        task = lose_first_move(phone, pc, now)
+        phone.post(f"/tasks/{task['task_id']}/verify")
+    else:
+        task = review(phone, pc)
+        approve(phone, task)
+        if action == "undo":
+            pc.step(), pc.step()
+            task = phone.post(f"/tasks/{task['task_id']}/undo", json={}).json()
+    job, before = pc.poll(), get(phone, task)
+    good = pc.run(job)
+    assert pc.reply(job, {**good, **result}).status_code == 422
+    assert get(phone, task) == before
+    # The job is still open, so the honest report counts.
+    assert pc.reply(job, good).status_code == 200
+
+
+def test_an_app_name_can_not_add_lines_to_the_approval(world):
+    phone, make_pc, *_ = world
+    pc = make_pc()
+    say(phone, "set up my study space")
+    job = pc.poll()
+    result = pc.run(job)
+    for name in ("Edge\nApproved", "Edge\u202eevorppA", "Edge\u2028Approved"):
+        result["seen"]["windows"][0]["app"] = name
+        assert pc.reply(job, result).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "text", ["snap Notepad to the right", "move the Notepad app to the right half", "snap notes right"]
+)
+def test_a_correction_never_runs_as_its_own_command(world, text):
+    phone, make_pc, *_ = world
+    pc = make_pc()
+    first = review(phone, pc, "set up my study space")
+    fixed = say(phone, text)
+    assert pc.poll() is None
+    assert fixed["task_id"] == first["task_id"] and fixed["approval_id"] != first["approval_id"]
+    assert fixed["steps"][2]["proposal"]["parameters"]["side"] == "right"
+
+
+def test_undo_during_a_review_moves_nothing(world):
+    phone, make_pc, *_ = world
+    pc = make_pc()
+    old = review(phone, pc)
+    approve(phone, old)
+    pc.step(), pc.step()
+    current = review(phone, pc)
+    after = say(phone, "undo that")
+    assert after["task_id"] == current["task_id"] and after["note"].startswith("This request hasn’t")
+    assert after["approval_id"] == current["approval_id"] and pc.poll() is None
+    phone.post(f"/tasks/{current['task_id']}/cancel")
+    say(phone, "undo that")
+    assert pc.step()["action"] == "desktop_unplace"
+
+
 def test_policy_never_lets_a_move_through_unasked():
     target = layouts.Target(
         name="notes", side="left", chosen=layouts.Choice(window="a" * 32, app="Notepad", label="")

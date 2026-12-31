@@ -76,6 +76,8 @@ class PlannedStep(BaseModel):
     status: str = "pending"
     result_summary: str | None = None
     audit_entry_id: str | None = None
+    # The PC this step was handed to. Only that PC knows what became of it.
+    pc_id: str | None = None
 
 
 class TaskSession(BaseModel):
@@ -112,6 +114,8 @@ class TaskSession(BaseModel):
     follow_ups: list[str] = Field(default_factory=list)
     undoable: bool = False
     undo_of: str | None = None
+    # The PC was asked about a move with no reply and hasn't answered yet.
+    checking: bool = False
     # Devices that asked for or approved this. Revoking one of them ends unfinished work.
     devices: list[str] = Field(default_factory=list)
     _authorised_at: float | None = PrivateAttr(default=None)
@@ -526,6 +530,7 @@ class AgentOrchestrator:
         summary: str | None = None,
         parameters: dict[str, Any] | None = None,
         device: str = "desktop",
+        device_id: str | None = None,
     ) -> TaskSession:
         """Edit a planned or awaiting-confirmation step; invalidates any prior approval."""
         task = self.tasks.get(task_id)
@@ -535,6 +540,7 @@ class AgentOrchestrator:
             raise ValueError("Only planned or awaiting-confirmation tasks can be edited.")
         if step_index < 0 or step_index >= len(task.steps):
             raise IndexError("Invalid step index.")
+        self._from_device(task, device_id)
 
         if task.layout is not None:
             if recipient is not None or summary is not None:
@@ -592,13 +598,16 @@ class AgentOrchestrator:
             task.summary = f"Plan updated (v{task.plan_version}). Still unexecuted."
         return task
 
-    def execute_plan(self, *, task_id: str, device: str = "desktop") -> TaskSession:
+    def execute_plan(
+        self, *, task_id: str, device: str = "desktop", device_id: str | None = None
+    ) -> TaskSession:
         """Promote a PLANNED task into Agent execution with full policy & confirmation gates."""
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task '{task_id}' not found.")
         if task.status != TaskStatus.PLANNED:
             raise ValueError(f"Task '{task_id}' is not in planned state.")
+        self._from_device(task, device_id)
         task.mode = AgentMode.AGENT
         task.active_device = device
         task.updated_at = datetime.now(UTC).isoformat()
@@ -632,7 +641,13 @@ class AgentOrchestrator:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task '{task_id}' not found.")
-        if task.status in (TaskStatus.COMPLETED, TaskStatus.CANCELLED, TaskStatus.BLOCKED):
+        # Nothing is left to stop in an uncertain task, and cancelling would hide the doubt.
+        if task.status in (
+            TaskStatus.COMPLETED,
+            TaskStatus.CANCELLED,
+            TaskStatus.BLOCKED,
+            TaskStatus.UNCERTAIN,
+        ):
             return task
         task.active_device = device
         task.updated_at = datetime.now(UTC).isoformat()
@@ -822,6 +837,7 @@ class AgentOrchestrator:
                 exec_res = self._dispatch_step(step.proposal, task, step)
                 if exec_res.pending:
                     step.status = "running"
+                    step.pc_id = exec_res.pc_id
                     step.result_summary = exec_res.summary
                     task.status = TaskStatus.EXECUTING
                     task.summary = " ".join([*summaries, exec_res.summary])
@@ -954,10 +970,12 @@ class AgentOrchestrator:
         for later in task.steps:
             if later.status in ("pending", "planned", "awaiting_confirmation"):
                 later.status = "skipped"
-        if was_cancelled or outcome == "stopped":
+        if outcome == "unverified":
+            task.status = TaskStatus.UNCERTAIN
+        elif was_cancelled or outcome == "stopped":
             task.status = TaskStatus.CANCELLED
         else:
-            task.status = TaskStatus.UNCERTAIN if outcome == "unverified" else TaskStatus.FAILED
+            task.status = TaskStatus.FAILED
         task.summary = " ".join(
             s.result_summary
             for s in task.steps
@@ -996,6 +1014,11 @@ class AgentOrchestrator:
         if layouts.is_undo(text):
             if mode != AgentMode.AGENT:
                 return None
+            open_review = self._pending_layout(account_id)
+            if open_review and open_review.layout:
+                open_review.note = layouts.say(layouts.language_of(text), "nothing_yet")
+                open_review.updated_at = datetime.now(UTC).isoformat()
+                return open_review
             done = next(
                 (t for t in reversed(self.tasks.values()) if t.account_id == account_id and t.undoable),
                 None,
@@ -1098,7 +1121,13 @@ class AgentOrchestrator:
         return task
 
     def undo_layout(
-        self, *, task_id: str, device: str = "desktop", raw: str = "Undo", session_id: str = ""
+        self,
+        *,
+        task_id: str,
+        device: str = "desktop",
+        raw: str = "Undo",
+        session_id: str = "",
+        device_id: str | None = None,
     ) -> TaskSession:
         """Put back the windows this task moved, last first. The PC skips any moved since."""
         original = self.tasks.get(task_id)
@@ -1127,8 +1156,14 @@ class AgentOrchestrator:
             steps=steps,
             undo_of=original.task_id,
         )
+        self._from_device(task, device_id)
         self.tasks[task.task_id] = task
         return self._execute_task_steps(task)
+
+    def _layout_pc(self, task: TaskSession) -> str | None:
+        """The PC whose windows were reviewed or moved. No other PC can act on them or answer."""
+        source = self.tasks.get(task.undo_of or "") or task
+        return next((s.pc_id for s in source.steps if s.pc_id), None)
 
     def _layout_language(self, task: TaskSession) -> str:
         """An Undo answers in the language of the request it takes back."""
@@ -1143,6 +1178,10 @@ class AgentOrchestrator:
     def _not_moved(self, task: TaskSession, step: PlannedStep) -> str:
         app = step.proposal.parameters["app"]
         return layouts.say(self._layout_language(task), "not_moved", app=app)
+
+    def _no_answer(self, task: TaskSession, step: PlannedStep) -> str:
+        app = step.proposal.parameters["app"]
+        return layouts.say(self._layout_language(task), "no_answer", app=app)
 
     def _settle_undo(self, task: TaskSession) -> TaskSession:
         """Offer Undo only for moves the PC confirmed, and withdraw it once they are back."""
@@ -1172,17 +1211,26 @@ class AgentOrchestrator:
             # The PC says "never ran" only if its own record goes back this far. After an
             # engine restart the time is unknown, so it must not say so at all.
             authorised_at=-1e9 if task._authorised_at is None else task._authorised_at,
+            only=self._layout_pc(task),
         )
-        language = self._layout_language(task)
-        task.summary = layouts.say(language, "asking") if result.pending else result.summary
+        # A check that can't be delivered must never read as "nothing ran": the move may have.
+        task.checking = result.pending
+        task.summary = (
+            layouts.say(self._layout_language(task), "asking")
+            if result.pending
+            else self._no_answer(task, step)
+        )
         task.updated_at = datetime.now(UTC).isoformat()
         return task
 
     def _record_check(
         self, task: TaskSession, step: PlannedStep, outcome: str, detail: str, code: str | None
     ) -> TaskSession | None:
+        task.checking = False
         if step.status != "uncertain":
             return None
+        if outcome in ("failed", "stopped") and code != "not_run":
+            detail = self._no_answer(task, step)
         entry = self.audit.record(
             session_id=task.session_id,
             device="desktop",
@@ -1204,9 +1252,15 @@ class AgentOrchestrator:
         # A PC that is locked, busy or offline can't answer, so the move stays uncertain.
         if outcome == "done" or code == "not_run":
             step.status = "completed" if outcome == "done" else "failed"
-            finished = all(s.status == "completed" for s in task.steps)
+            left = {s.status for s in task.steps} - {"completed"}
             # What was skipped stays skipped. Finding out is not permission to go on.
-            task.status = TaskStatus.COMPLETED if finished else TaskStatus.FAILED
+            task.status = (
+                TaskStatus.FAILED
+                if left - {"cancelled"}
+                else TaskStatus.CANCELLED
+                if left
+                else TaskStatus.COMPLETED
+            )
         task.summary = " ".join(
             s.result_summary or self._not_moved(task, s)
             for s in task.steps
@@ -1245,9 +1299,13 @@ class AgentOrchestrator:
     def recover_interrupted(self) -> None:
         """After a restart, no job survives, so an unfinished task has an unknown result."""
         for task in self.tasks.values():
-            if task.status == TaskStatus.EXECUTING:
+            task.checking = False
+            # A task cancelled just before the restart may still have a step the PC was stopping.
+            if task.status == TaskStatus.EXECUTING or any(
+                s.status == "stopping" for s in task.steps
+            ):
                 for step in task.steps:
-                    if step.status == "running":
+                    if step.status in ("running", "stopping"):
                         step.status = "uncertain"
                     elif step.status in ("pending", "planned", "awaiting_confirmation"):
                         step.status = "skipped"
@@ -1281,6 +1339,7 @@ class AgentOrchestrator:
                 action=action,
                 params=params,
                 authorised_at=task._authorised_at,
+                only=self._layout_pc(task) if action in layouts.ACTIONS else None,
             )
         if action == "send_message":
             return self.tools.send_message(
@@ -1361,6 +1420,16 @@ class AgentOrchestrator:
                     normalized_input=part, raw_input=part, prior_ctx=ctx
                 )
                 plan.extend(actions)
+            # A layout pauses for a review of what the PC finds, so it can't be one step of many.
+            if any(a.action_type == layouts.LOOK for a in plan):
+                return [
+                    ActionProposal(
+                        action_type="assistant_plan",
+                        summary=text,
+                        raw_utterance=raw_input,
+                        parameters={"hint": "Ask for the window layout on its own. Nothing ran."},
+                    )
+                ], prior_ctx
             if all(a.action_type != "assistant_plan" for a in plan):
                 return plan, ctx
             return [

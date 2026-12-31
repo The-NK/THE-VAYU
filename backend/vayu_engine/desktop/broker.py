@@ -65,11 +65,17 @@ class DesktopBroker:
         action: str,
         params: dict[str, Any],
         authorised_at: float | None = None,
+        only: str | None = None,
     ) -> DesktopJob:
-        devices = self.online(account_id)
+        """Queue work for the account's one PC, or for `only` when that PC must be the one."""
+        devices = [d for d in self.online(account_id) if only in (None, d)]
         turned_off = self._turned_off.get(account_id, float("-inf"))
         if not devices and authorised_at is not None and turned_off >= authorised_at:
             raise DesktopStopped("PC control was turned off on your PC, so the rest didn’t run.")
+        if not devices and self.online(account_id):
+            raise DesktopUnavailable(
+                "The PC this started on isn’t connected. Turn on PC control there. Nothing ran."
+            )
         if not devices:
             raise DesktopUnavailable(
                 "Your PC isn’t connected. Open Vayu on the PC and turn on PC control. Nothing ran."

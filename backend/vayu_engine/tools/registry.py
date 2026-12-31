@@ -25,6 +25,7 @@ class ToolExecutionResult:
     artifacts: dict[str, Any] = field(default_factory=dict)
     # The step was handed to a PC. Its real result arrives later.
     pending: bool = False
+    pc_id: str | None = None
     # The person stopped it on the PC before it ran.
     stopped: bool = False
 
@@ -55,20 +56,22 @@ class ToolRegistry:
         action: str,
         params: dict[str, Any],
         authorised_at: float | None = None,
+        only: str | None = None,
     ) -> ToolExecutionResult:
         self._require_permission("desktop.control")
         try:
-            self.desktop.enqueue(
+            job = self.desktop.enqueue(
                 account_id=account_id,
                 task_id=task_id,
                 step_id=step_id,
                 action=action,
                 params=params,
                 authorised_at=authorised_at,
+                only=only,
             )
         except DesktopUnavailable as exc:
             return ToolExecutionResult(False, str(exc), stopped=isinstance(exc, DesktopStopped))
-        return ToolExecutionResult(True, "Waiting for your PC.", pending=True)
+        return ToolExecutionResult(True, "Waiting for your PC.", pending=True, pc_id=job.device_id)
 
     def send_message(
         self,

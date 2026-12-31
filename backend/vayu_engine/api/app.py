@@ -27,7 +27,8 @@ from vayu_engine.agent.orchestrator import AgentMode, AgentOrchestrator, TaskSes
 from vayu_engine.api.access import compatible_client, protect
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.config import VayuConfig
-from vayu_engine.desktop.layout import LOOK, Seen
+from vayu_engine.desktop.broker import DesktopJob
+from vayu_engine.desktop.layout import CHECK, LOOK, UNPLACE, Seen
 from vayu_engine.models.checkpoints import CheckpointError, StateCheckpointStore
 from vayu_engine.models.memory import (
     CredentialStorageForbiddenError,
@@ -436,6 +437,18 @@ class DesktopResultRequest(BaseModel):
     code: str | None = Field(default=None, pattern="^(not_run|put_back|kept)$")
 
 
+def fits_job(job: DesktopJob, result: DesktopResultRequest) -> bool:
+    """Whether the PC's extra fields belong to this kind of job and agree with its outcome."""
+    done = result.outcome == "done"
+    if (result.seen is not None) != (done and job.action == LOOK):
+        return False
+    if result.code == "not_run":
+        return job.action == CHECK and result.outcome == "failed"
+    if result.code:
+        return done and (job.action == UNPLACE or (job.action == CHECK and job.params["back"]))
+    return True
+
+
 @dataclass
 class VayuRuntime:
     config: VayuConfig
@@ -641,7 +654,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.post("/desktop/jobs/{job_id}/result")
     def desktop_result(job_id: str, req: DesktopResultRequest, request: Request) -> dict[str, bool]:
         waiting = runtime.tools.desktop.job(job_id)
-        if waiting and req.outcome == "done" and (waiting.action == LOOK) != (req.seen is not None):
+        if waiting and not fits_job(waiting, req):
             raise HTTPException(422, "invalid_input")
         try:
             job = runtime.tools.desktop.finish(job_id, req_account(request), request.state.device_id)
@@ -1889,6 +1902,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 summary=req.summary,
                 parameters=req.parameters,
                 device=req.device,
+                device_id=request.state.device_id,
             )
             persist_state()
             emit_event(
@@ -1910,7 +1924,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         if existing and existing.account_id != acct:
             raise HTTPException(status_code=403, detail="forbidden")
         try:
-            task = runtime.orchestrator.execute_plan(task_id=task_id, device=req.device)
+            task = runtime.orchestrator.execute_plan(
+                task_id=task_id, device=req.device, device_id=request.state.device_id
+            )
             persist_state()
             emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
             return task
@@ -1940,7 +1956,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         if existing and existing.account_id != acct:
             raise HTTPException(status_code=403, detail="forbidden")
         try:
-            task = runtime.orchestrator.undo_layout(task_id=task_id, device=req.device)
+            task = runtime.orchestrator.undo_layout(
+                task_id=task_id, device=req.device, device_id=request.state.device_id
+            )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:

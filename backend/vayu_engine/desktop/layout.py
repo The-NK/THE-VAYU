@@ -10,9 +10,9 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from vayu_engine.desktop.actions import _app
+from vayu_engine.desktop.actions import _app, parse
 from vayu_engine.safety.policy_engine import ActionProposal
 
 LOOK, PLACE, UNPLACE, CHECK = (
@@ -33,6 +33,14 @@ class SeenWindow(BaseModel):
     app: str = Field(min_length=1, max_length=60)
     where: str = Field(pattern="^(left|right|middle|maximized|minimized)$")
     front: bool = False
+
+    @field_validator("app")
+    @classmethod
+    def _one_plain_line(cls, app: str) -> str:
+        # The name is shown in the approval. Joiners are ordinary letters' glue in Indian scripts.
+        if any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") and c not in "\u200c\u200d" for c in app):
+            raise ValueError("The app name must be a single line of text.")
+        return app
 
 
 class Seen(BaseModel):
@@ -102,6 +110,8 @@ TEXT = {
         "stopped": "PC control was turned off on your PC, so the rest didn’t run.",
         "unclear": "That doesn’t point to just one window. Choose one from the list.",
         "asking": "Asking your PC what happened. Nothing will be repeated.",
+        "no_answer": "Your PC didn’t answer. {app} may have moved. Check it on the PC.",
+        "nothing_yet": "This request hasn’t moved anything. To undo an earlier one, cancel this first.",
     },
     "te": {
         "left": "ఎడమవైపు",
@@ -129,6 +139,8 @@ TEXT = {
         "stopped": "మీ PCలో PC control ఆపారు. అందుకే మిగతాది జరగలేదు.",
         "unclear": "అది ఒకే విండోని సూచించడం లేదు. జాబితా నుంచి ఒకటి ఎంచుకోండి.",
         "asking": "ఏం జరిగిందో మీ PCని అడుగుతున్నాను. ఏదీ మళ్లీ చేయను.",
+        "no_answer": "మీ PC నుంచి జవాబు రాలేదు. {app} కదిలి ఉండవచ్చు. PCలో చూడండి.",
+        "nothing_yet": "ఈ అభ్యర్థన ఇంకా ఏదీ కదపలేదు. ముందుది వెనక్కి తీసుకోవాలంటే మొదట దీన్ని రద్దు చేయండి.",
     },
     "hi": {
         "left": "बाईं तरफ़",
@@ -156,6 +168,8 @@ TEXT = {
         "stopped": "आपके PC पर PC control बंद कर दिया गया, इसलिए बाकी काम नहीं हुआ।",
         "unclear": "इससे कोई एक विंडो तय नहीं होती। सूची में से एक चुनें।",
         "asking": "आपके PC से पूछ रहा हूँ कि क्या हुआ। कुछ दोहराया नहीं जाएगा।",
+        "no_answer": "आपके PC से जवाब नहीं मिला। {app} हिली हो सकती है। PC पर देखें।",
+        "nothing_yet": "इस अनुरोध ने अभी कुछ नहीं हिलाया। पहले वाला वापस करने के लिए पहले इसे रद्द करें।",
     },
 }
 
@@ -258,7 +272,7 @@ _SELECTED = _phrases(
 _SMALL_WORDS = frozenset(
     unicodedata.normalize(
         "NFC",
-        """put place move keep make the my on to in at and please instead side half window
+        """put place move snap keep make the my on to in at and please instead side half window
         jarupu le jao విండో विंडो ले जाओ
         lo ni nu ki ku pettu unchu vaipu cheyyi chey
         లో ని ను కి కు వైపు పెట్టు పెట్టండి ఉంచు ఉంచండి జరుపు
@@ -312,6 +326,17 @@ def sides_in(text: str, layout: Layout) -> str | None:
     plain = re.sub(r"^no ", "", _plain(text))
     if _SWAP.fullmatch(plain):
         return OTHER[layout.targets[0].side]
+    # A sentence that would move one of these windows on its own changes the plan instead.
+    alone = parse(text, {}, text)
+    if alone and alone.action_type == "desktop_window" and alone.parameters["op"] in SIDES:
+        app, side = alone.parameters["app"], alone.parameters["op"]
+        hits = [
+            i
+            for i, t in enumerate(layout.targets)
+            if app in {t.name, *(c.app for c in [t.chosen, *t.choices] if c)}
+        ]
+        if len(hits) == 1:
+            return side if hits[0] == 0 else OTHER[side]
     # "The selected window" means something only once a window was chosen.
     plain, selected = _SELECTED.subn(" ", plain)
     if selected and layout.open_question:
