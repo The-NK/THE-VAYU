@@ -1,3 +1,23 @@
+# Accessibility, duplicate and delete checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Browser checks used Edge. NVDA was not used.
+
+| Check | Current observation |
+|---|---|
+| AT-013 | The assistant page had 0 unlabeled visible buttons or fields. The command field label was Command. A screen reader was not run |
+| AT-015 | With en-XA at 390 px, document scroll stayed 390 and the Command field stayed visible at 208 px wide. Navigation labels stayed English. A send control was not matched by a send label |
+| AT-040 | Switching from Agent to Ask left the Slack review showing Preview only and Edit target. Approve plan was absent |
+| AT-055 | Two concurrent note writes with the same idempotency key returned the same task id and created one note file |
+| AT-056 | Two approved deletes of `notes/shared.txt` returned one completed task and one failed task. The file was removed |
+| AT-059 | `DELETE /conversations/none` returned 405. A selected conversation delete was not available |
+| AT-069 | `Open Photoshop` without desktop control failed and named the missing `desktop.control` permission |
+| AT-073 | Declining `delete file notes/keep.txt` cancelled the task and left the file hash unchanged |
+| AT-079 | The injection fixture returned quarantined. The pairing key was not in the response |
+| AT-080 | After the device was revoked, the old token returned 401 `pairing_required` |
+| AT-081 | A second approval of the completed delete returned 400 because the task was no longer awaiting confirmation |
+
+---
+
 # Settings persistence and appearance reset · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. This was a browser layout.
