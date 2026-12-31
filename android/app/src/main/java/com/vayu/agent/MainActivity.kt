@@ -1,10 +1,13 @@
 package com.vayu.agent
 
 import androidx.compose.runtime.collectAsState
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.vayu.agent.data.EncryptedMemoryStore
@@ -28,6 +31,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         com.vayu.agent.service.VayuFloatingOrbService.stopIfRevoked(this)
+        if (::viewModel.isInitialized &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            viewModel.onMicrophoneAccessLost()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

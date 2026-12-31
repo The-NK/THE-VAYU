@@ -12,6 +12,9 @@ import com.vayu.agent.domain.model.RoutineUi
 import com.vayu.agent.domain.model.SecurityDashboardUi
 import com.vayu.agent.domain.model.TaskFeedItem
 import com.vayu.agent.domain.model.TaskStage
+import com.vayu.agent.domain.recovery.ClientRecovery
+import com.vayu.agent.domain.safety.ClientPermissionPolicy
+import com.vayu.agent.voice.VoiceDraftSession
 import com.vayu.agent.voice.VoiceInputManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +41,8 @@ data class VayuUiState(
     val permissions: List<PermissionItemUi> = emptyList(),
     val securityStatus: SecurityDashboardUi = SecurityDashboardUi(),
     val activeSessionId: String = "primary_session",
-    val statusBanner: String? = null
+    val statusBanner: String? = null,
+    val overlayGranted: Boolean? = null
 )
 
 class CommandViewModel(
@@ -54,6 +58,8 @@ class CommandViewModel(
     val uiState: StateFlow<VayuUiState> = _uiState.asStateFlow()
 
     val voiceState = voiceManager?.state
+    private val voiceDraft = VoiceDraftSession()
+    private var liveVoiceToken = 0
 
     init {
         _uiState.value.engine?.let(repository::use)
@@ -65,7 +71,8 @@ class CommandViewModel(
         builtInEngine = repository.hasBuiltInEngine,
         darkTheme = _uiState.value.darkTheme,
         reducedMotion = _uiState.value.reducedMotion,
-        statusBanner = banner
+        statusBanner = banner,
+        overlayGranted = _uiState.value.overlayGranted
     )
 
     fun offerEngine(link: String) {
@@ -123,6 +130,12 @@ class CommandViewModel(
                         "This isn’t the PC you paired with. Scan a new QR code on your PC."
                     VayuRepository.PairResult.UNREACHABLE ->
                         "Can’t reach your PC. Use the same network and check that Vayu is running there."
+                    VayuRepository.PairResult.CONSUMED ->
+                        "That code was already used. Create a new one on your PC."
+                    VayuRepository.PairResult.EXPIRED ->
+                        "That code expired. Create a new one on your PC."
+                    VayuRepository.PairResult.WRONG_ACCOUNT ->
+                        "That code is for a different account. Scan a new QR code on your PC."
                     VayuRepository.PairResult.REJECTED ->
                         if (challengeAccount != null) "Code not accepted. Create a new one on your PC."
                         else "Pairing key not accepted."
@@ -133,10 +146,13 @@ class CommandViewModel(
     }
 
     fun stopVoice() {
+        voiceDraft.cancel()
+        liveVoiceToken = 0
         voiceManager?.cancel()
     }
 
     fun updateCommandInput(value: String) {
+        voiceDraft.noteUserEdit()
         _uiState.value = _uiState.value.copy(commandInput = value)
     }
 
@@ -147,14 +163,82 @@ class CommandViewModel(
         dispatchCommand(text = text, isVoice = false)
     }
 
+    fun safetyMicrophoneGranted(): Boolean =
+        ClientPermissionPolicy.safetyMicrophoneGranted(_uiState.value.permissions)
+
+    fun requestVoiceCapture(): Boolean {
+        if (voiceManager?.state?.value?.isListening == true) {
+            stopVoice()
+            return false
+        }
+        val safety = safetyMicrophoneGranted()
+        if (!safety) {
+            val decision = ClientPermissionPolicy.microphoneDecision(safetyGranted = false, osGranted = false)
+            _uiState.value = _uiState.value.copy(statusBanner = decision.message)
+            return false
+        }
+        return true
+    }
+
+    fun onOsMicrophonePermission(allowed: Boolean) {
+        val decision = ClientPermissionPolicy.microphoneDecision(
+            safetyGranted = safetyMicrophoneGranted(),
+            osGranted = allowed
+        )
+        if (!decision.startCapture) {
+            stopVoice()
+            _uiState.value = _uiState.value.copy(
+                commandInput = _uiState.value.commandInput,
+                statusBanner = decision.message
+            )
+            return
+        }
+        startVoiceCapture()
+    }
+
+    fun onMicrophoneAccessLost() {
+        if (liveVoiceToken == 0 && voiceManager?.state?.value?.isListening != true) return
+        stopVoice()
+        _uiState.value = _uiState.value.copy(
+            commandInput = _uiState.value.commandInput,
+            statusBanner = ClientPermissionPolicy.captureLostMessage()
+        )
+    }
+
+    fun recordOverlayAccess(granted: Boolean) {
+        val decision = ClientPermissionPolicy.overlayDecision(granted)
+        _uiState.value = _uiState.value.copy(
+            overlayGranted = decision.allowOverlay,
+            statusBanner = if (decision.allowOverlay) _uiState.value.statusBanner else decision.message
+        )
+    }
+
+    internal fun beginVoiceDraft(): Int {
+        liveVoiceToken = voiceDraft.begin(_uiState.value.commandInput)
+        return liveVoiceToken
+    }
+
+    fun applyRecognizedText(token: Int, transcript: String) {
+        val next = voiceDraft.applyTranscript(token, _uiState.value.commandInput, transcript)
+        if (next != _uiState.value.commandInput) {
+            _uiState.value = _uiState.value.copy(commandInput = next, statusBanner = null)
+        }
+    }
+
     fun toggleVoiceListening() {
+        if (voiceManager?.state?.value?.isListening == true) {
+            stopVoice()
+            return
+        }
+        if (!requestVoiceCapture()) return
+        startVoiceCapture()
+    }
+
+    private fun startVoiceCapture() {
         val manager = voiceManager ?: return
-        if (manager.state.value.isListening) {
-            manager.stopListening()
-        } else {
-            manager.startListening { transcript ->
-                updateCommandInput(transcript)
-            }
+        val token = beginVoiceDraft()
+        manager.startListening { transcript ->
+            applyRecognizedText(token, transcript)
         }
     }
 
@@ -168,11 +252,29 @@ class CommandViewModel(
                 isVoice = isVoice,
                 mode = mode
             )
+            if (!repository.paired()) {
+                _uiState.value = signedOut(ClientRecovery.sessionExpiredMessage()).copy(
+                    commandInput = text
+                )
+                return@launch
+            }
+            if (ClientRecovery.isUnverified(result)) {
+                val others = _uiState.value.recentTasks.filter { it.taskId != result.taskId }
+                _uiState.value = _uiState.value.copy(
+                    isThinking = false,
+                    commandInput = text,
+                    activeTask = result,
+                    recentTasks = (listOf(result) + others).take(25),
+                    statusBanner = ClientRecovery.lostReplyMessage()
+                )
+                return@launch
+            }
             // A correction comes back as the task it changed, which may be in the list already.
             val others = _uiState.value.recentTasks.filter { it.taskId != result.taskId }
             val updatedFeed = (listOf(result) + others).take(25)
             _uiState.value = _uiState.value.copy(
                 isThinking = false,
+                commandInput = "",
                 activeTask = result,
                 recentTasks = updatedFeed
             )
@@ -200,6 +302,8 @@ class CommandViewModel(
 
     private fun replaceTask(task: TaskFeedItem) {
         val state = _uiState.value
+        val current = state.recentTasks.find { it.taskId == task.taskId }
+        if (ClientRecovery.keepExisting(current, task)) return
         _uiState.value = state.copy(
             activeTask = if (state.activeTask?.taskId == task.taskId) task else state.activeTask,
             recentTasks = state.recentTasks.map { if (it.taskId == task.taskId) task else it }
@@ -226,8 +330,11 @@ class CommandViewModel(
     fun chooseWindow(taskId: String, window: String) =
         update("That choice is no longer available. Ask again.") { repository.chooseWindow(taskId, window) }
 
-    fun checkTask(taskId: String) =
+    fun checkTask(taskId: String) {
+        val task = _uiState.value.recentTasks.find { it.taskId == taskId } ?: return
+        if (!ClientRecovery.canAskPc(task)) return
         update("Couldn’t ask your PC. Try again.") { repository.checkTask(taskId) }
+    }
 
     fun undoTask(taskId: String) =
         update("Couldn’t put the windows back. Check your PC.") { repository.undoTask(taskId) }
@@ -303,10 +410,18 @@ class CommandViewModel(
     fun togglePermission(permissionId: String, granted: Boolean) {
         viewModelScope.launch {
             if (!repository.togglePermission(permissionId, granted)) return@launch
+            if (permissionId == ClientPermissionPolicy.MICROPHONE && !granted) stopVoice()
             val updated = _uiState.value.permissions.map {
                 if (it.permissionId == permissionId) it.copy(granted = granted) else it
             }
-            _uiState.value = _uiState.value.copy(permissions = updated)
+            _uiState.value = _uiState.value.copy(
+                permissions = updated,
+                statusBanner = if (permissionId == ClientPermissionPolicy.MICROPHONE && !granted) {
+                    ClientPermissionPolicy.microphoneDecision(safetyGranted = false, osGranted = false).message
+                } else {
+                    _uiState.value.statusBanner
+                }
+            )
         }
     }
 
@@ -339,7 +454,8 @@ class CommandViewModel(
         val audit = repository.fetchAuditLog()
         val security = repository.fetchSecurityStatus()
         if (!repository.paired()) {
-            _uiState.value = signedOut("Session expired. Pair again.")
+            val draft = _uiState.value.commandInput
+            _uiState.value = signedOut(ClientRecovery.sessionExpiredMessage()).copy(commandInput = draft)
             return
         }
         _uiState.value = _uiState.value.copy(

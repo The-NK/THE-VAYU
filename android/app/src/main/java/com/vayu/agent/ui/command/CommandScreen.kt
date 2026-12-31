@@ -117,7 +117,7 @@ fun CommandScreen(
     val amplitude = voiceState?.normalizedAmplitude ?: 0f
     val permission = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { allowed -> if (allowed) viewModel.toggleVoiceListening() }
+    ) { allowed -> viewModel.onOsMicrophonePermission(allowed) }
     val voiceEnabled = uiState.permissions.any { it.permissionId == "voice.microphone" && it.granted }
 
     Column(
@@ -219,10 +219,13 @@ fun CommandScreen(
             partialTranscript = voiceState?.partialTranscript.orEmpty(),
             onOrbClick = {
                 if (isListening) viewModel.stopVoice()
-                else if (voiceEnabled) permission.launch(android.Manifest.permission.RECORD_AUDIO)
+                else if (viewModel.requestVoiceCapture()) {
+                    permission.launch(android.Manifest.permission.RECORD_AUDIO)
+                }
             }
         )
-        if (!voiceEnabled) Text("Enable microphone access in Safety to dictate.")
+        if (!voiceEnabled) Text("Enable microphone access in Safety to dictate. You can still type a command.")
+        uiState.statusBanner?.let { Text(it) }
         voiceState?.lastError?.let { Text(it) }
         Text(
             text = assistantStatus(uiState, isListening),
@@ -567,7 +570,7 @@ private fun TaskActivityCard(
                 }
             }
 
-            if (task.status == TaskStage.UNCERTAIN) {
+            if (task.status == TaskStage.UNCERTAIN && !task.taskId.startsWith("offline_")) {
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = onCheck,

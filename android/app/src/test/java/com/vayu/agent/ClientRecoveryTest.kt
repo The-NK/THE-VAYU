@@ -1,0 +1,33 @@
+package com.vayu.agent
+
+import com.vayu.agent.domain.model.TaskFeedItem
+import com.vayu.agent.domain.model.TaskStage
+import com.vayu.agent.domain.recovery.ClientRecovery
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ClientRecoveryTest {
+    @Test
+    fun unverifiedLocalCardsAreNotAskedOfThePc() {
+        val local = task("offline_abcd", TaskStage.UNCERTAIN)
+        assertTrue(ClientRecovery.isUnverified(local))
+        assertFalse(ClientRecovery.canAskPc(local))
+        assertTrue(ClientRecovery.canAskPc(task("t1", TaskStage.UNCERTAIN)))
+    }
+
+    @Test
+    fun aLateExecutingUpdateCannotReplaceACompletedTask() {
+        val completed = task("t1", TaskStage.COMPLETED)
+        assertTrue(ClientRecovery.keepExisting(completed, task("t1", TaskStage.EXECUTING)))
+        assertFalse(ClientRecovery.keepExisting(completed, task("t1", TaskStage.COMPLETED)))
+        assertFalse(ClientRecovery.keepExisting(task("t1", TaskStage.UNCERTAIN), task("t1", TaskStage.COMPLETED)))
+    }
+
+    private fun task(id: String, status: TaskStage) = TaskFeedItem(
+        taskId = id,
+        userInput = "study",
+        status = status,
+        summary = "summary"
+    )
+}

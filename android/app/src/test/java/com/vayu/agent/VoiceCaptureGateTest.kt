@@ -16,4 +16,15 @@ class VoiceCaptureGateTest {
         assertFalse(gate.accepts(first))
         assertTrue(gate.accepts(second))
     }
+
+    @Test
+    fun aReplacedCaptureIgnoresThePreviousGeneration() {
+        val gate = VoiceCaptureGate()
+        val first = gate.begin()
+        val second = gate.begin()
+        assertFalse(gate.accepts(first))
+        assertTrue(gate.accepts(second))
+        gate.cancel()
+        assertFalse(gate.accepts(second))
+    }
 }

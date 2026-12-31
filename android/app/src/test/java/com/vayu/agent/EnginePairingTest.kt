@@ -107,6 +107,17 @@ class EnginePairingTest {
     }
 
     @Test
+    fun mapsConsumedExpiredAndWrongAccountChallenges() {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setResponseCode(409))
+        assertEquals(PairResult.CONSUMED, pair())
+        server.enqueue(MockResponse().setResponseCode(410))
+        assertEquals(PairResult.EXPIRED, pair())
+        server.enqueue(MockResponse().setResponseCode(403))
+        assertEquals(PairResult.WRONG_ACCOUNT, pair())
+    }
+
+    @Test
     fun sendsNothingToAnImpostor() {
         val other = HeldCertificate.Builder().certificateAuthority(0).build()
         serve(leaf(other).build(), other)
