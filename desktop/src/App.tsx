@@ -139,9 +139,13 @@ export function App() {
   const [taskFilter, setTaskFilter] = useState<"all" | "active" | "completed">("all");
 
   async function refreshSession() {
+    const mine = signIn.current;
     try {
-      setSession(await vayuApi.getSessionMe());
+      const me = await vayuApi.getSessionMe();
+      if (mine !== signIn.current) return;
+      setSession(me);
     } catch {
+      if (mine !== signIn.current) return;
       setSession(null);
     }
   }
@@ -158,8 +162,10 @@ export function App() {
       setEngineLanguages([]);
       return;
     }
+    const mine = signIn.current;
     try {
       const table = await vayuApi.getCapabilities();
+      if (mine !== signIn.current) return;
       const languages = table.speech_languages ?? [];
       engineSpeech.current = { known: true, languages };
       setEngineLanguages(languages);
@@ -189,7 +195,9 @@ export function App() {
   const retry = useRef({ text: "", id: "" });
   const focus = focusOf(history, Date.now());
   const showTasks = async () => {
+    const mine = signIn.current;
     const list = await vayuApi.listTasks();
+    if (mine !== signIn.current) return;
     setHistory((old) => listed(old, list));
   };
   const lostSession = (e: unknown) => {
@@ -310,6 +318,10 @@ export function App() {
     setPermissions([]);
     setRoutines([]);
     setInput("");
+    setMode(settings.defaultMode);
+    setHidePrivate(false);
+    setTaskFilter("all");
+    measure("");
     edit("");
     key("");
     search("");
@@ -356,18 +368,33 @@ export function App() {
   }
 
   async function load(page = tab) {
+    const mine = signIn.current;
     // The floating control shows the current task whichever page is open.
     await showTasks();
+    if (mine !== signIn.current) return;
     if (page === "command") {
-      setReminders(await vayuApi.listReminders());
+      const reminders = await vayuApi.listReminders();
+      if (mine !== signIn.current) return;
+      setReminders(reminders);
     }
-    if (page === "audit") setAudit(await vayuApi.listAudit());
-    if (page === "security") setSecurity(await vayuApi.getSecurityStatus());
+    if (page === "audit") {
+      const audit = await vayuApi.listAudit();
+      if (mine !== signIn.current) return;
+      setAudit(audit);
+    }
+    if (page === "security") {
+      const security = await vayuApi.getSecurityStatus();
+      if (mine !== signIn.current) return;
+      setSecurity(security);
+    }
     if (page === "command" || page === "security") {
-      setPermissions(await vayuApi.listPermissions());
+      const permissions = await vayuApi.listPermissions();
+      if (mine !== signIn.current) return;
+      setPermissions(permissions);
     }
     if (page === "memory" || page === "settings") {
       const data = await vayuApi.getMemory();
+      if (mine !== signIn.current) return;
       setMemory(data);
       setRoutines(data.routines);
     }
