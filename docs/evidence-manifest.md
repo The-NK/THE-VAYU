@@ -1,3 +1,17 @@
+# Branch inventory and backend baseline · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Branch | HEAD is 9e58d8c on cursor/native-desktop-control-31a3. The merge base with vayu/private-voice is 6ca196e. The working tree was clean before this record |
+| Tooling | Python 3.12.10, Node v22.24.0, rustc 1.101.0 and OpenJDK 21.0.13 were present. Desktop lockfiles and the Android Gradle wrapper were present |
+| Backend tests | 311 passed with no live credentials |
+| Final decision | Release stays NOT READY while mandatory gates remain open |
+| Capability table | Ask, plan, agent and research were available. Files, calendar, microphone and browser research were permission-required. Messaging and desktop control were unavailable on a session with no PC polling |
+
+---
+
 # Cross-account tasks, attachments and backup · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
