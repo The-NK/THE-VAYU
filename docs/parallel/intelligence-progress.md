@@ -558,6 +558,8 @@ Backend and desktop Dockerfiles and both compose files were read. Docker was not
 
 Tested source SHA: 71344a231a2788f4a1189e2332a62dc8f5c45a74. Verification: ruff clean; pytest **430 passed**; contract check 1125/1125 and 280/280. Pytest digest a7c4f8a79b8107c9837c675bac28cfaa05119d7b9b2ea94713a00495f888b108. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1780, IMPLEMENTED_NOT_VERIFIED 571, VERIFIED 26, BLOCKED 3. Release stays **NOT READY**.
 
+One pull-request run of Private browser integration on `21d7558` failed a desktop sign-out poll race. The push run of the same check on that commit passed. That failure record stays until Agent C retests it.
+
 ## Next executable action
 
 Continue remaining offline Render inspection and release-evidence rows that do not deploy. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. R159.06 stays BLOCKED because live provider calls were not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
