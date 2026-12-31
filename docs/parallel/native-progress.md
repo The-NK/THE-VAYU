@@ -1,106 +1,109 @@
 # Agent A · Native product
 
-Private checkpoint on the isolated Agent A branch. The central AX ledger and historical ledgers were not changed. Release stays **NOT READY**.
+Private checkpoint on the isolated Agent A Android worktree. The central AX ledger and historical ledgers were not changed. Release stays **NOT READY**.
 
 ## Snapshot
 
-- Branch: `cursor/native-product-agent-a-3c3f`
+- Branch: `cursor/native-a-android-3c3f`
+- Parent Agent A branch: `cursor/native-product-agent-a-3c3f`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
-- Tested product revision: `96237e214068cb4c6ec0c55a8c4e58e420a79f12`
+- Starting head: `4b458602cf602110efeb434aeb7ed0cbe46b52da`
+- Tested product revision: `5df1f8b5d61d9d258ba1aef3f95b8270cb0b866e`
 - Documentation revision: this checkpoint commit, recorded after the product commit
-- Runner: Windows Server 2022 VM, one interactive desktop, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator attached
-- Toolchain observed this run: rustc 1.101.0, cargo 1.101.0, Node v22.24.0, Python 3.12.10, Edge used as the browser executable
-- Installed app: not replaced. Historical installed exe remains `BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413`. No installed Vayu executable was found on this VM during this checkpoint.
-- Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking and closing still ask first
-- Wake stays off. Earlier measurements remain 88% clean detection and 12% similar-phrase acceptance, below the 90% / 5% bar
-- Untouched: Agent B branch, `docs/ax-current.csv`, historical ledgers, installed binary, merge, deploy, publish
+- Runner: Windows Server 2022 VM, one interactive desktop, no microphone, no Android device, no emulator binary, no AVD, no system image. `Win32_Processor.VirtualizationFirmwareEnabled` was False.
+- Toolchain observed this run: OpenJDK 21.0.13, Android SDK at `C:\Users\Docker\AppData\Local\Android\Sdk`, adb from platform-tools
+- Installed app: not replaced. APK was not installed.
+- Wake stays off. Earlier wake measurements remain below the 90% / 5% bar. Wake was not enabled.
+- Untouched: Agent B branch, backend policy, `docs/ax-current.csv`, historical ledgers, installed binary, merge, deploy, publish
 
-## First work · J01 and J04
+## Android slice · voice, permission denial, pairing client, recovery
 
-Baseline reproduction on this candidate, before the repair: `live_15_undo_keeps_a_window_moved_away_and_back` failed because Undo reported `Put Vayu Fixture back where it was.` after the fixture was moved away and exactly back. `live_6_study_layout_keeps_typing_and_undoes_only_its_own_moves` failed at the same ownership check. Geometry alone could not see that later revision.
+Client-only changes. No Agent B service contract was changed. The existing engine still returns 409 for a used challenge, 410 for an expired challenge and 403 for the wrong account. The Android client now maps those codes.
 
-Repair in `desktop/src-tauri/src/control/layout.rs`:
+Repair:
 
-- A dedicated WinEvent thread pumps messages so out-of-context move events are delivered without a host `watch()` call.
-- Only windows Vayu has placed are watched.
-- Undo waits briefly for late move events, then keeps a window whose later revision is recorded even if the visible rectangle matches the earlier receipt.
-- Own `SetWindowPos` events are ignored by generation time.
-
-Regression: `live_15` moves the fixture away and back without a manual `watch()` call. `live_14` covers a closed target and a same-title replacement.
+- `VoiceDraftSession` applies a transcript only for the live capture generation. A cancelled or replaced capture cannot fill a later typed draft. A typed edit during capture stays in the field.
+- Denied Safety microphone, denied OS microphone and lost capture keep typing available and invent no transcript.
+- Denied overlay keeps the in-app typed route. Overlay remains off until separately allowed.
+- Pairing UI still requires an explicit accept. Consumed, expired and wrong-account codes stay unpaired and ask for a new code.
+- A lost command or confirmation reply is marked Interrupted/uncertain. The typed command is restored. The client does not resend it. A local `offline_` card is not asked of the PC.
+- A 401 during a command signs the phone out, restores the draft and asks to pair again.
+- A late executing poll cannot replace a completed task.
 
 ## Observed this run
 
-Working tree matched product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. These are harness, unit, browser and package observations. They do not close the installed Study space cases.
+These are unit, package and environment observations. They are not emulator or handset evidence.
 
 | Check | Result |
 | --- | --- |
-| `cargo test` unit | 18 passed, 16 ignored |
-| `desktop/src-tauri/live/live.ps1` | 16 passed, 0 failed |
-| `live_15` away-and-back | Undo kept the fixture: `You moved Vayu Fixture after Vayu did. It stays as it is.` |
-| `live_6` study layout | Notepad stayed after away-and-back. Vayu Fixture was put back. Typing stayed with the essay fixture. |
-| `live_14` replacement | Place failed. Remaining original and replacement stayed where they were. |
-| `live_9` stop fence | last letter n=100 p50=12 p95=59 max=132 ms. This is harness timing, not installed Stop certification. |
-| `npm run build` | typecheck and Vite build passed |
-| `desktop/session_state.mjs` with Edge | 17 cases passed, including current assistant states |
-| Orb labels in Edge on `orb.html` | Idle, Listening, Thinking, Waiting for approval, Applying, Interrupted, Stopped, Offline, Failed. Expanded header showed Stopped. |
-| Android `testDebugUnitTest` | 20 tests, 0 failures, 1 ignored (`EnginePairingTest.liveEngine`) |
-| Debug APK | SHA-256 `8C1329A7A38F305265D5A043D49AE7BCFF4F410B2338B659D2038B6DA173A9B7`, 17724590 bytes, Android Debug signer. `adb devices` listed no device. APK was not installed. |
+| Android `testDebugUnitTest` | 38 tests, 0 failures, 1 ignored (`EnginePairingTest.liveEngine`) |
+| Late cancelled transcript | Unit tests kept a later typed draft and applied only the live generation |
+| Permission denial | Unit tests kept typing, invented no transcript, and left overlay off |
+| Pairing client | Unit tests mapped 409, 410 and 403. Invalid public pairing links still change nothing. TLS fixtures from the previous pairing suite still passed. |
+| Lost reply recovery | Mock engine disconnect kept the draft, marked the card uncertain and sent `/commands` once |
+| Revoked session | Mock 401 signed out, restored the draft and asked to pair again |
+| Debug APK | SHA-256 `A0357F8B22EA18BCDD60BEF475B66696BC71329F628ADED9B287FC6B64EB41DF`, 17741033 bytes, Android Debug signer |
+| `adb devices` | Listed no device. APK was not installed. |
+| Emulator | BLOCKED. `emulator.exe` is absent, no AVD directory, no system image, firmware virtualization disabled. Emulator was not started. |
+| Microphone | Rechecked. No `Win32_SoundDevice` and no audio PnP device. Capture was not observed. |
+| Device UI | Not observed |
+| Wake | Left off |
 
-## Checkpoint · AX-08.3 / J04
-
-| Record | Observed value or stable reference |
-| --- | --- |
-| Exact canonical ID and duty | AX-08.3 lead A; J04 |
-| Initial symptom and working control | After away-and-back, Undo restored the fixture. Untouched Undo still put a window back in `live_6` and `live_10`. |
-| Source and test locations | `desktop/src-tauri/src/control/layout.rs`, `live_15`, `live_6` |
-| Affected interfaces and counterpart owner | Native receipt ownership. Agent B service policy unchanged. |
-| Steps and independent expected outcome | Place a disposable window, move it away and exactly back, request Undo. The later revision stays. |
-| Actual observation and effect counts | `live_15` kept the placed rectangle. `live_6` kept Notepad and restored only the untouched fixture. |
-| Evidence class and redacted artifact reference | LIVE harness on disposable windows. Not an installed-app observation. |
-| Candidate revision and configuration | `96237e214068cb4c6ec0c55a8c4e58e420a79f12`, interactive desktop, fixture `Vayu Fixture` |
-| Finding, severity and affected scope | Ownership miss on this candidate before repair. Installed binary was not retested. |
-| Repair revision and independent retest | Repaired in `96237e2`. Agent C has not independently observed this checkpoint. |
-| Unresolved dependency and next executable action | Repeat J04 on the installed candidate only after an authorized install. Do not replace the installed app from this branch. |
-| Safe pause and rollback boundary | Revert `96237e2` on this branch. Installed app unchanged. |
-
-## Checkpoint · AX-06.2 / J01 / BX-048
+## Checkpoint · AX-14 / voice late callback and denial
 
 | Record | Observed value or stable reference |
 | --- | --- |
-| Exact canonical ID and duty | AX-06.2 lead A; BX-048 lead A; J01 |
-| Initial symptom and working control | Historical installed check remains history until shown applicable. |
-| Source and test locations | `live_14_a_replaced_window_does_not_take_the_old_layout` |
-| Affected interfaces and counterpart owner | Native window identity. B owns planner schema. |
-| Steps and independent expected outcome | Close the chosen fixture after review, open a same-title replacement, apply the old token. Neither remaining original nor replacement moves. |
-| Actual observation and effect counts | Place failed with `The windows may have changed since you reviewed them. Ask again.` Both remaining rectangles were unchanged. |
-| Evidence class and redacted artifact reference | LIVE harness. Installed Telugu Study space case was not rerun. |
-| Candidate revision and configuration | `96237e214068cb4c6ec0c55a8c4e58e420a79f12` |
-| Finding, severity and affected scope | Harness refusal held. Installed case remains open. |
-| Repair revision and independent retest | No new product change was required for this harness case. C has not retested. |
-| Unresolved dependency and next executable action | Installed two-Notes Telugu reproduction on a clean profile, after authorization. |
-| Safe pause and rollback boundary | Installed app unchanged. |
+| Exact canonical ID and duty | AX-14.2 AX-14.3 lead A; J10 |
+| Initial symptom and working control | A cancelled recognizer callback could still be applied to a later draft. OS microphone denial produced no banner. |
+| Source and test locations | `VoiceDraftSession.kt`, `ClientPermissionPolicy.kt`, `CommandViewModel.kt`, `VoiceDraftSessionTest`, `ClientPermissionPolicyTest`, `CommandClientRecoveryTest` |
+| Affected interfaces and counterpart owner | Android client capture and draft. Agent B interpretation unchanged. |
+| Steps and independent expected outcome | Cancel capture, type a new draft, deliver the old transcript. Deny microphone. The later draft stays. No invented transcript. Typing remains. |
+| Actual observation and effect counts | Unit tests passed. No microphone capture was started. |
+| Evidence class and redacted artifact reference | UNIT. Not device or microphone evidence. |
+| Candidate revision and configuration | `5df1f8b5d61d9d258ba1aef3f95b8270cb0b866e`, Windows VM, no audio device |
+| Finding, severity and affected scope | Client isolation and denial copy are in the candidate. Device mute, unplug and TalkBack remain open. |
+| Repair revision and independent retest | Repaired in `5df1f8b`. Agent C has not independently observed this checkpoint. |
+| Unresolved dependency and next executable action | Observe capture, mute and permission loss on an authorized Android runtime with a microphone. Do not enable wake. |
+| Safe pause and rollback boundary | Revert `5df1f8b` on this branch. Installed app unchanged. |
+
+## Checkpoint · AX-15 / AX-27 pairing and Android client
+
+| Record | Observed value or stable reference |
+| --- | --- |
+| Exact canonical ID and duty | AX-15.1 AX-15.3 AX-27.1 AX-27.3 lead A; BX-086 BX-087; J12 J13 |
+| Initial symptom and working control | Consumed and expired pairing codes used the generic rejection banner. Overlay denial copy existed only in Safety. |
+| Source and test locations | `VayuRepository.kt`, `PairingScreen.kt`, `EnginePairingTest`, `CommandClientRecoveryTest` |
+| Affected interfaces and counterpart owner | Android pairing client. Agent B keeps challenge issue, redeem and revocation. |
+| Steps and independent expected outcome | Offer a public pairing link. Redeem consumed, expired and wrong-account fixtures. Deny overlay. Only a fresh accepted link proceeds. Typed use remains. |
+| Actual observation and effect counts | Unit and MockWebServer fixtures passed. No phone was paired. APK was not installed. |
+| Evidence class and redacted artifact reference | UNIT and PACKAGE. Emulator BLOCKED. |
+| Candidate revision and configuration | `5df1f8b5d61d9d258ba1aef3f95b8270cb0b866e` |
+| Finding, severity and affected scope | Client mapping is implemented. Live pairing, reconnect and revocation on a device remain open. |
+| Repair revision and independent retest | `5df1f8b`. C has not retested. |
+| Unresolved dependency and next executable action | Install on an authorized Android runtime, then pair disposable endpoints. |
+| Safe pause and rollback boundary | APK not installed. Installed Windows app unchanged. |
 
 ## Other observed client work
 
-- Desktop orb states now use the text labels Idle, Waiting for approval, Applying, Interrupted, Stopped and Failed. A live uncertain result maps to Interrupted. Browser observation only.
-- Android `VoiceCaptureGate` ignores a cancelled capture generation. `CommandScreen` shows Listening, Thinking, Waiting for approval, Applying, Stopped, Failed, Interrupted, Offline and Idle. Unit tests passed. No device UI was observed.
-- BX-024 stays PARTIAL. This machine has no microphone. Installed hide, minimize, restore, stop, exit and sign-in were not rerun.
+- BX-024 stays PARTIAL. Installed hide, minimize, restore, stop, exit and sign-in were not rerun.
+- AX-27.1 stays BLOCKED. The rebuilt debug APK was hashed and not installed.
+- AX-27.4 stays open. No physical handset was used.
 
 ## Reconciliation
 
-Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`.
+Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN` unless this checkpoint updated them. No parallel row is `VERIFIED`.
 
-- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, BX-047, BX-048, BX-050, BX-066
-- BLOCKED: BX-024, AX-27.1
+- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, BX-047, BX-048, BX-050, BX-066, AX-14.2, AX-14.3, AX-15.1, AX-15.3, AX-15.4, AX-27.3, BX-087
+- BLOCKED: BX-024, AX-27.1, AX-27.2
 - Central `docs/ax-current.csv` unchanged: VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18
-- Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and pairing checks remain open
+- Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and live pairing checks remain open
 - Joint client/service runs with Agent B were not started
 - Release recommendation: **NOT READY**
 
 ## Next independent action
 
-Agent C can inspect `96237e214068cb4c6ec0c55a8c4e58e420a79f12` and this checkpoint. Agent A continues remaining native queue items that this VM can run, without replacing the installed app. Next blocked items need an authorized installed candidate, a microphone, a second monitor, a screen reader, or an Android runtime.
+Agent C can inspect `5df1f8b5d61d9d258ba1aef3f95b8270cb0b866e` and this checkpoint. Next blocked items need an authorized Android runtime that can boot, a microphone, or a paired disposable engine. Do not install the APK on a personal phone.
 
 ## Interface proposal
 
-No shared service contract change. Native move receipts remain on the Windows client. Agent B keeps common authorization and planner schemas. A stale or replaced window still fails closed and asks for a new review.
+No shared service contract change. Android now reads existing pairing HTTP codes 409, 410 and 403. Certificate validation stays on. Agent B keeps challenge issue, redeem, revocation and planner schemas.
