@@ -330,6 +330,9 @@ def export_slides_html(
     title: str,
     slides: list[dict[str, Any]],
     max_bullets_per_slide: int = 5,
+    audience: str = "general",
+    goal: str = "",
+    outline_only: bool = False,
 ) -> dict[str, Any]:
     """Generate a structured, overflow-safe HTML slide deck splitting long bullets cleanly."""
     rel = relative_path.strip()
@@ -347,6 +350,8 @@ def export_slides_html(
         chart_label = str(sl.get("chart_label") or "").strip()
         if sl.get("chart") and not chart_label:
             raise ValueError("slide_chart_label_required")
+        if sl.get("chart") and not sl.get("chart_values"):
+            raise ValueError("slide_chart_values_required")
         # Split oversized bullet lists or paragraphs into continuation slides to prevent clipping
         chunks: list[list[str]] = []
         for b in bullets:
@@ -391,6 +396,19 @@ def export_slides_html(
         '.notes{margin-top:14px;font-size:13px;color:#4b6360;border-top:1px solid #e4ecea;padding-top:8px}</style>'
         f'</head><body><h1>{html.escape(title)}</h1>{"".join(slide_html)}</body></html>'
     )
+    outline = [{"title": item["title"], "bullets": item["bullets"]} for item in expanded]
+    notes = [item["notes"] for item in expanded if item["notes"]]
+    if outline_only:
+        return {
+            "format": "slides_html",
+            "outline": outline,
+            "audience": audience or "general",
+            "goal": goal or title,
+            "defaults_used": not audience or audience == "general",
+            "editable": True,
+            "speaker_notes": notes,
+            "generated": False,
+        }
     target.write_bytes(doc.encode("utf-8"))
     raw = target.read_bytes()
     return {
@@ -401,6 +419,13 @@ def export_slides_html(
         "slide_count": len(expanded),
         "overflow_splits": split_count,
         "verified": True,
+        "outline": outline,
+        "audience": audience or "general",
+        "goal": goal or title,
+        "defaults_used": not audience or audience == "general",
+        "editable": True,
+        "speaker_notes": notes,
+        "generated": True,
     }
 
 

@@ -1490,6 +1490,7 @@ def test_artifact_exports_keep_hash_ownership_and_original(world):
                     "notes": "note",
                     "chart": True,
                     "chart_label": "Spend USD",
+                    "chart_values": [2, 3],
                 }
             ],
         },
@@ -1788,3 +1789,79 @@ def test_tabular_checks_types_currency_dates_and_chart_edges(world):
     ).json()
     assert book["formulas"] == ["SUM(B2:B3)"]
     assert book["totals"]["Cost"] == "5"
+
+
+def test_slide_outline_notes_and_unsupported_format(world):
+    _cfg, app, owner, _other, _user = world
+    assert owner.patch("/permissions/files.sandbox", json={"granted": True}).status_code == 200
+    outline = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "slides_html",
+            "relative_path": "deck-outline",
+            "title": "Deck",
+            "outline_only": True,
+            "slides": [
+                {"title": "Overview", "bullets": ["One point"], "notes": "Say the goal"},
+                {"title": "Next", "bullets": ["Second point"], "notes": "Close"},
+            ],
+        },
+    ).json()
+    assert outline["generated"] is False
+    assert outline["audience"] == "general"
+    assert outline["defaults_used"] is True
+    assert [item["title"] for item in outline["outline"]] == ["Overview", "Next"]
+    assert outline["speaker_notes"] == ["Say the goal", "Close"]
+    assert not (app.state.vayu.sandbox.workspace_dir / "deck-outline.html").exists()
+    deck = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "slides_html",
+            "relative_path": "deck-final",
+            "title": "Deck",
+            "audience": "operators",
+            "goal": "Explain the plan",
+            "slides": [
+                {
+                    "title": "Overview",
+                    "bullets": ["One point"],
+                    "notes": "Say the goal",
+                    "chart": True,
+                    "chart_label": "Spend USD",
+                    "chart_values": [2, 3],
+                }
+            ],
+        },
+    ).json()
+    html = (app.state.vayu.sandbox.workspace_dir / "deck-final.html").read_text(encoding="utf-8")
+    assert deck["editable"] is True
+    assert deck["audience"] == "operators"
+    assert "Overview" in html
+    assert "Say the goal" in html
+    assert "Spend USD" in html
+    long_deck = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "slides_html",
+            "relative_path": "deck-long",
+            "title": "Deck",
+            "slides": [{"title": "Long", "bullets": [" ".join(["word"] * 60)]}],
+        },
+    ).json()
+    assert long_deck["overflow_splits"] >= 1
+    invented = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "slides_html",
+            "relative_path": "deck-fake",
+            "title": "Deck",
+            "slides": [{"title": "Chart", "bullets": ["One"], "chart": True, "chart_label": "Spend"}],
+        },
+    )
+    assert invented.status_code == 422
+    bad = owner.post(
+        "/artifacts/export",
+        json={"format": "pptx", "relative_path": "deck", "title": "Nope"},
+    )
+    assert bad.status_code == 422
+    assert "zero fake files" in bad.json()["detail"]

@@ -375,6 +375,9 @@ class ExportArtifactRequest(BaseModel):
     headers: list[str] = Field(default_factory=list, max_length=20)
     rows: list[list[Any]] = Field(default_factory=list, max_length=100)
     slides: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
+    audience: str = Field(default="general", max_length=80)
+    goal: str = Field(default="", max_length=160)
+    outline_only: bool = False
 
 
 class ReviseArtifactRequest(BaseModel):
@@ -1489,6 +1492,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     relative_path=req.relative_path,
                     title=req.title,
                     slides=req.slides,
+                    audience=req.audience,
+                    goal=req.goal,
+                    outline_only=req.outline_only,
                 )
             if fmt in {"md", "txt", "json", "csv"}:
                 return generate_artifact(
