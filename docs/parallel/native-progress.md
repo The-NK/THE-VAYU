@@ -8,7 +8,7 @@ Private checkpoint on the isolated Agent A branch. The central AX ledger and his
 - Worktree: `C:\agent\worktrees\native-security`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - Parent Agent A head: `4b458602cf602110efeb434aeb7ed0cbe46b52da` on `cursor/native-product-agent-a-3c3f`
-- Tested product revision: `d3bfa5ca4277627ee9433411442cf03424b70f6c`
+- Tested product revision: `c4fae9aab8a9b43eeb9054d5e4c20ed72a26aab9`
 - Documentation revision: this checkpoint commit, recorded after the product commit
 - Runner: Windows Server 2022 VM, one interactive desktop, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator attached. `adb devices` listed no device.
 - Toolchain observed this run: rustc 1.101.0, cargo 1.101.0, Node v22.24.0, Python 3.12.10, OpenJDK 21.0.13, Edge used as the browser executable
@@ -103,18 +103,24 @@ Repair in `VayuRepository.kt` and `CommandViewModel.kt` at `d3bfa5ca4277627ee943
 - Engine switches cancel the previous client, bump a session epoch, and ignore a late 401 or pairing token from the old epoch.
 - Pairing and engine changes start a new conversation id and drop late UI results from the previous generation.
 
-Retest after the repair:
+A later independent rerun on `30fbadae` found one remaining same-engine case. After a successful pairing, a delayed `/permissions` 401 was held, `pair()` was called again on the same engine, then the 401 was released. `repository.paired()` became false. Not-yet-valid certificates, redirect refusal, and a refused re-pair already failed closed.
+
+Repair in `VayuRepository.kt` at `c4fae9aab8a9b43eeb9054d5e4c20ed72a26aab9`: pairing now starts a new client session before the redeem request, so a late 401 from the previous pairing cannot clear the next token.
+
+Retest after the later repair:
 
 | Check | Result |
 | --- | --- |
-| Android `testDebugUnitTest` | 24 passed, 1 skipped (`EnginePairingTest.liveEngine`) |
-| New isolation cases | late 401, late pairing token, late command, and new conversation id all passed |
-| Existing pin, hostname, expiry, impostor and cleartext cases | passed |
+| Android `testDebugUnitTest --rerun-tasks` | 28 passed, 1 skipped (`EnginePairingTest.liveEngine`) |
+| Same-engine late 401 after pairing again | passed after `c4fae9a` |
+| Not-yet-valid certificate, redirect, refused re-pair | passed |
+| Existing pin, hostname, expiry, impostor, cleartext and earlier isolation cases | passed |
 | Desktop `npm run build` | typecheck and Vite build passed |
-| Desktop HTTPS guard probe | `http://192.168.1.20:8420` refused before fetch; loopback HTTP still allowed |
-| `desktop/session_state.mjs` with Edge | first run 16 passed, 1 failed on `page.goto` timeout; immediate retest 17 passed, including late work from an ended session |
+| Desktop HTTPS guard probe | `http://172.30.0.2:<port>` refused before fetch; loopback `POST /pair` was not redirected to that remote host |
+| Headless Edge `session_state.mjs` stand-in | 17 passed, including late work from an ended session and a job after sign-out |
 | Rust `cargo test` | 18 passed, 16 ignored live cases. Live suite was not run |
-| `control::tests::a_stop_request_ends_the_step` | earlier full run failed once; later 40 repeats passed. No product change was made for that flake |
+| Secret handling inspection | Android sources have no `Log.` calls; pairing key is not stored in desktop settings; `allowBackup=false` |
+| Overlay and microphone denial | source checks only. No Android runtime was available to deny those grants |
 
 ## Other observed client work
 
@@ -135,7 +141,7 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 
 ## Next independent action
 
-Agent C can inspect `d3bfa5ca4277627ee9433411442cf03424b70f6c` and this checkpoint. Remaining pairing, overlay-permission and revocation cases need an authorized Android runtime or paired Windows/Android devices. Installed desktop pairing was not rerun.
+Agent C can inspect `c4fae9aab8a9b43eeb9054d5e4c20ed72a26aab9` and this checkpoint. Remaining pairing, overlay-permission and revocation cases need an authorized Android runtime or paired Windows/Android devices. Installed desktop pairing was not rerun.
 
 ## Interface proposal
 
