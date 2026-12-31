@@ -5,6 +5,7 @@ Release stays **NOT READY**. This file is the Agent A security worker record. Hi
 - Branch: `cursor/native-security-permissions-be14`
 - Worktree: `C:\agent\worktrees\a-security-be14`
 - Recovery head: `7e5e144b134485d1defdf10fc3a0f05ff929ac46`
+- Product commit: `0b8cfd57197b3c9a560072f02e857a973a776ae8`
 - Ownership: `desktop/src/api/**`, `desktop/src/native.ts`, `desktop/src/session.ts`, `desktop/pairing_lifecycle.mjs`, `desktop/boundaries.mjs`, new desktop security tests, and this checkpoint
 - Untouched this turn: `desktop/src-tauri`, android, backend, `App.tsx`, `ResearchPanel.tsx`, `voice.ts`, `security_native.mjs`, `docs/ax-current.csv`, historical ledgers, Agent B
 - Coordinator checkout `C:\agent\repos\THE-VAYU` was not edited
@@ -55,9 +56,9 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 
 ## Commits
 
-- Product commit for this repair is the local commit on `cursor/native-security-permissions-be14` after recovery head `7e5e144`.
+- `0b8cfd57197b3c9a560072f02e857a973a776ae8` — Ignore a later task list that names a different account.
 - Prior integrated security product commit: native session-store serialization and `sessionAuthorization()`.
 
 ## Resume action
 
-Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14`. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Re-run `node desktop/session_state.mjs` with `CHROME` set to Edge only when port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
+Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at product commit `0b8cfd57197b3c9a560072f02e857a973a776ae8`. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Re-run `node desktop/session_state.mjs` with `CHROME` set to Edge only when port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
