@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import json
 import struct
@@ -26,6 +27,7 @@ from vayu_engine.agent.orchestrator import AgentMode, AgentOrchestrator, TaskSes
 from vayu_engine.api.access import compatible_client, protect
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.config import VayuConfig
+from vayu_engine.desktop.layout import LOOK, Seen
 from vayu_engine.models.checkpoints import CheckpointError, StateCheckpointStore
 from vayu_engine.models.memory import (
     CredentialStorageForbiddenError,
@@ -430,6 +432,8 @@ class DesktopResultRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     outcome: str = Field(pattern="^(done|failed|stopped|unverified)$")
     detail: str = Field(min_length=1, max_length=240)
+    seen: Seen | None = None
+    code: str | None = Field(default=None, pattern="^not_run$")
 
 
 @dataclass
@@ -595,6 +599,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         persist_state()
         emit_event("task.updated", task.task_id, task.account_id, {"status": task.status.value})
 
+    def device_removed(device_id: str) -> None:
+        # The device is already locked out, so a storage fault must not make this look undone.
+        for task in runtime.orchestrator.device_removed(device_id):
+            with contextlib.suppress(HTTPException):
+                publish(task)
+
+    app.state.device_removed = device_removed
+
     def expire_desktop_jobs() -> None:
         for task in runtime.orchestrator.expire_desktop_jobs():
             publish(task)
@@ -613,20 +625,31 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             expire_desktop_jobs()
             job, stop = None, True
         return {
-            "job": {"job_id": job.job_id, "action": job.action, "params": job.params} if job else None,
+            "job": {
+                "job_id": job.job_id,
+                "step_id": job.step_id,
+                "action": job.action,
+                "params": job.params,
+                "age_ms": round((desktop.now() - job.authorised_at) * 1000),
+            }
+            if job
+            else None,
             "stop": stop,
             "permitted": permitted,
         }
 
     @app.post("/desktop/jobs/{job_id}/result")
     def desktop_result(job_id: str, req: DesktopResultRequest, request: Request) -> dict[str, bool]:
+        waiting = runtime.tools.desktop.job(job_id)
+        if waiting and req.outcome == "done" and (waiting.action == LOOK) != (req.seen is not None):
+            raise HTTPException(422, "invalid_input")
         try:
             job = runtime.tools.desktop.finish(job_id, req_account(request), request.state.device_id)
         except KeyError:
             raise HTTPException(404, "unknown_job") from None
         except ValueError:
             raise HTTPException(409, "job_not_claimed") from None
-        task = runtime.orchestrator.finish_desktop_job(job, req.outcome, req.detail)
+        task = runtime.orchestrator.finish_desktop_job(job, req.outcome, req.detail, req.seen, req.code)
         if task:
             publish(task)
         return {"recorded": task is not None}
@@ -1788,12 +1811,15 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         scoped_key = f"{acct}:{key}" if key else None
         if scoped_key and scoped_key in seen:
             task = agent.tasks.get(seen[scoped_key] or "")
-            if not task or (acct, req.mode, text, req.session_id, req.device) != (
+            same = task and (acct, req.mode, req.session_id, req.device) == (
                 task.account_id,
                 task.mode,
-                task.raw_input,
                 task.session_id,
                 task.origin_device,
+            )
+            if not (
+                task
+                and ((same and text == task.raw_input) or (acct == task.account_id and text in task.follow_ups))
             ):
                 raise HTTPException(409, "key_reused")
             return task
@@ -1810,6 +1836,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             mode=req.mode,
             account_id=acct,
             progress=progress,
+            device_id=getattr(request.state, "device_id", None),
         )
         if scoped_key:
             seen[scoped_key] = task.task_id
@@ -1836,6 +1863,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 approval_id=req.approval_id,
                 plan_version=req.plan_version,
                 approval_digest=req.approval_digest,
+                device_id=getattr(request.state, "device_id", None),
             )
             persist_state()
             emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
@@ -1905,6 +1933,21 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.post("/tasks/{task_id}/undo", response_model=TaskSession)
+    def undo_task_route(task_id: str, req: ExecutePlanRequest, request: Request) -> TaskSession:
+        acct = req_account(request)
+        existing = runtime.orchestrator.tasks.get(task_id)
+        if existing and existing.account_id != acct:
+            raise HTTPException(status_code=403, detail="forbidden")
+        try:
+            task = runtime.orchestrator.undo_layout(task_id=task_id, device=req.device)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        publish(task)
+        return task
+
     @app.post("/tasks/{task_id}/verify", response_model=TaskSession)
     def verify_task_route(task_id: str, request: Request) -> TaskSession:
         acct = req_account(request)
@@ -1917,6 +1960,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             return task
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.get("/tasks", response_model=list[TaskSession])
     def list_tasks(request: Request, q: str = Query("", max_length=120)) -> list[TaskSession]:

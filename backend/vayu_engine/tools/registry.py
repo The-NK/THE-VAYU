@@ -45,12 +45,24 @@ class ToolRegistry:
             )
 
     def run_on_desktop(
-        self, *, account_id: str, task_id: str, step_id: str, action: str, params: dict[str, Any]
+        self,
+        *,
+        account_id: str,
+        task_id: str,
+        step_id: str,
+        action: str,
+        params: dict[str, Any],
+        authorised_at: float | None = None,
     ) -> ToolExecutionResult:
         self._require_permission("desktop.control")
         try:
             self.desktop.enqueue(
-                account_id=account_id, task_id=task_id, step_id=step_id, action=action, params=params
+                account_id=account_id,
+                task_id=task_id,
+                step_id=step_id,
+                action=action,
+                params=params,
+                authorised_at=authorised_at,
             )
         except DesktopUnavailable as exc:
             return ToolExecutionResult(False, str(exc))

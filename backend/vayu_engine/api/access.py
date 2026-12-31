@@ -421,6 +421,7 @@ def protect(app, config):
         for tok in list(sessions):
             if sessions[tok]["device_id"] == device_id:
                 del sessions[tok]
+        app.state.device_removed(device_id)
         return {"revoked": True, "device_id": device_id}
 
     @app.delete("/pairing")
@@ -428,4 +429,5 @@ def protect(app, config):
         info = sessions.pop(request.headers["authorization"], None)
         if info and info["device_id"] in devices:
             devices[info["device_id"]]["revoked"] = True
+            app.state.device_removed(info["device_id"])
         return {"revoked": True}

@@ -30,6 +30,8 @@ class DesktopJob:
     action: str
     params: dict[str, Any]
     queued_at: float
+    # When a person last asked for or approved this work. Stop on the PC refuses anything older.
+    authorised_at: float
     claimed_at: float | None = None
     stop: bool = False
     job_id: str = field(default_factory=lambda: f"job_{uuid.uuid4().hex}")
@@ -50,7 +52,14 @@ class DesktopBroker:
         return [d for a, d in self._seen if a == account_id and self._present(a, d)]
 
     def enqueue(
-        self, *, account_id: str, task_id: str, step_id: str, action: str, params: dict[str, Any]
+        self,
+        *,
+        account_id: str,
+        task_id: str,
+        step_id: str,
+        action: str,
+        params: dict[str, Any],
+        authorised_at: float | None = None,
     ) -> DesktopJob:
         devices = self.online(account_id)
         if not devices:
@@ -71,9 +80,16 @@ class DesktopBroker:
             action=action,
             params=dict(params),
             queued_at=self._clock(),
+            authorised_at=self._clock() if authorised_at is None else authorised_at,
         )
         self._jobs[job.job_id] = job
         return job
+
+    def job(self, job_id: str) -> DesktopJob | None:
+        return self._jobs.get(job_id)
+
+    def now(self) -> float:
+        return self._clock()
 
     def poll(self, account_id: str, device_id: str) -> tuple[DesktopJob | None, bool]:
         """Record presence, claim at most one job, and say whether to stop the current one."""

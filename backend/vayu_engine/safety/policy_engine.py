@@ -307,12 +307,15 @@ CONFIRM_SHARED_EXTERNAL_ACTIONS: frozenset[str] = frozenset(
 
 # Input that can change data, send something, or lose unsaved work on the PC.
 CONFIRM_DESKTOP_ACTIONS: frozenset[str] = frozenset(
-    {"desktop_click", "desktop_type", "desktop_close"}
+    {"desktop_click", "desktop_type", "desktop_close", "desktop_place"}
 )
 DESKTOP_ACTIONS: frozenset[str] = CONFIRM_DESKTOP_ACTIONS | {
     "open_app",
     "desktop_window",
     "desktop_scroll",
+    "desktop_look",
+    "desktop_unplace",
+    "desktop_check",
 }
 # Driving any of these would amount to running arbitrary commands or changing security settings.
 DESKTOP_BLOCKED_APPS: frozenset[str] = frozenset(
@@ -485,7 +488,7 @@ class PolicyEngine:
             return PolicyDecision(
                 verdict=PolicyVerdict.REQUIRE_CONFIRMATION,
                 risk_level=RiskLevel.HIGH,
-                reason="Clicking, typing and closing windows on your PC need your approval.",
+                reason="Clicking, typing, closing and arranging windows on your PC need your approval.",
                 confirmation_prompt=f"{proposal.summary}?",
                 requires_reversibility=False,
                 rule_id="CONFIRM_DESKTOP_INPUT",

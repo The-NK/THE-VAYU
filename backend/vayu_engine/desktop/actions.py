@@ -31,7 +31,8 @@ FIELDS = {
     "desktop_click": {"app", "control"},
     "desktop_type": {"app", "text"},
 }
-INPUT_ACTIONS = frozenset({"desktop_click", "desktop_type", "desktop_close"})
+# Never run on a bare "yes": the reply must name the exact approval that was shown.
+INPUT_ACTIONS = frozenset({"desktop_click", "desktop_type", "desktop_close", "desktop_place"})
 
 # Looked up without spaces or joiners, because recognisers split and respell these names.
 APP_NAMES = {
