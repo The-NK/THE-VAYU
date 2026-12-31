@@ -53,6 +53,7 @@ function Orb() {
   const [draft, setDraft] = useState("");
   const press = useRef<{ x: number; y: number; grip: { x: number; y: number } } | null>(null);
   const dragged = useRef(false);
+  const cancelled = useRef(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -100,9 +101,18 @@ function Orb() {
 
   function drag(e: ReactPointerEvent) {
     const from = press.current;
-    if (!from || open) return;
+    if (!from || open || cancelled.current) return;
     if (Math.hypot(e.screenX - from.x, e.screenY - from.y) > 4) dragged.current = true;
     if (dragged.current) void invoke("orb_drag", { ...from.grip, done: false });
+  }
+
+  function cancelDrag() {
+    if (!press.current || !dragged.current || cancelled.current) return false;
+    cancelled.current = true;
+    dragged.current = false;
+    press.current = null;
+    void invoke("orb_drag_cancel").catch(() => {});
+    return true;
   }
 
   function send() {
@@ -159,6 +169,10 @@ function Orb() {
       data-open={open}
       data-listening={view.micActive ? "true" : "false"}
       onKeyDown={(e) => {
+        if (e.key === "Escape" && !e.nativeEvent.isComposing && cancelDrag()) {
+          e.preventDefault();
+          return;
+        }
         if (e.key === "Escape" && open && !e.nativeEvent.isComposing) void toggle(false);
         if (open || e.nativeEvent.isComposing) return;
         const target = e.target as HTMLElement;
@@ -307,12 +321,21 @@ function Orb() {
             grip: { x: Math.round(e.clientX * scale), y: Math.round(e.clientY * scale) },
           };
           dragged.current = false;
+          cancelled.current = false;
           // A quick flick leaves this small window before the first move event.
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={drag}
         onPointerUp={drag}
+        onPointerCancel={() => {
+          cancelDrag();
+        }}
         onLostPointerCapture={() => {
+          if (cancelled.current) {
+            cancelled.current = false;
+            press.current = null;
+            return;
+          }
           if (press.current && dragged.current) {
             void invoke("orb_drag", { ...press.current.grip, done: true });
           }

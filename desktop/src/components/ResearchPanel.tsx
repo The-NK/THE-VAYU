@@ -13,7 +13,7 @@ import {
   Square,
   XCircle,
 } from "lucide-react";
-import { sessionEpoch, sessionToken, vayuApi } from "../api/client";
+import { sessionAuthorization, sessionEpoch, sessionToken, vayuApi } from "../api/client";
 import type {
   FetchedUrlResult,
   ResearchProviderCapabilities,
@@ -64,7 +64,7 @@ async function enginePost<T>(
   const epoch = sessionEpoch();
   const credential = sessionToken();
   keepSession(epoch);
-  if (!credential) throw new Error("Pair again with your engine key.");
+  const authorization = sessionAuthorization();
   const url = new URL(ENGINE);
   if (
     url.protocol !== "https:" &&
@@ -78,7 +78,7 @@ async function enginePost<T>(
     signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + credential,
+      Authorization: authorization,
       "X-Vayu-Client-Version": "0.4.0",
     },
     body: JSON.stringify(payload),

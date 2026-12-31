@@ -475,6 +475,21 @@ const cases = {
     await p.getByRole("button", { name: "Finish" }).waitFor();
     await p.getByRole("button", { name: "Collapse", exact: true }).click();
     await stop.waitFor();
+    const box = await orb.boundingBox();
+    assert(box, "native orb has no box");
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(box.x + box.width / 2 + 24, box.y + box.height / 2 + 12);
+    await p.keyboard.press("Escape");
+    await p.mouse.up();
+    const dragCalls = await p.evaluate(() => (window.args || []).filter(([name]) => name === "orb_drag" || name === "orb_drag_cancel"));
+    assert(dragCalls.some(([name, args]) => name === "orb_drag" && args?.done === false), "drag never started");
+    assert(dragCalls.some(([name]) => name === "orb_drag_cancel"), "Escape did not cancel the drag");
+    assert.equal(
+      dragCalls.some(([name, args]) => name === "orb_drag" && args?.done === true),
+      false,
+      "a cancelled drag was finished as a snap",
+    );
     await t.context.close();
   },
 
