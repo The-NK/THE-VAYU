@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import socket
 import urllib.error
 import urllib.request
@@ -1647,3 +1648,54 @@ def test_plan_asks_for_dates_and_refuses_booking(world):
     ).json()
     assert authorized["reminder_id"]
     assert any(item["reminder_id"] == authorized["reminder_id"] for item in owner.get("/reminders").json())
+
+
+def test_authorized_file_ops_preview_conflicts_and_rollback(world):
+    cfg, app, owner, _other, user = world
+    root = app.state.vayu.config.data_dir / "file_grants" / hashlib.sha256(b"owner").hexdigest()
+    (root / "docs").mkdir(parents=True, exist_ok=True)
+    (root / "alpha.txt").write_text("ALPHA", encoding="utf-8")
+    (root / "docs" / "keep.txt").write_text("KEEP", encoding="utf-8")
+    (root / ".env").write_text("SECRET=1", encoding="utf-8")
+    listed = owner.get("/files/list", params={"pattern": "*.txt"}).json()
+    names = [item["relpath"] for item in listed["items"]]
+    assert listed["metadata_only"] is True
+    assert "alpha.txt" in names
+    assert ".env" not in names
+    assert "SECRET" not in str(listed)
+    assert all(item.get("file_id") for item in listed["items"])
+    preview = owner.post(
+        "/files/bulk/preview",
+        json={"operations": [{"op": "move", "source": "alpha.txt", "destination": "docs/alpha.txt"}]},
+    ).json()
+    assert preview["requires_approval"] is True
+    assert preview["items"]
+    assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
+    conflict = owner.post(
+        "/files/bulk/preview",
+        json={
+            "operations": [
+                {"op": "rename", "source": "alpha.txt", "destination": "docs/keep.txt"},
+                {"op": "rename", "source": "docs/keep.txt", "destination": "docs/same.txt"},
+                {"op": "rename", "source": "alpha.txt", "destination": "docs/same.txt"},
+            ]
+        },
+    ).json()
+    assert conflict["ready_to_execute"] is False
+    codes = {item["code"] for item in conflict["conflicts"]}
+    assert "destination_exists" in codes or "duplicate_destination" in codes
+    executed = owner.post(
+        "/files/bulk/execute",
+        json={
+            "plan_id": preview["plan_id"],
+            "approval_id": preview["approval_id"],
+            "payload_hash": preview["payload_hash"],
+        },
+    ).json()
+    assert (root / "docs" / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
+    assert (root / "docs" / "keep.txt").read_text(encoding="utf-8") == "KEEP"
+    rolled = owner.post("/files/bulk/rollback", json={"batch_id": executed["batch_id"]}).json()
+    assert rolled["status"] == "rolled_back"
+    assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
+    assert user.get("/files/list").json()["items"] == []
+    del cfg
