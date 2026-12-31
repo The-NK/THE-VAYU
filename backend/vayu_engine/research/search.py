@@ -708,10 +708,8 @@ class ResearchEngine:
     ) -> dict[str, Any]:
         """Pin/exclude sources and re-synthesize into a new revision without overwriting history."""
         rec = self._records.get(research_id)
-        if not rec:
+        if not rec or rec["account_id"] != account_id:
             raise KeyError("research_not_found")
-        if rec["account_id"] != account_id:
-            raise PermissionError("forbidden")
         pinned = list(dict.fromkeys(pin_ids if pin_ids is not None else rec.get("pinned_source_ids", [])))
         excluded = set(exclude_ids if exclude_ids is not None else rec.get("excluded_source_ids", []))
         scoped_ev = [
@@ -748,32 +746,26 @@ class ResearchEngine:
 
     def revisions(self, research_id: str, *, account_id: str) -> list[dict[str, Any]]:
         rec = self._records.get(research_id)
-        if not rec:
+        if not rec or rec["account_id"] != account_id:
             raise KeyError("research_not_found")
-        if rec["account_id"] != account_id:
-            raise PermissionError("forbidden")
         return list(self._revisions.get(research_id, [rec]))
 
     def get(self, research_id: str, *, account_id: str) -> dict[str, Any]:
         rec = self._records.get(research_id)
-        if not rec:
+        if not rec or rec["account_id"] != account_id:
             raise KeyError("research_not_found")
-        if rec["account_id"] != account_id:
-            raise PermissionError("forbidden")
         return rec
 
     def cancel(self, research_id: str, *, account_id: str) -> dict[str, Any]:
+        rec = self._records.get(research_id)
+        if not rec or rec["account_id"] != account_id:
+            raise KeyError("research_not_found")
         ev = self._cancel_flags.get(research_id)
         if ev:
             ev.set()
-        rec = self._records.get(research_id)
-        if rec:
-            if rec["account_id"] != account_id:
-                raise PermissionError("forbidden")
-            rec["status"] = "cancelled"
-            rec["uncertainty_note"] = "Research query cancelled."
-            return rec
-        return {"research_id": research_id, "status": "cancelled", "account_id": account_id}
+        rec["status"] = "cancelled"
+        rec["uncertainty_note"] = "Research query cancelled."
+        return rec
 
 
 def supporting_passage(query: str, opened: dict[str, Any]) -> str | None:

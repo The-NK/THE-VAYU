@@ -184,10 +184,8 @@ class NotesAndConversationsStore:
         archived: bool | None = None,
     ) -> dict[str, Any]:
         conv = self._conversations.get(conversation_id)
-        if not conv:
+        if not conv or conv["account_id"] != account_id:
             raise KeyError("conversation_not_found")
-        if conv["account_id"] != account_id:
-            raise PermissionError("forbidden")
         conv = self._conversations[conversation_id] = conv.copy()
         if title is not None:
             conv["title"] = title.strip()[:120]

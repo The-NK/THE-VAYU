@@ -326,6 +326,16 @@ def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     assert foreign.json()["detail"] == missing.json()["detail"]
     assert client.get("/notes?q=alpha", headers=b_hdr).json()[0]["title"] == "Private B"
 
+    topic = client.post("/conversations", headers=b_hdr, json={"title": "Private thread"})
+    assert topic.status_code == 200
+    topic_id = topic.json()["conversation_id"]
+    foreign_topic = client.patch(f"/conversations/{topic_id}", headers=c_hdr, json={"title": "Hack"})
+    missing_topic = client.patch("/conversations/conv_missing", headers=c_hdr, json={"title": "Hack"})
+    assert foreign_topic.status_code == 404
+    assert missing_topic.status_code == 404
+    assert foreign_topic.json()["detail"] == missing_topic.json()["detail"]
+    assert client.get("/conversations", headers=b_hdr).json()[0]["title"] == "Private thread"
+
     img = client.post(
         "/attachments/inspect",
         headers=b_hdr,

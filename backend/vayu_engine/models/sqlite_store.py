@@ -156,10 +156,8 @@ class SQLiteDurableStore:
     def get_schedule(self, schedule_id: str, *, account_id: str) -> dict[str, Any]:
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM schedules WHERE schedule_id = ?", (schedule_id,)).fetchone()
-        if not row:
+        if not row or row["account_id"] != account_id:
             raise KeyError("schedule_not_found")
-        if row["account_id"] != account_id:
-            raise PermissionError("forbidden")
         return dict(row)
 
     def list_schedules(self, *, account_id: str) -> list[dict[str, Any]]:

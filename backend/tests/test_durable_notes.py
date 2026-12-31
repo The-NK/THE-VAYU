@@ -26,6 +26,9 @@ def test_notes_restart_and_isolation(tmp_path):
     with pytest.raises(KeyError, match="note_not_found"):
         store.update_note(note["note_id"], account_id="owner", title="forbidden")
     assert store.list_notes(account_id="tester")[0]["title"] == "private blue lake"
+    with pytest.raises(KeyError, match="conversation_not_found"):
+        store.update_conversation(topic["conversation_id"], account_id="owner", title="stolen")
+    assert store.list_conversations(account_id="tester")[0]["title"] == "restricted topic"
     store.delete_note(note["note_id"], account_id="tester")
     assert NotesAndConversationsStore(path, key).list_notes(account_id="tester") == []
 

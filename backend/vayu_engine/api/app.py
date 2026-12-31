@@ -1139,6 +1139,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         acct = req_account(request)
         try:
             return runtime.research.cancel(research_id, account_id=acct)
+        except KeyError as exc:
+            raise HTTPException(404, "research_not_found") from exc
         except PermissionError as exc:
             raise HTTPException(403, "forbidden") from exc
 

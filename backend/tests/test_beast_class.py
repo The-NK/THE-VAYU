@@ -242,6 +242,13 @@ def test_at258_at261_schedules_and_coalesced_notifications(tmp_path, monkeypatch
     client.patch(f"/schedules/{sid}", headers=hdr, json={"status": "cancelled"})
     t3 = client.post("/schedules/tick", headers=hdr, json={"now_utc": "2026-12-30T05:05:00+00:00"}).json()
     assert t3["count"] == 0
+    owner_hdr = _pair(client, OWNER_KEY)
+    foreign = client.patch(f"/schedules/{sid}", headers=owner_hdr, json={"status": "paused"})
+    missing = client.patch("/schedules/sch_missing", headers=owner_hdr, json={"status": "paused"})
+    assert foreign.status_code == 404
+    assert missing.status_code == 404
+    assert foreign.json()["detail"] == missing.json()["detail"]
+    assert client.get("/schedules", headers=hdr).json()[0]["status"] == "cancelled"
 
     # Notification coalescing (AT-261)
     n1 = client.post(

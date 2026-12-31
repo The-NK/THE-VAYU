@@ -1,3 +1,33 @@
+# Account denial, reminders and owner reauthentication · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. This record hides another account's conversation, schedule and research record. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+A foreign conversation, schedule or research id now returns the same 404 as a missing id. Before, a real foreign id returned 403. A foreign research cancel no longer sets the other account's cancel flag, and a missing research cancel now returns 404. A foreign file plan or batch now returns 404.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- Backend tests passed 313. Foreign and missing conversation, schedule and research reads or updates returned the same 404.
+- A reminder for 09:00 Asia/Kolkata stored `2027-01-02T03:30:00+00:00`. The same idempotency key returned the same reminder. An ambiguous local time and a missing local time both returned 422. A timezone-only edit returned 422 and left Asia/Kolkata.
+- Plan mode created no reminder. Ask mode left the reminder count unchanged. After restart the cancelled reminder was still cancelled.
+- Memory correction changed Surat to Pune. The other account could not delete that preference. Opt-out blocked a new preference. The preference survived restart.
+- A bulk rename preview left files unchanged. Execute renamed three files and kept `file3.txt`. Rollback restored `file0.txt`. A path escape stayed not ready. Copy returned `unsupported_op:copy`.
+- After 910 seconds the owner session was no longer fresh. A credential add returned 403 `reauth_required`, the credential list stayed 0, and `/audit` stayed empty.
+- CI on `bd43c13` passed all 7 checks, including private browser integration and the Windows installer job. The installed app was not replaced.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- Attachment inspect reports metadata and does not extract file text. Document analyze still rejects PDF.
+- A research-and-draft command stayed unsupported and wrote no note.
+- Follow-up `add 2 to that` did not use the prior result.
+- The emulator stayed offline. The installed app was not replaced.
+
+---
+
 # Note denial, notes workflow and browser recheck · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. This record hides another account's note and waits for the signed-in orb state to settle. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

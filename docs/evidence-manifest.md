@@ -1,3 +1,50 @@
+# Account denial, reminders and owner reauthentication · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No microphone was used. The emulator stayed offline.
+
+| Check | Current observation |
+|---|---|
+| WQ-281 | `POST /reminders` for 09:00 Asia/Kolkata returned scheduled and `due_at_utc` `2027-01-02T03:30:00+00:00`. The same idempotency key returned the same reminder id. List returned 1. Edit changed the title to walk. Cancel set status cancelled |
+| WQ-282 | Plan mode for a reminder phrase stayed planned and the reminder list stayed 0 |
+| WQ-283 | Due time `2026-11-01T01:30:00` in America/New_York returned 422 `ambiguous_local_time_specify_utc_offset`. `2026-03-08T02:30:00` returned 422 `nonexistent_local_time_choose_another_time`. A timezone-only patch returned 422 `specify_due_time_for_new_timezone` and the stored zone stayed Asia/Kolkata |
+| WQ-284 | A foreign reminder patch and a missing reminder patch both returned 404 `reminder_not_found` |
+| WQ-285 | Ask mode `Remind me in 10 minutes to stretch` completed and the reminder count stayed 1. Cancel set the API reminder to cancelled |
+| WQ-286 | After an engine restart and a new pair, the reminder list still held the cancelled reminder |
+| WQ-289 | `POST /schedules` created an active schedule. The first tick at the start instant fired 1. The same instant fired 0. Pause stopped the next tick |
+| Schedule isolation | After the denial change, a foreign schedule patch and a missing schedule patch both returned 404 `schedule_not_found`. The owner schedule stayed active |
+| WQ-292 | A foreign routine patch and a missing routine patch both returned 404. The detail included the requested routine id. The owner routine stayed active |
+| WQ-297 | A preference `city=Surat` was stored, corrected to Pune, exported, and deleted. Export no longer contained Pune |
+| WQ-298 | Plan mode `Delete my city preference` stayed planned and export still contained Pune |
+| WQ-300 | The other account delete of `city` returned 404 `unknown_record`. The owner export still contained Pune |
+| WQ-305 | Preview of three renames returned ready and left `file0.txt` in place. Execute renamed those files and `renamed0.txt` still contained `CONTENT0`. `file3.txt` stayed |
+| WQ-306 | The same preview returned ready and wrote no `renamed0.txt` |
+| WQ-308 | Preview of `../escape.txt` returned ready false and conflict `path_escape` |
+| WQ-313 | A move from `src/a.txt` to `dst/a.txt` kept the content hash and removed the source. Copy preview returned 422 `unsupported_op:copy` |
+| WQ-320 | Rollback after the rename restored `file0.txt` with `CONTENT0` |
+| WQ-329 | Attachment inspect for CSV and PDF returned supported true, `local_sandbox`, and no extracted text. A 6000000-byte inspect returned 413 `attachment_too_large` |
+| R90.02 | Ask `what is 2 + 2` completed as `2 + 2 = 4` with a stable task id. The other account task list was empty. The same idempotency key returned the same task id |
+| R90.03 / R24.05 | The reminder response kept timezone Asia/Kolkata and delivery `durable_in_app` |
+| R90.06 / R90.07 | Slack send stayed `awaiting_confirmation`. Notes stayed empty |
+| R90.09 | Reminder edit changed the due instant. Completed and failed reminder statuses were both listed |
+| R13.07 / R23.02 | Search for the owner's `9 + 1` task returned 1 row. The other account search returned 0. After restart the owner search again returned `9 + 1 = 10` |
+| R14.03 | Editing the Slack recipient from Maya to Ravi raised plan version from 1 to 2. Confirming the earlier approval returned 409 `approval_mismatch`. The recipient stayed Ravi |
+| R18.02 | The rebuilt client bundle contained no `VAYU_PAIRING_KEY`, `OPENAI_API` or `tvly-` marker |
+| R23.03 / R23.06 | An archived conversation left the default list and appeared when archived rows were included. After note delete, search for alpha returned 0 |
+| R24.01 | Two emits with the same dedup key coalesced to count 2. The other account notification list was empty |
+| R29.02 | Follow-up `add 2 to that` in the same session stayed read-only and did not return 11 |
+| R35.05 | A guessed pairing key returned 401 `invalid_pairing_key`. A second pair with the owner key issued a different session token |
+| R35.06 | `GET /devices` returned last-seen, paired-at, platform and revoked fields |
+| R38.02 | A conversation title did not appear in memory export |
+| R38.04 | A preference value that looked like a key returned 400 and the secret-storage refusal text |
+| R91.01 / R91.03 | `/models` listed only `vayu-local-rules-v1` with `supports_vision` false. Image inspect returned `no_vision_model_configured` |
+| AT-104 | Pairing issued a fresh owner session with 900 seconds remaining. After 910 seconds the same session reported fresh false and 0 seconds remaining. Credential add returned 403 `reauth_required`. The response did not contain the synthetic secret. The credential list total stayed 0. `GET /audit` returned 0 rows |
+| AX-03.1 | Research mode for a list and tuple comparison stayed read-only and returned no comparison. Plan mode for a draft note stayed planned. Agent mode returned unsupported and wrote no note |
+| AX-03.3 | A later recipient edit from Maya to Ravi again rejected the earlier approval with 409 |
+| AX-22.4 | Foreign conversation, schedule and research ids now match a missing id. Follow-up citation, similar-title disambiguation, the direct note route, education templates, the $0 hard-stop observation and the earlier secret-scan miss remain open |
+| CI | All 7 checks on `bd43c13` succeeded, including private browser integration and the Windows installer job. The installed app was not replaced |
+
+---
+
 # Note denial, notes workflow and browser recheck · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No microphone was used. The emulator stayed offline.

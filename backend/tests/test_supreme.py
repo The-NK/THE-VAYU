@@ -483,7 +483,14 @@ def test_at131_at132_live_wikipedia_research(tmp_path, monkeypatch):
 
     # Different account cannot read user_b's research_id
     _, c_hdr = _pair(client, USER_C_KEY)
-    assert client.get(f"/research/{data['research_id']}", headers=c_hdr).status_code == 403
+    foreign = client.get(f"/research/{data['research_id']}", headers=c_hdr)
+    missing = client.get("/research/res_missing", headers=c_hdr)
+    assert foreign.status_code == 404
+    assert missing.status_code == 404
+    assert foreign.json()["detail"] == missing.json()["detail"]
+    cancelled = client.post(f"/research/{data['research_id']}/cancel", headers=c_hdr)
+    assert cancelled.status_code == 404
+    assert client.get(f"/research/{data['research_id']}", headers=user_hdr).json()["status"] == data["status"]
 
 
 def test_at133_at142_research_guards_and_negative_fixtures(tmp_path, monkeypatch):
