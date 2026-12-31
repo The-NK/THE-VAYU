@@ -52,8 +52,15 @@ class CommandViewModel(
     private val saveLink: (String?) -> Unit = {}
 ) : ViewModel() {
 
+    private var generation = 0
+    private var sessionId = newSessionId()
+
     private val _uiState = MutableStateFlow(
-        VayuUiState(engine = savedLink?.let(EngineEndpoint::parse), builtInEngine = repository.hasBuiltInEngine)
+        VayuUiState(
+            engine = savedLink?.let(EngineEndpoint::parse),
+            builtInEngine = repository.hasBuiltInEngine,
+            activeSessionId = sessionId
+        )
     )
     val uiState: StateFlow<VayuUiState> = _uiState.asStateFlow()
 
@@ -67,12 +74,24 @@ class CommandViewModel(
         _uiState.value.engine?.let(repository::use)
     }
 
+    private fun newSessionId() = java.util.UUID.randomUUID().toString().replace("-", "")
+
+    private fun beginSession() {
+        generation += 1
+        sessionId = newSessionId()
+        pendingCommandText = null
+        pendingCommandKey = null
+    }
+
+    private fun live(started: Int) = started == generation
+
     /** Signed-out state that still remembers which PC this phone belongs to. */
     private fun signedOut(banner: String? = null) = VayuUiState(
         engine = _uiState.value.engine,
         builtInEngine = repository.hasBuiltInEngine,
         darkTheme = _uiState.value.darkTheme,
         reducedMotion = _uiState.value.reducedMotion,
+        activeSessionId = sessionId,
         statusBanner = banner,
         overlayGranted = _uiState.value.overlayGranted
     )
@@ -97,6 +116,7 @@ class CommandViewModel(
     fun forgetEngine() = useEngine(null)
 
     private fun useEngine(endpoint: EngineEndpoint?) {
+        beginSession()
         repository.use(endpoint)
         saveLink(endpoint?.link)
         _uiState.value = signedOut().copy(engine = endpoint)
@@ -120,9 +140,12 @@ class CommandViewModel(
 
     fun pair(key: String, challengeAccount: String? = null) {
         if (_uiState.value.isThinking) return
+        beginSession()
+        val started = generation
         _uiState.value = signedOut().copy(isThinking = true)
         viewModelScope.launch {
             val result = repository.pair(key, challengeAccount)
+            if (!live(started)) return@launch
             val paired = result == VayuRepository.PairResult.PAIRED
             _uiState.value = signedOut(
                 when (result) {
@@ -246,6 +269,8 @@ class CommandViewModel(
 
     fun dispatchCommand(text: String, isVoice: Boolean = false) {
         val mode = _uiState.value.activeMode
+        val started = generation
+        val session = sessionId
         val commandKey = if (pendingCommandText == text && pendingCommandKey != null) {
             pendingCommandKey!!
         } else {
@@ -255,11 +280,12 @@ class CommandViewModel(
             _uiState.value = _uiState.value.copy(isThinking = true, statusBanner = null)
             val result = repository.submitCommand(
                 text = text,
-                sessionId = _uiState.value.activeSessionId,
+                sessionId = session,
                 isVoice = isVoice,
                 mode = mode,
                 idempotencyKey = commandKey
             )
+            if (!live(started)) return@launch
             if (!repository.paired()) {
                 pendingCommandText = null
                 pendingCommandKey = null
@@ -296,22 +322,24 @@ class CommandViewModel(
             if (isVoice && reply.isNotBlank()) {
                 voiceManager?.speakCalmConfirmation(reply)
             }
-            refreshAuditAndSecurity()
-            follow(result)
+            refreshAuditAndSecurity(started)
+            follow(result, started)
         }
     }
 
     /** Work on the PC finishes after the engine has answered, so keep reading until it does. */
-    private suspend fun follow(started: TaskFeedItem) {
-        var task = started
-        while ((task.status == TaskStage.EXECUTING || task.checking) && repository.paired()) {
+    private suspend fun follow(startedTask: TaskFeedItem, started: Int) {
+        var task = startedTask
+        while ((task.status == TaskStage.EXECUTING || task.checking) && repository.paired() && live(started)) {
             delay(1500)
-            val shown = _uiState.value.recentTasks.find { it.taskId == started.taskId } ?: return
+            if (!live(started)) return
+            val shown = _uiState.value.recentTasks.find { it.taskId == startedTask.taskId } ?: return
             if (shown.status != TaskStage.EXECUTING && !shown.checking) return
-            task = repository.fetchTask(started.taskId) ?: continue
+            task = repository.fetchTask(startedTask.taskId) ?: continue
+            if (!live(started)) return
             replaceTask(task)
         }
-        if (task !== started) refreshAuditAndSecurity()
+        if (task !== startedTask && live(started)) refreshAuditAndSecurity(started)
     }
 
     private fun replaceTask(task: TaskFeedItem) {
@@ -325,9 +353,11 @@ class CommandViewModel(
     }
 
     fun executePlan(taskId: String) {
+        val started = generation
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isThinking = true)
             val updated = repository.executePlan(taskId)
+            if (!live(started)) return@launch
             val updatedList = _uiState.value.recentTasks.map {
                 if (it.taskId == taskId) updated else it
             }
@@ -336,8 +366,8 @@ class CommandViewModel(
                 activeTask = updated,
                 recentTasks = updatedList
             )
-            refreshAuditAndSecurity()
-            follow(updated)
+            refreshAuditAndSecurity(started)
+            follow(updated, started)
         }
     }
 
@@ -354,9 +384,11 @@ class CommandViewModel(
         update("Couldn’t put the windows back. Check your PC.") { repository.undoTask(taskId) }
 
     private fun update(failed: String, action: suspend () -> TaskFeedItem?) {
+        val started = generation
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isThinking = true, statusBanner = null)
             val result = action()
+            if (!live(started)) return@launch
             val state = _uiState.value
             if (result == null) {
                 _uiState.value = state.copy(isThinking = false, statusBanner = failed)
@@ -372,22 +404,25 @@ class CommandViewModel(
                     (listOf(result) + state.recentTasks).take(25)
                 }
             )
-            refreshAuditAndSecurity()
-            follow(result)
+            refreshAuditAndSecurity(started)
+            follow(result, started)
         }
     }
 
     fun cancelTask(taskId: String) {
+        val started = generation
         viewModelScope.launch {
             val cancelled = repository.cancelTask(taskId)
+            if (!live(started)) return@launch
             if (cancelled != null) replaceTask(cancelled)
             else _uiState.value = _uiState.value.copy(statusBanner = "Couldn’t confirm the stop. Check your PC.")
-            refreshAuditAndSecurity()
+            refreshAuditAndSecurity(started)
         }
     }
 
     fun resolveConfirmation(taskId: String, approved: Boolean) {
         val target = _uiState.value.recentTasks.find { it.taskId == taskId }
+        val started = generation
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isThinking = true)
             val updated = repository.resolveConfirmation(
@@ -397,6 +432,7 @@ class CommandViewModel(
                 planVersion = target?.planVersion,
                 approvalDigest = target?.approvalDigest
             )
+            if (!live(started)) return@launch
             val updatedList = _uiState.value.recentTasks.map {
                 if (it.taskId == taskId) updated else it
             }
@@ -406,24 +442,27 @@ class CommandViewModel(
                 recentTasks = updatedList
             )
             voiceManager?.speakCalmConfirmation(updated.summary)
-            refreshAuditAndSecurity()
-            follow(updated)
+            refreshAuditAndSecurity(started)
+            follow(updated, started)
         }
     }
 
     fun reverseAuditAction(entryId: String) {
+        val started = generation
         viewModelScope.launch {
             val ok = repository.reverseAuditEntry(entryId)
+            if (!live(started)) return@launch
             _uiState.value = _uiState.value.copy(
                 statusBanner = if (ok) "Action reversed safely." else "Reversal unavailable for this item."
             )
-            refreshAuditAndSecurity()
+            refreshAuditAndSecurity(started)
         }
     }
 
     fun togglePermission(permissionId: String, granted: Boolean) {
+        val started = generation
         viewModelScope.launch {
-            if (!repository.togglePermission(permissionId, granted)) return@launch
+            if (!repository.togglePermission(permissionId, granted) || !live(started)) return@launch
             if (permissionId == ClientPermissionPolicy.MICROPHONE && !granted) stopVoice()
             val updated = _uiState.value.permissions.map {
                 if (it.permissionId == permissionId) it.copy(granted = granted) else it
@@ -440,8 +479,9 @@ class CommandViewModel(
     }
 
     fun wipeAllMemory() {
+        val started = generation
         viewModelScope.launch {
-            if (!repository.wipeAllMemory()) return@launch
+            if (!repository.wipeAllMemory() || !live(started)) return@launch
             refreshDashboard()
             _uiState.value = _uiState.value.copy(
                 memoryItems = emptyList(),
@@ -451,22 +491,25 @@ class CommandViewModel(
     }
 
     fun refreshDashboard() {
+        val started = generation
         viewModelScope.launch {
             val perms = repository.fetchPermissions()
             val routines = repository.fetchRoutines()
             val memory = repository.fetchMemorySummary()
+            if (!live(started)) return@launch
             _uiState.value = _uiState.value.copy(
                 permissions = perms,
                 routines = routines,
                 memoryItems = memory
             )
-            refreshAuditAndSecurity()
+            refreshAuditAndSecurity(started)
         }
     }
 
-    private suspend fun refreshAuditAndSecurity() {
+    private suspend fun refreshAuditAndSecurity(started: Int = generation) {
         val audit = repository.fetchAuditLog()
         val security = repository.fetchSecurityStatus()
+        if (!live(started)) return
         if (!repository.paired()) {
             val draft = _uiState.value.commandInput
             _uiState.value = signedOut(ClientRecovery.sessionExpiredMessage()).copy(commandInput = draft)
