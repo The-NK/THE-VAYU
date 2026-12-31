@@ -1,3 +1,16 @@
+# Version, notices and a reachable Stop · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX-11.3 stayed NOT_RUN.
+
+| Check | Current observation |
+|---|---|
+| Stop scroll | After the scaled layout placed Stop at y 870, scrolling moved it to y 657 and the 44 px control sat fully inside the 844 px viewport |
+| Client version | `/version` returned api version, client version, compatible, features and minimum client. A 0.0.1 client received 426 upgrade_client |
+| Notices | The owner emit stored one notice. A second emit with the same key returned the same notice. The second account list was empty |
+| Reminder | 09:00 in Asia/Kolkata stored as 2026-12-31T03:30:00+00:00, private, delivery durable_in_app |
+
+---
+
 # Scaled Stop bounds · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX-11.3 stayed NOT_RUN.
