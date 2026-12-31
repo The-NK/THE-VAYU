@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `ada20dea3447ba77f4a9cb88ca54576feae1ece9`
+- Tested source SHA: `9a7dc17c2835cf85165bc71c6e16cb4e59689f79`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -817,6 +817,12 @@ Tested source SHA: 764030a4d308d5945a1bb68f4b3a31f3346f3dd4. Verification: ruff 
 The capability table marked ask available files.sandbox permission_required and desktop.control unavailable. A missing sandbox grant failed the agent write and named files.sandbox. Agent A still needs to display those states.
 
 Tested source SHA: ada20dea3447ba77f4a9cb88ca54576feae1ece9. Verification: ruff clean; pytest **493 passed**; contract check 1125/1125 and 280/280. Pytest digest 8661676af21ec92084bf290b42090f0a7a31142f0d25c2cd434a8759b82bd4c1. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1532, IMPLEMENTED_NOT_VERIFIED 816, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 106
+
+A failed command left the saved draft in place. A stream disconnect already keeps the draft. A credential-like draft returned 422 until the account set store_sensitive. Agent A still needs to keep the composer draft and the sensitive-draft preference visible.
+
+Tested source SHA: 9a7dc17c2835cf85165bc71c6e16cb4e59689f79. Verification: ruff clean; pytest **494 passed**; contract check 1125/1125 and 280/280. Pytest digest dcf49e95ccec7a44a182239460e5464541d1ae76682df52bb7df0ab56d2a5796. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1530, IMPLEMENTED_NOT_VERIFIED 818, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
