@@ -1,3 +1,13 @@
+# Dictate without microphone permission · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-019 stayed NOT_RUN.
+
+| Check | Current observation |
+|---|---|
+| Dictate | With microphone permission still off, Dictate showed a microphone notice and did not enter Listening. The command field stayed enabled and accepted text |
+
+---
+
 # Reduced motion and a 320 pixel layout · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-011 and AT-014 stayed NOT_RUN.

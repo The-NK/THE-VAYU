@@ -50,6 +50,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Backend tests on `7ad9058` passed 311.
 - Reduced motion stopped sampled animations. At 320 px, Assistant, Settings and Activity had no horizontal overflow.
 - A Plan draft survived resize and an offline switch. At 320 by 720 the command field started below the viewport.
+- Dictate without microphone permission showed a notice and left text entry available.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.
