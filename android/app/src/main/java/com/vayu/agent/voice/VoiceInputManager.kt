@@ -34,6 +34,7 @@ class VoiceInputManager(private val context: Context) {
     private var speechRecognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private val capture = VoiceCaptureGate()
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
@@ -54,10 +55,12 @@ class VoiceInputManager(private val context: Context) {
             return
         }
 
+        val token = capture.begin()
         speechRecognizer?.destroy()
         speechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context).apply {
             setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
+                    if (!capture.accepts(token)) return
                     _state.value = _state.value.copy(
                         isListening = true,
                         partialTranscript = "",
@@ -68,6 +71,7 @@ class VoiceInputManager(private val context: Context) {
                 override fun onBeginningOfSpeech() = Unit
 
                 override fun onRmsChanged(rmsdB: Float) {
+                    if (!capture.accepts(token)) return
                     val normalized = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
                     _state.value = _state.value.copy(normalizedAmplitude = normalized)
                 }
@@ -75,10 +79,12 @@ class VoiceInputManager(private val context: Context) {
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
 
                 override fun onEndOfSpeech() {
+                    if (!capture.accepts(token)) return
                     _state.value = _state.value.copy(isListening = false, normalizedAmplitude = 0f)
                 }
 
                 override fun onError(error: Int) {
+                    if (!capture.accepts(token)) return
                     _state.value = _state.value.copy(
                         isListening = false,
                         normalizedAmplitude = 0f,
@@ -87,6 +93,7 @@ class VoiceInputManager(private val context: Context) {
                 }
 
                 override fun onResults(results: Bundle?) {
+                    if (!capture.accepts(token)) return
                     val matches = results
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val transcript = matches?.firstOrNull().orEmpty().trim()
@@ -101,6 +108,7 @@ class VoiceInputManager(private val context: Context) {
                 }
 
                 override fun onPartialResults(partialResults: Bundle?) {
+                    if (!capture.accepts(token)) return
                     val partial = partialResults
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         ?.firstOrNull()
@@ -122,14 +130,16 @@ class VoiceInputManager(private val context: Context) {
     }
 
     fun cancel() {
+        capture.cancel()
         speechRecognizer?.cancel()
         tts?.stop()
         _state.value = VoiceUiState()
     }
 
     fun stopListening() {
-        speechRecognizer?.stopListening()
-        _state.value = _state.value.copy(isListening = false, normalizedAmplitude = 0f)
+        capture.cancel()
+        speechRecognizer?.cancel()
+        _state.value = _state.value.copy(isListening = false, normalizedAmplitude = 0f, partialTranscript = "")
     }
 
     fun speakCalmConfirmation(message: String) {

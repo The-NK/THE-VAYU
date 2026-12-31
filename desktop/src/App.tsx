@@ -551,9 +551,13 @@ export function App() {
                   ? "idle"
                   : focus.task.status === "completed"
                     ? "completed"
-                    : ["planned", "cancelled"].includes(focus.task.status)
-                      ? "idle"
-                      : "error";
+                    : focus.task.status === "cancelled"
+                      ? "stopped"
+                      : focus.task.status === "planned"
+                        ? "idle"
+                        : focus.task.status === "uncertain"
+                          ? "paused"
+                          : "error";
 
   const openChoice = focus.task?.layout?.targets.find((t) => !t.chosen);
   const swapSides = (task: Work["tasks"][number]) =>
