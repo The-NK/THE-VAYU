@@ -1527,3 +1527,35 @@ def test_artifact_exports_keep_hash_ownership_and_original(world):
     assert bad.status_code == 422
     assert "zero fake files" in bad.json()["detail"]
     del cfg
+
+
+def test_todo_list_keeps_stable_ids_and_account_scope(world):
+    cfg, _app, owner, _other, user = world
+    created = owner.post(
+        "/todos",
+        json={"title": "Draft the brief", "idempotency_key": "brief-1"},
+    ).json()
+    again = owner.post(
+        "/todos",
+        json={"title": "Draft the brief", "idempotency_key": "brief-1"},
+    ).json()
+    assert again["todo_id"] == created["todo_id"]
+    assert created["status"] == "open"
+    completed = owner.patch(f"/todos/{created['todo_id']}", json={"status": "completed"}).json()
+    assert completed["todo_id"] == created["todo_id"]
+    assert completed["status"] == "completed"
+    assert user.get("/todos").json() == []
+    assert user.patch(f"/todos/{created['todo_id']}", json={"status": "cancelled"}).status_code == 404
+    restarted = TestClient(create_app(cfg))
+    restarted.headers["Authorization"] = (
+        "Bearer " + restarted.post("/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"}).json()["token"]
+    )
+    stored = restarted.get("/todos").json()
+    assert stored == [completed]
+    reminder = owner.post(
+        "/reminders",
+        json={"title": "Call", "due_at": "2032-02-10T09:00", "timezone": "Asia/Kolkata"},
+    ).json()
+    assert reminder["timezone"] == "Asia/Kolkata"
+    assert reminder["delivery"] == "durable_in_app"
+    assert reminder["due_at_utc"] == "2032-02-10T03:30:00+00:00"

@@ -142,6 +142,16 @@ class ReminderRequest(Input):
     idempotency_key: str | None = Field(default=None, max_length=100)
 
 
+class TodoCreateRequest(Input):
+    title: str = Field(min_length=1, max_length=200)
+    idempotency_key: str | None = Field(default=None, max_length=100)
+
+
+class TodoPatchRequest(Input):
+    title: str | None = Field(default=None, max_length=200)
+    status: str | None = Field(default=None, pattern="^(open|completed|cancelled)$")
+
+
 class ReminderPatchRequest(Input):
     title: str | None = Field(default=None, max_length=200)
     due_at: str | None = Field(default=None, max_length=64)
@@ -603,6 +613,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     protect(app, runtime.config)
     seen: dict[str, str | None] = {}
     reminders: dict[str, dict[str, Any]] = {}
+    todos: dict[str, dict[str, Any]] = {}
     runtime.orchestrator.reminders = reminders
     event_log: deque[dict[str, Any]] = deque(maxlen=200)
     event_seq = 0
@@ -629,6 +640,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             restored_event.setdefault("account_id", "owner")
             runtime.tools.calendar_events[event_id] = restored_event
         reminders.update(loaded["reminders"])
+        todos.update(loaded.get("todos") or {})
         # Older snapshots also stored unscoped session aliases. Never reuse those.
         runtime.orchestrator.session_context.update(
             {k: v for k, v in loaded["session_context"].items() if ":" in k}
@@ -646,6 +658,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 calendar_events=runtime.tools.calendar_events,
                 reminders=reminders,
                 session_context=runtime.orchestrator.session_context,
+                todos=todos,
             )
         except (OSError, CheckpointError):
             app.state.checkpoint_ok = False
@@ -2092,6 +2105,66 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "stored": False,
             "elapsed_ms": round((time.perf_counter() - start) * 1000),
         }
+
+    @app.get("/todos")
+    def list_todos(request: Request) -> list[dict[str, Any]]:
+        acct = req_account(request)
+        return sorted(
+            [item for item in todos.values() if item["account_id"] == acct],
+            key=lambda item: item["created_at"],
+        )
+
+    @app.post("/todos")
+    def create_todo(req: TodoCreateRequest, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            assert_no_credentials(req.title)
+        except CredentialStorageForbiddenError:
+            raise HTTPException(422, "sensitive_input") from None
+        if req.idempotency_key:
+            existing = next(
+                (
+                    item
+                    for item in todos.values()
+                    if item["account_id"] == acct and item.get("idempotency_key") == req.idempotency_key
+                ),
+                None,
+            )
+            if existing:
+                if existing["title"] != req.title.strip():
+                    raise HTTPException(409, "key_reused")
+                return existing
+        todo_id = f"todo_{uuid.uuid4().hex[:10]}"
+        item = {
+            "todo_id": todo_id,
+            "account_id": acct,
+            "title": req.title.strip(),
+            "status": "open",
+            "idempotency_key": req.idempotency_key,
+            "created_at": datetime.now(UTC).isoformat(),
+        }
+        todos[todo_id] = item
+        persist_state()
+        return item
+
+    @app.patch("/todos/{todo_id}")
+    def update_todo(todo_id: str, req: TodoPatchRequest, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        item = todos.get(todo_id)
+        if not item or item["account_id"] != acct:
+            raise HTTPException(404, "todo_not_found")
+        item = item.copy()
+        if req.title is not None:
+            try:
+                assert_no_credentials(req.title)
+            except CredentialStorageForbiddenError:
+                raise HTTPException(422, "sensitive_input") from None
+            item["title"] = req.title.strip()
+        if req.status is not None:
+            item["status"] = req.status
+        todos[todo_id] = item
+        persist_state()
+        return item
 
     @app.get("/reminders")
     def list_reminders(request: Request) -> list[dict[str, Any]]:

@@ -53,6 +53,17 @@ class StateCheckpointStore:
         for rid, reminder in raw["reminders"].items():
             if reminder.get("reminder_id") != rid or not reminder.get("account_id") or not reminder.get("due_at_utc"):
                 raise CheckpointError("Invalid reminder")
+        todos = raw.get("todos", {})
+        if not isinstance(todos, dict) or not all(isinstance(v, dict) for v in todos.values()):
+            raise CheckpointError("Invalid checkpoint section")
+        for tid, todo in todos.items():
+            if todo.get("todo_id") != tid or not todo.get("account_id") or todo.get("status") not in {
+                "open",
+                "completed",
+                "cancelled",
+            }:
+                raise CheckpointError("Invalid todo")
+        raw["todos"] = todos
         return raw
 
     def save(
@@ -63,6 +74,7 @@ class StateCheckpointStore:
         calendar_events: dict[str, dict[str, Any]],
         reminders: dict[str, dict[str, Any]],
         session_context: dict[str, dict[str, Any]],
+        todos: dict[str, dict[str, Any]] | None = None,
     ) -> None:
         payload = {
             "schema_version": CHECKPOINT_SCHEMA_VERSION,
@@ -72,6 +84,7 @@ class StateCheckpointStore:
             "calendar_events": calendar_events,
             "reminders": reminders,
             "session_context": session_context,
+            "todos": todos or {},
         }
         # Validate round-trip serialization before writing disk state.
         encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -98,4 +111,5 @@ class StateCheckpointStore:
             "calendar_events": {},
             "reminders": {},
             "session_context": {},
+            "todos": {},
         }
