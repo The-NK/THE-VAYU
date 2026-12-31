@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `ed3b32f2d59a90534bbcbfb4348f24be6256a3df`
+- Tested source SHA: `a81ec94b0f7e62cb2a9be96c9db3d4c0f2241f5a`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -308,13 +308,19 @@ Tested source SHA: `9e7df29b1ee5afa45ef9eef2d689aea695bb73a1`. Verification: ruf
 
 ## Repair wave 21
 
-A research query now returns a `query_plan`. `current cricket score in India or latest tennis ranking` was planned as `current_fact`, freshness needed, jurisdiction `india`, and two independent query strings. `Estimate study` stayed `general` with freshness not required. The split queries were recorded and not executed as separate searches. R66.02 stays open for that reason.
+A research query now returns a `query_plan`. `current cricket score in India or latest tennis ranking` was planned as `current_fact`, freshness needed, jurisdiction `india`, and two independent query strings. `Estimate study` stayed `general` with freshness not required. The split queries were recorded. Wave 22 then executed them separately.
 
 Tested source SHA: `ed3b32f2d59a90534bbcbfb4348f24be6256a3df`. Verification: ruff clean; pytest **383 passed**; contract check 1125/1125 and 280/280. Pytest digest `ca16e313d4441ae7040793f58cb12ad61fbb110e592ef5ad5508e50e49d23e98`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2122, IMPLEMENTED_NOT_VERIFIED 231, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 22
+
+A stubbed Tavily adapter received `current cricket score` and `latest tennis ranking` as separate searches. Both result URLs were kept. The synthetic search key did not appear in the response. A fixture query recorded no executed search.
+
+Tested source SHA: `a81ec94b0f7e62cb2a9be96c9db3d4c0f2241f5a`. Verification: ruff clean; pytest **384 passed**; contract check 1125/1125 and 280/280. Pytest digest `40139914ad8afd9cf1b94856ea0f3997c7843b2c83b24f2f151e7fddba8ae0cf`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2121, IMPLEMENTED_NOT_VERIFIED 232, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R66.02 stays open because the split research queries were not executed separately.
+Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists.
 
 ```
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
