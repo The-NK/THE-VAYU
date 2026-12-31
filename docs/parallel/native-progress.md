@@ -182,6 +182,12 @@ Android AT-306 inspection: `MainActivity.onStop()` already calls `stopVoice()`. 
 
 Agent B head is now `bee594b47e0b5dd65f8dc84c7d8a5e771138b2b9`. `cancel()` still looks up `_records` and raises `research_not_found` when the record is absent. The live query still writes `_records[rid]` after the provider work returns. Agent B was not edited.
 
+## Later continuation after `7e5e144`
+
+- `5bdafa0`: a successful `native.json` load deletes a leftover `native.tmp`, so a later unreadable committed file cannot revive stale settings. Coordinator `cargo test --bin vayu-desktop`: 39 passed, 0 failed, 38 ignored. The live suite was not rerun. The 100 ms gate stays.
+
+Android, voice, UI, and security workers were assigned the next hardware-independent inspection from `7e5e144`. Those later commits are not integrated yet.
+
 ## Next independent action
 
-Continue the next hardware-independent defect in each module. Leave device certification, real presentation mode, and Agent C inspection open. Release stays **NOT READY**.
+Verify and integrate any later worker commits only after independent reruns. Leave device certification, real presentation mode, and Agent C inspection open. Release stays **NOT READY**.

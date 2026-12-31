@@ -31,7 +31,7 @@ Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT RE
 ## Next executable package
 
 1. Inspect each module for the next genuine hardware-independent defect and fix it if found.
-2. Windows: a readable `native.json` still leaves a leftover `native.tmp` in place.
+2. Windows: stale `native.tmp` cleanup after a successful load is integrated in `5bdafa0`. Coordinator cargo: 39 passed, 38 ignored.
 3. Android: capture ends in `MainActivity.onStop()`, so AT-306 listening with the main window hidden cannot occur. Any change needs unit coverage and must not be treated as device evidence.
 4. P2 UI: remaining untranslated strings, without a full rewrite.
 5. Do not re-probe missing hardware. Do not implement Agent B research cancel on this branch.

@@ -16,7 +16,7 @@ This record uses observed evidence only. Release stays **NOT READY**.
 - Branch: `cursor/native-product-agent-a-be14`
 - PR: https://github.com/The-NK/THE-VAYU/pull/10
 - Head at the start of this continuation: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Immediate resume action: continue from the latest recovery head on `cursor/native-product-agent-a-be14`. The drag-cancel product commit is `e4f900f`. Next hardware-independent items are the leftover `native.tmp` after a readable settings load, Android listening that currently ends in `MainActivity.onStop()`, and remaining untranslated UI strings. Do not re-probe missing hardware. Keep the live_9 gate at 100 ms. See `docs/parallel/native-progress.md`.
+- Immediate resume action: continue from the latest recovery head on `cursor/native-product-agent-a-be14`. Stale settings temp cleanup is `5bdafa0`. Independently rerun and integrate any later Android, voice, UI, or security worker commits. Do not re-probe missing hardware. Keep the live_9 gate at 100 ms. See `docs/parallel/native-progress.md`.
 
 ## Later observed misses, not a stop
 
