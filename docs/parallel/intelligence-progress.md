@@ -444,6 +444,12 @@ CSV analysis typed the cost column as numeric and the date column as date. Dolla
 
 Tested source SHA: 1bb217a0d6003e1fce21d5e7d0ac605a257ed801. Verification: ruff clean; pytest **410 passed**; contract check 1125/1125 and 280/280. Pytest digest 95615121e6536105e5e688a03bc8718ffeaa363e935fc82dbf03ccee3b4e4795. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1958, IMPLEMENTED_NOT_VERIFIED 395, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 44
+
+Slide outline listed titles and speaker notes before any HTML file was written. The outline used the general audience default. The exported HTML kept the title notes and chart label and marked the structure editable. A chart slide without supplied values was refused. A long bullet was split. PPTX export was refused with no fake file.
+
+Tested source SHA: d955759804d87028551b95e427d1ab1165460339. Verification: ruff clean; pytest **411 passed**; contract check 1125/1125 and 280/280. Pytest digest 59a6c4bdc920b8b87a00c0501b0c8759c853c4838834af254584529e10389e1a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1949, IMPLEMENTED_NOT_VERIFIED 404, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
