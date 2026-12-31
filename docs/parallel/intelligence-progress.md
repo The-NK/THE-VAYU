@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `f73df19c2f490878e1019e6fd701916d4e0dded2`
+- Tested source SHA: `b9d4d9ae20f37bb9b965201029dc2627eb4f4fc4`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -775,6 +775,12 @@ Tested source SHA: 1e27dbe87e038ea03e99bcb2851f181016b892b9. Verification: ruff 
 A pairing challenge stayed bound to the issuing account. A consumed challenge could not be redeemed again. A challenge redeemed after its lifetime returned challenge_expired. Revoking one paired device left the other device session valid and closed the revoked device websocket. Client session device model and pairing responses omitted the stored credential secret.
 
 Tested source SHA: f73df19c2f490878e1019e6fd701916d4e0dded2. Verification: ruff clean; pytest **485 passed**; contract check 1125/1125 and 280/280. Pytest digest ff2ed42d25a8b17777949fad7f5dfd2a99de7d0bc7dc295db5f38250aad46dae. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1559, IMPLEMENTED_NOT_VERIFIED 789, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 99
+
+An unknown permission stayed denied. An expired files.sandbox grant denied the next note write. user_b with a sandbox grant still could not read owner credentials. After revoke the next note write from that session returned 403.
+
+Tested source SHA: b9d4d9ae20f37bb9b965201029dc2627eb4f4fc4. Verification: ruff clean; pytest **486 passed**; contract check 1125/1125 and 280/280. Pytest digest e53cd490c3fa3a04af98accd3855df6dfd6b251c5dcff03cc67f84b870df29a5. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1555, IMPLEMENTED_NOT_VERIFIED 793, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
