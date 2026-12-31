@@ -119,6 +119,13 @@ class ProviderCheckRequest(Input):
     quota_exhausted: StrictBool = False
 
 
+class ProviderRetryRequest(Input):
+    preferred_model: str = Field(min_length=1, max_length=80)
+    simulated_status: int = Field(ge=100, le=599)
+    expression: str = Field(min_length=1, max_length=80)
+    require_vision: StrictBool = False
+
+
 def reminder_utc(value: str, timezone: str) -> str:
     try:
         return convert_reminder_utc(value, timezone)
@@ -389,6 +396,12 @@ class DryIntentRequest(Input):
 class UtterancePlanRequest(Input):
     context: str = Field(min_length=1, max_length=400)
     utterance: str = Field(min_length=1, max_length=240)
+
+
+class DialoguePlanRequest(Input):
+    session_id: str = Field(min_length=1, max_length=80)
+    utterance: str = Field(min_length=1, max_length=240)
+    fixture: str | None = Field(default=None, max_length=400)
 
 
 class BoundaryRequest(BaseModel):
@@ -1514,6 +1527,28 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except UtterancePlanError as exc:
             raise HTTPException(422, str(exc)) from exc
 
+    dialogue_sessions: dict[str, Any] = {}
+
+    @app.post("/intent/dialogue")
+    def api_dialogue_plan(req: DialoguePlanRequest, request: Request) -> dict[str, Any]:
+        """Advance one guided dialogue turn. No tool is dispatched."""
+        from vayu_engine.intent.dialogue_plan import (
+            DialoguePlanError,
+            plan_dialogue_turn,
+            start_dialogue,
+        )
+
+        key = f"{req_account(request)}\n{req.session_id}"
+        try:
+            if req.fixture:
+                dialogue_sessions[key] = start_dialogue(req.fixture)
+            state = dialogue_sessions.get(key)
+            if state is None:
+                raise DialoguePlanError("dialogue_not_started")
+            return plan_dialogue_turn(state, req.utterance)
+        except DialoguePlanError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.post("/boundaries/calculate")
     def api_boundary_calculate(req: BoundaryRequest) -> dict[str, Any]:
         """Evaluate one documented boundary calculation from its arguments."""
@@ -1675,6 +1710,19 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "inference": res.inference,
             "task_quality": res.task_quality,
         }
+
+    @app.post("/providers/retry")
+    def providers_retry(req: ProviderRetryRequest) -> dict[str, Any]:
+        """One simulated cloud failure, then a local text fallback. No paid call."""
+        try:
+            return runtime.providers.retry_text_with_local_fallback(
+                preferred_model=req.preferred_model,
+                simulated_status=req.simulated_status,
+                expression=req.expression,
+                require_vision=req.require_vision,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.post("/voice/validate")
     def validate_audio(req: AudioValidateRequest) -> dict[str, Any]:
@@ -1946,6 +1994,33 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             assert_no_credentials(text)
         except CredentialStorageForbiddenError:
             raise HTTPException(422, "sensitive_input") from None
+        held, remaining, held_model = runtime.providers.quota_hold()
+        if held and req.mode == "agent":
+            from vayu_engine.agent.orchestrator import AgentMode, TaskSession, TaskStatus
+
+            task = TaskSession(
+                session_id=req.session_id,
+                account_id=acct,
+                mode=AgentMode.AGENT,
+                origin_device=req.device,
+                active_device=req.device,
+                raw_input=text,
+                normalized_input=text,
+                status=TaskStatus.BLOCKED,
+                summary=(
+                    f"Shared quota is exhausted for {held_model}. "
+                    f"The command was saved and not executed. Retry after {remaining}s."
+                ),
+                context_snapshot={
+                    "quota_checkpoint": True,
+                    "held_model": held_model,
+                    "retry_after_seconds": remaining,
+                    "dispatch_count": 0,
+                },
+            )
+            runtime.orchestrator.tasks[task.task_id] = task
+            persist_state()
+            return task
         key = request.headers.get("idempotency-key")
         agent = runtime.orchestrator
         if key and len(key) > 100:

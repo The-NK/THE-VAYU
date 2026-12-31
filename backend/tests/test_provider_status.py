@@ -123,3 +123,76 @@ def test_enabled_vision_catalog_does_not_accept_image_or_invent_a_description(cl
     assert "Capability mismatch" in asked["summary"]
     assert "no description was generated" in asked["summary"]
     assert "gm-syn-vision-key-abcdef" not in str(inspected) + asked["summary"]
+
+
+def test_text_fallback_completes_locally_and_vision_does_not(client):
+    text = client.post(
+        "/providers/retry",
+        json={
+            "preferred_model": "gemini-2.5-flash",
+            "simulated_status": 504,
+            "expression": "2 + 2",
+        },
+    ).json()
+    assert text["ok"] is True
+    assert text["fallback_used"] is True
+    assert text["fallback_model"] == "vayu-local-rules-v1"
+    assert text["result"] == "4"
+    assert text["attempts"] == 2
+    assert text["paid_called"] is False
+    vision = client.post(
+        "/providers/retry",
+        json={
+            "preferred_model": "gemini-2.5-flash",
+            "simulated_status": 504,
+            "expression": "2 + 2",
+            "require_vision": True,
+        },
+    ).json()
+    assert vision["ok"] is False
+    assert vision["fallback_used"] is False
+    assert vision["result"] is None
+    assert vision["reason"] == "no_vision_fallback"
+
+
+def test_quota_exhaustion_saves_command_without_executing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    key = secrets.token_urlsafe(32)
+    monkeypatch.setenv("VAYU_PAIRING_KEY", key)
+    cfg = VayuConfig(data_dir=tmp_path, encryption_key=Fernet.generate_key().decode("ascii"))
+    app = create_app(cfg)
+    client = TestClient(app)
+    token = client.post("/pair", headers={"Authorization": f"Bearer {key}"}).json()["token"]
+    client.headers["Authorization"] = f"Bearer {token}"
+    runtime = app.state.vayu
+    runtime.vault.discover_env_credentials({"GEMINI_API_KEY": "gm-syn-quota-key-abcdef"})
+    runtime.providers.sync_configured_from_vault(runtime.vault)
+    for spec in runtime.providers.catalog.values():
+        if spec.provider == "gemini":
+            spec.enabled = True
+    quota = client.post(
+        "/providers/check",
+        json={"provider": "gemini", "simulated_status": 429, "quota_exhausted": True},
+    ).json()
+    assert quota["error_kind"] == "quota_exhausted"
+    before = client.get("/notes").json()
+    blocked = client.post(
+        "/commands",
+        json={"text": "Create note quota-hold with saved only", "mode": "agent"},
+    ).json()
+    assert blocked["status"] == "blocked"
+    assert blocked["context_snapshot"]["quota_checkpoint"] is True
+    assert blocked["context_snapshot"]["dispatch_count"] == 0
+    assert client.get("/notes").json() == before
+    local = client.post("/commands", json={"text": "calculate 2 + 2", "mode": "ask"}).json()
+    assert local["status"] == "completed"
+    assert "4" in local["summary"]
+    assert "gm-syn-quota-key-abcdef" not in str(blocked) + str(quota)
+    restarted = TestClient(create_app(cfg))
+    fresh = restarted.post("/pair", headers={"Authorization": f"Bearer {key}"}).json()["token"]
+    restored = restarted.get(
+        f"/tasks/{blocked['task_id']}",
+        headers={"Authorization": f"Bearer {fresh}"},
+    )
+    assert restored.status_code == 200
+    assert restored.json()["status"] == "blocked"
+    assert restored.json()["context_snapshot"]["quota_checkpoint"] is True

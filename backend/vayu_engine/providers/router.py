@@ -352,7 +352,7 @@ class ProviderRouter:
             self._last_checks[target] = result
             return result
 
-        cooling, rem = self.is_in_cooldown(target, self.active_model)
+        cooling, rem = self.is_in_cooldown(target, model)
         if cooling and simulated_status is None:
             result = ProviderCheckResult(
                 provider=target,
@@ -632,6 +632,72 @@ class ProviderRouter:
             raise ValueError("local_fallback_cannot_be_disabled")
         spec.enabled = bool(enabled)
         return self._serialize_model(spec, include_admin=True)
+
+    def quota_hold(self) -> tuple[bool, int, str | None]:
+        """Return whether a configured cloud model is inside a quota cooldown."""
+        longest = 0
+        held: str | None = None
+        for spec in self.catalog.values():
+            if spec.provider == "deterministic_local" or not spec.enabled or not spec.configured:
+                continue
+            cooling, remaining = self.is_in_cooldown(spec.provider, spec.model_id)
+            bucket = self._buckets.get(self._bucket_key(spec.provider, spec.model_id))
+            quota = bucket is not None and bucket.last_error_kind == ProviderErrorKind.QUOTA_EXHAUSTED
+            if cooling and quota and remaining >= longest:
+                longest = remaining
+                held = spec.model_id
+        if held is None:
+            return False, 0, None
+        return True, longest, held
+
+    def retry_text_with_local_fallback(
+        self,
+        *,
+        preferred_model: str,
+        simulated_status: int,
+        expression: str,
+        require_vision: bool = False,
+    ) -> dict[str, Any]:
+        """Retry one failed cloud text task on the local engine. No network call is made."""
+        from vayu_engine.tools.calculator import CalculatorError, safe_calculate
+
+        spec = self.catalog.get(preferred_model)
+        if spec is None or spec.provider == "deterministic_local":
+            raise ValueError("preferred_model_unavailable")
+        if require_vision:
+            return {
+                "ok": False,
+                "fallback_used": False,
+                "fallback_model": None,
+                "reason": "no_vision_fallback",
+                "attempts": 1,
+                "paid_called": False,
+                "inference": "not_run",
+                "result": None,
+            }
+        if simulated_status not in {408, 502, 503, 504}:
+            raise ValueError("retry_not_authorized")
+        kind = (
+            ProviderErrorKind.TIMEOUT
+            if simulated_status == 408
+            else ProviderErrorKind.SERVICE_UNAVAILABLE
+        )
+        try:
+            calculated = safe_calculate(expression)
+        except CalculatorError as exc:
+            raise ValueError("local_fallback_unsupported") from exc
+        return {
+            "ok": True,
+            "fallback_used": True,
+            "fallback_model": "vayu-local-rules-v1",
+            "original_model": preferred_model,
+            "original_error": kind.value,
+            "attempts": 2,
+            "paid_called": False,
+            "inference": "local_rules",
+            "result": calculated["result"],
+            "expression": calculated["expression"],
+        }
 
     def select_model_for_task(
         self, *, require_vision: bool = False, preferred_model: str | None = None

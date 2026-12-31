@@ -268,6 +268,59 @@ def test_notes_ask_follow_up_ambiguity_and_stale_approval(tmp_path, monkeypatch)
     assert "PRIVATE-MARKER-C" not in str(audit)
 
 
+def test_notes_stop_after_save_and_resume_without_duplicate(tmp_path, monkeypatch):
+    app, client = _make_client(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    user_b = _pair(client, USER_B_KEY)
+    _grant_notes(client, owner)
+    saved = client.post(
+        "/notes",
+        headers=user_b,
+        json={"title": "Lab", "content": "Sample 7 used 12 mL", "idempotency_key": "save-1"},
+    ).json()
+    planned = client.post(
+        "/commands",
+        headers=user_b,
+        json={
+            "text": f"Change {saved['note_id']} to Sample 7 used 15 mL",
+            "mode": "agent",
+            "session_id": "notes-stop",
+            "device": "desktop",
+        },
+    ).json()
+    assert planned["status"] == "awaiting_confirmation"
+    cancelled = client.post(
+        f"/tasks/{planned['task_id']}/cancel",
+        headers=user_b,
+    ).json()
+    assert cancelled["status"] == "cancelled"
+    unchanged = client.get(f"/notes/{saved['note_id']}", headers=user_b).json()
+    assert unchanged["content"] == "Sample 7 used 12 mL"
+    assert unchanged["revision"] == 1
+
+    restarted = TestClient(create_app(app.state.vayu.config))
+    resumed = _pair(restarted, USER_B_KEY)
+    again = restarted.post(
+        "/notes",
+        headers=resumed,
+        json={"title": "Lab", "content": "Sample 7 used 12 mL", "idempotency_key": "save-1"},
+    ).json()
+    assert again["note_id"] == saved["note_id"]
+    listed = restarted.get("/notes", headers=resumed).json()
+    assert len([row for row in listed if row["note_id"] == saved["note_id"]]) == 1
+    ask = restarted.post(
+        "/commands",
+        headers=resumed,
+        json={
+            "text": "Which note says 12 mL?",
+            "mode": "ask",
+            "session_id": "notes-resume",
+            "device": "desktop",
+        },
+    ).json()
+    assert ask["context_snapshot"]["note_citation"]["note_id"] == saved["note_id"]
+
+
 def test_calc_follow_up_and_conflict_quotes_both_sources(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
     user_b = _pair(client, USER_B_KEY)
