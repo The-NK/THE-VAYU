@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `42a3def9e45a026671dce65a31e2a5b82bb04935`
+- Tested source SHA: `61fc2f4f5b9461cec98dc264d8ba05d99a33e48b`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -787,6 +787,12 @@ Tested source SHA: b9d4d9ae20f37bb9b965201029dc2627eb4f4fc4. Verification: ruff 
 The remaining-work record lists existing backend packages and groups open lead rows. Original identifiers stay in the contract. The owner progress note keeps release NOT READY and does not treat historical verified counts as current evidence. Work stayed on the intelligence branch. No merge or deploy was performed.
 
 Tested source SHA: 42a3def9e45a026671dce65a31e2a5b82bb04935. Verification: ruff clean; pytest **487 passed**; contract check 1125/1125 and 280/280. Pytest digest eb5a498494812445c3b3a791dad5646499b7b7a99eb1cc2212cd259633d61a7e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1548, IMPLEMENTED_NOT_VERIFIED 800, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 101
+
+Owner pause stopped a later command note write and schedule tick. The note written before pause stayed readable. Agent state listed the planned task and the active schedule. Resume required the recorded checkpoint id. R136.05 stays open because per-stage input hashes were not checked.
+
+Tested source SHA: 61fc2f4f5b9461cec98dc264d8ba05d99a33e48b. Verification: ruff clean; pytest **488 passed**; contract check 1125/1125 and 280/280. Pytest digest 1212df3fad433b50ded541b0129cf9d45767021255327e1c206e7313119b2b6a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1543, IMPLEMENTED_NOT_VERIFIED 805, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
