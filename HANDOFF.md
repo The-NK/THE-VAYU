@@ -4,7 +4,7 @@ Tested revision: this certification record, on `cursor/native-desktop-control-31
 
 ## What was checked
 
-Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 76, FAILED 2, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 6, NOT_RUN 23.
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 77, FAILED 2, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 23.
 
 - A second device could not replay an approval, and a second PC could not finish another PC's job.
 - A plan edit rejected the earlier approval. Cancel after the first step delivered no second job.
@@ -14,12 +14,13 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Private fetches and a private redirect were rejected. A forged job result from another PC returned 404.
 - File-mode replay of 60 hashed FLEURS clips matched the earlier hypotheses. Word error stayed 9.1, 10.1 and 16.9 percent. The streaming product boundary returned different text on some clips.
 - Held-out Telugu command clips scored 64.5 percent word error. The other held-out languages were not run.
+- Edge rendered the generated slides, including Hindi and Telugu text.
 
 ## Known gaps
 
 - AX-12.1 failed because the product does not return route, intent, or argument for the 2000 phrases.
 - AX-19.1 failed because the product has no adapter for the seven calculation groups.
-- 23 AX gates are still unrun. 6 implemented gates still need a recheck.
+- 23 AX gates are still unrun. 5 implemented gates still need a recheck.
 - The emulator did not boot. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
 - The installed desktop binary was not rebuilt for this record.
 

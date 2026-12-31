@@ -1,6 +1,6 @@
 # Approval, isolation and speech replay · 30 December 2026
 
-Code under test `04718b1`. Windows Server 2022 virtual machine. Unit, API, file, speech and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 76. FAILED 2. NOT_RUN 23.
+Code under test `04718b1`. Windows Server 2022 virtual machine. Unit, API, file, speech and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 77. FAILED 2. NOT_RUN 23.
 
 | Check | Result |
 |---|---|
@@ -11,6 +11,7 @@ Code under test `04718b1`. Windows Server 2022 virtual machine. Unit, API, file,
 | Speech file mode | 60 of 60 earlier hypotheses matched. WER 9.1, 10.1, 16.9 |
 | Speech streaming | Product boundary returned 200 for all 60 clips. Some transcripts differed from the file-mode benchmark |
 | Held-out Telugu | 28 clips, file-mode WER 64.5 percent. Other languages not run |
+| Slides | Edge rendered English slides in order, and Hindi and Telugu text stayed shaped |
 | Phrases and calculations | AX-12.1 and AX-19.1 remain FAILED |
 
 ---

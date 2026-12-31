@@ -38,13 +38,13 @@ AX-09.4,BLOCKED,This machine has no microphone. Capture after Stop could not be 
 AX-10.1,NOT_RUN,The floating control over another app was not rechecked on this binary.
 AX-10.2,NOT_RUN,Drag and snap across a restart was not rechecked.
 AX-10.3,NOT_RUN,Native rendering of visual settings was not rechecked.
-AX-10.4,IMPLEMENTED_NOT_VERIFIED,The Windows installer built. A clean container build of orb assets was not run.
+AX-10.4,IMPLEMENTED_NOT_VERIFIED,A local production build wrote orb.html and every asset it references. A clean container build of those assets was not run.
 AX-11.1,IMPLEMENTED_NOT_VERIFIED,supreme_e2e passed twice on this tree, including an opened Wikipedia citation. Contrast frames were not recaptured for this binary.
 AX-11.2,NOT_RUN,Keyboard reach of Stop was not rechecked.
 AX-11.3,NOT_RUN,Text scaling was not rechecked.
 AX-11.4,BLOCKED,NVDA and TalkBack were not available.
 AX-12.1,FAILED,"All 2000 public utterances returned HTTP 200 in ask mode. The command boundary rejected a fixture field. No response contained route, intent or argument. 190 rows proposed an app or desktop action, and ask mode skipped each one."
-AX-12.2,NOT_RUN,Six phrases outside the pack were sealed. Each returned assistant_plan. They were not scored by a separate evaluator against reserved expected labels.
+AX-12.2,NOT_RUN,Six sealed phrases each returned assistant_plan in ask mode and executed nothing. The reserved labels were no move, no typing, or list only. The product did not return those intent labels.
 AX-12.3,VERIFIED,Move Notepad with two Notepad windows open ran nothing. The observer saw no move.
 AX-12.4,VERIFIED,The five study forms produced the same Edge-right and Notepad-left rectangles.
 AX-13.1,VERIFIED,All 60 FLEURS clip hashes matched the earlier manifest. File-mode replay matched all 60 earlier hypotheses. Word error stayed 9.1, 10.1 and 16.9 percent. The streaming product boundary returned different text on some clips.
@@ -72,7 +72,7 @@ AX-18.2,VERIFIED,Two supreme_e2e runs opened the cited Wikipedia page and found 
 AX-18.3,VERIFIED,The unavailable fixture returned unavailable with no evidence. A found page whose reader failed returned inaccessible, with no citation kept.
 AX-18.4,VERIFIED,A sparse Wikipedia query returned insufficient_evidence with no evidence. A live Python query completed with two opened citations.
 AX-19.1,FAILED,The kit reference matched 350 of 350 calculations. The product has no adapter for those seven fixture groups, so the separate product run matched 0.
-AX-19.2,IMPLEMENTED_NOT_VERIFIED,"pypdf read the PDF in order. openpyxl read the sheet and the SUM formula. The HTML kept slide order and had no script tag. Slides were not rendered, and script shaping was not checked."
+AX-19.2,VERIFIED,"pypdf read the PDF in order. openpyxl read the sheet and the SUM formula. Edge rendered the slides in order. A second deck kept Hindi and Telugu headings and bullets, and the rendered text stayed shaped. The new slide digest is b2c5155214dc2514996019fc7c144d63cfb162594e1a22a3aaab6d000a51b257."
 AX-19.3,VERIFIED,"A qty column containing 2 and two returned 422 and named qty on row 3. No mixed spreadsheet was written, and the earlier sheet stayed unchanged. Damaged JSON returned 422."
 AX-19.4,VERIFIED,A docx export returned 422 and wrote no file. A PDF control was written and opened.
 AX-20.1,VERIFIED,A case-only rename and a rename onto an existing file were refused before any move. The file hashes stayed the same.
@@ -88,8 +88,8 @@ AX-22.2,VERIFIED,HTTP and private HTTPS destinations returned 403. A redirect to
 AX-22.3,VERIFIED,A second enrolled PC sent a completion for a job claimed by the first PC and received 404. The task stayed executing until the first PC reported once.
 AX-22.4,IMPLEMENTED_NOT_VERIFIED,The lost-receipt gap now has a live test. Other historical findings were not re-triaged.
 AX-23.1,IMPLEMENTED_NOT_VERIFIED,The installer built from this tree. Dependency versions were not compared with a clean machine.
-AX-23.2,NOT_RUN,A detect-secrets scan of the engine, desktop source, built client and Android source found no hits. A synthetic server-only marker was not introduced into a build.
-AX-23.3,NOT_RUN,An SBOM was not produced.
+AX-23.2,NOT_RUN,A synthetic server marker was used as the pairing key. The fresh desktop client build and the engine log contained no copy of it. The native package was not rebuilt for this marker.
+AX-23.3,NOT_RUN,The engine declares fastapi, pydantic, pydantic-settings, uvicorn, cryptography and tzdata 2026.6. The desktop crate is 0.4.0 and the web package is 0.1.0. Android has no Gradle lockfile, so that inventory stays unresolved.
 AX-23.4,VERIFIED,The installer is described as a test build. It is not called a signed release.
 AX-24.1,NOT_RUN,Crash injection at every stage was not run. The kit interruptions are a model only.
 AX-24.2,NOT_RUN,Two workers claiming one action was not exercised.
@@ -97,8 +97,8 @@ AX-24.3,VERIFIED,After cancel, a late done report left the task cancelled and di
 AX-24.4,VERIFIED,On the rebuilt install a damaged move record was set aside and Undo moved nothing.
 AX-25.1,VERIFIED,The same 100-stop measurement met the 100 ms p95 limit.
 AX-25.2,VERIFIED,supreme_e2e kept the page usable with a 600 ms injected delay.
-AX-25.3,NOT_RUN,Repeated jobs were not measured for resource growth.
-AX-25.4,NOT_RUN,Reconnect under load was not measured.
+AX-25.3,NOT_RUN,After 40 ask tasks and 20 cancels, engine memory rose from 60825600 to 62746624 bytes and stayed there for 2 seconds. Handles were not counted.
+AX-25.4,NOT_RUN,A restarted engine answered health in 1086 ms and a plan command 11 ms later. Pending work and a disconnected peer were not included.
 AX-26.1,VERIFIED,The rebuilt installer ran on this Windows Server 2022 virtual machine and arranged real windows.
 AX-26.2,VERIFIED,The observer recorded Edge and Notepad moves made by the installed app.
 AX-26.3,VERIFIED,Study space and the lost reply after a kill were repeated on the rebuilt install.
