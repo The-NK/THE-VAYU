@@ -1990,3 +1990,77 @@ def test_durable_store_health_backup_and_idempotency(world):
     assert user.get("/todos").json() == []
     assert (cfg.data_dir / "vayu_state.db").is_file()
     assert (cfg.data_dir / "state_checkpoint.enc").is_file()
+
+
+def test_offline_search_keeps_provenance_and_honest_limits(world):
+    _cfg, app, owner, _other, _user = world
+    refused = owner.post(
+        "/research/query",
+        json={"query": "public topic", "require_general_search": True},
+    ).json()
+    assert refused["status"] == "unavailable"
+    assert refused["general_web_search_used"] is False
+    fetched = owner.post(
+        "/research/fetch-url",
+        json={"url": "https://docs.example.test/known"},
+    ).json()
+    assert fetched["retrieval_status"] == "inaccessible"
+    assert "search" not in fetched
+    subjects = [
+        "government public records",
+        "technical protocol notes",
+        "educational course outline",
+        "local library hours",
+    ]
+    for subject in subjects:
+        result = owner.post(
+            "/research/query",
+            json={"query": subject, "test_fixture": "conflict", "force_refresh": True},
+        ).json()
+        assert result["evidence"]
+        item = result["evidence"][0]
+        assert item["url"].startswith("https://")
+        assert item["title"]
+        assert result["budget"]["calls_used"] <= result["budget"]["max_calls"]
+    fresh = owner.post(
+        "/research/query",
+        json={"query": "current latency", "test_fixture": "freshness_mix", "freshness_days": 30},
+    ).json()
+    assert [item.get("title") for item in fresh.get("evidence") or []] == ["Recent Update"]
+    snippet = owner.post(
+        "/research/query",
+        json={"query": "latency study", "test_fixture": "conflict"},
+    ).json()
+    assert snippet["claim_support"]["snippet_only"] is True
+    assert snippet["claim_support"]["citation_count"] == 0
+    assert snippet["evidence"][0]["claim_basis"] == "context_only"
+    page = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict", "page": 2, "limit": 4},
+    ).json()
+    assert page["search_request"]["page"] == 2
+    empty = owner.post(
+        "/research/query",
+        json={"query": "zzzz-no-match-subject", "test_fixture": "conflict", "domain_filter": "missing.example"},
+    ).json()
+    assert empty["status"] == "insufficient_evidence"
+    assert empty["evidence"] == []
+    assert owner.post("/owner/reauth", json={"pairing_key": OWNER_KEY}).status_code == 200
+    created = owner.post(
+        "/owner/credentials",
+        json={"provider": "tavily", "label": "rate", "secret_value": "tvly-synthetic-rate-key-0001"},
+    )
+    assert created.status_code == 200
+
+    class _Limited:
+        def search(self, req, *, api_key):
+            del req, api_key
+            raise RuntimeError("tavily_http_429")
+
+    app.state.vayu.research._tavily_adapter = _Limited()
+    limited = owner.post(
+        "/research/query",
+        json={"query": "public topic", "require_general_search": True, "force_refresh": True},
+    ).json()
+    assert limited["status"] == "rate_limited"
+    assert limited["evidence"] == []

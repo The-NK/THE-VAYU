@@ -814,11 +814,22 @@ class ResearchEngine:
                         break
                     except (urllib.error.URLError, TimeoutError, OSError, RuntimeError, ValueError) as exc:
                         # Never interpolate api_key into error notes
-                        safe_err = f"{pid}:{type(exc).__name__}"
+                        detail = str(exc)
+                        if detail.startswith(("tavily_http_", "brave_http_")):
+                            safe_err = f"{pid}:{detail}"
+                        else:
+                            safe_err = f"{pid}:{type(exc).__name__}"
                         errors.append(safe_err)
                 else:
                     fallback_reason = "; ".join(errors)
-                    if require_general_search:
+                    if require_general_search and any(item.endswith("_429") for item in errors):
+                        status = "rate_limited"
+                        source_mode = "general_search_unavailable"
+                        provider_used = "none"
+                        uncertainty_note = (
+                            "General web search returned a rate limit. No fabricated citations returned."
+                        )
+                    elif require_general_search:
                         status = "unavailable"
                         source_mode = "general_search_unavailable"
                         provider_used = "none"
