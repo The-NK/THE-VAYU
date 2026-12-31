@@ -15,6 +15,7 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.After
@@ -165,5 +166,105 @@ class SessionRestoreTest {
         model.dispatchCommand("list events")
         withTimeout(10_000) { while (sessions.isEmpty() || model.uiState.value.isThinking) delay(20) }
         assertEquals(listOf("reconnectsession"), sessions)
+    }
+
+    @Test
+    fun failedPermissionReadDoesNotTurnSafetyOff() = runBlocking {
+        var permissionReads = 0
+        val micGranted =
+            """[{"permission_id":"voice.microphone","title":"Microphone","description":"Dictate","scope":"device","granted":true}]"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/permissions" -> {
+                        permissionReads += 1
+                        if (permissionReads == 1) MockResponse().setBody(micGranted)
+                        else MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (model.uiState.value.permissions.none { it.permissionId == "voice.microphone" && it.granted }) delay(20)
+        }
+        model.refreshDashboard()
+        delay(
+            com.vayu.agent.domain.recovery.ClientRecovery.TASK_LIST_RETRY_DELAY_MS *
+                com.vayu.agent.domain.recovery.ClientRecovery.TASK_LIST_RETRY_LIMIT + 400
+        )
+        assertTrue(model.uiState.value.paired)
+        assertTrue(model.uiState.value.permissions.any { it.permissionId == "voice.microphone" && it.granted })
+        assertTrue(permissionReads > 1)
+    }
+
+    @Test
+    fun failedPermissionRetryRestoresSafetyGrantWithoutInventingOne() = runBlocking {
+        var permissionReads = 0
+        val micGranted =
+            """[{"permission_id":"voice.microphone","title":"Microphone","description":"Dictate","scope":"device","granted":true}]"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/permissions" -> {
+                        permissionReads += 1
+                        if (permissionReads == 1) {
+                            MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        } else {
+                            MockResponse().setBody(micGranted)
+                        }
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(
+            repository = VayuRepository().apply { use(endpoint()) },
+            savedSessionToken = "live-token",
+            savedSessionId = "reconnectsession"
+        )
+        delay(80)
+        assertTrue(model.uiState.value.permissions.none { it.permissionId == "voice.microphone" && it.granted })
+        withTimeout(10_000) {
+            while (model.uiState.value.permissions.none { it.permissionId == "voice.microphone" && it.granted }) delay(20)
+        }
+        assertTrue(model.uiState.value.paired)
+        assertTrue(permissionReads >= 2)
+    }
+
+    @Test
+    fun revokedSessionDuringFollowSignsOutWithoutInventingCompletion() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1" -> MockResponse().setResponseCode(401)
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.EXECUTING) delay(20)
+        }
+        withTimeout(10_000) { while (model.uiState.value.paired) delay(20) }
+        assertEquals("Session expired. Pair again.", model.uiState.value.statusBanner)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+        assertFalse(model.uiState.value.paired)
     }
 }

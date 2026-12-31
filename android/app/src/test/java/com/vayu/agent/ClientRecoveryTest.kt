@@ -42,6 +42,9 @@ class ClientRecoveryTest {
         assertFalse(ClientRecovery.shouldRetryTaskListRestore(3, sessionLive = true, paired = true))
         assertFalse(ClientRecovery.shouldRetryTaskListRestore(1, sessionLive = false, paired = true))
         assertFalse(ClientRecovery.shouldRetryTaskListRestore(1, sessionLive = true, paired = false))
+        assertTrue(ClientRecovery.shouldRetryLiveSessionRead(1, sessionLive = true, paired = true))
+        assertFalse(ClientRecovery.shouldRetryLiveSessionRead(3, sessionLive = true, paired = true))
+        assertFalse(ClientRecovery.shouldRetryLiveSessionRead(1, sessionLive = false, paired = true))
     }
 
     private fun task(id: String, status: TaskStage) = TaskFeedItem(

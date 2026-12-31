@@ -390,7 +390,11 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         }.getOrDefault(emptyList()).takeIf { live(started, active) }.orEmpty()
     }
 
-    suspend fun fetchPermissions(): List<PermissionItemUi> = withContext(Dispatchers.IO) {
+    /**
+     * Safety grants as the engine sees them now, or null when the list can't
+     * be read. Null is not an empty grant list and must not turn Safety off.
+     */
+    suspend fun readPermissions(): List<PermissionItemUi>? = withContext(Dispatchers.IO) {
         val started = epoch
         val active = connection
         runCatching {
@@ -398,8 +402,10 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             active.client.newCall(req).execute().use { resp ->
                 json.decodeFromString<List<PermissionItemUi>>(resp.body?.string().orEmpty())
             }
-        }.getOrDefault(emptyList()).takeIf { live(started, active) }.orEmpty()
+        }.getOrNull()?.takeIf { live(started, active) }
     }
+
+    suspend fun fetchPermissions(): List<PermissionItemUi> = readPermissions().orEmpty()
 
     suspend fun togglePermission(permissionId: String, granted: Boolean): Boolean =
         withContext(Dispatchers.IO) {

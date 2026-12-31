@@ -100,17 +100,23 @@ class CommandViewModel(
         var failedAttempts = 0
         while (live(started) && repository.paired()) {
             val tasks = repository.fetchTasks()
-            if (!live(started) || !repository.paired()) return
+            if (!live(started)) return
+            if (!repository.paired()) {
+                dropExpiredSession(started)
+                return
+            }
             if (tasks != null) {
                 applyRestoredTasks(tasks, started)
                 return
             }
             failedAttempts += 1
             if (!ClientRecovery.shouldRetryTaskListRestore(failedAttempts, live(started), repository.paired())) {
+                dropExpiredSession(started)
                 return
             }
             delay(ClientRecovery.TASK_LIST_RETRY_DELAY_MS)
         }
+        dropExpiredSession(started)
     }
 
     private fun applyRestoredTasks(tasks: List<TaskFeedItem>, started: Int) {
@@ -143,6 +149,13 @@ class CommandViewModel(
     private fun persistClearedSession() {
         saveSessionToken(null)
         saveSessionId(null)
+    }
+
+    private fun dropExpiredSession(started: Int) {
+        if (!live(started) || repository.paired()) return
+        val draft = _uiState.value.commandInput
+        persistClearedSession()
+        _uiState.value = signedOut(ClientRecovery.sessionExpiredMessage()).copy(commandInput = draft)
     }
 
     private fun beginSession() {
@@ -416,6 +429,10 @@ class CommandViewModel(
                 val next = repository.fetchTask(startedTask.taskId)
                 if (!live(started)) return
                 if (next == null) {
+                    if (!repository.paired()) {
+                        dropExpiredSession(started)
+                        return
+                    }
                     missed += 1
                     if (ClientRecovery.shouldLabelFollowDisconnect(missed)) {
                         _uiState.update { state ->
@@ -594,13 +611,20 @@ class CommandViewModel(
     fun refreshDashboard() {
         val started = generation
         viewModelScope.launch {
-            val perms = repository.fetchPermissions()
+            restoreSafetyPermissions(started)
+            if (!live(started) || !repository.paired()) {
+                dropExpiredSession(started)
+                return@launch
+            }
             val routines = repository.fetchRoutines()
             val memory = repository.fetchMemorySummary()
             if (!live(started)) return@launch
+            if (!repository.paired()) {
+                dropExpiredSession(started)
+                return@launch
+            }
             _uiState.update { state ->
                 state.copy(
-                    permissions = perms,
                     routines = routines,
                     memoryItems = memory
                 )
@@ -608,6 +632,28 @@ class CommandViewModel(
             refreshAuditAndSecurity(started)
             restoreEngineTasks(started)
         }
+    }
+
+    private suspend fun restoreSafetyPermissions(started: Int) {
+        var failedAttempts = 0
+        while (live(started) && repository.paired()) {
+            val permissions = repository.readPermissions()
+            if (!live(started)) return
+            if (!repository.paired()) {
+                dropExpiredSession(started)
+                return
+            }
+            if (permissions != null) {
+                _uiState.update { state -> state.copy(permissions = permissions) }
+                return
+            }
+            failedAttempts += 1
+            if (!ClientRecovery.shouldRetryLiveSessionRead(failedAttempts, live(started), repository.paired())) {
+                return
+            }
+            delay(ClientRecovery.TASK_LIST_RETRY_DELAY_MS)
+        }
+        dropExpiredSession(started)
     }
 
     private suspend fun refreshAuditAndSecurity(started: Int = generation) {

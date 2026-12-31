@@ -46,4 +46,10 @@ object ClientRecovery {
         sessionLive: Boolean,
         paired: Boolean
     ): Boolean = sessionLive && paired && failedAttempts < TASK_LIST_RETRY_LIMIT
+
+    fun shouldRetryLiveSessionRead(
+        failedAttempts: Int,
+        sessionLive: Boolean,
+        paired: Boolean
+    ): Boolean = shouldRetryTaskListRestore(failedAttempts, sessionLive, paired)
 }
