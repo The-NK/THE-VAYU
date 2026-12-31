@@ -821,6 +821,7 @@ export function App() {
     );
 
   const visibleTasks = tasks
+    .filter((t) => !session || !t.account_id || t.account_id === session.account_id)
     .filter((t) =>
       taskFilter === "all"
         ? true
@@ -828,9 +829,12 @@ export function App() {
           ? t.status === "completed"
           : t.status !== "completed",
     )
-    .filter((t) =>
-      (t.normalized_input + t.summary).toLowerCase().includes(query.toLowerCase()),
-    );
+    .filter((t) => {
+      const needle = query.toLowerCase();
+      return (t.normalized_input + " " + t.summary + " " + t.created_at)
+        .toLowerCase()
+        .includes(needle);
+    });
 
   return (
     <div className="shell" {...rootAttrs}>
