@@ -176,6 +176,113 @@ class CommandClientRecoveryTest {
     }
 
     @Test
+    fun retryingALostReplyReusesTheSameCommandKey() = runBlocking {
+        val keys = mutableListOf<String>()
+        var commands = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return when (request.path) {
+                    "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    "/commands" -> {
+                        commands += 1
+                        keys += request.getHeader("Idempotency-Key").orEmpty()
+                        if (commands == 1) {
+                            MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        } else {
+                            MockResponse().setBody("""{"task_id":"t1","status":"completed","summary":"Opened Notepad."}""")
+                        }
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.updateCommandInput("open notepad")
+        model.submitTextCommand()
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking || model.uiState.value.recentTasks.isEmpty()) delay(20)
+        }
+        model.submitTextCommand()
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking || commands < 2) delay(20)
+        }
+        assertEquals(2, commands)
+        assertEquals(2, keys.size)
+        assertTrue(keys[0].isNotBlank())
+        assertEquals(keys[0], keys[1])
+    }
+
+    @Test
+    fun aDifferentCommandAfterALostReplyUsesANewKey() = runBlocking {
+        val keys = mutableListOf<String>()
+        var commands = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return when (request.path) {
+                    "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    "/commands" -> {
+                        commands += 1
+                        keys += request.getHeader("Idempotency-Key").orEmpty()
+                        if (commands == 1) {
+                            MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        } else {
+                            MockResponse().setBody("""{"task_id":"t2","status":"completed","summary":"Listed events."}""")
+                        }
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.updateCommandInput("open notepad")
+        model.submitTextCommand()
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking || model.uiState.value.recentTasks.isEmpty()) delay(20)
+        }
+        model.updateCommandInput("list events")
+        model.submitTextCommand()
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking || commands < 2) delay(20)
+        }
+        assertEquals(2, keys.size)
+        assertTrue(keys[0].isNotBlank())
+        assertTrue(keys[0] != keys[1])
+    }
+
+    @Test
+    fun aRevokedSessionDoesNotSendALaterCommand() = runBlocking {
+        var commands = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                "/commands" -> {
+                    commands += 1
+                    MockResponse().setResponseCode(401)
+                }
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.updateCommandInput("open notepad")
+        model.submitTextCommand()
+        withTimeout(10_000) { while (model.uiState.value.paired) delay(20) }
+        model.updateCommandInput("list events")
+        model.submitTextCommand()
+        delay(200)
+        assertEquals(1, commands)
+        assertFalse(model.uiState.value.paired)
+    }
+
+    @Test
     fun revokedSessionRestoresTheDraftAndAsksToPairAgain() = runBlocking {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = when (request.path) {

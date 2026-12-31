@@ -60,6 +60,8 @@ class CommandViewModel(
     val voiceState = voiceManager?.state
     private val voiceDraft = VoiceDraftSession()
     private var liveVoiceToken = 0
+    private var pendingCommandText: String? = null
+    private var pendingCommandKey: String? = null
 
     init {
         _uiState.value.engine?.let(repository::use)
@@ -244,21 +246,31 @@ class CommandViewModel(
 
     fun dispatchCommand(text: String, isVoice: Boolean = false) {
         val mode = _uiState.value.activeMode
+        val commandKey = if (pendingCommandText == text && pendingCommandKey != null) {
+            pendingCommandKey!!
+        } else {
+            java.util.UUID.randomUUID().toString()
+        }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isThinking = true, statusBanner = null)
             val result = repository.submitCommand(
                 text = text,
                 sessionId = _uiState.value.activeSessionId,
                 isVoice = isVoice,
-                mode = mode
+                mode = mode,
+                idempotencyKey = commandKey
             )
             if (!repository.paired()) {
+                pendingCommandText = null
+                pendingCommandKey = null
                 _uiState.value = signedOut(ClientRecovery.sessionExpiredMessage()).copy(
                     commandInput = text
                 )
                 return@launch
             }
             if (ClientRecovery.isUnverified(result)) {
+                pendingCommandText = text
+                pendingCommandKey = commandKey
                 val others = _uiState.value.recentTasks.filter { it.taskId != result.taskId }
                 _uiState.value = _uiState.value.copy(
                     isThinking = false,
@@ -270,6 +282,8 @@ class CommandViewModel(
                 return@launch
             }
             // A correction comes back as the task it changed, which may be in the list already.
+            pendingCommandText = null
+            pendingCommandKey = null
             val others = _uiState.value.recentTasks.filter { it.taskId != result.taskId }
             val updatedFeed = (listOf(result) + others).take(25)
             _uiState.value = _uiState.value.copy(
