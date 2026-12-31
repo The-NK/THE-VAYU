@@ -49,6 +49,8 @@ export const SPEECH_LANGUAGES: Array<[string, string]> = [
 
 export interface VoiceOptions {
   engineLanguages?: string[];
+  /** Latest paired-engine languages. Null means capabilities are not known yet. */
+  readEngineLanguages?: () => string[] | null;
   inputDeviceId?: string;
   rate?: number;
   voiceUri?: string;
@@ -319,9 +321,22 @@ export function useVoice(
         );
       if (installed) set("Loading local speech");
       const language = lang.split("-")[0];
+      const offered =
+        options.readEngineLanguages?.() ?? options.engineLanguages ?? null;
+      // A paired engine that already offers at least one language owns the
+      // missing-model report. Do not fall back to browser or stand-in recognition.
+      if (
+        !installed &&
+        offered &&
+        offered.length > 0 &&
+        !offered.includes(language)
+      )
+        return finish(
+          "The speech model for this language is not installed. Type a command.",
+        );
       const capture = installed
         ? await (await import("./local")).prepare(cancel.signal, quick)
-        : options.engineLanguages?.includes(language)
+        : offered?.includes(language)
           ? captureForEngine(language, cancel.signal)
           : null;
       if (!Provider && !capture)

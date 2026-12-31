@@ -292,9 +292,11 @@ export function SettingsCenter({
               <strong>
                 {engineLanguages.includes(speechLang.split("-")[0])
                   ? "By your paired Vayu engine. Recordings are not stored or sent to a speech provider."
-                  : speechLang === "quick" || speechLang === "en-US"
-                    ? "Local Vosk WASM when model installed (browser fallback asks consent)."
-                    : "Browser speech recognition (explicit consent required if cloud)."}
+                  : engineLanguages.length > 0
+                    ? "The speech model for this language is not installed. Type a command."
+                    : speechLang === "quick" || speechLang === "en-US"
+                      ? "Local Vosk WASM when model installed (browser fallback asks consent)."
+                      : "Browser speech recognition (explicit consent required if cloud)."}
               </strong>
             </p>
             <div className="setting-row">

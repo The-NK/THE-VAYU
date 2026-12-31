@@ -668,6 +668,35 @@ try {
     await stubEngine(page, extra);
     await installSpeech(page);
     await pair(page);
+    await page.getByLabel("Speech language").selectOption("fr-FR");
+    await page.getByLabel("Command", { exact: true }).fill("keep french draft");
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByRole("alert").waitFor();
+    assert.match(
+      await page.getByRole("alert").innerText(),
+      /speech model for this language is not installed/i,
+    );
+    assert.equal(await page.getByLabel("Command", { exact: true }).inputValue(), "keep french draft");
+    assert.notEqual(await page.locator("h1").first().innerText(), "Listening");
+    assert.equal(await page.evaluate(() => window.__tracks.length), 0);
+    assert.equal(extra.uploads, 0);
+    await page.getByLabel("Command", { exact: true }).fill("typed after french");
+    assert.equal(
+      await page.getByLabel("Command", { exact: true }).inputValue(),
+      "typed after french",
+    );
+    passed.push("unavailable language keeps typed draft");
+    await page.close();
+  }
+
+  {
+    const extra = { speech: ["en"], uploads: 0 };
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
     await page.getByRole("button", { name: "Dictate", exact: true }).click();
     await page.getByText("Listening", { exact: true }).first().waitFor();
     await page.getByRole("button", { name: "Stop", exact: true }).click();

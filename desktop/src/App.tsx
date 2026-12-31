@@ -148,16 +148,30 @@ export function App() {
   const copy = LOCALES[settings.displayLocale] || LOCALES.en;
 
   const [engineLanguages, setEngineLanguages] = useState<string[]>([]);
+  const engineSpeech = useRef({ known: false, languages: [] as string[] });
+  async function refreshEngineLanguages() {
+    if (!paired) {
+      engineSpeech.current = { known: false, languages: [] };
+      setEngineLanguages([]);
+      return;
+    }
+    try {
+      const table = await vayuApi.getCapabilities();
+      const languages = table.speech_languages ?? [];
+      engineSpeech.current = { known: true, languages };
+      setEngineLanguages(languages);
+    } catch {
+      // Keep the last known snapshot if this refresh fails.
+    }
+  }
   useEffect(() => {
-    if (!paired) return setEngineLanguages([]);
-    vayuApi
-      .getCapabilities()
-      .then((table) => setEngineLanguages(table.speech_languages ?? []))
-      .catch(() => {});
+    void refreshEngineLanguages();
   }, [paired]);
 
   const voice = useVoice(setInput, notice, {
     engineLanguages,
+    readEngineLanguages: () =>
+      engineSpeech.current.known ? engineSpeech.current.languages : null,
     inputDeviceId: settings.inputDeviceId,
     rate: settings.voiceRate,
     voiceUri: settings.voiceUri,
@@ -403,7 +417,7 @@ export function App() {
     return () => clearInterval(id);
   }, [alarms, reminders]);
 
-  function startDictation() {
+  async function startDictation() {
     if (voice.phase === "Listening") return voice.end.current();
     if (!granted("voice.microphone")) {
       return notice("Enable Microphone & Voice in Permissions first.");
@@ -413,6 +427,7 @@ export function App() {
     if (input.trim() && !confirm("Replace the current draft with dictation?")) return;
     // Keep the typed draft until recognition actually produces text. Mute,
     // missing devices, denial and a declined cloud prompt must leave typing intact.
+    if (paired) await refreshEngineLanguages();
     void voice.listen();
   }
 
