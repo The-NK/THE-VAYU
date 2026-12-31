@@ -671,3 +671,55 @@ def test_preference_purpose_and_project_summary_correction(world):
     kept = next(item for item in restarted.get("/memory").json()["projects"] if item["name"] == "Atlas")
     assert kept["summary"] == "The draft is still open."
     assert kept["previous_summary"] == "Model summary says the draft is final."
+
+
+def test_answer_detail_technical_guess_and_varied_domains(world):
+    _cfg, _app, owner, _other, _user = world
+    assert owner.post(
+        "/memory/preferences",
+        json={"key": "detail", "value": "short", "purpose": "answer_detail"},
+    ).status_code == 200
+    short = owner.post("/answer/assist", json={"task": "education", "prompt": "python function"}).json()
+    assert short["detail"] == "short"
+    assert short["explanation"].startswith("Short help")
+    assert short["verified_documentation"] is False
+    assert short["evidence_class"] == "illustrative_guess"
+    assert short["example"]["invented_real_data"] is False
+    assert owner.post(
+        "/memory/preferences",
+        json={"key": "detail", "value": "detailed", "purpose": "answer_detail"},
+    ).status_code == 200
+    detailed = owner.post("/answer/assist", json={"task": "education", "prompt": "binary search"}).json()
+    assert detailed["detail"] == "detailed"
+    assert detailed["explanation"].startswith("Detailed help")
+    math_res = owner.post("/answer/assist", json={"task": "math", "prompt": "0.1 + 0.2"}).json()
+    assert math_res["result"] == "0.3"
+    plan = owner.post(
+        "/answer/assist",
+        json={
+            "task": "plan_conflict",
+            "prompt": "today",
+            "events": [{"when": "09:00", "title": "A"}, {"when": "09:00", "title": "B"}],
+        },
+    ).json()
+    assert plan["has_conflict"] is True and plan["writes_performed"] == 0
+    trouble = owner.post(
+        "/answer/assist",
+        json={"task": "troubleshoot", "prompt": "open failed", "error_text": "HTTP 403 permission denied"},
+    ).json()
+    assert trouble["probable_cause"] == "permission_boundary"
+
+
+def test_capability_map_lists_operations_and_revokes_immediately(world):
+    _cfg, _app, owner, _other, _user = world
+    caps = {item["id"]: item for item in owner.get("/capabilities").json()["tools"]}
+    assert caps["files.sandbox"]["operations"] == ["read", "write"]
+    assert caps["calendar.events"]["operations"] == ["read", "write"]
+    assert caps["apps.messaging"]["operations"] == ["draft"]
+    assert caps["apps.messaging"]["status"] == "unavailable"
+    assert owner.patch("/permissions/files.sandbox", json={"granted": True}).status_code == 200
+    granted = {item["id"]: item for item in owner.get("/capabilities").json()["tools"]}
+    assert granted["files.sandbox"]["granted"] is True
+    assert owner.patch("/permissions/files.sandbox", json={"granted": False}).status_code == 200
+    revoked = {item["id"]: item for item in owner.get("/capabilities").json()["tools"]}
+    assert revoked["files.sandbox"]["granted"] is False

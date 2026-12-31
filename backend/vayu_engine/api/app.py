@@ -813,6 +813,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                         req_account(request),
                         getattr(request.state, "device_id", None),
                     ),
+                    "operations": ["read", "write"],
                 },
                 {
                     "id": "calendar.events",
@@ -823,6 +824,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                         req_account(request),
                         getattr(request.state, "device_id", None),
                     ),
+                    "operations": ["read", "write"],
                 },
                 {
                     "id": "voice.microphone",
@@ -833,6 +835,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                         req_account(request),
                         getattr(request.state, "device_id", None),
                     ),
+                    "operations": ["read"],
                 },
                 {
                     "id": "browser.research",
@@ -843,8 +846,15 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                         req_account(request),
                         getattr(request.state, "device_id", None),
                     ),
+                    "operations": ["read"],
                 },
-                {"id": "apps.messaging", "label": "Outbound messaging", "status": "unavailable", "reason": "No messaging provider connected. Preview only."},
+                {
+                    "id": "apps.messaging",
+                    "label": "Outbound messaging",
+                    "status": "unavailable",
+                    "reason": "No messaging provider connected. Preview only.",
+                    "operations": ["draft"],
+                },
                 {
                     "id": "desktop.control",
                     "label": "PC control",
@@ -855,6 +865,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                         getattr(request.state, "device_id", None),
                     ),
                     "reason": None if pc_online else "Open Vayu on the PC and turn on PC control.",
+                    "operations": ["write"],
                 },
             ],
             "speech_languages": runtime.speech.languages(),
@@ -1726,7 +1737,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(422, str(exc)) from exc
 
     @app.post("/answer/assist")
-    def api_answer_assist(req: AnswerAssistRequest) -> dict[str, Any]:
+    def api_answer_assist(req: AnswerAssistRequest, request: Request) -> dict[str, Any]:
         if req.task == "math":
             try:
                 res = safe_calculate(req.prompt)
@@ -1734,12 +1745,33 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             except CalculatorError as exc:
                 raise HTTPException(422, str(exc)) from exc
         if req.task == "education":
+            pref = runtime.memory.get_preference("detail", account_id=req_account(request))
+            detail = (pref.value if pref else "standard").strip().lower()
+            technical = any(token in req.prompt.lower() for token in ("code", "function", "api", "python", "javascript"))
+            if detail == "short":
+                explanation = f"Short help for '{req.prompt}': name the inputs, apply the rule, and check the result."
+            elif detail == "detailed":
+                explanation = (
+                    f"Detailed help for '{req.prompt}': list the known inputs, name the rule, "
+                    "work one intermediate check, then verify the final result against the original question."
+                )
+            else:
+                explanation = (
+                    f"Break '{req.prompt}' into known inputs, formula/rule, intermediate check, and final verification."
+                )
             return {
                 "task": "education",
                 "style": "step_by_step",
                 "prompt": req.prompt,
-                "explanation": f"Break '{req.prompt}' into known inputs, formula/rule, intermediate check, and final verification.",
+                "detail": detail if detail in {"short", "detailed"} else "standard",
+                "explanation": explanation,
                 "illustrative_only": True,
+                "verified_documentation": False,
+                "evidence_class": "illustrative_guess" if technical else "learning_outline",
+                "example": {
+                    "text": "Illustrative steps only. No measured result or real record is claimed.",
+                    "invented_real_data": False,
+                },
                 "note": "Check worked numerical steps deterministically with task='math'.",
             }
         if req.task == "quiz":
