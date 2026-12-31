@@ -502,7 +502,7 @@ Tested source SHA: bdcf61d91330500085ab5e95fd24be9a66b58c41. Verification: ruff 
 
 Dispatched steps named a supported skill and input schema. A two-step plan stayed unexecuted. List events completed without confirmation. A note change waited on an approval digest. Editing the content invalidated the old approval. A repeated idempotency key returned the same task. Verify re-read the updated note. Cancel marked the waiting task cancelled. Video render stayed blocked with the missing provider reason.
 
-Tested source SHA: 2e9288d6852b9c85a24e301fea5e59d4c7353529. Verification: ruff clean; pytest **420 passed**; contract check 1125/1125 and 280/280. Pytest digest 997b11d2f246c92a116d92df745020a349d925feb4bfc950053e4b1618c40acd. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1870, IMPLEMENTED_NOT_VERIFIED 482, VERIFIED 26, BLOCKED 2. Joint R147 rows stay open for Agent A and Agent C. Release stays **NOT READY**.
+Tested source SHA: 420da92273e42226ceae2fb4f90ce69a352efa7c. Verification: ruff clean; pytest **420 passed**; contract check 1125/1125 and 280/280. Pytest digest 997b11d2f246c92a116d92df745020a349d925feb4bfc950053e4b1618c40acd. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1870, IMPLEMENTED_NOT_VERIFIED 482, VERIFIED 26, BLOCKED 2. Joint R147 rows stay open for Agent A and Agent C. Release stays **NOT READY**.
 
 ## Repair wave 54
 
@@ -516,9 +516,15 @@ Checklist intent selected the checklist template. Source and narrative sections 
 
 Tested source SHA: 2e9288d6852b9c85a24e301fea5e59d4c7353529. Verification: ruff clean; pytest **422 passed**; contract check 1125/1125 and 280/280. Pytest digest 94a4713369d10817b05ee4d4e72dfe8a67a9516bab5b795ad09d15c87e51b68d. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1852, IMPLEMENTED_NOT_VERIFIED 500, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
 
+## Repair wave 56
+
+A mixed amount column stayed uncertain and the original formula cell stayed in the preview. A blank amount counted as missing and a zero counted separately. The formula cell stayed data. The total matched an independent recompute. The chart labeled unit usd. The workbook kept the SUM formula. Significance stayed not assessed. R150.07 still needs recalculation in a compatible spreadsheet application.
+
+Tested source SHA: 420da92273e42226ceae2fb4f90ce69a352efa7c. Verification: ruff clean; pytest **423 passed**; contract check 1125/1125 and 280/280. Pytest digest 407d7ac92d6229958e5f5830a4fd1b913d8a64b16cefcac5cded9a47c0b1271f. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1843, IMPLEMENTED_NOT_VERIFIED 509, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline spreadsheet presentation and coding rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline presentation and coding rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
