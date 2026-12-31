@@ -3,6 +3,7 @@
 mod control;
 mod host;
 mod safety;
+mod session_store;
 mod window;
 
 use safety::{evaluate_desktop_target, validate_app_target, DesktopSafetyVerdict};
@@ -77,6 +78,28 @@ fn set_always_on_top(window: tauri::Window, enabled: bool) -> Result<(), String>
     window.set_always_on_top(enabled).map_err(|e| e.to_string())
 }
 
+fn session_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    use tauri::Manager;
+    app.path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn session_save(app: tauri::AppHandle, token: String) -> Result<(), String> {
+    session_store::save(&session_dir(&app)?, &token)
+}
+
+#[tauri::command]
+fn session_load(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    session_store::load(&session_dir(&app)?)
+}
+
+#[tauri::command]
+fn session_clear(app: tauri::AppHandle) -> Result<(), String> {
+    session_store::clear(&session_dir(&app)?)
+}
+
 #[tauri::command]
 fn set_orb_position(window: tauri::Window, x: i32, y: i32) -> Result<(), String> {
     window
@@ -94,6 +117,9 @@ fn main() {
             get_native_capabilities,
             set_always_on_top,
             set_orb_position,
+            session_save,
+            session_load,
+            session_clear,
             host::main_show,
             host::pc_status,
             host::pc_enable,

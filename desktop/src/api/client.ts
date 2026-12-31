@@ -48,7 +48,9 @@ const explain = (code: string) =>
     ? "That looks like a password, code or other secret, so Vayu didn’t use or save it."
     : code === "origin_denied"
       ? "This Vayu window is not an allowed engine origin."
-      : code.replaceAll("_", " ");
+      : code === "session_limit"
+        ? "This engine already has the maximum number of signed-in sessions. Disconnect another session, then pair again."
+        : code.replaceAll("_", " ");
 async function send(path: string, init: RequestInit = {}, credential = bearer) {
   const url = new URL(BASE_URL);
   if (
@@ -110,6 +112,15 @@ export async function pair(key: string) {
   const response = await send("/pair", { method: "POST" }, key);
   bearer = (await response.json()).token;
   conversation = crypto.randomUUID();
+}
+/** Restores a session token already held by the native host. The pairing key stays unsaved. */
+export function adoptSession(token: string) {
+  endSession();
+  bearer = token;
+  conversation = crypto.randomUUID();
+}
+export function sessionToken() {
+  return bearer;
 }
 export async function stream(
   text: string,

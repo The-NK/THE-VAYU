@@ -64,6 +64,9 @@ export const pc = {
   orb: (visible: boolean) => invoke<void>("orb_visible", { visible }),
   orbOnTop: (onTop: boolean) => invoke<void>("orb_on_top", { onTop }),
   orbReset: () => invoke<void>("orb_reset"),
+  sessionSave: (token: string) => invoke<void>("session_save", { token }),
+  sessionLoad: () => invoke<string | null>("session_load"),
+  sessionClear: () => invoke<void>("session_clear"),
 };
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));

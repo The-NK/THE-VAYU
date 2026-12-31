@@ -23,7 +23,7 @@ import {
   Trash2,
   Wind,
 } from "lucide-react";
-import { ApiError, endSession, pair, stream, vayuApi } from "./api/client";
+import { ApiError, adoptSession, endSession, pair, sessionToken, stream, vayuApi } from "./api/client";
 import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
 import { FloatingOrb, type OrbState } from "./components/FloatingOrb";
 import { PcControlCard } from "./components/PcControlCard";
@@ -117,6 +117,7 @@ export function App() {
   const [security, setSecurity] = useState<SecurityStatus | null>(null);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
   const [paired, connect] = useState(false);
+  const [restoring, setRestoring] = useState(native);
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(!navigator.onLine);
   const [message, notice] = useState("");
@@ -241,8 +242,10 @@ export function App() {
     if (!paired) return;
     const expiry = window.setTimeout(() => {
       cancel();
-      reset();
-      notice("Session expired. Pair again.");
+      void vayuApi.logout().finally(() => {
+        reset();
+        notice("Session expired. Pair again.");
+      });
     }, 3600000);
     return () => clearTimeout(expiry);
   }, [paired]);
@@ -257,8 +260,40 @@ export function App() {
     return () => window.clearTimeout(id);
   }, [paired]);
 
+  useEffect(() => {
+    if (!native) return;
+    let live = true;
+    void (async () => {
+      try {
+        const token = await pc.sessionLoad();
+        if (!live) return;
+        if (typeof token !== "string" || !token) {
+          setRestoring(false);
+          return;
+        }
+        adoptSession(token);
+        await vayuApi.getSessionMe();
+        if (!live) return;
+        connect(true);
+        await refreshSession();
+        await load("command");
+      } catch {
+        if (!live) return;
+        connect(false);
+        endSession();
+        await pc.sessionClear().catch(() => {});
+      } finally {
+        if (live) setRestoring(false);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+
   function reset() {
     endSession();
+    if (native) void pc.sessionClear().catch(() => {});
     signIn.current += 1;
     running.current = false;
     setBusy(false);
@@ -698,6 +733,18 @@ export function App() {
 
   const alert = message && <p role="alert">{message}</p>;
 
+  if (restoring)
+    return (
+      <main className="gate" {...rootAttrs}>
+        <section className="hero">
+          {landscape}
+          {brand}
+          <h1>Restoring this PC session</h1>
+          <p role="status">Checking the saved session. The pairing key is not stored.</p>
+        </section>
+      </main>
+    );
+
   if (!paired)
     return (
       <main className="gate" {...rootAttrs}>
@@ -714,6 +761,10 @@ export function App() {
               f.reset();
               void run(async () => {
                 await pair(secret);
+                if (native) {
+                  const token = sessionToken();
+                  if (token) await pc.sessionSave(token);
+                }
                 connect(true);
                 await refreshSession();
                 await load("command");

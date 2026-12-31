@@ -128,6 +128,8 @@ async function open(tasks) {
         if (name === "plugin:window|show") return;
         if (name === "pc_run") return window.report;
         if (name === "orb_expand") return { left: true, up: true };
+        if (name === "session_load") return null;
+        if (name === "session_save" || name === "session_clear") return;
         return {
           ...window.pcStatus, enabled: false,
         };
