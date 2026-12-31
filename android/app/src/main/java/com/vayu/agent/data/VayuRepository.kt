@@ -456,7 +456,8 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             steps = steps,
             choices = choices.takeIf { stage == TaskStage.AWAITING_CONFIRMATION }.orEmpty(),
             note = obj["note"]?.jsonPrimitive?.contentOrNull,
-            undoable = obj["undoable"]?.jsonPrimitive?.booleanOrNull ?: false
+            undoable = obj["undoable"]?.jsonPrimitive?.booleanOrNull ?: false,
+            checking = obj["checking"]?.jsonPrimitive?.booleanOrNull ?: false
         )
     }
 }

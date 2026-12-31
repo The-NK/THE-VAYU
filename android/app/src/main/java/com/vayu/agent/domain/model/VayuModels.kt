@@ -57,7 +57,9 @@ data class TaskFeedItem(
     /** Windows to pick from. Nothing can be approved until one is picked. */
     val choices: List<WindowChoiceUi> = emptyList(),
     val note: String? = null,
-    val undoable: Boolean = false
+    val undoable: Boolean = false,
+    /** The PC was asked about a move with no reply and hasn't answered yet. */
+    val checking: Boolean = false
 )
 
 @Serializable

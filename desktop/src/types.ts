@@ -58,6 +58,8 @@ export interface TaskSession {
   /** The answer to a question about the plan. It never changes the plan. */
   note?: string | null;
   undoable?: boolean;
+  /** The PC was asked about a move with no reply and hasn't answered yet. */
+  checking?: boolean;
 }
 
 export interface WindowChoice {

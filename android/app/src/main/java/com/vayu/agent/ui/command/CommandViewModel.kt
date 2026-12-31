@@ -188,10 +188,10 @@ class CommandViewModel(
     /** Work on the PC finishes after the engine has answered, so keep reading until it does. */
     private suspend fun follow(started: TaskFeedItem) {
         var task = started
-        while (task.status == TaskStage.EXECUTING && repository.paired()) {
+        while ((task.status == TaskStage.EXECUTING || task.checking) && repository.paired()) {
             delay(1500)
             val shown = _uiState.value.recentTasks.find { it.taskId == started.taskId } ?: return
-            if (shown.status != TaskStage.EXECUTING) return
+            if (shown.status != TaskStage.EXECUTING && !shown.checking) return
             task = repository.fetchTask(started.taskId) ?: continue
             replaceTask(task)
         }

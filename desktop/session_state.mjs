@@ -376,6 +376,15 @@ const cases = {
     await t.until("answered elsewhere", (v) => !v.approval && v.state !== "awaiting_approval");
     await t.context.close();
   },
+
+  async "an answer to a check appears without a refresh"() {
+    const t = await open({ a: [{ ...task("lost", "uncertain"), checking: true }] });
+    await t.signIn("a");
+    t.state.tasks.a = [{ ...task("lost", "completed"), summary: "Moved after all." }];
+    await t.page.clock.runFor(2000);
+    await t.page.getByText("Moved after all.").first().waitFor({ timeout: 5000 });
+    await t.context.close();
+  },
   async "the floating panel sends typed words instead of approving"() {
     const t = await open({ a: [] });
     await t.page.goto(new URL("orb.html", server.resolvedUrls.local[0]).href);

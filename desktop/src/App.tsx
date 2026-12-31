@@ -184,7 +184,8 @@ export function App() {
   const pcControl = usePcControl(paired, refreshTasks, notice, lostSession);
 
   // A step on the PC finishes later, and another device can answer a request, so watch until it settles.
-  const unsettled = focus.kind === "running" || focus.kind === "review";
+  const unsettled =
+    focus.kind === "running" || focus.kind === "review" || history.tasks.some((task) => task.checking);
   useEffect(() => {
     if (!paired || !unsettled) return;
     const id = setInterval(refreshTasks, 1500);

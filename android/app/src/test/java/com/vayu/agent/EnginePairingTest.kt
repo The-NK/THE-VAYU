@@ -200,7 +200,9 @@ class EnginePairingTest {
                     }
                     "/tasks/t1/plan" -> task("t1", """$waiting,"approval_id":"a1","layout":{"targets":[${target("{}")}]}""")
                     "/tasks/t1/confirm" -> task("t1", """"status":"completed","summary":"Moved.","undoable":true""")
-                    "/tasks/t1/undo" -> task("t2", """"status":"completed","summary":"Back."""")
+                    "/tasks/t1/undo" -> task("t2", """"status":"uncertain","summary":"Lost."""")
+                    "/tasks/t2/verify" -> task("t2", """"status":"uncertain","checking":true,"summary":"Asking."""")
+                    "/tasks/t2" -> task("t2", """"status":"completed","summary":"Back."""")
                     else -> MockResponse().setBody("[]")
                 }
             }
@@ -226,6 +228,9 @@ class EnginePairingTest {
         until { it.undoable }
         assertTrue(sent.any { "confirm" in it && """"approval_id":"a2"""" in it && """"plan_version":2""" in it })
         model.undoTask("t1")
+        until { it.taskId == "t2" && it.summary == "Lost." }
+        // The PC answers later, so the card has to keep reading.
+        model.checkTask("t2")
         until { it.taskId == "t2" && it.summary == "Back." }
         assertEquals(2, model.uiState.value.recentTasks.size)
     }
