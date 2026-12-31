@@ -394,6 +394,7 @@ canvas {
     overflow-x: auto;
   }
   nav button {
+    width: auto;
     flex-direction: column;
     padding: 8px 4px;
     font-size: calc(11px * var(--text-scale));
@@ -456,6 +457,14 @@ canvas {
   }
   .gate .hero {
     max-width: calc(100vw - 40px);
+  }
+  .gate form {
+    flex-wrap: wrap;
+  }
+  .gate form input {
+    flex: 1 1 12rem;
+    min-width: 12rem;
+    width: auto;
   }
   .vayu-card form {
     flex-wrap: wrap;
@@ -706,6 +715,7 @@ h1.page-title {
 .settings-panel {
   margin: 0;
   padding: var(--density-pad);
+  min-width: 0;
 }
 .setting-row {
   display: flex;
@@ -715,6 +725,7 @@ h1.page-title {
   padding: 12px 0;
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
+  min-width: 0;
 }
 .setting-row:last-of-type {
   border-bottom: none;
@@ -724,6 +735,8 @@ h1.page-title {
   border-radius: 10px;
   padding: 6px 10px;
   background: var(--card-elevated);
+  max-width: 100%;
+  min-width: 0;
 }
 .setting-row input[type="checkbox"] {
   width: 24px;
@@ -851,10 +864,16 @@ h1.page-title {
   }
   .settings-nav {
     flex-direction: row;
+    flex-wrap: wrap;
     overflow-x: auto;
     padding: 6px;
   }
+  .settings-nav .settings-search {
+    flex: 1 0 100%;
+    width: 100%;
+  }
   .settings-nav button {
+    width: auto;
     white-space: nowrap;
     flex: none;
   }
