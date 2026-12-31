@@ -471,6 +471,9 @@ fn bring_to_front(app: &App, hwnd: HWND) -> Step<()> {
 }
 
 fn open_app(app: &App, stop: &Stop) -> Step<Report> {
+    if !on_user_desktop() {
+        return fail("The PC is locked or showing a Windows security prompt. Nothing ran.");
+    }
     let (before, _) = app_windows(app);
     let before: Vec<HWND> = before.iter().map(|w| w.hwnd).collect();
     let target = HSTRING::from(format!("shell:AppsFolder\\{}", app.id));

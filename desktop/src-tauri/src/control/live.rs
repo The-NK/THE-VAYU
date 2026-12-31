@@ -1997,3 +1997,43 @@ fn live_35_stop_before_step_two_keeps_the_first_receipt() {
         assert_ne!(second.rect(), second_start);
     }
 }
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_36_undo_and_look_refuse_when_desktop_is_not_the_user() {
+    let web = fixture(&[]);
+    let start = web.rect();
+    let only = r#"["Vayu Fixture"]"#;
+    let seen = look(only);
+    assert_eq!(
+        place("lock1", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    assert!(web.fills(Side::Left));
+    let placed = web.rect();
+    let report = unsafe {
+        let access = DESKTOP_SWITCHDESKTOP.0 | DESKTOP_CREATEWINDOW.0;
+        let other = CreateDesktopW(
+            w!("VayuUndoLock"),
+            None,
+            None,
+            DESKTOP_CONTROL_FLAGS(0),
+            access,
+            None,
+        )
+        .unwrap();
+        let home = OpenDesktopW(w!("Default"), DESKTOP_CONTROL_FLAGS(0), false, access).unwrap();
+        SwitchDesktop(other).unwrap();
+        let look_report = act("desktop_look", &format!(r#"{{"targets":{only}}}"#));
+        let undo = unplace("Vayu Fixture", "lock1");
+        SwitchDesktop(home).unwrap();
+        let _ = CloseDesktop(other);
+        let _ = CloseDesktop(home);
+        (look_report, undo)
+    };
+    assert!(report.0.detail.contains("locked"), "{}", report.0.detail);
+    assert!(report.1.detail.contains("locked"), "{}", report.1.detail);
+    assert_eq!(web.rect(), placed, "Undo moved a window while the desktop was locked");
+    assert_eq!(unplace("Vayu Fixture", "lock1").code, Some("put_back"));
+    assert_eq!(web.rect(), start);
+}

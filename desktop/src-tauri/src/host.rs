@@ -2,10 +2,12 @@
 //! the switch that lets approved actions run on this PC.
 
 use crate::control::{self, Action, App as PcApp, Outcome, Report, StopLine, Ticket};
-use crate::window::{relocate_if_offscreen, snap_to_edge, OrbPosition, WorkArea};
+use crate::window::{
+    overlay_allowed, restore_placement, snap_to_edge, Display, OrbPosition, WorkArea,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -30,6 +32,8 @@ static STOP: StopLine = StopLine::new();
 struct Saved {
     allowed_apps: Vec<String>,
     orb: Option<OrbPosition>,
+    /// Display identity for the saved orb place. Absent in older settings files.
+    orb_display: Option<String>,
     orb_visible: bool,
     orb_on_top: bool,
     open_key: String,
@@ -41,6 +45,7 @@ impl Default for Saved {
         Self {
             allowed_apps: Vec::new(),
             orb: None,
+            orb_display: None,
             orb_visible: true,
             orb_on_top: true,
             open_key: OPEN_KEYS[0].into(),
@@ -58,6 +63,8 @@ pub struct Host {
     finished: Mutex<VecDeque<String>>,
     expanded: AtomicBool,
     dragging: AtomicBool,
+    /// True when the orb was hidden because the user desktop is locked or showing a secure prompt.
+    lock_hidden: AtomicBool,
     moved_at: Mutex<Option<Instant>>,
     key_errors: Mutex<Vec<String>>,
     ticks: AtomicU64,
@@ -81,6 +88,27 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+fn read_saved_file(file: &Path) -> Saved {
+    let mut saved = match std::fs::read(file) {
+        Ok(raw) => match serde_json::from_slice::<Saved>(&raw) {
+            Ok(saved) => saved,
+            Err(_) => {
+                let aside = file.with_file_name("native.unreadable.json");
+                let _ = std::fs::rename(file, aside);
+                Saved::default()
+            }
+        },
+        Err(_) => Saved::default(),
+    };
+    if !OPEN_KEYS.contains(&saved.open_key.as_str()) {
+        saved.open_key = OPEN_KEYS[0].into();
+    }
+    if !STOP_KEYS.contains(&saved.stop_key.as_str()) {
+        saved.stop_key = STOP_KEYS[0].into();
+    }
+    saved
+}
+
 impl Host {
     fn load(app: &AppHandle) -> Self {
         let file = app
@@ -88,16 +116,7 @@ impl Host {
             .app_config_dir()
             .unwrap_or_else(|_| std::env::temp_dir().join("vayu"))
             .join("native.json");
-        let mut saved: Saved = std::fs::read(&file)
-            .ok()
-            .and_then(|raw| serde_json::from_slice(&raw).ok())
-            .unwrap_or_default();
-        if !OPEN_KEYS.contains(&saved.open_key.as_str()) {
-            saved.open_key = OPEN_KEYS[0].into();
-        }
-        if !STOP_KEYS.contains(&saved.stop_key.as_str()) {
-            saved.stop_key = STOP_KEYS[0].into();
-        }
+        let saved = read_saved_file(&file);
         Self {
             file,
             saved: Mutex::new(saved),
@@ -106,6 +125,7 @@ impl Host {
             finished: Mutex::new(VecDeque::new()),
             expanded: AtomicBool::new(false),
             dragging: AtomicBool::new(false),
+            lock_hidden: AtomicBool::new(false),
             moved_at: Mutex::new(None),
             key_errors: Mutex::new(Vec::new()),
             ticks: AtomicU64::new(0),
@@ -310,6 +330,9 @@ fn on_key(app: &AppHandle, pressed: &tauri_plugin_global_shortcut::Shortcut, sta
     } else if is(&stop) {
         set_enabled(app, false);
     } else if is(&open) {
+        if !overlay_allowed(control::on_user_desktop()) {
+            return;
+        }
         let _ = set_orb_visible(app, true);
         if let Some(orb) = app.get_webview_window("orb") {
             let _ = orb.emit("orb-open", ());
@@ -320,7 +343,7 @@ fn on_key(app: &AppHandle, pressed: &tauri_plugin_global_shortcut::Shortcut, sta
 
 // --- floating control -----------------------------------------------------
 
-fn work_areas(orb: &WebviewWindow) -> Vec<WorkArea> {
+fn displays(orb: &WebviewWindow) -> Vec<Display> {
     let mut monitors = orb.available_monitors().unwrap_or_default();
     let primary = orb.primary_monitor().ok().flatten().map(|m| *m.position());
     monitors.sort_by_key(|m| Some(*m.position()) != primary);
@@ -328,22 +351,32 @@ fn work_areas(orb: &WebviewWindow) -> Vec<WorkArea> {
         .iter()
         .map(|m| {
             let area = m.work_area();
-            WorkArea {
+            let work = WorkArea {
                 x: area.position.x,
                 y: area.position.y,
                 width: area.size.width as i32,
                 height: area.size.height as i32,
+            };
+            Display {
+                id: m
+                    .name()
+                    .cloned()
+                    .unwrap_or_else(|| format!("{}:{}", work.x, work.y)),
+                area: work,
             }
         })
         .collect()
 }
 
-fn containing(areas: &[WorkArea], x: i32, y: i32) -> Option<WorkArea> {
-    areas
+fn containing(displays: &[Display], x: i32, y: i32) -> Option<Display> {
+    displays
         .iter()
-        .copied()
-        .find(|a| x >= a.x && x < a.x + a.width && y >= a.y && y < a.y + a.height)
-        .or(areas.first().copied())
+        .find(|display| {
+            let a = display.area;
+            x >= a.x && x < a.x + a.width && y >= a.y && y < a.y + a.height
+        })
+        .cloned()
+        .or_else(|| displays.first().cloned())
 }
 
 fn orb_px(orb: &WebviewWindow) -> i32 {
@@ -365,35 +398,83 @@ fn settle(app: &AppHandle) {
     let Ok(now) = orb.outer_position() else {
         return;
     };
-    let (areas, size) = (work_areas(&orb), orb_px(&orb));
-    let Some(area) = containing(&areas, now.x + size / 2, now.y + size / 2) else {
+    let (screens, size) = (displays(&orb), orb_px(&orb));
+    let Some(display) = containing(&screens, now.x + size / 2, now.y + size / 2) else {
         return;
     };
-    let place = snap_to_edge(OrbPosition { x: now.x, y: now.y }, size, MARGIN, area);
+    let place = snap_to_edge(OrbPosition { x: now.x, y: now.y }, size, MARGIN, display.area);
     if (place.x, place.y) != (now.x, now.y) {
         let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
     }
-    if lock(&host.saved).orb != Some(place) {
-        let _ = host.update(|s| s.orb = Some(place));
+    let saved = lock(&host.saved);
+    if saved.orb != Some(place) || saved.orb_display.as_deref() != Some(display.id.as_str()) {
+        drop(saved);
+        let _ = host.update(|s| {
+            s.orb = Some(place);
+            s.orb_display = Some(display.id.clone());
+        });
     }
 }
 
 fn restore_place(app: &AppHandle, orb: &WebviewWindow) {
-    let (areas, size) = (work_areas(orb), orb_px(orb));
-    let saved = lock(&app.state::<Host>().saved).orb;
-    let place = match (saved, areas.first()) {
-        (Some(place), _) => relocate_if_offscreen(place, size, MARGIN, &areas),
-        (None, Some(a)) => OrbPosition {
-            x: a.x + a.width - size - MARGIN,
-            y: a.y + a.height - size - MARGIN * 4,
-        },
-        (None, None) => return,
+    let screens = displays(orb);
+    if screens.is_empty() {
+        return;
+    }
+    let size = orb_px(orb);
+    let host = app.state::<Host>();
+    let (saved, display) = {
+        let saved = lock(&host.saved);
+        (saved.orb, saved.orb_display.clone())
     };
+    let (place, id) = restore_placement(display.as_deref(), saved, size, MARGIN, &screens);
     let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
+    let current = lock(&host.saved);
+    if current.orb != Some(place) || current.orb_display != id {
+        drop(current);
+        let _ = host.update(|s| {
+            s.orb = Some(place);
+            s.orb_display = id;
+        });
+    }
+}
+
+fn hide_for_lock(app: &AppHandle) {
+    let host = app.state::<Host>();
+    if !lock(&host.saved).orb_visible {
+        return;
+    }
+    if let Some(orb) = app.get_webview_window("orb") {
+        let _ = orb.hide();
+    }
+    host.lock_hidden.store(true, Ordering::SeqCst);
+}
+
+fn reveal_after_lock(app: &AppHandle) {
+    let host = app.state::<Host>();
+    if !host.lock_hidden.swap(false, Ordering::SeqCst) {
+        return;
+    }
+    if !lock(&host.saved).orb_visible || !overlay_allowed(control::on_user_desktop()) {
+        return;
+    }
+    if let Some(orb) = app.get_webview_window("orb") {
+        restore_place(app, &orb);
+        let _ = orb.show();
+    }
 }
 
 fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
     let host = app.state::<Host>();
+    if visible && !overlay_allowed(control::on_user_desktop()) {
+        host.lock_hidden.store(true, Ordering::SeqCst);
+        host.update(|s| s.orb_visible = true)?;
+        announce(app);
+        return Ok(());
+    }
+    if !visible {
+        host.lock_hidden.store(false, Ordering::SeqCst);
+    }
     if let Some(orb) = app.get_webview_window("orb") {
         if visible {
             if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
@@ -432,7 +513,10 @@ pub fn orb_reset(app: AppHandle) -> Result<(), String> {
     if host.expanded.load(Ordering::SeqCst) {
         return Err("Close the floating panel first.".into());
     }
-    host.update(|s| s.orb = None)?;
+    host.update(|s| {
+        s.orb = None;
+        s.orb_display = None;
+    })?;
     restore_place(&app, &orb);
     Ok(())
 }
@@ -470,10 +554,12 @@ pub fn orb_drag(app: AppHandle, x: i32, y: i32, done: bool) -> Result<(), String
 #[tauri::command]
 pub fn orb_expand(app: AppHandle, expanded: bool) -> Result<Growth, String> {
     let host = app.state::<Host>();
+    if expanded && !overlay_allowed(control::on_user_desktop()) {
+        return Err("The floating control stays hidden while this PC is locked.".into());
+    }
     let orb = app.get_webview_window("orb").ok_or("no_orb")?;
     let scale = orb.scale_factor().unwrap_or(1.0);
     let size = orb_px(&orb);
-    let areas = work_areas(&orb);
     let anchor = if host.expanded.load(Ordering::SeqCst) {
         lock(&host.saved).orb
     } else {
@@ -482,7 +568,9 @@ pub fn orb_expand(app: AppHandle, expanded: bool) -> Result<Growth, String> {
             .map(|p| OrbPosition { x: p.x, y: p.y })
     }
     .ok_or("no_position")?;
-    let area = containing(&areas, anchor.x + size / 2, anchor.y + size / 2).ok_or("no_screen")?;
+    let screens = displays(&orb);
+    let display = containing(&screens, anchor.x + size / 2, anchor.y + size / 2).ok_or("no_screen")?;
+    let area = display.area;
     let growth = Growth {
         left: anchor.x + size / 2 > area.x + area.width / 2,
         up: anchor.y + size / 2 > area.y + area.height / 2,
@@ -535,7 +623,11 @@ fn build_orb(app: &AppHandle) -> tauri::Result<()> {
     // Even while hidden: an approval can expand it, which remembers where it is.
     restore_place(app, &orb);
     if lock(&app.state::<Host>().saved).orb_visible {
-        orb.show()?;
+        if overlay_allowed(control::on_user_desktop()) {
+            orb.show()?;
+        } else {
+            app.state::<Host>().lock_hidden.store(true, Ordering::SeqCst);
+        }
     }
     Ok(())
 }
@@ -585,10 +677,15 @@ fn background(app: AppHandle) {
         if dropped {
             settle(&app);
         }
-        // Locking the PC or a security prompt ends the work and the review behind it.
-        if host.enabled.load(Ordering::SeqCst) && !control::on_user_desktop() {
-            STOP.stop();
-            control::forget_offers();
+        // Locking the PC or a security prompt ends the work, drops the review, and hides the overlay.
+        if !overlay_allowed(control::on_user_desktop()) {
+            if host.enabled.load(Ordering::SeqCst) {
+                STOP.stop();
+                control::forget_offers();
+            }
+            hide_for_lock(&app);
+        } else {
+            reveal_after_lock(&app);
         }
         control::watch();
         if last_tick.elapsed() < TICK {
@@ -658,4 +755,42 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     build_orb(&handle)?;
     std::thread::spawn(move || background(handle));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unreadable_settings_are_set_aside_and_defaults_load() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("native.json");
+        std::fs::write(&file, b"{not json").unwrap();
+        let saved = read_saved_file(&file);
+        assert!(saved.orb_visible);
+        assert!(saved.orb.is_none());
+        assert!(dir.join("native.unreadable.json").exists());
+        assert!(!file.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn older_settings_without_display_identity_still_load() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-old-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("native.json");
+        std::fs::write(
+            &file,
+            br#"{"allowed_apps":[],"orb":{"x":944,"y":624},"orb_visible":false,"orb_on_top":true,"open_key":"Ctrl+Alt+V","stop_key":"Ctrl+Alt+X"}"#,
+        )
+        .unwrap();
+        let saved = read_saved_file(&file);
+        assert_eq!(saved.orb, Some(OrbPosition { x: 944, y: 624 }));
+        assert!(saved.orb_display.is_none());
+        assert!(!saved.orb_visible);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

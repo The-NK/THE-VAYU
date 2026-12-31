@@ -8,7 +8,7 @@ mod window;
 
 use safety::{evaluate_desktop_target, validate_app_target, DesktopSafetyVerdict};
 use serde::Serialize;
-use window::{clamp_position_to_work_area, OrbPosition, WorkArea};
+use window::{clamp_position_to_work_area, restore_placement, Display, OrbPosition, WorkArea};
 
 #[derive(Serialize)]
 struct SafetyCheckResponse {
@@ -51,8 +51,8 @@ fn check_app_allowed(app_id: String) -> Result<&'static str, &'static str> {
 fn clamp_orb_position(x: i32, y: i32, width: i32, height: i32) -> OrbPosition {
     clamp_position_to_work_area(
         OrbPosition { x, y },
-        64,
-        16,
+        72,
+        8,
         WorkArea {
             x: 0,
             y: 0,
@@ -102,8 +102,39 @@ fn session_clear(app: tauri::AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 fn set_orb_position(window: tauri::Window, x: i32, y: i32) -> Result<(), String> {
+    let size = (72.0 * window.scale_factor().unwrap_or(1.0)).round() as i32;
+    let mut monitors = window.available_monitors().map_err(|e| e.to_string())?;
+    let primary = window
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|monitor| *monitor.position());
+    monitors.sort_by_key(|monitor| Some(*monitor.position()) != primary);
+    let displays: Vec<Display> = monitors
+        .iter()
+        .map(|monitor| {
+            let area = monitor.work_area();
+            let work = WorkArea {
+                x: area.position.x,
+                y: area.position.y,
+                width: area.size.width as i32,
+                height: area.size.height as i32,
+            };
+            Display {
+                id: monitor
+                    .name()
+                    .cloned()
+                    .unwrap_or_else(|| format!("{}:{}", work.x, work.y)),
+                area: work,
+            }
+        })
+        .collect();
+    let (place, _) = restore_placement(None, Some(OrbPosition { x, y }), size, 8, &displays);
     window
-        .set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y }))
+        .set_position(tauri::Position::Physical(tauri::PhysicalPosition {
+            x: place.x,
+            y: place.y,
+        }))
         .map_err(|e| e.to_string())
 }
 

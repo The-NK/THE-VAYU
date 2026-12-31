@@ -747,6 +747,9 @@ fn apps_for<'a>(apps: &'a [App], target: &str) -> Step<(Vec<&'a App>, Vec<&'a Ap
 }
 
 pub fn look(targets: &[String], allowed: &[String], stop: &Stop) -> Step<Report> {
+    if !on_user_desktop() {
+        return fail("The PC is locked or showing a Windows security prompt. Nothing ran.");
+    }
     if targets.is_empty() || targets.len() > 2 {
         return fail("Name one or two windows.");
     }
@@ -810,6 +813,10 @@ pub fn look(targets: &[String], allowed: &[String], stop: &Stop) -> Step<Report>
         }
     }
     stop.check("Stopped before anything happened.")?;
+    if !on_user_desktop() {
+        forget_offers();
+        return fail("The PC is locked or showing a Windows security prompt. Nothing ran.");
+    }
     let screens = unsafe { GetSystemMetrics(SM_CMONITORS) }.clamp(1, 16) as u8;
     let seen = Seen {
         screen: screen.number(),
@@ -1167,6 +1174,11 @@ pub fn unplace(
         }
         if let Err(report) = stop.check("Stopped before anything happened.") {
             return Next::Say(Err(report));
+        }
+        if !on_user_desktop() {
+            return Next::Say(fail(
+                "The PC is locked or showing a Windows security prompt. Nothing ran.",
+            ));
         }
         // Until the result is seen, neither "moved" nor "restored" is certain.
         let was = r.state;
