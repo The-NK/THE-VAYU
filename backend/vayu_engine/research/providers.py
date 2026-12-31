@@ -232,7 +232,7 @@ def provider_capabilities(vault: Any = None) -> dict[str, Any]:
             "configured": tavily_ready,
             "general_web_search": True,
             "notes": (
-                "Configured via owner vault."
+                "A vault key is present. Authentication was not checked and no live search ran."
                 if tavily_ready
                 else "Not configured. Owner must add TAVILY_API_KEY in Settings -> Owner AI Vault."
             ),
@@ -244,7 +244,7 @@ def provider_capabilities(vault: Any = None) -> dict[str, Any]:
             "configured": brave_ready,
             "general_web_search": True,
             "notes": (
-                "Configured via owner vault."
+                "A vault key is present. Authentication was not checked and no live search ran."
                 if brave_ready
                 else "Not configured. Owner must add BRAVE_API_KEY in Settings -> Owner AI Vault."
             ),

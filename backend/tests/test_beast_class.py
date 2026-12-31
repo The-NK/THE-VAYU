@@ -157,8 +157,9 @@ def test_at232_at236_quiz_plan_conflict_and_troubleshooting(tmp_path, monkeypatc
         headers=hdr,
         json={"task": "troubleshoot", "prompt": "API failed", "error_text": "HTTP 401 unauthorized"},
     ).json()
-    assert ts["probable_cause"] == "credential_or_authorization_error"
+    assert ts["probable_cause"] == "invalid_credentials"
     assert ts["requests_raw_secret"] is False
+    assert "paste" in ts["next_step"].lower()
 
     denied = client.post(
         "/answer/assist",

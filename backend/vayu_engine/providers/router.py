@@ -379,6 +379,75 @@ class ProviderRouter:
         configured = self.provider_configured(target)
         discoverability, modality = self._reported_capability(target)
 
+        if target in {"tavily", "brave"}:
+            discoverability, modality = self._reported_capability(target)
+            if simulated_status is not None and simulated_status >= 400:
+                kind, cooldown, msg = self.classify_http_error(
+                    simulated_status,
+                    retry_after=retry_after,
+                    quota_exhausted=quota_exhausted,
+                    provider=target,
+                    model=model,
+                )
+                authentication = (
+                    "failed" if kind == ProviderErrorKind.INVALID_CREDENTIALS else "not_checked"
+                )
+                entitlement = "denied" if kind == ProviderErrorKind.ENTITLEMENT_DENIED else "not_checked"
+                result = ProviderCheckResult(
+                    provider=target,
+                    model="not_set",
+                    ok=False,
+                    status=kind.value,
+                    error_kind=kind,
+                    message=msg,
+                    latency_ms=round((time.perf_counter() - start) * 1000, 2),
+                    retry_after_seconds=cooldown,
+                    attempts=1,
+                    configuration="configured" if configured else "not_configured",
+                    authentication=authentication,
+                    entitlement=entitlement,
+                    inference="not_run",
+                    discoverability=discoverability,
+                    modality=modality,
+                )
+                self._last_checks[target] = result
+                return result
+            if not configured:
+                result = ProviderCheckResult(
+                    provider=target,
+                    model="not_set",
+                    ok=False,
+                    status="not_configured",
+                    error_kind=ProviderErrorKind.NOT_CONFIGURED,
+                    message="No server-side search key configured for this provider.",
+                    latency_ms=round((time.perf_counter() - start) * 1000, 2),
+                    configuration="not_configured",
+                    authentication="not_checked",
+                    entitlement="not_checked",
+                    inference="not_run",
+                    discoverability=discoverability,
+                    modality=modality,
+                )
+                self._last_checks[target] = result
+                return result
+            result = ProviderCheckResult(
+                provider=target,
+                model="not_set",
+                ok=False,
+                status="configured_unverified",
+                error_kind=ProviderErrorKind.NONE,
+                message="Search key is present. No live search was executed.",
+                latency_ms=round((time.perf_counter() - start) * 1000, 2),
+                configuration="configured",
+                authentication="not_checked",
+                entitlement="not_checked",
+                inference="not_run",
+                discoverability=discoverability,
+                modality=modality,
+            )
+            self._last_checks[target] = result
+            return result
+
         if target in {"anthropic", "openrouter", "groq", "xai", "mistral"}:
             result = ProviderCheckResult(
                 provider=target,
@@ -588,6 +657,8 @@ class ProviderRouter:
             return "local", "text"
         if provider == "nvidia":
             return "discovery_only", "not_checked"
+        if provider in {"tavily", "brave"}:
+            return "search_only", "search_unverified"
         spec = self.catalog.get(self._model_for_provider(provider))
         if spec is None:
             return "not_checked", "not_checked"
@@ -669,6 +740,8 @@ class ProviderRouter:
             self._provider_row("openai_compatible", "OpenAI-Compatible API", "cloud"),
             self._provider_row("gemini", "Google Gemini API", "cloud"),
             self._provider_row("nvidia", "NVIDIA API", "cloud"),
+            self._provider_row("tavily", "Tavily Web Search API", "cloud"),
+            self._provider_row("brave", "Brave Web Search API", "cloud"),
         ]
         for missing, label in (
             ("anthropic", "Anthropic API"),
@@ -718,7 +791,16 @@ class ProviderRouter:
             spec.configured = bool(env_cfg or vault_cfg)
             if spec.configured:
                 configured.add(spec.provider)
-        for provider in ("openai", "openai_compatible", "gemini", "anthropic", "nvidia", "openrouter"):
+        for provider in (
+            "openai",
+            "openai_compatible",
+            "gemini",
+            "anthropic",
+            "nvidia",
+            "openrouter",
+            "tavily",
+            "brave",
+        ):
             if vault.has_enabled_provider(provider):
                 configured.add(provider)
         if self.api_key_configured and self.active_provider != "deterministic_local":

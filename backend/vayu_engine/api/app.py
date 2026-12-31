@@ -299,6 +299,7 @@ class CredentialStatusRequest(BaseModel):
 class CredentialTestRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     simulated_status: int | None = Field(default=None, ge=100, le=599)
+    quota_exhausted: bool = False
 
 
 class CatalogToggleRequest(BaseModel):
@@ -1404,6 +1405,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 actor_role=info["role"],
                 actor_principal=info["principal_id"],
                 simulated_status=req.simulated_status,
+                quota_exhausted=req.quota_exhausted,
             )
         except KeyError as exc:
             raise HTTPException(404, "credential_not_found") from exc
@@ -2735,11 +2737,23 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 cause = "permission_boundary"
                 step = "Keep the denied permission off. Grant it only in Settings if that access is intended."
                 blocker = "Missing permission blocks a real fix."
-            elif "401" in err or "403" in err or "unauthorized" in err:
-                cause = "credential_or_authorization_error"
-                step = "Verify provider status in Settings -> Owner AI Vault. Do NOT paste raw API keys into chat."
+            elif "401" in err or "unauthorized" in err or "invalid api key" in err or "invalid credential" in err:
+                cause = "invalid_credentials"
+                step = "The provider rejected the credential. Check the masked vault status. Do NOT paste raw API keys into chat."
                 blocker = ""
-            elif "429" in err or "dependency" in err or "maven" in err:
+            elif "403" in err or "forbidden" in err or "entitlement" in err or "inaccessible" in err:
+                cause = "entitlement_denied"
+                step = "The credential was not accepted for this entitlement. This is not an invalid-key result. Do NOT paste raw API keys into chat."
+                blocker = ""
+            elif "quota" in err:
+                cause = "quota_exhausted"
+                step = "Shared quota is exhausted. Keep the saved task and wait for the documented reset. Do not rotate keys to bypass the quota."
+                blocker = ""
+            elif "429" in err or "rate limit" in err:
+                cause = "rate_limited"
+                step = "The provider asked for a wait. Retry only after the documented delay."
+                blocker = ""
+            elif "dependency" in err or "maven" in err:
                 cause = "dependency_or_rate_limit"
                 step = "Check exact registry status/cache and retry from an unrestricted host rather than wiping local config."
                 blocker = ""

@@ -587,6 +587,7 @@ class OwnerCredentialVault:
         actor_role: str,
         actor_principal: str = "prn_owner",
         simulated_status: int | None = None,
+        quota_exhausted: bool = False,
     ) -> dict[str, Any]:
         self._require_owner(actor_role)
         rec = self._records.get(credential_id)
@@ -649,6 +650,12 @@ class OwnerCredentialVault:
             elif simulated_status == 404:
                 status = "unsupported_model"
                 msg = f"Provider reported an unsupported model for {rec['provider']}."
+            elif simulated_status == 429 and quota_exhausted:
+                status = "quota_exhausted"
+                msg = (
+                    f"Shared quota exhausted for {rec['provider']}. "
+                    "This is not an authentication failure."
+                )
             elif simulated_status == 429:
                 status = "rate_limited"
                 msg = f"Provider rate limited the check for {rec['provider']}."
