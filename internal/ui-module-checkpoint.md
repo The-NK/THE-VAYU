@@ -5,6 +5,7 @@ Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
 Reset base: `5f1245a462b1083eedc16fc39dc54fc7745e8c94` (`origin/cursor/native-product-agent-a-be14`)
 Previous snap commits: `d0f2170bd132313ea38c43c9b111b13af59790c6`, `60f607d8ba8533b01116908fbc3527434cba45d6`
+Persistence commit: `701654c4648342bf16d73fbfb677ec8886453315`
 
 ## Already completed (do not redo)
 
@@ -22,6 +23,8 @@ Previous snap commits: `d0f2170bd132313ea38c43c9b111b13af59790c6`, `60f607d8ba85
 3. **P2 Remaining polish.** Display copy is only partly localized. Native Windows orb window was not retested. Screen reader output was not observed.
 
 ## Persistence defect
+
+Commit: `701654c4648342bf16d73fbfb677ec8886453315`
 
 Observation on the worktree client at `http://127.0.0.1:1420` before this fix:
 
