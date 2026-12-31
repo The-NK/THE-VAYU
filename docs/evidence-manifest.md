@@ -1,3 +1,14 @@
+# Model catalog and secret memory rejection · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Model catalog | The user model list returned only vayu-local-rules-v1 |
+| Secret preference | A password-like preference returned 400 and said Vayu never stores passwords, PINs, API secrets, or payment card details. The memory export did not contain the submitted value |
+
+---
+
 # Ask, plan and agent side effects · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
