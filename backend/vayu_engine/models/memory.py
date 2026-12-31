@@ -54,6 +54,7 @@ class UserPreference(BaseModel):
     account_id: str = "owner"
     key: str
     value: str
+    purpose: str = "user_requested"
     is_sensitive: bool = False
     updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
@@ -75,6 +76,9 @@ class ProjectState(BaseModel):
     status: str = "active"
     workspace_folder: str = ""
     summary: str = ""
+    previous_summary: str = ""
+    summary_fallible: bool = True
+    summary_corrected: bool = False
     updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
@@ -245,13 +249,27 @@ class MemoryStore:
         return self.memory_flags[account_id]
 
     def set_preference(
-        self, key: str, value: str, is_sensitive: bool = False, account_id: str = "owner"
+        self,
+        key: str,
+        value: str,
+        is_sensitive: bool = False,
+        account_id: str = "owner",
+        purpose: str = "user_requested",
     ) -> UserPreference:
-        assert_no_credentials(f"{key} {value}")
+        assert_no_credentials(f"{key} {value} {purpose}")
+        clean_purpose = (purpose or "").strip()
+        if not clean_purpose:
+            raise ValueError("preference_purpose_required")
         slot = self._slot(account_id, key.strip().lower())
         if not self.enabled_for(account_id):
             raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new preferences.")
-        pref = UserPreference(account_id=account_id, key=key.strip(), value=value.strip(), is_sensitive=is_sensitive)
+        pref = UserPreference(
+            account_id=account_id,
+            key=key.strip(),
+            value=value.strip(),
+            purpose=clean_purpose[:120],
+            is_sensitive=is_sensitive,
+        )
         self.preferences[slot] = pref
         self._save()
         return pref
@@ -358,6 +376,27 @@ class MemoryStore:
         self.projects[self._slot(account_id, proj.name.lower())] = proj
         self._save()
         return proj
+
+    def correct_project_summary(self, name: str, correction: str, account_id: str = "owner") -> ProjectState:
+        assert_no_credentials(correction)
+        if not self.enabled_for(account_id):
+            raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new projects.")
+        slot = self._slot(account_id, name.strip().lower())
+        current = self.projects.get(slot)
+        if current is None or current.account_id != account_id:
+            raise KeyError("project_not_found")
+        updated = current.model_copy(
+            update={
+                "previous_summary": current.summary,
+                "summary": correction.strip(),
+                "summary_fallible": True,
+                "summary_corrected": True,
+                "updated_at": datetime.now(UTC).isoformat(),
+            }
+        )
+        self.projects[slot] = updated
+        self._save()
+        return updated
 
     def delete_project(self, name: str, account_id: str = "owner") -> bool:
         removed = self.projects.pop(self._slot(account_id, name.strip().lower()), None)
@@ -531,6 +570,7 @@ class MemoryStore:
                 k: {
                     **v.model_dump(),
                     "summary": self._encrypt(v.summary),
+                    "previous_summary": self._encrypt(v.previous_summary),
                 }
                 for k, v in self.projects.items()
             },
@@ -576,6 +616,7 @@ class MemoryStore:
             item = dict(v)
             item["account_id"] = item.get("account_id") or "owner"
             item["summary"] = self._decrypt(item.get("summary", ""))
+            item["previous_summary"] = self._decrypt(item.get("previous_summary", ""))
             project = ProjectState.model_validate(item)
             self.projects[self._slot(project.account_id, project.name.lower())] = project
 

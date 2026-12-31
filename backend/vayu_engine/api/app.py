@@ -162,6 +162,7 @@ class AudioValidateRequest(BaseModel):
 class PreferenceRequest(Input):
     key: str
     value: str
+    purpose: str = "user_requested"
     is_sensitive: bool = False
 
 
@@ -177,6 +178,10 @@ class ProjectRequest(Input):
     status: str = "active"
     workspace_folder: str = ""
     summary: str = ""
+
+
+class ProjectSummaryCorrectionRequest(Input):
+    correction: str = Field(min_length=1, max_length=500)
 
 
 class CreateRoutineRequest(Input):
@@ -2446,12 +2451,17 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def set_preference(req: PreferenceRequest, request: Request) -> dict[str, Any]:
         try:
             return runtime.memory.set_preference(
-                req.key, req.value, is_sensitive=req.is_sensitive, account_id=req_account(request)
+                req.key,
+                req.value,
+                is_sensitive=req.is_sensitive,
+                account_id=req_account(request),
+                purpose=req.purpose,
             ).model_dump()
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except ValueError as exc:
-            raise HTTPException(status_code=403, detail=str(exc)) from exc
+            status = 422 if str(exc) == "preference_purpose_required" else 403
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
 
     @app.post("/memory/contacts")
     def upsert_contact(req: ContactRequest, request: Request) -> dict[str, Any]:
@@ -2478,6 +2488,19 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 summary=req.summary,
                 account_id=req_account(request),
             ).model_dump()
+        except CredentialStorageForbiddenError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    @app.post("/memory/projects/{name}/summary-correction")
+    def correct_project_summary(name: str, req: ProjectSummaryCorrectionRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.memory.correct_project_summary(
+                name, req.correction, account_id=req_account(request)
+            ).model_dump()
+        except KeyError as exc:
+            raise HTTPException(404, "project_not_found") from exc
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except ValueError as exc:

@@ -633,3 +633,41 @@ def test_code_diff_preview_stays_a_suggestion_and_execution_is_refused(world):
     assert source.read_text(encoding="utf-8") == "print('hello')\n"
     refused = owner.post("/code/inspect", json={"project_name": "demo", "action": "execute"})
     assert refused.status_code == 403
+
+
+def test_preference_purpose_and_project_summary_correction(world):
+    _cfg, app, owner, _other, user = world
+    saved = owner.post(
+        "/memory/preferences",
+        json={"key": "detail", "value": "short", "purpose": "answer_detail"},
+    ).json()
+    assert saved["purpose"] == "answer_detail"
+    blank = owner.post(
+        "/memory/preferences",
+        json={"key": "detail", "value": "short", "purpose": "   "},
+    )
+    assert blank.status_code == 422
+    kept_pref = next(item for item in owner.get("/memory").json()["preferences"] if item["key"] == "detail")
+    assert kept_pref["purpose"] == "answer_detail"
+    created = owner.post(
+        "/memory/projects",
+        json={"name": "Atlas", "summary": "Model summary says the draft is final."},
+    ).json()
+    assert created["summary_fallible"] is True
+    corrected = owner.post(
+        "/memory/projects/Atlas/summary-correction",
+        json={"correction": "The draft is still open."},
+    ).json()
+    assert corrected["summary"] == "The draft is still open."
+    assert corrected["previous_summary"] == "Model summary says the draft is final."
+    assert corrected["summary_corrected"] is True
+    foreign = user.post(
+        "/memory/projects/Atlas/summary-correction",
+        json={"correction": "stolen"},
+    )
+    assert foreign.status_code == 404
+    restarted = TestClient(app)
+    restarted.headers["Authorization"] = owner.headers["Authorization"]
+    kept = next(item for item in restarted.get("/memory").json()["projects"] if item["name"] == "Atlas")
+    assert kept["summary"] == "The draft is still open."
+    assert kept["previous_summary"] == "Model summary says the draft is final."
