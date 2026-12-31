@@ -1498,6 +1498,7 @@ class AgentOrchestrator:
                 recipient=proposal.recipient or "Unknown",
                 channel=proposal.target_app or "WhatsApp",
                 body=str(params.get("body", "")),
+                account_id=task.account_id,
             )
         if action == "create_event":
             return self.tools.create_calendar_event(

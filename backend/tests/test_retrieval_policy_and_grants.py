@@ -723,3 +723,50 @@ def test_capability_map_lists_operations_and_revokes_immediately(world):
     assert owner.patch("/permissions/files.sandbox", json={"granted": False}).status_code == 200
     revoked = {item["id"]: item for item in owner.get("/capabilities").json()["tools"]}
     assert revoked["files.sandbox"]["granted"] is False
+
+
+def test_message_draft_requires_confirmation_and_verified_recipient(world):
+    _cfg, _app, owner, _other, user = world
+    draft = owner.post(
+        "/commands",
+        json={"text": "Send message to Ravi on Slack saying hello", "mode": "agent"},
+    ).json()
+    assert draft["status"] == "awaiting_confirmation"
+    assert draft["steps"][0]["proposal"]["recipient"] == "Ravi"
+    owner.patch("/permissions/apps.messaging", json={"granted": True})
+    unverified = owner.post(
+        f"/tasks/{draft['task_id']}/confirm",
+        json={
+            "approved": True,
+            "approval_id": draft["approval_id"],
+            "plan_version": draft["plan_version"],
+        },
+    ).json()
+    assert unverified["status"] == "failed"
+    assert "Recipient identity is not verified" in unverified["summary"]
+    assert "Nothing sent" in unverified["summary"]
+    assert owner.post(
+        "/memory/contacts",
+        json={"name": "Ravi", "preferred_channel": "slack", "handle": "ravi.slack"},
+    ).status_code == 200
+    ready = owner.post(
+        "/commands",
+        json={"text": "Send message to Ravi on Slack saying hello", "mode": "agent"},
+    ).json()
+    confirmed = owner.post(
+        f"/tasks/{ready['task_id']}/confirm",
+        json={
+            "approved": True,
+            "approval_id": ready["approval_id"],
+            "plan_version": ready["plan_version"],
+        },
+    ).json()
+    assert confirmed["status"] == "failed"
+    assert "Messaging provider unavailable" in confirmed["summary"]
+    assert "Nothing sent" in confirmed["summary"]
+    assert user.get(f"/tasks/{ready['task_id']}").status_code == 404
+    owner.patch("/permissions/files.sandbox", json={"granted": True})
+    note = owner.post("/notes", json={"title": "Private", "content": "OWNER-NOTE-BODY-771"}).json()
+    assert note["content"] == "OWNER-NOTE-BODY-771"
+    foreign = user.get("/history/search", params={"q": "Private"}).json()
+    assert "OWNER-NOTE-BODY-771" not in str(foreign)

@@ -108,8 +108,12 @@ class ToolRegistry:
         recipient: str,
         channel: str,
         body: str,
+        account_id: str = "owner",
     ) -> ToolExecutionResult:
-        self._require_permission("apps.messaging")
+        self._require_permission("apps.messaging", account_id)
+        matches = self.memory.find_contacts(recipient, account_id=account_id)
+        if len(matches) != 1 or not matches[0].handle.strip():
+            return ToolExecutionResult(False, "Recipient identity is not verified. Nothing sent.")
         return ToolExecutionResult(False, "Messaging provider unavailable. Nothing sent.")
 
     def create_calendar_event(
