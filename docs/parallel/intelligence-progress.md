@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `2cb7ba8c29f1beb4841c7f2f1e8427da8d9d04a7`
+- Tested source SHA: `6f1e4795e4bc07792ca540467ca71576ac60da29`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -601,6 +601,12 @@ Tested source SHA: f24429375d60063cf657cd03b95e77edadc0c890. Verification: ruff 
 Provider status listed Anthropic and OpenRouter as not_configured even though neither has an adapter. Those rows now report not_implemented. A stored Anthropic key set configured true and left status and inference at not_implemented. A simulated 401 on Anthropic stayed not_implemented. Gemini checks still separate not_configured from invalid credentials. HTTP 400 now classifies as malformed_response. HTTP 500 now classifies as service_unavailable. Credential tests kept 401, 403, 400 and 500 distinct and omitted the secret. Live credential validation stays open.
 
 Tested source SHA: 2cb7ba8c29f1beb4841c7f2f1e8427da8d9d04a7. Verification: ruff clean; pytest **442 passed**; contract check 1125/1125 and 280/280. Pytest digest 5e89cbcf958fbb3ac6c6363f921d8ac9d6d690da65f0c5cfb1a475c9721667d4. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1726, IMPLEMENTED_NOT_VERIFIED 623, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
+
+## Repair wave 70
+
+Skill manifests now declare authentication, authorization, dependencies and provider capabilities. Write and destructive skills require verification. Assistant plan is a draft skill. Sandbox delete is a destructive skill. An unsupported version or unrecognized scope returned 422. Arbitrary execution was refused. A paired user could validate a manifest but could not register it. An owner registration stayed explicit. Dispatch named a registered skill and left an unknown action unavailable.
+
+Tested source SHA: 6f1e4795e4bc07792ca540467ca71576ac60da29. Verification: ruff clean; pytest **445 passed**; contract check 1125/1125 and 280/280. Pytest digest a3b68cdf24c8483b3cbe662295c25f3002e21360f6d3acb7edd19979dee30fd9. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1717, IMPLEMENTED_NOT_VERIFIED 632, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
 
 ## Next executable action
 
