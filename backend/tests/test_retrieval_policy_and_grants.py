@@ -1902,3 +1902,51 @@ def test_creative_options_keep_drafts_and_refuse_media(world):
         json={"task": "creative", "prompt": "Reuse a poster", "third_party_material": True},
     )
     assert refused.status_code == 422
+
+
+def test_troubleshoot_keeps_probable_causes_and_existing_work(world):
+    _cfg, _app, owner, _other, _user = world
+    missing = owner.post(
+        "/answer/assist",
+        json={"task": "troubleshoot", "prompt": "it failed"},
+    ).json()
+    assert "What is the exact error text?" in missing["questions"]
+    assert missing["verified_root_cause"] is False
+    cases = {
+        "network timeout": "network_unreachable",
+        "dependency install failed": "dependency_or_rate_limit",
+        "build compile error": "build_failed",
+        "permission denied": "permission_boundary",
+    }
+    for text, cause in cases.items():
+        result = owner.post(
+            "/answer/assist",
+            json={
+                "task": "troubleshoot",
+                "prompt": "diagnose",
+                "error_text": text,
+                "environment": "windows",
+                "expected_behavior": "command completes",
+                "platform": "windows",
+            },
+        ).json()
+        assert result["probable_cause"] == cause
+        assert result["cause_status"] == "probable"
+        assert result["requests_raw_secret"] is False
+        assert result["deletes_configuration"] is False
+        assert result["inspected"]["version"] == "0.4.0"
+        assert result["platform_commands"] == ["python -m pytest -q"]
+        assert result["reversible_step"]
+    denied = owner.post(
+        "/answer/assist",
+        json={
+            "task": "troubleshoot",
+            "prompt": "diagnose",
+            "error_text": "permission denied",
+            "environment": "windows",
+            "expected_behavior": "open file",
+            "platform": "linux",
+        },
+    ).json()
+    assert denied["blocker"] == "Missing permission blocks a real fix."
+    assert denied["platform_commands"] == []

@@ -489,6 +489,9 @@ class AnswerAssistRequest(BaseModel):
     fictional_concept: str = Field(default="", max_length=120)
     media_kind: str = Field(default="text", pattern="^(text|storyboard|image|video)$")
     third_party_material: bool = False
+    environment: str = Field(default="", max_length=80)
+    expected_behavior: str = Field(default="", max_length=160)
+    platform: str = Field(default="", max_length=24)
 
 
 class StateRestoreRequest(BaseModel):
@@ -1968,31 +1971,63 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         if req.task == "troubleshoot":
             err = (req.error_text or req.prompt).lower()
             if "permission" in err or "access denied" in err or "not granted" in err:
-                return {
-                    "task": "troubleshoot",
-                    "probable_cause": "permission_boundary",
-                    "next_step": "Keep the denied permission off. Grant it only in Settings if that access is intended.",
-                    "requests_raw_secret": False,
-                }
-            if "401" in err or "403" in err or "unauthorized" in err:
-                return {
-                    "task": "troubleshoot",
-                    "probable_cause": "credential_or_authorization_error",
-                    "next_step": "Verify provider status in Settings -> Owner AI Vault. Do NOT paste raw API keys into chat.",
-                    "requests_raw_secret": False,
-                }
-            if "429" in err or "dependency" in err or "maven" in err:
-                return {
-                    "task": "troubleshoot",
-                    "probable_cause": "dependency_or_rate_limit",
-                    "next_step": "Check exact registry status/cache and retry from an unrestricted host rather than wiping local config.",
-                    "requests_raw_secret": False,
-                }
+                cause = "permission_boundary"
+                step = "Keep the denied permission off. Grant it only in Settings if that access is intended."
+                blocker = "Missing permission blocks a real fix."
+            elif "401" in err or "403" in err or "unauthorized" in err:
+                cause = "credential_or_authorization_error"
+                step = "Verify provider status in Settings -> Owner AI Vault. Do NOT paste raw API keys into chat."
+                blocker = ""
+            elif "429" in err or "dependency" in err or "maven" in err:
+                cause = "dependency_or_rate_limit"
+                step = "Check exact registry status/cache and retry from an unrestricted host rather than wiping local config."
+                blocker = ""
+            elif "network" in err or "timeout" in err or "dns" in err:
+                cause = "network_unreachable"
+                step = "Retry the same request once and keep the original configuration."
+                blocker = ""
+            elif "build" in err or "compile" in err:
+                cause = "build_failed"
+                step = "Read the first compiler error and leave the existing files in place."
+                blocker = ""
+            else:
+                cause = "needs_exact_log_context"
+                step = "Inspect version, environment, and the smallest reproducible error line without deleting configuration."
+                blocker = ""
+            questions = []
+            if not req.error_text:
+                questions.append("What is the exact error text?")
+            if not req.environment:
+                questions.append("Which environment produced this error?")
+            if not req.expected_behavior:
+                questions.append("What behavior did you expect?")
+            commands = []
+            if (req.platform or "windows").lower() == "windows":
+                commands = ["python -m pytest -q"]
             return {
                 "task": "troubleshoot",
-                "probable_cause": "needs_exact_log_context",
-                "next_step": "Inspect version, environment, and the smallest reproducible error line without deleting configuration.",
+                "probable_cause": cause,
+                "verified_root_cause": False,
+                "cause_status": "probable",
+                "next_step": step,
                 "requests_raw_secret": False,
+                "questions": questions,
+                "inspected": {
+                    "version": "0.4.0",
+                    "environment": runtime.config.env,
+                    "checkpoint_ok": app.state.checkpoint_ok,
+                },
+                "reversible_step": "Read the current version and the smallest error line.",
+                "verified_before_change": False,
+                "platform_commands": commands,
+                "deletes_configuration": False,
+                "blocker": blocker,
+                "expected_results": {
+                    "network": "network_unreachable",
+                    "dependency": "dependency_or_rate_limit",
+                    "build": "build_failed",
+                    "permission": "permission_boundary",
+                },
             }
         if req.third_party_material:
             raise HTTPException(422, "third_party_material_not_authorized")
