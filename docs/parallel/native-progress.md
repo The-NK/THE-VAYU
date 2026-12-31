@@ -140,7 +140,7 @@ These observations used Edge, the stand-in engine, and a stand-in Tauri bridge. 
 | `desktop/session_state.mjs` with Edge | 17 cases passed |
 | NVDA / TalkBack / installed native window / system text size | Not run. |
 
-AX-11.1 through AX-11.4 stay `NOT_RUN`. Release stays **NOT READY**.
+At that earlier follow-up, AX-11.1 through AX-11.4 stayed `NOT_RUN`. Release stays **NOT READY**.
 
 ## Follow-up · AX-11.3 bounds, AX-11.2 keyboard, AX-10.4 package, R98.02 adjacency
 
@@ -225,7 +225,81 @@ Adjacent dashboard controls were checked at 390×844 and 130% text. Twenty neigh
 - AX-10.1, AX-10.2, and AX-10.3 need the installed Windows app or a display change. The installed app was not replaced. A second monitor was not available.
 - AX-10.4 is `BLOCKED`. Docker is absent, so the clean container build and finished-image enumeration did not run. The local dist, offline `orb.html` load, and isolated Tauri exe observations above are supporting evidence only.
 - AX-11.4 needs NVDA or TalkBack. NVDA was not installed.
-- AX-11.1 through AX-11.4 stay `NOT_RUN`. Browser bounds do not close AX-11.3.
+- Browser bounds recorded above do not close AX-11.3.
+- `desktop/session_state.mjs` with Edge: 17 cases passed.
+
+## Follow-up · AX-11 rendered contrast, keyboard, and scaled bounds
+
+These observations used headless Edge, the stand-in engine, and a stand-in Tauri bridge on product revision `09142c6fde5cccbab7b7572a4133c37e998d5442`. No product file was changed. No owned contrast, keyboard, or clipping defect was reproduced. Release stays **NOT READY**.
+
+Environment recheck before the ledger update:
+
+- Docker was not on PATH, and Docker Desktop paths were absent. AX-10.4 stays `BLOCKED`.
+- NVDA was not installed and no NVDA process was running. TalkBack is not available on this Windows VM. Narrator.exe is present and was not used as NVDA evidence.
+- Installed Vayu was not found under Program Files, LocalAppData, uninstall keys, or the Start Menu. No Vayu process was running. The installed app was not installed or replaced.
+- One display was present: `DISPLAY2` 1024×768, work area 1024×728.
+- System text size was not changed. `LogPixels` was 96. `HKCU\Software\Microsoft\Accessibility` had no `TextScaleFactor`.
+
+### AX-11.1 rendered contrast
+
+The rendered app was measured at rest, hover, focus, and pressed for labeled buttons, links, inputs, selects, and textareas. Themes were light, dark, system-light, system-dark, and each with high contrast. A second light-normal pass matched the first. No measured control was below 4.5:1. axe reported no violations.
+
+| Theme | Rest minimum | Hover minimum | Focus minimum | Pressed minimum |
+| --- | --- | --- | --- | --- |
+| Light normal | 5.46 speech-language select | 5.05 Ask | 5.46 speech-language select | 5.46 speech-language select |
+| Light high | 6.21 waiting orb | 6.21 waiting orb | 6.21 waiting orb | 6.21 waiting orb |
+| Dark normal | 8.46 Assistant | 6.99 Ask | 8.46 Assistant | 8.46 Assistant |
+| Dark high | 10.15 Assistant | 10.15 Assistant | 10.15 Assistant | 10.15 Assistant |
+| System light | 5.46 speech-language select | 5.05 Ask | 5.46 speech-language select | 5.46 speech-language select |
+| System dark | 8.46 Assistant | 6.99 Ask | 8.46 Assistant | 8.46 Assistant |
+| System light high | 6.21 waiting orb | 6.21 waiting orb | 6.21 waiting orb | 6.21 waiting orb |
+| System dark high | 10.15 Assistant | 10.15 Assistant | 10.15 Assistant | 10.15 Assistant |
+
+Native `orb.html` review minima were 10.61 Approve in dark normal, 13.03 waiting orb in dark high, and 6.21 waiting orb in light normal and light high.
+
+Spin frames used `document.getAnimations()` pause and `currentTime` at 0, 275, 550, and 825 ms. A later hold check kept `currentTime` 275 and the same transform after 400 ms. Dashboard orb label contrast stayed 6.59. Native `orb.html` Applying label contrast stayed 10.61. Transforms changed at each frame. The unmodified run is retained for Agent C as `ax11-complete.json`, SHA-256 `c4303cd791264f7f6e1436eae1140f14a7188abb4d32f307bfa9c00334472bdf`.
+
+The parallel AX-11.1 row is `IMPLEMENTED_NOT_VERIFIED`. Agent C has not independently rechecked it.
+
+### AX-11.2 keyboard session
+
+No pointing device was used after the session started.
+
+| Step | Result |
+| --- | --- |
+| Pair | Tab reached Pairing key. Typed the key. Tab reached Connect. Enter paired. Focus moved to Skip onboarding with a 3 px outline. |
+| Composer | Enter skipped onboarding. Focus moved to Command with a 3 px outline. Typed `open notepad` and pressed Enter. |
+| Review | Focus was the page body. Tab reached Approve plan in 11 steps: Speech language, Take a note, Plan an event, Remind me, Search the web, New topic, Hide private previews, Filter tasks by status, Search history, Clear history, Approve plan. The review box has no dialog role. |
+| Escape during review | Focus stayed on Approve plan. The review stayed on screen. |
+| Stop | Enter on Approve plan showed Stop. Tab from Command reached Stop in the same 11-step path. Enter cancelled the task. Stop disappeared. Focus returned to Command with a 3 px outline. Calls included `POST /tasks/kb/confirm` and `POST /tasks/kb/cancel`. |
+| Floating dialog | Tab reached the floating orb. Enter opened `Vayu floating assistant` and focused Floating command draft. Escape closed the dialog and returned focus to the orb with a 3 px outline. |
+| Command palette | Ctrl+Shift+P opened Command palette and focused Filter commands. Escape closed it. Focus returned to the orb, which had opened the palette. |
+| Native `orb.html` dialog | Enter opened the executing dialog and focused Command. Tab reached Speak, then Stop. Escape closed the dialog and returned focus to the orb with a 2 px outline. This is the orb page in Edge, not an installed window. |
+
+The parallel AX-11.2 row is `IMPLEMENTED_NOT_VERIFIED`. Joint J22 was not run.
+
+### AX-11.3 scale, viewport, and labels
+
+System text size could not be treated as increased. Product text scale 130%, widths 390×844 and 320×720, and long Telugu and Hindi labels were still measured. A control was scrolled into view before its final bounds were recorded.
+
+| Control | 390×844 | 320×720 |
+| --- | --- | --- |
+| Telugu choice | 288×74, fully in view, not clipped | 218×103, fully in view, not clipped |
+| Hindi choice | 287×46, fully in view, not clipped | 218×74, fully in view, not clipped |
+| Choice Cancel | 78×46, fully in view | 78×46, fully in view |
+| Approve plan | 135×46, fully in view | 135×46, fully in view |
+| Review Cancel | 78×46, fully in view | 78×46, fully in view |
+| Stop | 92×46, fully in view | 92×46, fully in view |
+| Dismiss | 86×46, fully in view | 86×46, fully in view |
+| Cancel reminder | 159×46, fully in view | 159×46, fully in view |
+
+Document overflow-x stayed false. Native `orb.html` at 340×372 and 130% kept Approve 90×44, Cancel 75×44, Speak 92×44, Swap sides 44×44, Telugu 306×67, Hindi 306×44, choice Cancel 75×44, and Stop 81×44 fully in view and not clipped. Those are Edge bounds, not scaled native layouts. AX-11.3 stays `BLOCKED` because system text size was not increased and a scaled native layout was not opened.
+
+### Still blocked or unverified
+
+- AX-10.1, AX-10.2, and AX-10.3 are `BLOCKED` for the missing installed app, and AX-10.2 also lacks a display change.
+- AX-10.4 stays `BLOCKED` because Docker is absent.
+- AX-11.4 is `BLOCKED` because NVDA and TalkBack are unavailable.
 - `desktop/session_state.mjs` with Edge: 17 cases passed.
 
 ## Checkpoint · AX-08.3 / J04
@@ -270,10 +344,10 @@ Adjacent dashboard controls were checked at 390×844 and 130% text. Twenty neigh
 
 ## Reconciliation
 
-Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`. AX-11.1 through AX-11.4 stay `NOT_RUN` because this slice recorded browser evidence only. AX-10.1, AX-10.2, and AX-10.3 stay `NOT_RUN` for their own installed-app or display blockers.
+Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`.
 
-- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, BX-047, BX-048, BX-050, BX-066
-- BLOCKED: BX-024, AX-10.4, AX-27.1
+- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, AX-11.1, AX-11.2, BX-047, BX-048, BX-050, BX-066
+- BLOCKED: BX-024, AX-10.1, AX-10.2, AX-10.3, AX-10.4, AX-11.3, AX-11.4, AX-27.1
 - Central `docs/ax-current.csv` unchanged: VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18
 - Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and pairing checks remain open
 - Joint client/service runs with Agent B were not started
@@ -281,7 +355,7 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 
 ## Next independent action
 
-Agent C can inspect `09142c6fde5cccbab7b7572a4133c37e998d5442`, `1792d79d74a2ceb9f547eb76d520da2b0f7230e5`, `5cb3579c9b575bd62ad996657e7f6d3a4c013faa`, and the earlier product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. Installed AX-11 still needs a native window, system text size, and NVDA. Do not treat the browser bounds above as installed evidence.
+Agent C can inspect `09142c6fde5cccbab7b7572a4133c37e998d5442`, `1792d79d74a2ceb9f547eb76d520da2b0f7230e5`, `5cb3579c9b575bd62ad996657e7f6d3a4c013faa`, and the earlier product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. Recheck the rendered AX-11.1 contrast run and the AX-11.2 keyboard session. Installed AX-10, scaled native AX-11.3, and NVDA or TalkBack AX-11.4 remain blocked. Do not treat the browser bounds above as installed evidence.
 
 ## Interface proposal
 
