@@ -1,3 +1,18 @@
+# Unsupported Slack, multilingual PDF and null totals · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Slack plan | Plan mode left the task planned and marked the Slack step allow. It did not say messaging was unavailable |
+| Slack agent | Agent mode failed with Unsupported command. No send was recorded |
+| Multilingual PDF | Hindi and Telugu text returned 422 and said the PDF font cannot render the text. No PDF was written |
+| Null summary | One missing amount was counted. The mean of 0 and 4 was 2, so the zero stayed in the calculation |
+| Schedule cancel | A cancelled schedule did not fire on a later tick |
+| Concurrent tick | Two ticks at the same due instant returned counts 1 and 0. The notification list stayed empty |
+
+---
+
 # Pairing replay, price comparison and source exclusion · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
