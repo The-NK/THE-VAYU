@@ -3,8 +3,9 @@
 
 use crate::control::{self, Action, App as PcApp, Outcome, Report, StopLine, Ticket};
 use crate::window::{
-    cancel_drag_placement, expand_takes_focus, nudge_placement, overlay_allowed,
-    restore_saved_placement, snap_to_edge, Display, OrbPosition, WorkArea,
+    cancel_drag_placement, expand_takes_focus, nudge_placement, overlay_allowed, panel_growth,
+    panel_origin, restore_overlay_origin, restore_saved_placement, snap_to_edge, Display,
+    OrbPosition, WorkArea,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -491,7 +492,23 @@ fn restore_place(app: &AppHandle, orb: &WebviewWindow) {
     host.free_place.store(free, Ordering::SeqCst);
     let (place, id) =
         restore_saved_placement(display.as_deref(), saved, free, size, MARGIN, &screens);
-    let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
+    let origin = if host.expanded.load(Ordering::SeqCst) {
+        let scale = orb.scale_factor().unwrap_or(1.0);
+        let panel_w = (PANEL.0 * scale).round() as i32;
+        let panel_h = (PANEL.1 * scale).round() as i32;
+        let area = id
+            .as_ref()
+            .and_then(|want| screens.iter().find(|display| display.id == *want))
+            .or_else(|| screens.first())
+            .map(|display| display.area);
+        match area {
+            Some(area) => restore_overlay_origin(place, true, size, panel_w, panel_h, area),
+            None => place,
+        }
+    } else {
+        place
+    };
+    let _ = orb.set_position(tauri::PhysicalPosition::new(origin.x, origin.y));
     let current = lock(&host.saved);
     if current.orb != Some(place) || current.orb_display != id || current.orb_free != free {
         drop(current);
@@ -703,9 +720,10 @@ pub fn orb_expand(app: AppHandle, expanded: bool, passive: Option<bool>) -> Resu
     let screens = displays(&orb);
     let display = containing(&screens, anchor.x + size / 2, anchor.y + size / 2).ok_or("no_screen")?;
     let area = display.area;
+    let grown = panel_growth(anchor, size, area);
     let growth = Growth {
-        left: anchor.x + size / 2 > area.x + area.width / 2,
-        up: anchor.y + size / 2 > area.y + area.height / 2,
+        left: grown.left,
+        up: grown.up,
     };
     let (w, h) = if expanded { PANEL } else { (ORB, ORB) };
     let (w, h) = ((w * scale).round() as i32, (h * scale).round() as i32);
@@ -713,19 +731,14 @@ pub fn orb_expand(app: AppHandle, expanded: bool, passive: Option<bool>) -> Resu
         host.update(|s| s.orb = Some(anchor))?;
     }
     host.expanded.store(expanded, Ordering::SeqCst);
-    let x = if growth.left {
-        anchor.x + size - w
+    let origin = if expanded {
+        panel_origin(anchor, size, w, h, grown)
     } else {
-        anchor.x
-    };
-    let y = if growth.up {
-        anchor.y + size - h
-    } else {
-        anchor.y
+        anchor
     };
     orb.set_size(tauri::PhysicalSize::new(w as u32, h as u32))
         .map_err(|e| e.to_string())?;
-    orb.set_position(tauri::PhysicalPosition::new(x, y))
+    orb.set_position(tauri::PhysicalPosition::new(origin.x, origin.y))
         .map_err(|e| e.to_string())?;
     if expand_takes_focus(expanded, passive.unwrap_or(false)) {
         let _ = orb.set_focus();

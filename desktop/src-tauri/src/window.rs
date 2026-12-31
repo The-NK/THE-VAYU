@@ -222,6 +222,66 @@ pub fn cancel_drag_placement(origin: Option<OrbPosition>, current: OrbPosition) 
     origin.unwrap_or(current)
 }
 
+/// Which way the panel grows so the collapsed orb stays put.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PanelGrowth {
+    pub left: bool,
+    pub up: bool,
+}
+
+/// Grows away from the nearest screen edges, using the collapsed orb centre.
+pub fn panel_growth(anchor: OrbPosition, collapsed: i32, area: WorkArea) -> PanelGrowth {
+    PanelGrowth {
+        left: anchor.x + collapsed / 2 > area.x + area.width / 2,
+        up: anchor.y + collapsed / 2 > area.y + area.height / 2,
+    }
+}
+
+/// Top-left of the expanded panel. The collapsed orb corner stays at `anchor`.
+pub fn panel_origin(
+    anchor: OrbPosition,
+    collapsed: i32,
+    width: i32,
+    height: i32,
+    growth: PanelGrowth,
+) -> OrbPosition {
+    OrbPosition {
+        x: if growth.left {
+            anchor.x + collapsed - width
+        } else {
+            anchor.x
+        },
+        y: if growth.up {
+            anchor.y + collapsed - height
+        } else {
+            anchor.y
+        },
+    }
+}
+
+/// Window origin after restore. A collapsed orb uses the saved place. An expanded
+/// panel is grown from that place, so a lock hide does not park the panel on the
+/// collapsed coordinates and push it off the work area.
+pub fn restore_overlay_origin(
+    anchor: OrbPosition,
+    expanded: bool,
+    collapsed: i32,
+    panel_w: i32,
+    panel_h: i32,
+    area: WorkArea,
+) -> OrbPosition {
+    if !expanded {
+        return anchor;
+    }
+    panel_origin(
+        anchor,
+        collapsed,
+        panel_w,
+        panel_h,
+        panel_growth(anchor, collapsed, area),
+    )
+}
+
 /// Expanding for a user action may take focus. A passive size change must not.
 pub fn expand_takes_focus(expanded: bool, passive: bool) -> bool {
     expanded && !passive
@@ -347,6 +407,49 @@ mod tests {
         );
         assert_eq!(id.as_deref(), Some("primary"));
         assert_eq!(place, OrbPosition { x: 920, y: 720 });
+    }
+
+    #[test]
+    fn expanded_restore_grows_from_the_collapsed_anchor() {
+        let area = WorkArea {
+            x: 0,
+            y: 0,
+            width: 1000,
+            height: 800,
+        };
+        let collapsed = 72;
+        let panel = (340, 372);
+        let anchor = OrbPosition { x: 920, y: 720 };
+        let origin = restore_overlay_origin(anchor, true, collapsed, panel.0, panel.1, area);
+        assert_eq!(origin, OrbPosition { x: 652, y: 420 });
+        assert!(origin.x >= area.x);
+        assert!(origin.y >= area.y);
+        assert!(origin.x + panel.0 <= area.x + area.width);
+        assert!(origin.y + panel.1 <= area.y + area.height);
+        // Using the collapsed place as the expanded origin hangs the panel off the screen.
+        let wrong = restore_overlay_origin(anchor, false, collapsed, panel.0, panel.1, area);
+        assert_eq!(wrong, anchor);
+        assert!(wrong.x + panel.0 > area.x + area.width);
+        assert!(wrong.y + panel.1 > area.y + area.height);
+        assert_eq!(
+            restore_overlay_origin(anchor, false, collapsed, collapsed, collapsed, area),
+            anchor
+        );
+    }
+
+    #[test]
+    fn expanded_restore_keeps_a_left_docked_panel_on_screen() {
+        let area = WorkArea {
+            x: 0,
+            y: 0,
+            width: 1000,
+            height: 800,
+        };
+        let anchor = OrbPosition { x: 8, y: 8 };
+        let origin = restore_overlay_origin(anchor, true, 72, 340, 372, area);
+        assert_eq!(origin, anchor);
+        assert!(origin.x + 340 <= area.width);
+        assert!(origin.y + 372 <= area.height);
     }
 
     #[test]
