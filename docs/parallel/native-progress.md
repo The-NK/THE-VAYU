@@ -1,106 +1,180 @@
 # Agent A · Native product
 
-Private checkpoint on the isolated Agent A branch. The central AX ledger and historical ledgers were not changed. Release stays **NOT READY**.
+Private checkpoint on the isolated Agent A desktop-voice worktree. The central AX ledger and historical ledgers were not changed. Release stays **NOT READY**.
 
 ## Snapshot
 
-- Branch: `cursor/native-product-agent-a-3c3f`
+- Branch: `cursor/native-a-desktop-voice-3c3f`
+- Parent Agent A branch: `cursor/native-product-agent-a-3c3f`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
-- Tested product revision: `96237e214068cb4c6ec0c55a8c4e58e420a79f12`
+- Starting head: `4b458602cf602110efeb434aeb7ed0cbe46b52da`
+- Tested product revision: `36a5debc31a0f81c978cfb8b9fc1a41dc665d527`
+- Previous product revision: `04665d1d615c916e45ae07e31195449aaf0e7632`
+- Follow-up harness: `desktop/voice_gates.mjs`. This checkpoint added an unavailable-language case.
+- Speech-boundary follow-up: live `/voice/transcribe` against a disposable engine.
 - Documentation revision: this checkpoint commit, recorded after the product commit
-- Runner: Windows Server 2022 VM, one interactive desktop, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator attached
-- Toolchain observed this run: rustc 1.101.0, cargo 1.101.0, Node v22.24.0, Python 3.12.10, Edge used as the browser executable
-- Installed app: not replaced. Historical installed exe remains `BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413`. No installed Vayu executable was found on this VM during this checkpoint.
+- Runner: Windows Server 2022 VM, one interactive desktop, Audiosrv Stopped, no `Win32_SoundDevice`, no audio PnP device, empty MMDevices Capture and Render keys, no second monitor, no NVDA, no TalkBack
+- Toolchain observed this run: Node v22.24.0, Edge headless as the browser executable
+- Installed app: not replaced. No installed Vayu executable was opened.
 - Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking and closing still ask first
-- Wake stays off. Earlier measurements remain 88% clean detection and 12% similar-phrase acceptance, below the 90% / 5% bar
+- Wake stays off. Hands-free remains a stored preference and still requires clicking voice to start.
 - Untouched: Agent B branch, `docs/ax-current.csv`, historical ledgers, installed binary, merge, deploy, publish
+- Live fixture windows were left alone. No VayuFixture, Notepad or live window-placement test was started from this worktree.
 
-## First work · J01 and J04
+## Desktop slice · voice capture, denial, typed fallback and status
 
-Baseline reproduction on this candidate, before the repair: `live_15_undo_keeps_a_window_moved_away_and_back` failed because Undo reported `Put Vayu Fixture back where it was.` after the fixture was moved away and exactly back. `live_6_study_layout_keeps_typing_and_undoes_only_its_own_moves` failed at the same ownership check. Geometry alone could not see that later revision.
+Client-only changes. No Agent B service contract was changed.
 
-Repair in `desktop/src-tauri/src/control/layout.rs`:
+Baseline reproduction on `4b45860`, before the repair, in headless Edge with a stand-in engine and a fake `SpeechRecognition`:
 
-- A dedicated WinEvent thread pumps messages so out-of-context move events are delivered without a host `watch()` call.
-- Only windows Vayu has placed are watched.
-- Undo waits briefly for late move events, then keeps a window whose later revision is recorded even if the visible rectangle matches the earlier receipt.
-- Own `SetWindowPos` events are ignored by generation time.
+- Mute, a missing microphone API, OS denial and a declined cloud-recording prompt each cleared the typed command. The notice was honest, but the draft was gone.
+- Stopping a stand-in track set `readyState` to `ended` without firing `ended`. Listening stayed on screen until a later typed edit.
+- Late cancelled transcripts, a replaced capture, disconnect isolation, typed edit during capture, pagehide and Stop during microphone check already held on that baseline.
 
-Regression: `live_15` moves the fixture away and back without a manual `watch()` call. `live_14` covers a closed target and a same-title replacement.
+Repair in `desktop/src/App.tsx` and `desktop/src/voice.ts`:
+
+- Dictation no longer clears the command field before recognition produces text.
+- Capture stops when a track is no longer live, including when `readyState` changes without an `ended` event.
+- Track-end handling is ignored after Finish dictation, so Understanding can still wait for the engine transcript.
 
 ## Observed this run
 
-Working tree matched product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. These are harness, unit, browser and package observations. They do not close the installed Study space cases.
+These are build, browser stand-in and Chromium synthetic-track observations. They are not installed-app or physical-microphone evidence.
 
 | Check | Result |
 | --- | --- |
-| `cargo test` unit | 18 passed, 16 ignored |
-| `desktop/src-tauri/live/live.ps1` | 16 passed, 0 failed |
-| `live_15` away-and-back | Undo kept the fixture: `You moved Vayu Fixture after Vayu did. It stays as it is.` |
-| `live_6` study layout | Notepad stayed after away-and-back. Vayu Fixture was put back. Typing stayed with the essay fixture. |
-| `live_14` replacement | Place failed. Remaining original and replacement stayed where they were. |
-| `live_9` stop fence | last letter n=100 p50=12 p95=59 max=132 ms. This is harness timing, not installed Stop certification. |
-| `npm run build` | typecheck and Vite build passed |
-| `desktop/session_state.mjs` with Edge | 17 cases passed, including current assistant states |
-| Orb labels in Edge on `orb.html` | Idle, Listening, Thinking, Waiting for approval, Applying, Interrupted, Stopped, Offline, Failed. Expanded header showed Stopped. |
-| Android `testDebugUnitTest` | 20 tests, 0 failures, 1 ignored (`EnginePairingTest.liveEngine`) |
-| Debug APK | SHA-256 `8C1329A7A38F305265D5A043D49AE7BCFF4F410B2338B659D2038B6DA173A9B7`, 17724590 bytes, Android Debug signer. `adb devices` listed no device. APK was not installed. |
+| `npm run build` | typecheck and Vite build passed on `04665d1` |
+| `desktop/voice_gates.mjs` with headless Edge | 21 cases passed on this follow-up |
+| Muted dictate | Notice `Microphone is muted in Voice settings.` Draft `keep this typed draft` stayed |
+| Missing microphone API | Notice asked for the keyboard. Draft `typed because no mic api` stayed |
+| OS denial | Notice `Microphone access denied. Check browser permissions.` Draft stayed. Later typed `Write note typed fallback` |
+| Declined cloud prompt | No capture tracks. Draft `keep after decline` stayed |
+| Ungranted `voice.microphone` | Notice asked to enable Microphone & Voice. Typing stayed available |
+| Listening status | Heading Listening, live microphone canvas present. Stop cleared both |
+| Track `stop()` | Capture left Listening and asked to type. Draft stayed editable |
+| Late engine transcript after Stop | Field stayed `typed after engine cancel` |
+| Disconnect during capture | Next sign-in command field was empty |
+| `desktop/session_state.mjs` with Edge | 17 cases passed on the product revision |
+| `desktop/voice_lifecycle.mjs` with Edge fake media stream | stop, pagehide, mute and unmount ended the synthetic track. This is not a physical microphone. |
+| Physical microphone | BLOCKED. No `Win32_SoundDevice` and no audio PnP device. Speech capture was not observed. |
+| Installed app | Not replaced and not opened |
+| Wake | Left off |
 
-## Checkpoint · AX-08.3 / J04
+## Follow-up · remaining stand-in desktop voice gates
+
+Product source stayed at `04665d1`. This VM still lists no sound device. Wake stayed off. No held-out wake clip was run.
+
+| Gate | Stand-in observation | Hardware remainder |
+| --- | --- | --- |
+| AX-14.4 push-to-talk after wake stays off | Hands-free stored. `getUserMedia` count stayed 0 until Dictate. Then Listening and one capture. Desktop has no wake listener. | Failed wake-threshold path was not run. AX-14.4 stays NOT_RUN. |
+| Silence | A stand-in 440 Hz tone, then silence, ended Listening and kept draft `keep silence draft`. Tracks ended. | Physical speech silence was not observed. |
+| No-speech recording limit | After about 28 seconds with no speech result, notice `Recording limit reached. Review the draft.` Draft stayed. | Same limit on installed hardware was not observed. |
+| Mute while listening | Settings `Mute voice` ended live stand-in tracks. | Physical mute was not observed. |
+| Permission loss | After `clearPermissions` and stand-in `track.stop()`, capture stopped and typing `typed after permission loss` stayed. | OS permission revoke without a synthetic track stop was not observed. |
+| Device replacement | First Dictate requested `mic-a`. After selecting `mic-b`, the next Dictate requested `mic-b`. | Physical microphone switching was not observed. Opening Settings still stops capture. |
+| Barge-in | Test playback set `speechSynthesis.speaking` true, then playback interrupted on this VM. Later Dictate reached Listening. | Spoken barge-in was not observed. No audio output device. |
+| Worker crash | Engine `/voice/transcribe` returned 503 `recognizer crashed`. Notice matched. Draft stayed editable as `typed after crash`. Local Vosk worker was not loaded; `/english.tar.gz` is absent. | Installed recognizer crash was not observed. |
+| Late transcription | After Finish then Stop, a held engine transcript `late first session` did not fill the later Listening session. Cancelled listen uploaded 0. | Physical late audio was not observed. |
+| Uncertain text | Interim `uncertain partial` appeared and stayed editable as `uncertain partial edited`. | Physical partials were not observed. |
+
+Cancelled-session isolation: a cancelled listen uploaded no audio. A cancelled Understanding session had already started one engine upload; the later session still ignored that transcript and stayed Listening.
+
+## Follow-up · AX-13 speech boundary, corpus and wake recheck
+
+Product source stayed at `04665d1`. Agent B backend was not edited. Wake stayed off. Rechecked before any BLOCKED mark:
+
+- Microphone and endpoints: Audiosrv Stopped. `Win32_SoundDevice` 0. AudioEndpoint 0. MMDevices Capture and Render keys absent.
+- Desktop Vosk worker: `desktop/public/english.tar.gz` is absent, so the browser worker model is not installed.
+- TinyASR on this VM at the start of the recheck: no `tinyasr.dll`, no packs, `VAYU_SPEECH_DIR` unset. `/capabilities.speech_languages` was `[]`.
+- Corpus: no `.wav` or `.flac` under `C:\agent`. Missing FLEURS files: the earlier 60-clip set, 20 English, 20 Hindi and 20 Telugu, plus the earlier hash manifest and file-mode hypotheses. Missing holdout files: 28 held-out Telugu command clips and the other held-out language clips. Missing probe fixtures: `en.wav`, `hi.wav`, `te.wav`. Missing wake files: held-out clean and similar wake clips, and a frozen wake configuration.
+- For the live boundary only, a temp folder outside the repository received a freshly compiled `tinyasr.dll` SHA-256 `649689AF2E9FF86C9A3CE10779CA66FA542B629A859FA22F4C6A7924CF3E7269`, pinned `en-es-it-pt.tzf.gz` `7F2DCFCF16ABD076769291AFF538AFA48AE08697C1EC69B90C7B9896F28B2E20` and `silero_vad.onnx.gz` `4F4FD094F7D05A852D037C5C190C91FD2C0B87047F4F788DA63AD7322E7FBC13`. Those files are not the FLEURS corpus.
+
+These HTTP observations used the normal `/voice/transcribe` boundary. They are not physical-microphone evidence.
+
+| Check | Result |
+| --- | --- |
+| `backend/tests/test_local_speech.py` and `test_tinyasr.py` | 42 passed. Unit tests, not a live microphone. |
+| No speech dir, English silence WAV | 409 `speech_language_not_installed`. Malformed also 409 because language availability is checked first. |
+| English pack installed, 0.5 s silence WAV | 200, text empty, `stored` false, tasks 0, health ok |
+| Malformed, empty, stereo, 44100 Hz | 422 `invalid_audio_format` |
+| French or Hindi with only the English pack | 409 `speech_language_not_installed` |
+| `/voice/validate` short silent WAV of 100 samples | 200, `stored` false |
+| `/voice/validate` 0.5 s silent WAV | 413 `payload_too_large` because JSON bodies stay under 16384 bytes. Agent B owns that limit. Desktop was not changed. |
+| Abort a 12 s silence transcribe after 400 ms, then a new session | New session 200, empty text, health ok, tasks 0 |
+| Desktop against the live engine, stand-in track | Listening, then tone and silence. Notice `No final speech detected. Check the draft.` Draft `keep engine draft` stayed. Stop ended tracks. Later Dictate reached Listening with `typed after cancel`. |
+| `desktop/voice_gates.mjs` | 21 stand-in cases passed again |
+
+AX-13.3 is IMPLEMENTED_NOT_VERIFIED from the live boundary. AX-13.4 is IMPLEMENTED_NOT_VERIFIED from cancel-then-new-session on that boundary and the desktop stand-in session. Neither closes a physical-microphone row. AX-13.1 and AX-13.2 stay BLOCKED until the missing corpus files return. AX-14.1 stays BLOCKED: wake clips are absent and wake stays off.
+
+## Follow-up · unavailable French dictation on the live engine
+
+Product repair on this branch only. Agent B speech policy and the 16384-byte JSON limit were not changed. Wake stayed off.
+
+Reproduction on `6e9702c` against the live engine at `127.0.0.1:8420`, with Speech language Français and a stand-in track plus stand-in `SpeechRecognition`:
+
+- Heading stayed Listening. Draft `keep french draft` stayed. Stand-in recognition started. No `/voice/transcribe` upload was sent. A cloud-recording consent dialog appeared.
+
+Repair in `desktop/src/voice.ts`, `desktop/src/App.tsx` and `desktop/src/components/SettingsCenter.tsx`:
+
+- Dictation refreshes the paired engine language list before capture.
+- If that list offers at least one language and does not include the selected language, dictation reports `The speech model for this language is not installed. Type a command.` It does not start browser or stand-in recognition.
+
+Retest after the repair, same live engine, stand-in track:
+
+| Check | Result |
+| --- | --- |
+| Français Dictate | Notice reported the missing model. Draft `keep french draft` stayed. Heading left Listening. Stand-in recognition did not start. Uploads 0. Typing `typed after french` stayed. |
+| English silence | Draft `keep engine draft` stayed. Notice `No final speech detected. Check the draft.` One upload to `/voice/transcribe?language=en`. |
+| Stop | Live stand-in tracks 0 |
+| Later Dictate | Heading Listening, stand-in track live |
+| Live `/voice/transcribe` | Silence 200 empty; empty/malformed/stereo/44100 422; French and Hindi 409; tasks 0 |
+| Abort then new session | New session 200 empty text |
+| `/voice/validate` | 100 samples 200; 0.5 s WAV JSON 413 |
+| `npm run build` | Passed on `36a5deb` |
+| `desktop/voice_gates.mjs` | 22 stand-in cases passed, including unavailable language |
+| `desktop/session_state.mjs` | 17 cases passed |
+| Speech unit tests | 42 passed |
+
+This VM still has Audiosrv Stopped, no `Win32_SoundDevice`, no AudioEndpoint, and empty MMDevices Capture and Render keys. No wav or flac under `C:\agent`. `desktop/public/english.tar.gz` is absent.
+
+AX-13.3 stays IMPLEMENTED_NOT_VERIFIED. The full installed-microphone exercise was not observed. No row is VERIFIED.
+
+## Checkpoint · AX-14.2 / AX-14.3 desktop voice denial and typed fallback
 
 | Record | Observed value or stable reference |
 | --- | --- |
-| Exact canonical ID and duty | AX-08.3 lead A; J04 |
-| Initial symptom and working control | After away-and-back, Undo restored the fixture. Untouched Undo still put a window back in `live_6` and `live_10`. |
-| Source and test locations | `desktop/src-tauri/src/control/layout.rs`, `live_15`, `live_6` |
-| Affected interfaces and counterpart owner | Native receipt ownership. Agent B service policy unchanged. |
-| Steps and independent expected outcome | Place a disposable window, move it away and exactly back, request Undo. The later revision stays. |
-| Actual observation and effect counts | `live_15` kept the placed rectangle. `live_6` kept Notepad and restored only the untouched fixture. |
-| Evidence class and redacted artifact reference | LIVE harness on disposable windows. Not an installed-app observation. |
-| Candidate revision and configuration | `96237e214068cb4c6ec0c55a8c4e58e420a79f12`, interactive desktop, fixture `Vayu Fixture` |
-| Finding, severity and affected scope | Ownership miss on this candidate before repair. Installed binary was not retested. |
-| Repair revision and independent retest | Repaired in `96237e2`. Agent C has not independently observed this checkpoint. |
-| Unresolved dependency and next executable action | Repeat J04 on the installed candidate only after an authorized install. Do not replace the installed app from this branch. |
-| Safe pause and rollback boundary | Revert `96237e2` on this branch. Installed app unchanged. |
-
-## Checkpoint · AX-06.2 / J01 / BX-048
-
-| Record | Observed value or stable reference |
-| --- | --- |
-| Exact canonical ID and duty | AX-06.2 lead A; BX-048 lead A; J01 |
-| Initial symptom and working control | Historical installed check remains history until shown applicable. |
-| Source and test locations | `live_14_a_replaced_window_does_not_take_the_old_layout` |
-| Affected interfaces and counterpart owner | Native window identity. B owns planner schema. |
-| Steps and independent expected outcome | Close the chosen fixture after review, open a same-title replacement, apply the old token. Neither remaining original nor replacement moves. |
-| Actual observation and effect counts | Place failed with `The windows may have changed since you reviewed them. Ask again.` Both remaining rectangles were unchanged. |
-| Evidence class and redacted artifact reference | LIVE harness. Installed Telugu Study space case was not rerun. |
-| Candidate revision and configuration | `96237e214068cb4c6ec0c55a8c4e58e420a79f12` |
-| Finding, severity and affected scope | Harness refusal held. Installed case remains open. |
-| Repair revision and independent retest | No new product change was required for this harness case. C has not retested. |
-| Unresolved dependency and next executable action | Installed two-Notes Telugu reproduction on a clean profile, after authorization. |
-| Safe pause and rollback boundary | Installed app unchanged. |
-
-## Other observed client work
-
-- Desktop orb states now use the text labels Idle, Waiting for approval, Applying, Interrupted, Stopped and Failed. A live uncertain result maps to Interrupted. Browser observation only.
-- Android `VoiceCaptureGate` ignores a cancelled capture generation. `CommandScreen` shows Listening, Thinking, Waiting for approval, Applying, Stopped, Failed, Interrupted, Offline and Idle. Unit tests passed. No device UI was observed.
-- BX-024 stays PARTIAL. This machine has no microphone. Installed hide, minimize, restore, stop, exit and sign-in were not rerun.
+| Exact canonical ID and duty | AX-14.2 AX-14.3 lead A |
+| Initial symptom and working control | Mute, missing API, denial and declined cloud recording cleared the typed draft. Late cancelled transcripts were already ignored. |
+| Source and test locations | `desktop/src/App.tsx`, `desktop/src/voice.ts`, `desktop/voice_gates.mjs` |
+| Affected interfaces and counterpart owner | Desktop client capture and draft. Agent B interpretation unchanged. |
+| Steps and independent expected outcome | Start dictation with a typed draft, then mute, remove the microphone API, deny capture or decline cloud recording. The draft stays. Typing remains. No invented transcript. |
+| Actual observation and effect counts | Headless Edge stand-in cases passed after the repair. Follow-up mute-while-listening and stand-in permission-loss cases also passed. No physical microphone capture was started. |
+| Evidence class and redacted artifact reference | BROWSER stand-in. Not installed or microphone evidence. |
+| Candidate revision and configuration | `04665d1d615c916e45ae07e31195449aaf0e7632`, Windows VM, no audio device |
+| Finding, severity and affected scope | Draft loss on failed desktop dictation start. Installed binary was not retested. |
+| Repair revision and independent retest | Repaired in `04665d1`. Agent C has not independently observed this checkpoint. |
+| Unresolved dependency and next executable action | Observe mute, unplug and permission loss on an authorized installed candidate with a microphone. Do not enable wake. |
+| Safe pause and rollback boundary | Revert `04665d1` on this branch. Installed app unchanged. |
 
 ## Reconciliation
 
-Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`.
+Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN` unless a previous Agent A checkpoint already changed them. No parallel row is `VERIFIED`.
 
-- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, BX-047, BX-048, BX-050, BX-066
-- BLOCKED: BX-024, AX-27.1
-- Central `docs/ax-current.csv` unchanged: VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18
-- Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and pairing checks remain open
-- Joint client/service runs with Agent B were not started
+- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, AX-13.3, AX-13.4, AX-14.2, AX-14.3, BX-047, BX-048, BX-050, BX-066
+- BLOCKED: AX-13.1, AX-13.2, AX-14.1, BX-024, AX-27.1
+- AX-14.4 remains NOT_RUN. Stand-in push-to-talk started only after Dictate while wake stayed off. The failed wake-threshold path was not run. Wake was not enabled.
+- Resume AX-13.1: restore the 60 hashed FLEURS clips, the earlier hash manifest and the earlier file-mode hypotheses, then replay.
+- Resume AX-13.2: restore the held-out command clips, including the 28 Telugu clips.
+- Resume AX-14.1: restore held-out wake clips and a frozen configuration. Do not enable wake unless that configuration meets 90 percent found and 5 percent false accept.
+- Resume BX-024: installed lifecycle and capture after Stop on a machine with a microphone.
+- Central `docs/ax-current.csv` unchanged
+- Installed, physical microphone, second-monitor, NVDA, TalkBack and pairing checks remain open
 - Release recommendation: **NOT READY**
 
 ## Next independent action
 
-Agent C can inspect `96237e214068cb4c6ec0c55a8c4e58e420a79f12` and this checkpoint. Agent A continues remaining native queue items that this VM can run, without replacing the installed app. Next blocked items need an authorized installed candidate, a microphone, a second monitor, a screen reader, or an Android runtime.
+Agent C can inspect `36a5debc31a0f81c978cfb8b9fc1a41dc665d527` and this checkpoint. Restore the missing FLEURS, holdout and wake files before AX-13.1, AX-13.2 and AX-14.1 can run. Remaining desktop voice work also needs an authorized installed candidate and a microphone. Do not replace the installed app from this branch. Do not enable wake.
 
 ## Interface proposal
 
-No shared service contract change. Native move receipts remain on the Windows client. Agent B keeps common authorization and planner schemas. A stale or replaced window still fails closed and asks for a new review.
+No shared service contract change. Desktop dictation keeps the typed draft until recognition produces text. An unavailable language reports the missing model and leaves typing editable. Agent B keeps speech and command schemas.
