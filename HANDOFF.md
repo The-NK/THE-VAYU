@@ -2,7 +2,7 @@
 
 Work is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
 
-Last certified ledger before this pause record: `a7117998804bc6bd7f6621668c255539923ab3eb` on `cursor/native-desktop-control-31a3`. Latest product code: `9c67833`. Pause record commit: `3bc27f841b9405e56b4d18dad03e9dfffb0994d9`. SHA-line commit: `d371d70a81cc15f7ab7e423975c3df24b5f785b7`. Handoff commit before this sentence: `34187ede4613a62519331528e7188c205f1fc9ef`. Pushed pause head before this sentence: `fc3de27e6d2313adf6cdbb8bdf6604763a12b96f`. Resume from the pushed branch head and confirm it with `git rev-parse HEAD`. Historical labels in `docs/strict-verification.csv` were not changed. That file still has 2997 data rows.
+Last certified ledger before this pause record: `a7117998804bc6bd7f6621668c255539923ab3eb` on `cursor/native-desktop-control-31a3`. Latest product code: `9c67833`. Pause record commit: `3bc27f841b9405e56b4d18dad03e9dfffb0994d9`. SHA-line commit: `d371d70a81cc15f7ab7e423975c3df24b5f785b7`. Handoff commit before this sentence: `34187ede4613a62519331528e7188c205f1fc9ef`. Pushed pause head before this sentence: `fc3de27e6d2313adf6cdbb8bdf6604763a12b96f`. Branch head after that push: `bee7cd475ace60a9646e0bdb9167d80033df74b1`. The commit that records `bee7cd4` is the pause head to resume from. Confirm it with `git rev-parse HEAD`. Historical labels in `docs/strict-verification.csv` were not changed. That file still has 2997 data rows.
 
 ## Preserved state
 
