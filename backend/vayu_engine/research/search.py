@@ -732,6 +732,7 @@ class ResearchEngine:
             "revision_id": next_rev,
             "pinned_source_ids": pinned,
             "excluded_source_ids": sorted(excluded),
+            "evidence": scoped_ev,
             "answer": {
                 "text": answer_text,
                 "grounded": bool(scoped_ev),

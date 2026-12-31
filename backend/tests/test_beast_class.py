@@ -58,6 +58,7 @@ def test_at227_source_pin_exclude_and_revision_history(tmp_path, monkeypatch):
     ).json()
     assert rev2["revision_id"] == 2
     assert "Source B" in rev2["answer"]["text"]
+    assert [item["source_id"] for item in rev2["evidence"]] == [src_b]
     # Prior revision retained intact
     revs = app.state.vayu.research.revisions(rid, account_id="user_b")
     assert len(revs) == 2 and revs[0]["revision_id"] == 1
@@ -125,6 +126,14 @@ def test_at232_at236_quiz_plan_conflict_and_troubleshooting(tmp_path, monkeypatc
     ).json()
     assert ts["probable_cause"] == "credential_or_authorization_error"
     assert ts["requests_raw_secret"] is False
+
+    denied = client.post(
+        "/answer/assist",
+        headers=hdr,
+        json={"task": "troubleshoot", "prompt": "open failed", "error_text": "HTTP 403 permission denied by the OS"},
+    ).json()
+    assert denied["probable_cause"] == "permission_boundary"
+    assert denied["requests_raw_secret"] is False
 
 
 def test_at240_at241_at244_at245_safe_copy_pdf_image_formula_and_outlier(tmp_path, monkeypatch):

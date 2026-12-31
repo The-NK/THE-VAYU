@@ -1485,6 +1485,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             }
         if req.task == "troubleshoot":
             err = (req.error_text or req.prompt).lower()
+            if "permission" in err or "access denied" in err or "not granted" in err:
+                return {
+                    "task": "troubleshoot",
+                    "probable_cause": "permission_boundary",
+                    "next_step": "Keep the denied permission off. Grant it only in Settings if that access is intended.",
+                    "requests_raw_secret": False,
+                }
             if "401" in err or "403" in err or "unauthorized" in err:
                 return {
                     "task": "troubleshoot",
