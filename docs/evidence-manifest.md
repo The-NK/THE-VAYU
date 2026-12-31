@@ -1,3 +1,17 @@
+# Voice settings, reminder privacy and memory checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Browser checks used Edge. No microphone was used.
+
+| Check | Current observation |
+|---|---|
+| AT-024 | Hands-free started off. A click left it off. The page said hands-free is opt-in and push-to-talk is the default. Capture was not started |
+| AT-027 | Voice language changed to `hi-IN`. File transcription earlier returned different English and Hindi text for the same clip |
+| AT-090 | An agent reminder showed `stretch` and included the word private. A notification screenshot was not stored |
+| AT-101 | Thirty ask commands raised the listener working set from 61267968 to 62648320 bytes. No growth limit is declared |
+| AT-102 | Browser and API smoke paths ran. Native install, microphone, Android and NVDA blockers remain, so the smoke result stays incomplete |
+
+---
+
 # Quota, redaction, storage and view checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Browser checks used Edge.
