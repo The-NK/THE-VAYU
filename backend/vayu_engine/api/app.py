@@ -1086,6 +1086,54 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 "system_security_settings",
                 "unapproved_installs",
             ],
+            "production_verified": False,
+            "feature_flags": {
+                "live_provider": False,
+                "coding_execute": False,
+                "messaging_send": False,
+            },
+            "platform_matrix": {
+                "backend": {"status": "available", "verified_here": "integration"},
+                "browser": {"status": "api_available", "display_verified": False},
+                "windows": {
+                    "status": "available" if pc_online else "unavailable",
+                    "reason": None if pc_online else "PC control is offline on this runner.",
+                    "native_verified": False,
+                },
+                "android": {
+                    "status": "unavailable",
+                    "reason": "Android was not run on this runner.",
+                    "native_verified": False,
+                },
+            },
+            "integrations": [
+                {
+                    "id": "files.sandbox",
+                    "prerequisites": ["paired_account", "files.sandbox"],
+                    "writes": True,
+                    "external": False,
+                },
+                {
+                    "id": "browser.research",
+                    "prerequisites": ["paired_account", "browser.research", "allowlisted_https"],
+                    "writes": False,
+                    "external": True,
+                },
+                {
+                    "id": "provider",
+                    "prerequisites": ["owner_credential", "adapter"],
+                    "writes": False,
+                    "external": True,
+                    "live_calls": False,
+                },
+                {
+                    "id": "desktop.control",
+                    "prerequisites": ["paired_device", "desktop.control", "pc_online"],
+                    "writes": True,
+                    "external": False,
+                    "status": "available" if pc_online else "unavailable",
+                },
+            ],
         }
 
     @app.get("/models")
