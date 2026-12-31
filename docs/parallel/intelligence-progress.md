@@ -438,6 +438,12 @@ Document revision wrote a separate copy and left the original unchanged. The cop
 
 Tested source SHA: 1db37ea43bd9fb6d4c2050d4ebe99bfac95b2c59. Verification: ruff clean; pytest **409 passed**; contract check 1125/1125 and 280/280. Pytest digest b5ac1dce966b6b2fe20b94f3101a96e462a6292483a9bb6b955844698f3b41ea. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1967, IMPLEMENTED_NOT_VERIFIED 386, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 43
+
+CSV analysis typed the cost column as numeric and the date column as date. Dollar amounts were parsed and labeled USD. A blank cost stayed missing and the raw currency cell stayed unchanged. The cost total was 21. Empty input returned zero rows. The chart was a bar chart labeled USD and marked the outlier. A negative value remained on the chart. Workbook export returned a SUM formula and total 5.
+
+Tested source SHA: 1bb217a0d6003e1fce21d5e7d0ac605a257ed801. Verification: ruff clean; pytest **410 passed**; contract check 1125/1125 and 280/280. Pytest digest 95615121e6536105e5e688a03bc8718ffeaa363e935fc82dbf03ccee3b4e4795. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1958, IMPLEMENTED_NOT_VERIFIED 395, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
