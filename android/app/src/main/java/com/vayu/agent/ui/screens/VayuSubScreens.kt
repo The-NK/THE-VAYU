@@ -477,6 +477,9 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                             com.vayu.agent.service.VayuFloatingOrbService.startIfAllowed(context)
                         }) { Text("Show orb") }
                         TextButton(onClick = {
+                            com.vayu.agent.service.VayuFloatingOrbService.hideFromApp(context)
+                        }) { Text("Hide orb") }
+                        TextButton(onClick = {
                             com.vayu.agent.service.VayuFloatingOrbService.stopFromApp(context)
                         }) { Text("Stop orb") }
                     } else {

@@ -38,7 +38,8 @@ import com.vayu.agent.domain.safety.OverlayPermissionPolicy
  * - Immediately stops itself and removes its window if overlay permission is revoked.
  * - Hides the orb while a protected app or permission prompt is in the foreground.
  * - Uses VISIBILITY_PRIVATE on its persistent notification so sensitive content stays off lock screens.
- * - Provides a persistent Stop/Hide action so the user can always dismiss it cleanly.
+ * - Provides persistent Hide and Stop actions. Hide removes the window and
+ *   keeps the service; Stop ends the service.
  */
 class VayuFloatingOrbService : Service() {
 
@@ -46,6 +47,7 @@ class VayuFloatingOrbService : Service() {
     private var orbView: ImageButton? = null
     private var overlayParams: WindowManager.LayoutParams? = null
     private var placement: OverlayLayoutPolicy.Placement? = null
+    private var userHidden = false
     private val main = Handler(Looper.getMainLooper())
     private var overlayWatch: AppOpsManager.OnOpChangedListener? = null
     private val permissionPoll = object : Runnable {
@@ -55,13 +57,14 @@ class VayuFloatingOrbService : Service() {
                     stopBecauseRevoked()
                     return
                 }
-                OverlayLifecyclePolicy.Presence.HIDDEN_PROTECTED -> hideOverlayKeepService()
+                OverlayLifecyclePolicy.Presence.HIDDEN_PROTECTED,
+                OverlayLifecyclePolicy.Presence.HIDDEN_USER -> hideOverlayKeepService()
                 OverlayLifecyclePolicy.Presence.SHOWING -> {
                     attachOverlayIfMissing()
                     reclampOverlay()
                 }
             }
-            if (currentPresence() != OverlayLifecyclePolicy.Presence.STOPPED) {
+            if (OverlayLifecyclePolicy.keepsService(currentPresence())) {
                 main.postDelayed(this, POLL_MS)
             }
         }
@@ -75,26 +78,26 @@ class VayuFloatingOrbService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopBecauseRevoked()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopBecauseRevoked()
+                return START_NOT_STICKY
+            }
+            ACTION_HIDE -> userHidden = true
+            ACTION_SHOW, null -> userHidden = false
         }
         if (!OverlayPermissionPolicy.overlayMayStay(Settings.canDrawOverlays(this))) {
             stopBecauseRevoked()
             return START_NOT_STICKY
         }
-        val notification = buildPrivateNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
-        }
+        promoteToForeground()
         when (currentPresence()) {
             OverlayLifecyclePolicy.Presence.STOPPED -> {
                 stopBecauseRevoked()
                 return START_NOT_STICKY
             }
-            OverlayLifecyclePolicy.Presence.HIDDEN_PROTECTED -> hideOverlayKeepService()
+            OverlayLifecyclePolicy.Presence.HIDDEN_PROTECTED,
+            OverlayLifecyclePolicy.Presence.HIDDEN_USER -> hideOverlayKeepService()
             OverlayLifecyclePolicy.Presence.SHOWING -> attachOverlayIfMissing()
         }
         if (currentPresence() == OverlayLifecyclePolicy.Presence.SHOWING && orbView == null) {
@@ -104,6 +107,15 @@ class VayuFloatingOrbService : Service() {
         main.removeCallbacks(permissionPoll)
         main.postDelayed(permissionPoll, POLL_MS)
         return START_NOT_STICKY
+    }
+
+    private fun promoteToForeground() {
+        val notification = buildPrivateNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -123,7 +135,8 @@ class VayuFloatingOrbService : Service() {
 
     private fun currentPresence() = OverlayLifecyclePolicy.presence(
         canDrawOverlays = Settings.canDrawOverlays(this),
-        foregroundPackage = OverlayForegroundTracker.packageName
+        foregroundPackage = OverlayForegroundTracker.packageName,
+        userRequestedHide = userHidden
     )
 
     private fun watchOverlayPermission() {
@@ -336,34 +349,56 @@ class VayuFloatingOrbService : Service() {
             stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val hideOrShowAction = if (userHidden) ACTION_SHOW else ACTION_HIDE
+        val hideOrShowIntent = Intent(this, VayuFloatingOrbService::class.java).apply { action = hideOrShowAction }
+        val hideOrShowPending = PendingIntent.getService(
+            this,
+            1,
+            hideOrShowIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("Vayu assistant ready")
-            .setContentText("Tap Stop to hide the floating orb.")
+            .setContentText(
+                if (userHidden) "Orb hidden. Tap Show to restore it, or Stop to end the service."
+                else "Tap Hide to remove the orb, or Stop to end the service."
+            )
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setOngoing(true)
+            .addAction(0, if (userHidden) "Show" else "Hide", hideOrShowPending)
             .addAction(0, "Stop", stopPending)
             .build()
     }
 
     companion object {
         const val ACTION_STOP = "com.vayu.agent.action.STOP_ORB"
+        const val ACTION_HIDE = "com.vayu.agent.action.HIDE_ORB"
+        const val ACTION_SHOW = "com.vayu.agent.action.SHOW_ORB"
         private const val CHANNEL_ID = "vayu_orb_channel"
         private const val NOTIFICATION_ID = 4102
         private const val POLL_MS = 1000L
 
         fun startIfAllowed(context: Context) {
+            send(context, ACTION_SHOW)
+        }
+
+        fun hideFromApp(context: Context) {
+            send(context, ACTION_HIDE)
+        }
+
+        fun stopFromApp(context: Context) {
+            context.stopService(Intent(context, VayuFloatingOrbService::class.java))
+        }
+
+        private fun send(context: Context, action: String) {
             if (!OverlayPermissionPolicy.overlayMayStay(Settings.canDrawOverlays(context))) return
-            val intent = Intent(context, VayuFloatingOrbService::class.java)
+            val intent = Intent(context, VayuFloatingOrbService::class.java).apply { this.action = action }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 ContextCompat.startForegroundService(context, intent)
             } else {
                 context.startService(intent)
             }
-        }
-
-        fun stopFromApp(context: Context) {
-            context.stopService(Intent(context, VayuFloatingOrbService::class.java))
         }
 
         fun stopIfRevoked(context: Context) {

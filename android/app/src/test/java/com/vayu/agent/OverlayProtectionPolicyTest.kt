@@ -63,6 +63,54 @@ class OverlayProtectionPolicyTest {
     }
 
     @Test
+    fun userHideRemovesTheWindowAndKeepsTheService() {
+        val hidden = OverlayLifecyclePolicy.presence(
+            canDrawOverlays = true,
+            foregroundPackage = "com.vayu.agent",
+            userRequestedHide = true
+        )
+        assertEquals(OverlayLifecyclePolicy.Presence.HIDDEN_USER, hidden)
+        assertTrue(OverlayLifecyclePolicy.keepsService(hidden))
+        assertFalse(OverlayLifecyclePolicy.showsWindow(hidden))
+    }
+
+    @Test
+    fun stopEndsTheServiceEvenIfTheUserOnlyWantedHide() {
+        val stopped = OverlayLifecyclePolicy.presence(
+            canDrawOverlays = true,
+            foregroundPackage = "com.vayu.agent",
+            userRequestedStop = true,
+            userRequestedHide = true
+        )
+        assertEquals(OverlayLifecyclePolicy.Presence.STOPPED, stopped)
+        assertFalse(OverlayLifecyclePolicy.keepsService(stopped))
+        assertFalse(OverlayLifecyclePolicy.showsWindow(stopped))
+    }
+
+    @Test
+    fun showAfterHideRestoresTheWindowWhenTheGrantRemains() {
+        val shown = OverlayLifecyclePolicy.presence(
+            canDrawOverlays = true,
+            foregroundPackage = "com.vayu.agent",
+            userRequestedHide = false
+        )
+        assertEquals(OverlayLifecyclePolicy.Presence.SHOWING, shown)
+        assertTrue(OverlayLifecyclePolicy.keepsService(shown))
+        assertTrue(OverlayLifecyclePolicy.showsWindow(shown))
+    }
+
+    @Test
+    fun hideDoesNotKeepTheServiceAfterOverlayPermissionIsRevoked() {
+        val revoked = OverlayLifecyclePolicy.presence(
+            canDrawOverlays = false,
+            foregroundPackage = "com.vayu.agent",
+            userRequestedHide = true
+        )
+        assertEquals(OverlayLifecyclePolicy.Presence.STOPPED, revoked)
+        assertFalse(OverlayLifecyclePolicy.keepsService(revoked))
+    }
+
+    @Test
     fun trackerKeepsOnlyTheForegroundPackageName() {
         OverlayForegroundTracker.note("  com.android.permissioncontroller  ")
         assertEquals("com.android.permissioncontroller", OverlayForegroundTracker.packageName)
