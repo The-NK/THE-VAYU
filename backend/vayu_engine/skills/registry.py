@@ -360,6 +360,9 @@ def default_skills() -> list[SkillManifest]:
 
 ACTION_SKILLS = {
     "search_personal_notes": "notes.personal",
+    "summarize_personal_note": "notes.personal",
+    "draft_event": "assistant.plan",
+    "draft_message": "assistant.plan",
     "read_personal_note": "notes.personal",
     "select_personal_note": "notes.personal",
     "clarify_personal_note": "notes.personal",

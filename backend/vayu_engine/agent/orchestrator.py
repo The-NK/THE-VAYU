@@ -62,6 +62,9 @@ READ_ONLY_ACTIONS = frozenset(
         "calculate",
         "inspect_code",
         "search_personal_notes",
+        "summarize_personal_note",
+        "draft_event",
+        "draft_message",
         "read_personal_note",
         "clarify_personal_note",
         "select_personal_note",
@@ -185,12 +188,14 @@ class TaskSession(BaseModel):
             if bound.get("skill_id"):
                 skill = next((item for item in default_skills() if item.skill_id == bound["skill_id"]), None)
             effect = "read_only"
-            if action.startswith(("list_", "read_", "search_")) or action in {
+            if action.startswith(("list_", "read_", "search_", "summarize_")) or action in {
                 "calculate",
                 "browse_research",
                 "inspect_code",
             }:
                 effect = "read_only"
+            elif action.startswith("draft_"):
+                effect = "draft"
             elif action == "delete_file" or (skill is not None and skill.side_effect_class == "destructive"):
                 effect = "consequential"
             elif skill is not None and skill.side_effect_class == "draft":
@@ -1846,12 +1851,34 @@ class AgentOrchestrator:
 
         if action in {
             "search_personal_notes",
+            "summarize_personal_note",
             "read_personal_note",
             "clarify_personal_note",
             "select_personal_note",
             "update_personal_note",
         }:
             return self._run_notes_action(action, params, task)
+
+        if action == "draft_event":
+            title = str(params.get("title") or "").strip()
+            when = str(params.get("when") or "").strip()
+            if not title or not when:
+                return ToolExecutionResult(False, "A calendar draft needs a title and a time.")
+            return ToolExecutionResult(
+                True,
+                f"Draft calendar entry '{title}' at {when}. Nothing was scheduled.",
+                artifacts={"title": title, "when": when, "effect": "draft"},
+            )
+        if action == "draft_message":
+            recipient = str(params.get("recipient") or "").strip()
+            body = str(params.get("body") or "").strip()
+            if not recipient or not body:
+                return ToolExecutionResult(False, "A message draft needs a recipient and a body.")
+            return ToolExecutionResult(
+                True,
+                f"Draft message to {recipient}: {body}. Nothing was sent.",
+                artifacts={"recipient": recipient, "body": body, "effect": "draft", "delivered": False},
+            )
 
         if action in {"clarify_referent", "unverified_answer"}:
             return ToolExecutionResult(
@@ -2109,6 +2136,25 @@ class AgentOrchestrator:
                 True,
                 summary,
                 artifacts={"candidates": candidates, "effect": "none"},
+            )
+        if action == "summarize_personal_note":
+            query = str(params.get("query") or "")
+            matches = self.notes_store.list_notes(account_id=account_id, query=query)
+            if not matches:
+                return ToolExecutionResult(
+                    True,
+                    "No authorized note matches that summary.",
+                    artifacts={"match_count": 0, "effect": "none"},
+                )
+            note = matches[0]
+            cite = self._remember_note(task, note)
+            excerpt = " ".join(str(note.get("content") or "").split())
+            if len(excerpt) > 180:
+                excerpt = excerpt[:177] + "..."
+            return ToolExecutionResult(
+                True,
+                f"Summary of '{note['title']}': {excerpt}",
+                artifacts={"note_id": note["note_id"], "citation": cite, "effect": "none"},
             )
         if action == "search_personal_notes":
             query = str(params.get("query") or "")
@@ -2701,6 +2747,60 @@ class AgentOrchestrator:
                     summary="Which item should that command change? Nothing ran.",
                     raw_utterance=raw_input,
                     parameters={"prompt": "Which item should that command change? Nothing ran."},
+                )
+            ], ctx
+
+        summarize = re.fullmatch(
+            r"(?:please\s+)?summarize(?:\s+note)?\s+(.+)$",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if summarize and self.notes_store is not None:
+            query = summarize.group(1).strip()
+            return [
+                ActionProposal(
+                    action_type="summarize_personal_note",
+                    target_app="Notes",
+                    summary=f"Summarize note '{query}'",
+                    raw_utterance=raw_input,
+                    parameters={"query": query},
+                )
+            ], ctx
+
+        draft_event = re.fullmatch(
+            r"(?:please\s+)?draft calendar entry\s+(.+?)\s+((?:today|tomorrow|\d{4}-\d{2}-\d{2}).+)$",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if draft_event:
+            title = draft_event.group(1).strip()
+            when = draft_event.group(2).strip()
+            return [
+                ActionProposal(
+                    action_type="draft_event",
+                    target_app="Calendar",
+                    summary=f"Draft calendar entry '{title}' at {when}",
+                    raw_utterance=raw_input,
+                    parameters={"title": title, "when": when},
+                )
+            ], ctx
+
+        draft_message = re.fullmatch(
+            r"(?:please\s+)?draft message to\s+(.+?)\s+saying\s+(.+)$",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if draft_message:
+            recipient = draft_message.group(1).strip()
+            body = draft_message.group(2).strip()
+            return [
+                ActionProposal(
+                    action_type="draft_message",
+                    target_app="Messages",
+                    recipient=recipient,
+                    summary=f"Draft message to {recipient}",
+                    raw_utterance=raw_input,
+                    parameters={"recipient": recipient, "body": body},
                 )
             ], ctx
 
