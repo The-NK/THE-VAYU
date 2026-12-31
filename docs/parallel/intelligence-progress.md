@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `9f9635cd4f9f90f24ebdfe86e8b43a4298cf9f17`
+- Tested source SHA: `59827735dcffbaa87486a804acf634301efaf541`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -619,6 +619,12 @@ Tested source SHA: 3be82d46a3ca72ed6031fa58fe543c533e3ee3bc. Verification: ruff 
 Task stages now name duration, provider-request, retrieval and tool-call limits. Lowering each limit stopped the next task before more work ran. A missing file read then listed notes and left privileges unchanged. A later delete after that failed read stayed skipped. A completed note write was checkpointed, and replaying the finished task left one sandbox file.
 
 Tested source SHA: 9f9635cd4f9f90f24ebdfe86e8b43a4298cf9f17. Verification: ruff clean; pytest **450 passed**; contract check 1125/1125 and 280/280. Pytest digest 4267a6c296a38079be3b80cef2e21c0574a123d244dd62e0f96de1812dc0bcab. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1708, IMPLEMENTED_NOT_VERIFIED 641, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
+
+## Repair wave 73
+
+A note summary stayed on the selected authorized note and omitted another note on the same account and the other account. A calendar draft kept the title and time and did not create the event. A message draft kept the recipient and body and sent nothing. A send without `apps.messaging` did not complete. A granted send stayed awaiting confirmation, and confirmation returned Nothing sent without claiming delivery. Reminder create kept Asia/Kolkata and durable in-app delivery. Replaying the same reminder command kept one scheduled slot. Edit moved the due time, cancel kept a later tick from delivering that reminder, and an idempotency key replay returned the same reminder id.
+
+Tested source SHA: 59827735dcffbaa87486a804acf634301efaf541. Verification: ruff clean; pytest **452 passed**; contract check 1125/1125 and 280/280. Pytest digest 69f0b943d41440fdc403e310cd83dc0e56c1d94354b73140795f9e6068954485. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1703, IMPLEMENTED_NOT_VERIFIED 646, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
 
 ## Next executable action
 
