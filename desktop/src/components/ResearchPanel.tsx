@@ -90,6 +90,19 @@ async function fetchResearchUrl(
   );
 }
 
+async function updateResearchSources(
+  researchId: string,
+  payload: { pin_ids?: string[]; exclude_ids?: string[] },
+  signal: AbortSignal,
+): Promise<ResearchResult> {
+  return enginePost<ResearchResult>(
+    `/research/${researchId}/sources`,
+    payload,
+    signal,
+    30000,
+  );
+}
+
 interface Props {
   initialQuery?: string;
   onNotice: (msg: string) => void;
@@ -125,13 +138,17 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   const searchAbort = useRef<AbortController | null>(null);
   const fetchGen = useRef(0);
   const fetchAbort = useRef<AbortController | null>(null);
+  const synthGen = useRef(0);
+  const synthAbort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     return () => {
       searchGen.current += 1;
       fetchGen.current += 1;
+      synthGen.current += 1;
       searchAbort.current?.abort();
       fetchAbort.current?.abort();
+      synthAbort.current?.abort();
     };
   }, []);
 
@@ -162,6 +179,11 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
     const q = query.trim();
     if (!q || loading) return;
     searchAbort.current?.abort();
+    if (synthAbort.current) {
+      synthGen.current += 1;
+      synthAbort.current.abort();
+      synthAbort.current = null;
+    }
     const gen = ++searchGen.current;
     const abort = new AbortController();
     searchAbort.current = abort;
@@ -197,18 +219,30 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   }
 
   async function resynthesize(nextPinned: string[], nextExcluded: string[]) {
-    if (!result) return;
+    if (!result || searchAbort.current) return;
+    synthAbort.current?.abort();
+    const gen = ++synthGen.current;
+    const abort = new AbortController();
+    synthAbort.current = abort;
     try {
-      const updated = await vayuApi.researchUpdateSources(result.research_id, {
-        pin_ids: nextPinned,
-        exclude_ids: nextExcluded,
-      });
+      const updated = await updateResearchSources(
+        result.research_id,
+        {
+          pin_ids: nextPinned,
+          exclude_ids: nextExcluded,
+        },
+        abort.signal,
+      );
+      if (gen !== synthGen.current || abort.signal.aborted || searchAbort.current) return;
       setResult(updated);
       setPinnedIds(updated.pinned_source_ids || nextPinned);
       setExcludedIds(updated.excluded_source_ids || nextExcluded);
       onNotice(`Re-synthesized answer (revision ${updated.revision_id || 2}).`);
     } catch (err) {
+      if (gen !== synthGen.current || abort.signal.aborted || isAbort(err)) return;
       onNotice(err instanceof Error ? err.message : "Could not re-synthesize.");
+    } finally {
+      if (gen === synthGen.current) synthAbort.current = null;
     }
   }
 
@@ -242,7 +276,8 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
     // result. Server-side cancel during the provider wait is still Agent B.
     const stoppedSearch = !!searchAbort.current;
     const stoppedFetch = !!fetchAbort.current;
-    if (!stoppedSearch && !stoppedFetch) return;
+    const stoppedSynth = !!synthAbort.current;
+    if (!stoppedSearch && !stoppedFetch && !stoppedSynth) return;
     if (stoppedSearch) {
       searchGen.current += 1;
       searchAbort.current?.abort();
@@ -254,6 +289,11 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
       fetchAbort.current?.abort();
       fetchAbort.current = null;
       setFetchingUrl(false);
+    }
+    if (stoppedSynth) {
+      synthGen.current += 1;
+      synthAbort.current?.abort();
+      synthAbort.current = null;
     }
     onNotice("Stopped waiting. A late result will be ignored.");
   }
@@ -412,6 +452,7 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
             </button>
             <button
               type="button"
+              disabled={loading}
               onClick={() => void resynthesize(pinnedIds, excludedIds)}
             >
               <RefreshCw aria-hidden="true" /> Re-synthesize

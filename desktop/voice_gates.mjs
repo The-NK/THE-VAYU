@@ -111,6 +111,27 @@ async function stubEngine(page, extra = {}) {
         retrieval_status: "opened",
         main_text: "stub url body",
       };
+    } else if (path.startsWith("/research/") && path.endsWith("/sources")) {
+      extra.sourcesStarted = (extra.sourcesStarted || 0) + 1;
+      if (extra.holdSources) await extra.holdSources;
+      body = extra.sourcesResult || {
+        research_id: path.split("/")[2],
+        query: "stub",
+        source_mode: "live_wikipedia",
+        status: "completed",
+        filters: { domain: "", freshness_days: null },
+        answer: {
+          text: extra.lateSynthAnswer || "late resynthesize answer",
+          grounded: true,
+          claim_verification: { verified_numbers: [], unverified_numbers: [] },
+        },
+        evidence: [],
+        conflict_detected: false,
+        injection_quarantined_count: 0,
+        retrieved_at: "2026-12-31T00:00:00Z",
+        cached: false,
+        revision_id: 2,
+      };
     } else if (path.startsWith("/research/") && path.endsWith("/cancel")) {
       extra.cancelPosts = (extra.cancelPosts || 0) + 1;
       body = { research_id: path.split("/")[2], status: "cancelled" };
@@ -1137,6 +1158,83 @@ try {
       0,
     );
     passed.push("Escape after a finished search keeps the earlier result");
+    await page.close();
+  }
+
+  {
+    let release;
+    const hold = new Promise((r) => {
+      release = r;
+    });
+    const extra = {
+      researchAnswer: "first research answer",
+      holdSources: hold,
+      lateSynthAnswer: "late resynthesize answer",
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").fill("synth query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByText("first research answer").waitFor();
+    await page.getByRole("button", { name: "Re-synthesize" }).click();
+    for (let i = 0; i < 40 && !extra.sourcesStarted; i++) await page.waitForTimeout(50);
+    assert.equal(extra.sourcesStarted, 1);
+    await page.keyboard.press("Escape");
+    release();
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByText("first research answer").count(), 1);
+    assert.equal(await page.getByText("late resynthesize answer").count(), 0);
+    assert.match(
+      await page.getByRole("alert").innerText(),
+      /Stopped waiting|late result/i,
+    );
+    passed.push("Escape stops re-synthesize and ignores a late revision");
+    await page.close();
+  }
+
+  {
+    let releaseSources;
+    const holdSources = new Promise((r) => {
+      releaseSources = r;
+    });
+    let releaseResearch;
+    const extra = {
+      researchAnswer: "first research answer",
+      holdSources,
+      lateSynthAnswer: "late resynthesize answer",
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").fill("first synth query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByText("first research answer").waitFor();
+    await page.getByRole("button", { name: "Re-synthesize" }).click();
+    for (let i = 0; i < 40 && !extra.sourcesStarted; i++) await page.waitForTimeout(50);
+    assert.equal(extra.sourcesStarted, 1);
+    extra.holdResearch = new Promise((r) => {
+      releaseResearch = r;
+    });
+    extra.researchAnswer = "second research answer";
+    await page.getByLabel("Research query").fill("second query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    releaseSources();
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByText("late resynthesize answer").count(), 0);
+    releaseResearch();
+    await page.getByText("second research answer").waitFor();
+    assert.equal(await page.getByText("late resynthesize answer").count(), 0);
+    passed.push("a new search ignores a late re-synthesize revision");
     await page.close();
   }
 
