@@ -761,3 +761,62 @@ fn live_9_stop_fence() {
     show("Vayu answered after Stop", &answer);
     assert!(fence[94] <= 100, "p95 {} ms", fence[94]);
 }
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_10_undo_survives_reopening_the_saved_record() {
+    let dir = std::env::temp_dir().join(format!("vayu-live-moves-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    super::layout::reset_book();
+    super::layout::keep_in(dir.clone());
+
+    let web = fixture(&[]);
+    let start = web.rect();
+    let only = r#"["Vayu Fixture"]"#;
+    let seen = look(only);
+    assert_eq!(
+        place("k1", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    assert!(web.fills(Side::Left));
+
+    // Same as closing Vayu and opening it again, while the window stays open.
+    super::layout::reset_book();
+    super::layout::keep_in(dir.clone());
+    assert_eq!(check("Vayu Fixture", "k1", u64::MAX).outcome, Outcome::Done);
+    assert_eq!(unplace("Vayu Fixture", "k1").code, Some("put_back"));
+    assert_eq!(web.rect(), start);
+
+    let seen = look(only);
+    assert_eq!(
+        place("k2", "Vayu Fixture", &seen[0].0, "right").outcome,
+        Outcome::Done
+    );
+    super::layout::reset_book();
+    super::layout::keep_in(dir.clone());
+    web.nudge(30, 20);
+    let moved = web.rect();
+    let left = unplace("Vayu Fixture", "k2");
+    assert_eq!(left.code, Some("kept"), "{}", left.detail);
+    assert_eq!(web.rect(), moved);
+
+    let seen = look(only);
+    assert_eq!(
+        place("k3", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    let placed = web.rect();
+    std::fs::write(dir.join("moves.json"), b"{broken").unwrap();
+    super::layout::reset_book();
+    super::layout::keep_in(dir.clone());
+    let refused = unplace("Vayu Fixture", "k3");
+    assert!(refused.detail.contains("no record"), "{}", refused.detail);
+    assert_eq!(web.rect(), placed, "a damaged record moved the window");
+    let unknown = check("Vayu Fixture", "k3", 0);
+    assert_eq!(unknown.outcome, Outcome::Unverified);
+    assert_ne!(unknown.code, Some("not_run"));
+
+    super::layout::reset_book();
+    let _ = std::fs::remove_dir_all(&dir);
+}

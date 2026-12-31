@@ -239,14 +239,23 @@ pub fn clock() -> u64 {
     START.get_or_init(Instant::now).elapsed().as_millis() as u64
 }
 
-/// Names this run of Vayu. The record of moved windows lasts exactly as long, so the engine
-/// asks only this run what became of a move, even after the PC signs in again.
+/// Names the record of moved windows. The name is kept with that record, so the engine
+/// can still ask about a move after Vayu closes and opens again, or the PC signs in again.
 pub fn run_id() -> &'static str {
     static ID: OnceLock<String> = OnceLock::new();
     ID.get_or_init(|| {
-        let random = || RandomState::new().build_hasher().finish();
-        format!("{:016x}{:016x}", random(), random())
+        // On Windows the record is kept in a file, so its name is kept with it.
+        #[cfg(windows)]
+        if let Some(kept) = layout::kept_run() {
+            return kept;
+        }
+        fresh_run()
     })
+}
+
+pub(super) fn fresh_run() -> String {
+    let random = || RandomState::new().build_hasher().finish();
+    format!("{:016x}{:016x}", random(), random())
 }
 
 /// The step a job belongs to, and when a person last asked for or approved it.
@@ -412,7 +421,7 @@ pub fn control_blocked(label: &str) -> bool {
 }
 
 #[cfg(windows)]
-pub use layout::{forget_offers, watch};
+pub use layout::{forget_offers, keep_in as keep_moves_in, watch};
 #[cfg(windows)]
 pub use win::{installed_apps, on_user_desktop, run};
 

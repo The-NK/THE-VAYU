@@ -647,6 +647,11 @@ pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry
 pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     control::clock();
     let handle = app.handle().clone();
+    // Undo needs the record of earlier moves, which lives beside the saved settings.
+    #[cfg(windows)]
+    if let Ok(dir) = handle.path().app_config_dir() {
+        control::keep_moves_in(dir);
+    }
     app.manage(Host::load(&handle));
     register_keys(&handle);
     build_tray(&handle)?;
