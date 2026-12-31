@@ -142,7 +142,7 @@ These observations used Edge, the stand-in engine, and a stand-in Tauri bridge. 
 
 AX-11.1 through AX-11.4 stay `NOT_RUN`. Release stays **NOT READY**.
 
-## Follow-up · AX-11.3 bounds, AX-11.2 keyboard, AX-10.4 dist, R98.02 adjacency
+## Follow-up · AX-11.3 bounds, AX-11.2 keyboard, AX-10.4 package, R98.02 adjacency
 
 These observations used headless Edge, the stand-in engine, and a stand-in Tauri bridge on product revision `09142c6fde5cccbab7b7572a4133c37e998d5442`. Headless mode was used because live fixture windows were already running on this VM. They do not close installed AX-10 or AX-11 rows.
 
@@ -177,9 +177,35 @@ No measured approval, dismissal, or emergency control stayed clipped or outside 
 | Command palette | Ctrl+Shift+P focused Filter commands. Escape returned focus to Command with a 3 px outline. |
 | Native orb Escape | Escape collapsed the executing panel and left focus on the orb button with a 2 px outline. |
 
-### AX-10.4 local package
+### AX-10.4 package observation
 
-`npm run build` passed. `desktop/dist` contained `index.html`, `orb.html`, `favicon.svg`, `capture.js`, and the assets `index-CHaJSMZ5.js`, `index-DBN77Yey.css`, `orb-Hi3M6XXp.js`, `orb-D9Z4qYRn.css`, `tokens-BchPIEXb.js`, `tokens-BAP3hE5-.css`, and `local-DkN1GL-I.js`. Built `index.html` and `orb.html` referenced those files with `/assets/` and `/favicon.svg` paths. No developer filesystem path was present. The installed app was not replaced. Docker was not used.
+These are local observations on product revision `09142c6fde5cccbab7b7572a4133c37e998d5442`. They do not close AX-10.4. The parallel ledger row stays `NOT_RUN`. A dist listing alone is not a container package result.
+
+`desktop/dist` and `desktop/node_modules/.vite` were removed. `npm run build` then passed from that empty frontend cache. The rebuilt `desktop/dist` contained:
+
+| File | SHA-256 |
+| --- | --- |
+| `orb.html` | `cecf755536476b2f37eb180a9a9a7cb1d8117b0537490ecdd404ccadb7610782` |
+| `index.html` | `b6ef682399839b0eb27569aa9a834094149f01ae894409c502cfc2c890aca8ee` |
+| `favicon.svg` | `004655bff4cb2b99f556ebcb829c7a1f9cc15ac702d3ff5efa0a582c45834e99` |
+| `capture.js` | `99eebfff24b415f67d8200e528c807d835492ae8faaa6ab29a29bb1435dace1e` |
+| `assets/orb-Hi3M6XXp.js` | `b2fc980dd931252cfb9c3a15802beac57e6e115c524c0b053042751622878c33` |
+| `assets/orb-D9Z4qYRn.css` | `e4191a75259755675f74fb365952f9f74a86dc749a01cf53dadcf1fe70fc393c` |
+| `assets/tokens-BchPIEXb.js` | `0c21176c542a23885d3479f8ae79086e521b465148bd06dc2c96f9955d67b41a` |
+| `assets/tokens-BAP3hE5-.css` | `bd02a242e9a322435292631660f36f56af07bf48e81258827915140c6ecc09eb` |
+| `assets/index-CHaJSMZ5.js` | `2fc1b5db9f6cd1d2f6752b490a7515b973d319c2521cbcc1c9712bc54c3a3512` |
+| `assets/index-DBN77Yey.css` | `4bb7186868f2164bf8990621a044b3cd67fb6d57d2eeb3edb346b364977e0739` |
+| `assets/local-DkN1GL-I.js` | `3835bbcefbbe8dc4c544f175eb19ff8841bace9114ac675f3036b059a6a72e9f` |
+
+Built `orb.html` referenced `/assets/orb-Hi3M6XXp.js`, `/assets/tokens-BchPIEXb.js`, `/assets/tokens-BAP3hE5-.css`, and `/assets/orb-D9Z4qYRn.css`. No `C:\agent`, `file:///`, or `/src/` developer path was present in the rebuilt dist files.
+
+Headless Edge loaded that `orb.html` from a local server that served only the rebuilt dist directory. The page and those four referenced assets each returned 200. No request left that local origin. The rendered `#root` contained the idle orb button labeled `Vayu, Not paired. Open the floating control.` Visible body text was empty because that button is an SVG. The same load reported `TypeError: Cannot read properties of undefined (reading 'transformCallback')` because the Tauri bridge is absent outside the native host. This is a built-file load, not an installed-window load.
+
+The worktree had no `@tauri-apps/cli`, and `desktop/package-lock.json` does not list that package. No extra CLI was installed. An isolated `cargo build --release --locked --features tauri/custom-protocol` wrote `desktop/src-tauri/target/release/vayu-desktop.exe` (SHA-256 `96409547f60c99b00d4579ceba0f9650b9fd0c3e3a3f192fb7aa077e1880f0e2`, 12,040,704 bytes). No MSI, NSIS, or `bundle` directory was produced. The exe was not launched, installed, or used to replace Vayu.
+
+That custom-protocol build wrote 11 brotli files under `tauri-codegen-assets`. Nine decoded files matched the rebuilt dist hashes for the scripts, styles, `capture.js`, and `favicon.svg`. The two HTML files were rewritten by Tauri and still referenced the same `/assets/` paths and `/favicon.svg`. All 11 compressed files were present inside the exe. The decoded packaged `orb.html` had no developer filesystem path. The exe still contained the config string `http://localhost:1420/../dist`.
+
+Docker is not installed on this Windows VM. The desktop container image was not built, and files inside a finished container were not enumerated. AX-10.4 stays open for that container build.
 
 ### R98.02 adjacent controls
 
@@ -196,7 +222,8 @@ Adjacent dashboard controls were checked at 390×844 and 130% text. Twenty neigh
 
 ### Still not run
 
-- AX-10.1 and AX-10.3 need the installed Windows app. The installed app was not replaced. Live fixture windows from another worker were left alone.
+- AX-10.1, AX-10.2, and AX-10.3 need the installed Windows app or a display change. The installed app was not replaced. A second monitor was not available.
+- AX-10.4 stays `NOT_RUN`. Docker is absent, so the clean container build and finished-image enumeration did not run. The local dist, offline `orb.html` load, and isolated Tauri exe observations above do not close that row.
 - AX-11.4 needs NVDA or TalkBack. NVDA was not installed.
 - AX-11.1 through AX-11.4 stay `NOT_RUN`. Browser bounds do not close AX-11.3.
 - `desktop/session_state.mjs` with Edge: 17 cases passed.
