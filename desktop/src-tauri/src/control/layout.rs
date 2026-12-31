@@ -327,70 +327,79 @@ fn read_kept(raw: &[u8]) -> Option<(Kept, Vec<Receipt>, bool)> {
 /// Keeps receipts in `dir` from now on, starting from those an earlier run of Vayu left.
 /// A file that can't be read is kept for inspection, and nothing in it is trusted.
 pub fn keep_in(dir: PathBuf) {
-    let mut slot = hold(&BOOK);
-    let book = slot.get_or_insert_with(fresh);
-    let path = dir.join("moves.json");
-    let _ = std::fs::create_dir_all(&dir);
-    let too_big = std::fs::metadata(&path).is_ok_and(|m| m.len() > FILE_LIMIT);
-    match std::fs::read(&path) {
-        Ok(raw) if !too_big => match read_kept(&raw) {
-            Some((kept, receipts, whole)) => {
-                // After a restart an old approval's age no longer fits this run's clock,
-                // so a missing receipt stays unknown. The receipts that loaded still answer.
-                book.since = 0;
-                book.receipts = receipts.into();
-                book.closed = kept
-                    .closed
-                    .into_iter()
-                    .filter(|step| !step.is_empty() && step.len() <= 80)
-                    .collect();
-                // A leftover write means the last save may not have replaced the file.
-                book.whole = whole && kept.whole && !path.with_extension("tmp").exists();
-                book.run = Some(kept.run);
-            }
-            None => {
-                let aside = dir.join("moves.unreadable.json");
-                if std::fs::rename(&path, &aside).is_err() {
-                    book.path = Some(path);
-                    book.kept = false;
-                    book.whole = false;
-                    return;
+    {
+        let mut slot = hold(&BOOK);
+        let book = slot.get_or_insert_with(fresh);
+        let path = dir.join("moves.json");
+        let _ = std::fs::create_dir_all(&dir);
+        let too_big = std::fs::metadata(&path).is_ok_and(|m| m.len() > FILE_LIMIT);
+        match std::fs::read(&path) {
+            Ok(raw) if !too_big => match read_kept(&raw) {
+                Some((kept, receipts, whole)) => {
+                    // After a restart an old approval's age no longer fits this run's clock,
+                    // so a missing receipt stays unknown. The receipts that loaded still answer.
+                    book.since = 0;
+                    book.receipts = receipts.into();
+                    book.closed = kept
+                        .closed
+                        .into_iter()
+                        .filter(|step| !step.is_empty() && step.len() <= 80)
+                        .collect();
+                    // A leftover write means the last save may not have replaced the file.
+                    book.whole = whole && kept.whole && !path.with_extension("tmp").exists();
+                    book.run = Some(kept.run);
                 }
-                // The earlier record is gone, so a missing receipt is not proof it never ran.
+                None => {
+                    let aside = dir.join("moves.unreadable.json");
+                    if std::fs::rename(&path, &aside).is_err() {
+                        book.path = Some(path.clone());
+                        book.kept = false;
+                        book.whole = false;
+                    } else {
+                        // The earlier record is gone, so a missing receipt is not proof it never ran.
+                        book.whole = false;
+                        book.since = super::clock();
+                    }
+                }
+            },
+            Ok(_) => {
+                let aside = dir.join("moves.unreadable.json");
+                let _ = std::fs::rename(&path, &aside);
                 book.whole = false;
                 book.since = super::clock();
             }
-        },
-        Ok(_) => {
-            let aside = dir.join("moves.unreadable.json");
-            let _ = std::fs::rename(&path, &aside);
-            book.whole = false;
-            book.since = super::clock();
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            // A leftover write means the last save may not have finished.
-            if path.with_extension("tmp").exists() {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                // A leftover write means the last save may not have finished.
+                if path.with_extension("tmp").exists() {
+                    book.whole = false;
+                    book.since = super::clock();
+                }
+            }
+            Err(_) => {
+                book.path = Some(path.clone());
+                book.kept = false;
                 book.whole = false;
-                book.since = super::clock();
             }
         }
-        Err(_) => {
+        if book.kept || book.path.is_none() {
             book.path = Some(path);
-            book.kept = false;
-            book.whole = false;
-            return;
+            book.kept = true;
+            book.run.get_or_insert_with(|| super::fresh_run());
+            save(book);
         }
     }
-    book.path = Some(path);
-    book.kept = true;
-    book.run.get_or_insert_with(|| super::fresh_run());
-    save(book);
+    // A new process has an empty watch list. Arm loaded receipts before the next user edit.
+    watch();
 }
 
 /// Drops the in-memory record so the next open reads the file again. Tests only.
+/// Watch state is cleared with it, the way a new process starts.
 #[cfg(test)]
 pub fn reset_book() {
     *hold(&BOOK) = None;
+    hold(&WATCHED).clear();
+    hold(&SEEN).clear();
+    SEEN_OVERFLOW.store(false, Ordering::SeqCst);
 }
 
 /// The name of this run's record. It stays the same while the record does.
