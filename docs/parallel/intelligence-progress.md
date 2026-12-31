@@ -502,11 +502,17 @@ Tested source SHA: bdcf61d91330500085ab5e95fd24be9a66b58c41. Verification: ruff 
 
 Dispatched steps named a supported skill and input schema. A two-step plan stayed unexecuted. List events completed without confirmation. A note change waited on an approval digest. Editing the content invalidated the old approval. A repeated idempotency key returned the same task. Verify re-read the updated note. Cancel marked the waiting task cancelled. Video render stayed blocked with the missing provider reason.
 
-Tested source SHA: 9cdc795aaaabcbf73cca1b94362ebf5a711d26d6. Verification: ruff clean; pytest **420 passed**; contract check 1125/1125 and 280/280. Pytest digest 997b11d2f246c92a116d92df745020a349d925feb4bfc950053e4b1618c40acd. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1870, IMPLEMENTED_NOT_VERIFIED 482, VERIFIED 26, BLOCKED 2. Joint R147 rows stay open for Agent A and Agent C. Release stays **NOT READY**.
+Tested source SHA: 3842496852b3fa3e0f663f8c3fcbf44438a27791. Verification: ruff clean; pytest **420 passed**; contract check 1125/1125 and 280/280. Pytest digest 997b11d2f246c92a116d92df745020a349d925feb4bfc950053e4b1618c40acd. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1870, IMPLEMENTED_NOT_VERIFIED 482, VERIFIED 26, BLOCKED 2. Joint R147 rows stay open for Agent A and Agent C. Release stays **NOT READY**.
+
+## Repair wave 54
+
+Owner file listing stayed inside the account grant. Preview listed the rename and recorded a source hash without writing. Case Unicode reserved traversal and symlink destinations were refused. A changed source stopped execute. A failed second link returned a rolled-back placed count and restored the sources. Rollback without confirmation was refused and confirmed rollback restored the original file. A colliding destination was left unchanged.
+
+Tested source SHA: 3842496852b3fa3e0f663f8c3fcbf44438a27791. Verification: ruff clean; pytest **421 passed**; contract check 1125/1125 and 280/280. Pytest digest 27a32d3839e6b4cba8323b12c6261890ae95b894150a8bf8cc208aa69fb45395. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1861, IMPLEMENTED_NOT_VERIFIED 491, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
 
 ## Next executable action
 
-Continue remaining offline bulk-file and document rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline document spreadsheet and coding rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
