@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `f8950eb0b091366dfbac79eb986bf85aef6e8787`
+- Tested source SHA: `c2d4edc9f11c99e3a15dd4042ee9a55bcfd09258`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -485,6 +485,12 @@ Tested source SHA: 4aa5c54a0a084d7cb1c4ce2a456aceed220b076d. Verification: ruff 
 A non-owner credential write and delete returned 403. An expired owner session needed reauthentication before a credential write. Create and list stayed masked. A repeated gemini secret was refused as a duplicate. Discovery of a numbered openai key stored provider metadata without the secret. An http Tavily endpoint was refused before send. An unknown provider returned 422. An ask response omitted stored secrets. A failed replacement kept the previous gemini secret and a simulated 200 promoted the replacement.
 
 Tested source SHA: f8950eb0b091366dfbac79eb986bf85aef6e8787. Verification: ruff clean; pytest **417 passed**; contract check 1125/1125 and 280/280. Pytest digest c6df65d8e572fdbdff6e4bad9a91a65fe4196f08a96ecd033af41706966bb77b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1897, IMPLEMENTED_NOT_VERIFIED 455, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
+
+## Repair wave 51
+
+Owner catalog kept local metadata and left cloud capability verification unverified. A one-model probe stayed offline and an over-budget probe was refused. Vision routing selected no unverified model. A tool route selected the local calculator schema. A critical route stayed local. Simulated 401 and 404 stayed distinct. Diagnostics recorded a model change without the pairing key. Retention no training was stored and gemini stayed unavailable. A streaming request returned unsupported feature.
+
+Tested source SHA: c2d4edc9f11c99e3a15dd4042ee9a55bcfd09258. Verification: ruff clean; pytest **418 passed**; contract check 1125/1125 and 280/280. Pytest digest c74dbe9b62f7f72c45ce15b5f581a31ef019b0a7dc02198be71dc25ea4dc4116. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1888, IMPLEMENTED_NOT_VERIFIED 464, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
 
 ## Next executable action
 
