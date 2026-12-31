@@ -71,8 +71,8 @@ These are harness and unit observations on disposable windows. They do not close
 | AX-04.2 local typing | After positioning Notepad left, a later type request stayed `awaiting_confirmation` and dispatched no type job. Installed policy UI was not opened. |
 | `live_35` pause before step two | First receipt survived. Stop then delivered the waiting place as `Stopped before anything happened.` The second fixture stayed unmoved. |
 | AX-03.4 delayed adapter | After the first place was claimed, the task stayed `executing` and move counts stayed 0 until the visible result. |
-| AX-09.3 provider wait | Cancel timed out while the delayed provider waited. The old query later completed with OLD JOB TEXT. The new job received NEW JOB TEXT only. |
-| AX-25.2 delayed provider | Note create timed out during the provider wait. `/health` stayed 200. Installed UI was not measured. |
+| AX-09.3 provider wait | Reproduced. Cancel timed out after 2001.1 ms, and again after 10010.1 ms at the desktop 10 s timeout. The listener was `python.exe`. The old query later completed with OLD JOB TEXT. The new job received NEW JOB TEXT only. |
+| AX-25.2 delayed provider | Reproduced. Note create timed out after 2002.0 ms, and again after 10002.1 ms at the desktop 10 s timeout. `/health` stayed 200. The listener was `python.exe`. Installed UI was not launched or measured. |
 | Status correction AX-07.1 | Plan fields were compared separately from `live_33` rectangles. The row no longer says `live_33` parsed the forms. |
 | Status correction AX-04.2 | Returned to `NOT_RUN`. A fresh installed decision was not observed. |
 | Status correction AX-09.3 | Remains `NOT_RUN`. The delayed provider Stop case did not keep the old job stopped. |
@@ -139,8 +139,8 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 - IMPLEMENTED_NOT_VERIFIED: AX-03.4, AX-04.1, AX-05.3, AX-06.1, AX-06.2, AX-07.1, AX-07.2, AX-07.3, AX-07.4, AX-08.1, AX-08.2, AX-08.3, AX-08.4, AX-09.1, AX-09.2, AX-24.1, BX-044, BX-045, BX-047, BX-048, BX-049, BX-050, BX-051, BX-052, BX-053, BX-054, BX-055, BX-056, BX-057, BX-059, BX-060, BX-061, BX-062, BX-064, BX-066, BX-076
 - BLOCKED: AX-06.3, AX-06.4, AX-09.4, BX-024, BX-063, AX-27.1
 - AX-04.2 returned to `NOT_RUN`
-- AX-09.3 remains `NOT_RUN`
-- AX-25.2 remains `NOT_RUN`
+- AX-09.3 remains `NOT_RUN`. Cancel timed out while the local backend process held the delayed provider request.
+- AX-25.2 remains `NOT_RUN`. Note create timed out while that same backend process held the delayed provider request.
 - Central `docs/ax-current.csv` unchanged
 - Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and other-user checks remain open
 - AX-25.1 installed Stop latency remains `NOT_RUN`. `live_9` is harness timing only
@@ -150,7 +150,7 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 
 ## Next independent action
 
-Agent C can inspect `b974b34a1735f17a06aa947786763287978f9d78` and this checkpoint. Remaining native work needs an authorized installed candidate, a Stop path that can run while a provider request is waiting, an other-user session that already exists, a real lock screen, a microphone, a second monitor, a screen reader, or an Android runtime.
+Agent C can inspect `b974b34a1735f17a06aa947786763287978f9d78` and this checkpoint. Remaining native work needs an authorized installed candidate, a backend Stop path that can run while a provider request is waiting, an other-user session that already exists, a real lock screen, a microphone, a second monitor, a screen reader, or an Android runtime. Agent B owns that backend request lock. This branch did not edit backend service code.
 
 ## Interface proposal
 
