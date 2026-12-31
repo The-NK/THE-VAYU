@@ -64,6 +64,8 @@ READ_ONLY_ACTIONS = frozenset(
         "read_personal_note",
         "clarify_personal_note",
         "select_personal_note",
+        "list_reminders",
+        "clarify_reminder",
     }
 )
 
@@ -180,6 +182,7 @@ class AgentOrchestrator:
         self.tools = tools
         self.voice = voice
         self.notes_store = notes_store
+        self.reminders: dict[str, dict[str, Any]] = {}
         self.approval_ttl_seconds = approval_ttl_seconds
         self.tasks: dict[str, TaskSession] = {}
         self.session_context: dict[str, dict[str, Any]] = {}
@@ -1446,6 +1449,15 @@ class AgentOrchestrator:
         }:
             return self._run_notes_action(action, params, task)
 
+        if action in {
+            "list_reminders",
+            "clarify_reminder",
+            "create_reminder",
+            "edit_reminder",
+            "cancel_reminder",
+        }:
+            return self._run_reminder_action(action, params, task)
+
         return ToolExecutionResult(
             success=False,
             summary=str(
@@ -1752,6 +1764,91 @@ class AgentOrchestrator:
             )
         return ToolExecutionResult(False, "Unsupported notes action.")
 
+    def _run_reminder_action(
+        self, action: str, params: dict[str, Any], task: TaskSession
+    ) -> ToolExecutionResult:
+        from datetime import UTC, datetime
+
+        from vayu_engine.tools.reminder_time import ReminderTimeError, reminder_utc
+
+        if action == "clarify_reminder":
+            return ToolExecutionResult(
+                True,
+                str(params.get("prompt") or "Clarify the reminder time before scheduling."),
+                artifacts={"effect": "none"},
+            )
+        if action == "list_reminders":
+            items = [
+                item
+                for item in self.reminders.values()
+                if item.get("account_id") == task.account_id
+            ]
+            if not items:
+                return ToolExecutionResult(True, "No reminders for this account.")
+            summary = " • ".join(
+                f"{item['reminder_id']} {item['title']} {item['due_at_utc']} {item['status']}"
+                for item in sorted(items, key=lambda row: row["due_at_utc"])
+            )
+            return ToolExecutionResult(True, summary, artifacts={"count": len(items)})
+
+        grant = self.memory.permissions.get("calendar.events")
+        if grant is None or not grant.granted:
+            return ToolExecutionResult(False, "permission_required", artifacts={"effect": "none"})
+
+        if action == "create_reminder":
+            title = str(params.get("title") or "").strip()
+            due_at = str(params.get("due_at") or "")
+            timezone = str(params.get("timezone") or "")
+            try:
+                due_utc = reminder_utc(due_at, timezone)
+            except ReminderTimeError as exc:
+                return ToolExecutionResult(False, exc.code, artifacts={"effect": "none"})
+            reminder_id = f"rem_{uuid.uuid4().hex[:10]}"
+            self.reminders[reminder_id] = {
+                "reminder_id": reminder_id,
+                "account_id": task.account_id,
+                "title": title,
+                "due_at_input": due_at,
+                "due_at_utc": due_utc,
+                "timezone": timezone,
+                "private": True,
+                "status": "scheduled",
+                "idempotency_key": None,
+                "created_at": datetime.now(UTC).isoformat(),
+                "delivery": "durable_in_app",
+            }
+            return ToolExecutionResult(
+                True,
+                f"Scheduled {reminder_id} at {due_utc}.",
+                artifacts={"reminder_id": reminder_id, "due_at_utc": due_utc},
+            )
+
+        reminder_id = str(params.get("reminder_id") or "")
+        item = self.reminders.get(reminder_id)
+        if item is None or item.get("account_id") != task.account_id:
+            return ToolExecutionResult(False, "reminder_not_found", artifacts={"effect": "none"})
+        if action == "cancel_reminder":
+            item = dict(item)
+            item["status"] = "cancelled"
+            self.reminders[reminder_id] = item
+            return ToolExecutionResult(True, f"Cancelled {reminder_id}.", artifacts={"reminder_id": reminder_id})
+        if action == "edit_reminder":
+            due_at = str(params.get("due_at") or "")
+            try:
+                due_utc = reminder_utc(due_at, str(item["timezone"]))
+            except ReminderTimeError as exc:
+                return ToolExecutionResult(False, exc.code, artifacts={"effect": "none"})
+            item = dict(item)
+            item["due_at_input"] = due_at
+            item["due_at_utc"] = due_utc
+            self.reminders[reminder_id] = item
+            return ToolExecutionResult(
+                True,
+                f"Updated {reminder_id} to {due_utc}.",
+                artifacts={"reminder_id": reminder_id, "due_at_utc": due_utc},
+            )
+        return ToolExecutionResult(False, "Unsupported reminder action.")
+
     # -----------------------------------------------------------------------
     # Deterministic Natural-Language Intent & Follow-Up Planner
     # -----------------------------------------------------------------------
@@ -1766,6 +1863,21 @@ class AgentOrchestrator:
         text = normalized_input.strip()
         lower = text.lower()
         ctx = dict(prior_ctx)
+
+        from vayu_engine.tools.reminder_intent import parse_reminder_command
+
+        reminder_plan = parse_reminder_command(text)
+        if reminder_plan is not None:
+            action = reminder_plan["action"]
+            summary = reminder_plan.get("prompt") or text
+            return [
+                ActionProposal(
+                    action_type=action,
+                    summary=summary,
+                    raw_utterance=raw_input,
+                    parameters=reminder_plan,
+                )
+            ], ctx
 
         notes_plan = self._plan_notes(text, raw_input, ctx, account_id)
         if notes_plan is not None:

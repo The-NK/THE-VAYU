@@ -15,7 +15,6 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
@@ -68,6 +67,8 @@ from vayu_engine.tools.file_ops import (
 )
 from vayu_engine.tools.notes_store import NotesAndConversationsStore
 from vayu_engine.tools.registry import ToolRegistry
+from vayu_engine.tools.reminder_time import ReminderTimeError
+from vayu_engine.tools.reminder_time import reminder_utc as convert_reminder_utc
 from vayu_engine.voice.local_speech import (
     LocalSpeech,
     SpeechBusy,
@@ -120,21 +121,9 @@ class ProviderCheckRequest(Input):
 
 def reminder_utc(value: str, timezone: str) -> str:
     try:
-        zone = ZoneInfo(timezone)
-        if len(value) < 16:
-            raise ValueError
-        date = datetime.fromisoformat(value)
-        if date.tzinfo is not None:
-            return date.astimezone(UTC).isoformat()
-        candidates = {date.replace(tzinfo=zone, fold=fold).astimezone(UTC) for fold in (0, 1)}
-        valid = [d for d in candidates if d.astimezone(zone).replace(tzinfo=None) == date]
-    except (ValueError, OverflowError, ZoneInfoNotFoundError) as exc:
-        raise HTTPException(422, "invalid_datetime_or_timezone") from exc
-    if not valid:
-        raise HTTPException(422, "nonexistent_local_time_choose_another_time")
-    if len(valid) > 1:
-        raise HTTPException(422, "ambiguous_local_time_specify_utc_offset")
-    return valid[0].isoformat()
+        return convert_reminder_utc(value, timezone)
+    except ReminderTimeError as exc:
+        raise HTTPException(422, exc.code) from exc
 
 
 class ReminderRequest(Input):
@@ -563,6 +552,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     protect(app, runtime.config)
     seen: dict[str, str | None] = {}
     reminders: dict[str, dict[str, Any]] = {}
+    runtime.orchestrator.reminders = reminders
     event_log: deque[dict[str, Any]] = deque(maxlen=200)
     event_seq = 0
     ws_subscribers: list[tuple[asyncio.Queue, str]] = []

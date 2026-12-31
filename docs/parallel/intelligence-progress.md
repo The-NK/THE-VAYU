@@ -128,12 +128,27 @@ Repair: each temporary event stores `account_id`. List, delete and diagnostics c
 
 Tested source SHA: `1f166e4d280992888588d448ce726392967e35f3`. Verification: ruff clean; pytest **320 passed**; isolation retest **4 passed**. Pytest log digest `e0c37cc36889d2175e458d91da999834f84814ba4af173d74b3c1b3d0cd2c77e`.
 
+## Repair wave 4
+
+On `5ffced2`, reminder API create/list/edit/cancel, DST rejection and restart recovery already passed. Chat commands did not:
+
+- Plan `Create reminder Study at 2032-02-10T09:00 Asia/Kolkata` returned a generic assistant plan.
+- Agent used the same sentence and returned `Unsupported command`.
+- `Remind me to study tomorrow at 8` did not ask AM or PM.
+- No reminder was stored by those chat commands.
+
+Repair: reminder commands are parsed before notes. Plan shows a typed `create_reminder` step and stores nothing. Agent creates, lists, edits and cancels through the same reminder map as `POST /reminders`. An ambiguous clock asks for AM or PM and writes nothing. Another account cannot cancel the owner reminder. `calendar.events` is required for a chat write.
+
+Supported chat form: `Create reminder Study at 2032-02-10T09:00 Asia/Kolkata`. Relative phrases still clarify instead of guessing a timezone.
+
+Verification before the wave-4 commit: ruff clean; pytest **321 passed**; contract check retained 1125/1125 and 280/280. Pytest log digest `7ba654d7e7fbb9335221bc87d6020f997e6f4888ed4d4a272722fd2f5e215483`. Joint reminder UI remains for Agent A.
+
 ## Next executable action
 
-Reminder recovery, timezone transitions, provider entitlement states, and remaining B-lead productivity rows. Resume:
+Provider entitlement states, remaining B-lead productivity rows, and reminder UI counterpart with Agent A. Resume:
 
 ```
-cd backend && python -m pytest -q tests/test_account_isolation.py tests/test_notes_workflow.py
+cd backend && python -m pytest -q tests/test_reminder_commands.py tests/test_account_isolation.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
