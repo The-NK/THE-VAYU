@@ -1,0 +1,35 @@
+# Remaining Agent B work
+
+This record groups remaining intelligence work. It does not mark the release ready.
+
+## Modules already present
+
+The backend already contains these packages: agent, api, audit, desktop, intent, models, providers, research, safety, sandbox, skills, tools, and voice. Desktop and Android trees also exist in the repository. This branch extended the existing backend and parallel docs. It did not add a new application root.
+
+Changed top-level paths since the baseline are `.github`, `backend`, `docs`, and `staging`.
+
+## Identifier continuity
+
+Original requirements `R01.01` through `R52.09` stay in place. Supreme requirements `R53.01` through `R76.09` stay in place. Universal requirements begin at `R77.01`. Later requirements continue through `R160.09`. The contract check still retains 1125 requirements and 280 scenarios. Old IDs were not renumbered.
+
+## Remaining lead groups
+
+Live authorization stays blocked or unauthorized: general search, live catalog refresh, and paid fallback.
+
+Transport and host checks stay open: TLS, encryption in transit, dependency scan, and staging TLS.
+
+Client display stays open for Agent A: browser credential form, frontend visibility, reminder UI, and actual client streaming.
+
+Pause and resume stay open: owner pause of background work, and the restart checks in module 136.
+
+Final review stays open: module 125 cannot close while lead rows remain `NOT_RUN`.
+
+Shared handoff stays open: `HANDOFF.md` was not rewritten.
+
+## Branch boundary
+
+Work stays on `cursor/intelligence-backend-3fc5`. The Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
+## Release approval
+
+Release approval has not been requested as granted. `HANDOFF.md` and the intelligence progress file still say NOT READY. Nothing was merged or deployed.
