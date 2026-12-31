@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `4de433079f8caea47263b76def8ea6d0cf8b3cab`
+- Tested source SHA: `e8034a88d076f642ac278ae7a082146c90c89219`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -691,6 +691,12 @@ Tested source SHA: 9d5d8604936e3e4a3f75cc6c372f6797106df208. Verification: ruff 
 The Linux CI push run for tutoring evidence commit 8fc1621 failed one backup check. Chmod of the main database file alone still allowed a schedule write and returned 200 instead of 503. The later pull-request run of the same commit passed. Schedule creation now refuses the write when the database, WAL, shared-memory file, or data directory is not writable. The backup check locks the database and sidecar files and expects 503 storage_unavailable.
 
 Tested source SHA: 4de433079f8caea47263b76def8ea6d0cf8b3cab. Verification: ruff clean; pytest **470 passed**; contract check 1125/1125 and 280/280. Pytest digest c3dc1bb9ccd3f5ba51bbd80bc676fd3375862ca896f9321b83d9e1af4335b1d0. Evidence class INTEGRATION. Ledger unchanged by this repair. Release stays **NOT READY**.
+
+## Repair wave 85
+
+A schedule can be listed, edited, paused, resumed and cancelled. An explicit tick is the only execution mechanism, and the capability response says a sleeping free tier is not a reliable background scheduler. A restart did not fire the same slot again. An on-time check reported on_time and a late check reported missed. The owner set a provider call cap of 1. The first authorized external tick counted one attempt and did not send. The next tick stayed capped. An expired external schedule did not fire and did not increase the provider call count. Live provider calls stayed unauthorized, so the counted attempt is local schedule evidence only.
+
+Tested source SHA: e8034a88d076f642ac278ae7a082146c90c89219. Verification: ruff clean; pytest **471 passed**; contract check 1125/1125 and 280/280. Pytest digest 182b8cdbcda80c9c1a43d41f4e95f34722ba55977b7612a2a7636bd140bb8bae. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1645, IMPLEMENTED_NOT_VERIFIED 705, VERIFIED 26, BLOCKED 4. Release stays **NOT READY**.
 
 ## Next executable action
 
