@@ -3,7 +3,8 @@
 
 use crate::control::{self, Action, App as PcApp, Outcome, Report, StopLine, Ticket};
 use crate::window::{
-    overlay_allowed, restore_placement, snap_to_edge, Display, OrbPosition, WorkArea,
+    cancel_drag_placement, expand_takes_focus, nudge_placement, overlay_allowed, restore_placement,
+    snap_to_edge, Display, OrbPosition, WorkArea,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -63,6 +64,10 @@ pub struct Host {
     finished: Mutex<VecDeque<String>>,
     expanded: AtomicBool,
     dragging: AtomicBool,
+    /// Place at the start of the current drag, restored if the drag is cancelled.
+    drag_origin: Mutex<Option<OrbPosition>>,
+    /// True after a keyboard placement, so the next settle clamps without snapping back to an edge.
+    free_place: AtomicBool,
     /// True when the orb was hidden because the user desktop is locked or showing a secure prompt.
     lock_hidden: AtomicBool,
     /// Last announced presentation-mode state, so a change can refresh the client.
@@ -148,6 +153,8 @@ impl Host {
             finished: Mutex::new(VecDeque::new()),
             expanded: AtomicBool::new(false),
             dragging: AtomicBool::new(false),
+            drag_origin: Mutex::new(None),
+            free_place: AtomicBool::new(false),
             lock_hidden: AtomicBool::new(false),
             presenting: AtomicBool::new(false),
             moved_at: Mutex::new(None),
@@ -408,6 +415,21 @@ fn orb_px(orb: &WebviewWindow) -> i32 {
     (ORB * orb.scale_factor().unwrap_or(1.0)).round() as i32
 }
 
+fn clamp_to_display(pos: OrbPosition, size: i32, area: WorkArea) -> OrbPosition {
+    crate::window::clamp_position_to_work_area(pos, size, MARGIN, area)
+}
+
+fn remember_place(host: &Host, place: OrbPosition, display: Option<String>) {
+    let saved = lock(&host.saved);
+    if saved.orb != Some(place) || saved.orb_display != display {
+        drop(saved);
+        let _ = host.update(|s| {
+            s.orb = Some(place);
+            s.orb_display = display;
+        });
+    }
+}
+
 /// Snap to the nearest edge, stay on a screen that exists, and remember it.
 fn settle(app: &AppHandle) {
     let host = app.state::<Host>();
@@ -427,7 +449,12 @@ fn settle(app: &AppHandle) {
     let Some(display) = containing(&screens, now.x + size / 2, now.y + size / 2) else {
         return;
     };
-    let place = snap_to_edge(OrbPosition { x: now.x, y: now.y }, size, MARGIN, display.area);
+    let now_place = OrbPosition { x: now.x, y: now.y };
+    let place = if host.free_place.load(Ordering::SeqCst) {
+        clamp_to_display(now_place, size, display.area)
+    } else {
+        snap_to_edge(now_place, size, MARGIN, display.area)
+    };
     if (place.x, place.y) != (now.x, now.y) {
         let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
     }
@@ -558,11 +585,19 @@ pub struct Growth {
 #[tauri::command]
 pub fn orb_drag(app: AppHandle, x: i32, y: i32, done: bool) -> Result<(), String> {
     let host = app.state::<Host>();
-    host.dragging.store(!done, Ordering::SeqCst);
     if host.expanded.load(Ordering::SeqCst) {
+        host.dragging.store(false, Ordering::SeqCst);
+        *lock(&host.drag_origin) = None;
         return Ok(());
     }
     let orb = app.get_webview_window("orb").ok_or("no_orb")?;
+    if !host.dragging.load(Ordering::SeqCst) {
+        if let Ok(now) = orb.outer_position() {
+            *lock(&host.drag_origin) = Some(OrbPosition { x: now.x, y: now.y });
+        }
+        host.free_place.store(false, Ordering::SeqCst);
+    }
+    host.dragging.store(!done, Ordering::SeqCst);
     let at = app.cursor_position().map_err(|e| e.to_string())?;
     orb.set_position(tauri::PhysicalPosition::new(
         at.x as i32 - x,
@@ -570,14 +605,61 @@ pub fn orb_drag(app: AppHandle, x: i32, y: i32, done: bool) -> Result<(), String
     ))
     .map_err(|e| e.to_string())?;
     if done {
+        *lock(&host.drag_origin) = None;
         settle(&app);
     }
     Ok(())
 }
 
+/// Puts the orb back where the drag started. Does nothing when no drag is open.
+#[tauri::command]
+pub fn orb_drag_cancel(app: AppHandle) -> Result<(), String> {
+    let host = app.state::<Host>();
+    let orb = app.get_webview_window("orb").ok_or("no_orb")?;
+    let current = orb
+        .outer_position()
+        .map(|p| OrbPosition { x: p.x, y: p.y })
+        .unwrap_or(OrbPosition { x: MARGIN, y: MARGIN });
+    let origin = lock(&host.drag_origin).take();
+    host.dragging.store(false, Ordering::SeqCst);
+    let place = cancel_drag_placement(origin, current);
+    orb.set_position(tauri::PhysicalPosition::new(place.x, place.y))
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Moves the collapsed orb by a keyboard step, clamps it to a work area, and remembers the place.
+#[tauri::command]
+pub fn orb_nudge(app: AppHandle, dx: i32, dy: i32) -> Result<OrbPosition, String> {
+    let host = app.state::<Host>();
+    if host.expanded.load(Ordering::SeqCst) {
+        return Err("Close the floating panel first.".into());
+    }
+    if !overlay_allowed(control::on_user_desktop()) {
+        return Err("The floating control stays hidden while this PC is locked.".into());
+    }
+    let orb = app.get_webview_window("orb").ok_or("no_orb")?;
+    let now = orb.outer_position().map_err(|e| e.to_string())?;
+    let size = orb_px(&orb);
+    let screens = displays(&orb);
+    let (place, display) = nudge_placement(
+        OrbPosition { x: now.x, y: now.y },
+        dx,
+        dy,
+        size,
+        MARGIN,
+        &screens,
+    );
+    orb.set_position(tauri::PhysicalPosition::new(place.x, place.y))
+        .map_err(|e| e.to_string())?;
+    host.free_place.store(true, Ordering::SeqCst);
+    remember_place(&host, place, display);
+    Ok(place)
+}
+
 /// Grow away from the nearest screen edges so the round button never moves.
 #[tauri::command]
-pub fn orb_expand(app: AppHandle, expanded: bool) -> Result<Growth, String> {
+pub fn orb_expand(app: AppHandle, expanded: bool, passive: Option<bool>) -> Result<Growth, String> {
     let host = app.state::<Host>();
     if expanded && !overlay_allowed(control::on_user_desktop()) {
         return Err("The floating control stays hidden while this PC is locked.".into());
@@ -620,7 +702,7 @@ pub fn orb_expand(app: AppHandle, expanded: bool) -> Result<Growth, String> {
         .map_err(|e| e.to_string())?;
     orb.set_position(tauri::PhysicalPosition::new(x, y))
         .map_err(|e| e.to_string())?;
-    if expanded {
+    if expand_takes_focus(expanded, passive.unwrap_or(false)) {
         let _ = orb.set_focus();
     }
     Ok(growth)

@@ -549,13 +549,18 @@ mod tests {
             .map_err(|r| r.outcome)
         };
         let running = Ticket::new("a", 0);
+        // Approved before the stop but delivered after it.
+        let delayed = Ticket::new("b", 0);
         assert!(stop(&running).is_ok());
         std::thread::sleep(std::time::Duration::from_millis(5));
         line.stop();
         assert_eq!(stop(&running), Err(Outcome::Stopped));
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        // Approved before the stop but delivered after it.
-        assert_eq!(stop(&Ticket::new("b", 20)), Err(Outcome::Stopped));
+        assert_eq!(stop(&delayed), Err(Outcome::Stopped));
+        // Age is whole milliseconds. Wait until a later approval is a new instant.
+        let stopped_at = clock();
+        while clock() == stopped_at {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
         assert!(stop(&Ticket::new("c", 0)).is_ok());
         // Older than this run of Vayu, so nothing here can vouch for it.
         assert_eq!(stop(&Ticket::new("d", u64::MAX)), Err(Outcome::Stopped));

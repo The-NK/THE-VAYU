@@ -20,6 +20,8 @@ fn main() {
         "orb_reset",
         "orb_expand",
         "orb_drag",
+        "orb_drag_cancel",
+        "orb_nudge",
         "session_save",
         "session_load",
         "session_clear",

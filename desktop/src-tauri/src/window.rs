@@ -148,6 +148,57 @@ pub fn snap_to_edge(pos: OrbPosition, orb_size: i32, margin: i32, area: WorkArea
     OrbPosition { x: snapped_x, y: clamped.y }
 }
 
+fn display_for_nudge<'a>(
+    displays: &'a [Display],
+    current: OrbPosition,
+    next: OrbPosition,
+    orb_size: i32,
+) -> Option<&'a Display> {
+    displays
+        .iter()
+        .find(|display| centre_on(next, orb_size, display.area) || fully_on(next, orb_size, display.area))
+        .or_else(|| {
+            displays.iter().find(|display| {
+                centre_on(current, orb_size, display.area) || fully_on(current, orb_size, display.area)
+            })
+        })
+        .or_else(|| displays.first())
+}
+
+/// Moves the orb by a keyboard step, keeps it inside a current work area, and
+/// names the display that should remember the placement. Does not snap, so an
+/// arrow key can leave the docked edge.
+pub fn nudge_placement(
+    current: OrbPosition,
+    dx: i32,
+    dy: i32,
+    orb_size: i32,
+    margin: i32,
+    displays: &[Display],
+) -> (OrbPosition, Option<String>) {
+    let next = OrbPosition {
+        x: current.x.saturating_add(dx),
+        y: current.y.saturating_add(dy),
+    };
+    let Some(display) = display_for_nudge(displays, current, next, orb_size) else {
+        return (next, None);
+    };
+    (
+        clamp_position_to_work_area(next, orb_size, margin, display.area),
+        Some(display.id.clone()),
+    )
+}
+
+/// Position to restore when a drag is cancelled. A missing origin keeps the current place.
+pub fn cancel_drag_placement(origin: Option<OrbPosition>, current: OrbPosition) -> OrbPosition {
+    origin.unwrap_or(current)
+}
+
+/// Expanding for a user action may take focus. A passive size change must not.
+pub fn expand_takes_focus(expanded: bool, passive: bool) -> bool {
+    expanded && !passive
+}
+
 /// The floating overlay may appear only on the interactive user desktop.
 pub fn overlay_allowed(on_user_desktop: bool) -> bool {
     on_user_desktop
@@ -252,5 +303,35 @@ mod tests {
     fn private_previews_stay_hidden_in_presentation_mode() {
         assert!(private_preview_allowed(false));
         assert!(!private_preview_allowed(true));
+    }
+
+    #[test]
+    fn keyboard_nudge_clamps_inside_the_work_area_and_keeps_display_identity() {
+        let displays = [display("primary", 0, 0, 1000, 800)];
+        let (place, id) = nudge_placement(
+            OrbPosition { x: 16, y: 120 },
+            -32,
+            900,
+            64,
+            16,
+            &displays,
+        );
+        assert_eq!(id.as_deref(), Some("primary"));
+        assert_eq!(place, OrbPosition { x: 16, y: 720 });
+    }
+
+    #[test]
+    fn cancelled_drag_restores_the_position_from_the_start() {
+        let origin = OrbPosition { x: 16, y: 120 };
+        let dragged = OrbPosition { x: 400, y: 300 };
+        assert_eq!(cancel_drag_placement(Some(origin), dragged), origin);
+        assert_eq!(cancel_drag_placement(None, dragged), dragged);
+    }
+
+    #[test]
+    fn passive_expand_does_not_take_focus() {
+        assert!(expand_takes_focus(true, false));
+        assert!(!expand_takes_focus(true, true));
+        assert!(!expand_takes_focus(false, false));
     }
 }

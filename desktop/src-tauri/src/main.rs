@@ -163,7 +163,9 @@ fn main() {
             host::orb_on_top,
             host::orb_reset,
             host::orb_expand,
-            host::orb_drag
+            host::orb_drag,
+            host::orb_drag_cancel,
+            host::orb_nudge
         ])
         .run(tauri::generate_context!())
         .expect("error while running Vayu desktop application");
