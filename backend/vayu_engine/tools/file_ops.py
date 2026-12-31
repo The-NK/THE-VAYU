@@ -115,9 +115,7 @@ def _resolve_in_jail(root: Path, rel_posix: str) -> Path:
 
 
 def _id_store_path(base: Path) -> Path:
-    folder = base / ".vayu_stage"
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder / "file_ids.json"
+    return base.parent / f"{base.name}.file_ids.json"
 
 
 def _load_ids(base: Path) -> dict[str, str]:
