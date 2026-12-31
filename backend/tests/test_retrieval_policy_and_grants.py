@@ -2006,6 +2006,33 @@ def test_offline_search_keeps_provenance_and_honest_limits(world):
     ).json()
     assert fetched["retrieval_status"] == "inaccessible"
     assert "search" not in fetched
+
+    class _Opened:
+        def fetch(self, url, max_bytes_override=None):
+            del max_bytes_override
+            return {
+                "retrieval_status": "retrieved",
+                "title": "Known",
+                "main_text": "The public topic is described on this known page with enough detail for a supporting passage.",
+                "sections": [{"locator": "sec_1/p_1", "text": "The public topic is described on this known page with enough detail for a supporting passage."}],
+                "final_url": url,
+                "retrieved_at": "2026-12-01T00:00:00+00:00",
+                "published_at": "2026-11-01",
+                "modified_at": "2026-11-20",
+            }
+
+    app.state.vayu.research.retriever = _Opened()
+    opened = owner.post(
+        "/research/query",
+        json={
+            "query": "public topic",
+            "target_url": "https://docs.example.test/known",
+            "force_refresh": True,
+        },
+    ).json()
+    assert opened["source_mode"] == "direct_url"
+    assert opened["general_web_search_used"] is False
+    assert opened["evidence"][0]["retrieval_status"] == "opened"
     subjects = [
         "government public records",
         "technical protocol notes",
