@@ -876,6 +876,8 @@ class AgentOrchestrator:
             raise KeyError(f"Task '{task_id}' not found.")
         if task.status != TaskStatus.PLANNED:
             raise ValueError(f"Task '{task_id}' is not in planned state.")
+        if device_id and task.devices and device_id != task.devices[0]:
+            raise PermissionError("device_mismatch")
         self._from_device(task, device_id)
         task.mode = AgentMode.AGENT
         task.active_device = device

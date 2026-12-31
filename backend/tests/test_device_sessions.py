@@ -121,6 +121,26 @@ def test_device_sessions_stay_bound_and_do_not_duplicate(world):
     )
     assert replay.status_code in {400, 403, 409, 422}
 
+    phone.patch("/permissions/files.sandbox", json={"granted": True})
+    planned_write = phone.post(
+        "/commands",
+        json={"text": "Write note DeviceBound", "mode": "plan", "device": "android"},
+    ).json()
+    executed = desk.post(
+        f"/tasks/{planned_write['task_id']}/execute",
+        json={"device": "desktop"},
+    )
+    assert executed.status_code == 403
+    assert executed.json()["detail"] == "device_mismatch"
+    notes = phone.get("/notes", params={"q": "DeviceBound"}).json()
+    assert notes == []
+    own = phone.post(
+        f"/tasks/{planned_write['task_id']}/execute",
+        json={"device": "android"},
+    )
+    assert own.status_code == 200
+    assert own.json()["status"] == "completed"
+
     assert phone.delete(f"/devices/{desk_me['device_id']}").status_code == 200
     assert desk.get("/session/me").status_code == 401
     assert phone.get("/session/me").status_code == 200
