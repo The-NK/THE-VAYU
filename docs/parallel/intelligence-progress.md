@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `f24429375d60063cf657cd03b95e77edadc0c890`
+- Tested source SHA: `2cb7ba8c29f1beb4841c7f2f1e8427da8d9d04a7`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -595,6 +595,12 @@ Tested source SHA: 4d44e58b2b1e0983cd78c0be85c630376aa207c6. Verification: ruff 
 Backend CI failed on later checkpoints because two tests called git against the baseline commit. A shallow Actions checkout does not contain that object and returned exit 128. The Render blueprint test now compares the current render.yaml hash with the baseline hash. The inventory test now compares the central ledger hashes with the baseline hashes. Local pytest on this checkout finished 440 passed. The desktop sign-out poll race stays outside this branch.
 
 Tested source SHA: f24429375d60063cf657cd03b95e77edadc0c890. Verification: ruff clean; pytest **440 passed**; contract check 1125/1125 and 280/280. Pytest digest 6c48118d322933ea22ce12dc9c46364d5c422723fefa26ca4cf412e40386183b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1726, IMPLEMENTED_NOT_VERIFIED 623, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
+
+## Repair wave 69
+
+Provider status listed Anthropic and OpenRouter as not_configured even though neither has an adapter. Those rows now report not_implemented. A stored Anthropic key set configured true and left status and inference at not_implemented. A simulated 401 on Anthropic stayed not_implemented. Gemini checks still separate not_configured from invalid credentials. HTTP 400 now classifies as malformed_response. HTTP 500 now classifies as service_unavailable. Credential tests kept 401, 403, 400 and 500 distinct and omitted the secret. Live credential validation stays open.
+
+Tested source SHA: 2cb7ba8c29f1beb4841c7f2f1e8427da8d9d04a7. Verification: ruff clean; pytest **442 passed**; contract check 1125/1125 and 280/280. Pytest digest 5e89cbcf958fbb3ac6c6363f921d8ac9d6d690da65f0c5cfb1a475c9721667d4. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1726, IMPLEMENTED_NOT_VERIFIED 623, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
 
 ## Next executable action
 
