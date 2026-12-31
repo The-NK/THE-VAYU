@@ -18,6 +18,7 @@ Recorded on the Windows Server 2022 runner for branch `cursor/intelligence-backe
 - `rustc` and `cargo` are not on PATH. Rust unit checks were not run here.
 - Android SDK and emulator were not used. Android unit checks were not run here.
 - No live provider credentials were used.
+- No hosting tier was deployed. This runner stores state on local disk. A hosting tier without durable disk would lose schedules, notifications and backups across restart. Persistence on a chosen host stays unverified until that host is deployed.
 
 ## Setup notes
 
