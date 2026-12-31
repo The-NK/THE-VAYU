@@ -103,6 +103,7 @@ class EnginePairingTest {
             "vayu://pair?engine=192.168.1.20:8443&ca=$pin&account=",
             "vayu://pair?engine=192.168.1.20:8443&engine=10.0.0.1:1&ca=$pin&account=owner",
             "https://pair?engine=192.168.1.20:8443&ca=$pin&account=owner",
+            "vayu://pair?engine=192.168.1.20:8443&ca=$pin&account=owner&code=one-time-secret",
             "not a link"
         ).forEach { assertNull(it, EngineEndpoint.parse(it)) }
     }
@@ -113,6 +114,34 @@ class EnginePairingTest {
         server.enqueue(MockResponse().setBody("""{"token":"t"}"""))
         assertEquals(PairResult.PAIRED, pair())
         assertEquals("/pairing/redeem", server.takeRequest().path)
+    }
+
+    @Test
+    fun asksForAnUpdateWhenTheEngineRequiresOne() {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setResponseCode(426))
+        assertEquals(PairResult.UPGRADE, pair())
+    }
+
+    @Test
+    fun pairsAgainAfterThePcWasUnreachable() {
+        val first = MockWebServer()
+        val second = MockWebServer()
+        try {
+            startTls(first)
+            val gone = EngineEndpoint("127.0.0.1", first.port, "owner", "", sha256(ca))
+            first.shutdown()
+            val repository = VayuRepository().apply { use(gone) }
+            assertEquals(PairResult.UNREACHABLE, runBlocking { repository.pair("code", "owner") })
+            startTls(second)
+            second.enqueue(MockResponse().setBody("""{"token":"recovered"}"""))
+            repository.use(EngineEndpoint("127.0.0.1", second.port, "owner", "", sha256(ca)))
+            assertEquals(PairResult.PAIRED, runBlocking { repository.pair("code", "owner") })
+            assertTrue(repository.paired())
+        } finally {
+            first.shutdown()
+            second.shutdown()
+        }
     }
 
     @Test
