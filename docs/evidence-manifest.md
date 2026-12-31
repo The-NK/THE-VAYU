@@ -1,3 +1,14 @@
+# Command field at 320 pixels · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-014 stayed NOT_RUN.
+
+| Check | Current observation |
+|---|---|
+| Command field | At 320 by 720 the command field started at y 804. Scrolling moved it to y 337, fully inside the viewport. Ask then returned 1 + 1 = 2 |
+| Invalid credential | A synthetic credential check with simulated 401 returned ok false and auth_error. The message said the secret was rejected and redacted. The raw value was absent |
+
+---
+
 # Dictate without microphone permission · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-019 stayed NOT_RUN.
