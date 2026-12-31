@@ -1,3 +1,19 @@
+# Marker scan and crash cuts · 30 December 2026
+
+Windows Server 2022 virtual machine. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 82. FAILED 0. NOT_RUN 20. Historical ledger labels were not changed.
+
+| Check | Result |
+|---|---|
+| Marker rebuild | Clean client and NSIS package rebuilt after a new server marker. Marker hits in dist, installer, exe and engine log were 0 |
+| Receipt cut | Engine killed after the PC receipt. Restart left the task completed |
+| Claim cut | Engine killed after the job was claimed. Restart left the task uncertain. Late report returned 404 |
+| Malformed audio | Voice transcribe returned 422 invalid_audio_format. Tasks stayed 0 |
+| Draft | An unsent draft survived resize and an offline switch |
+| Narrow layout | At 320 px and 200 percent text, horizontal overflow was 0 and settings remained reachable |
+| Long-string locale | Selecting en-XA left the visible settings text in ordinary English and overflow at 0 |
+
+---
+
 # Clean checkout and holdout · 30 December 2026
 
 Windows Server 2022 virtual machine. Unit, API, browser and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 81. FAILED 0. NOT_RUN 21.

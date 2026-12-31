@@ -8,7 +8,7 @@ The product now has a dry-run boundary that classifies a fixture and a phrase wi
 
 ## What was checked
 
-Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 81, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 21.
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 82, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 20.
 
 - A clean checkout of `92b51f1` passed 311 backend tests and built an installer. The installed app was not replaced.
 - The clean orb page rendered with external requests blocked.
@@ -16,10 +16,14 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Owner permission reads succeeded. A secondary account received 403.
 - An open-Notepad task stayed executing until the PC reported.
 - Backend tests on this tree passed 311.
+- A new server marker was absent from the rebuilt client, installer and engine log.
+- Historical AT rows were exercised in the browser and API and their stored labels were left unchanged.
 
 ## Known gaps
 
-- 21 AX gates are still unrun. 5 implemented gates still need a recheck.
+- 20 AX gates are still unrun. 5 implemented gates still need a recheck.
+- A server marker stayed out of the rebuilt client, installer and engine log.
+- A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.
 - The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
 - The installed desktop binary was not rebuilt for this record.

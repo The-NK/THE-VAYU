@@ -88,10 +88,10 @@ AX-22.2,VERIFIED,HTTP and private HTTPS destinations returned 403. A redirect to
 AX-22.3,VERIFIED,A second enrolled PC sent a completion for a job claimed by the first PC and received 404. The task stayed executing until the first PC reported once.
 AX-22.4,IMPLEMENTED_NOT_VERIFIED,The lost-receipt gap now has a live test. Other historical findings were not re-triaged.
 AX-23.1,IMPLEMENTED_NOT_VERIFIED,"The clean checkout resolved React 18.3.1, Vite 6.4.6, Tauri 2.13.1, 437 Cargo packages and Kotlin stdlib 2.0.21. An expected inventory file was not compared, and the installed app was not replaced."
-AX-23.2,NOT_RUN,A synthetic server marker was used as the pairing key. The fresh desktop client build and the engine log contained no copy of it. The native package was not rebuilt for this marker.
+AX-23.2,VERIFIED,"A new server marker was set, then the clean client and NSIS package were rebuilt. The client files, installer, release exe and engine log contained no copy of the marker."
 AX-23.3,NOT_RUN,"The engine declares fastapi, pydantic, pydantic-settings, uvicorn, cryptography and tzdata 2026.6. The clean checkout resolved React 18.3.1, Vite 6.4.6 and Tauri 2.13.1. Android resolved kotlin-stdlib 2.0.21 and still has no Gradle lockfile."
 AX-23.4,VERIFIED,The installer is described as a test build. It is not called a signed release.
-AX-24.1,NOT_RUN,The engine was killed after a plan was stored. After restart and a new pairing, that task was still planned at version 1. Exits after a target change and after a receipt were not cut in this run.
+AX-24.1,NOT_RUN,"After a stored receipt, restart left the task completed. After a claim with no receipt, restart left the task uncertain and a late report returned 404. A window target-change cut was not run."
 AX-24.2,VERIFIED,Two polls were released together against one approved desktop job. One poll received the job and the other received none.
 AX-24.3,VERIFIED,After cancel, a late done report left the task cancelled and did not start the next step. A duplicate late report returned 404.
 AX-24.4,VERIFIED,On the rebuilt install a damaged move record was set aside and Undo moved nothing.
