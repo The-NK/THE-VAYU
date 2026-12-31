@@ -142,6 +142,65 @@ These observations used Edge, the stand-in engine, and a stand-in Tauri bridge. 
 
 AX-11.1 through AX-11.4 stay `NOT_RUN`. Release stays **NOT READY**.
 
+## Follow-up · AX-11.3 bounds, AX-11.2 keyboard, AX-10.4 dist, R98.02 adjacency
+
+These observations used headless Edge, the stand-in engine, and a stand-in Tauri bridge on product revision `09142c6fde5cccbab7b7572a4133c37e998d5442`. Headless mode was used because live fixture windows were already running on this VM. They do not close installed AX-10 or AX-11 rows.
+
+### AX-11.3 browser bounds
+
+Every measured approval, dismissal, and emergency control used 130% text and long Telugu and Hindi labels. A control that started below the fold was scrolled into view before the final bounds were recorded.
+
+| Surface | Result |
+| --- | --- |
+| Dashboard review at 390×844 | Approve plan started at y 1584. After scroll it was fully in view at 135×46. Cancel was 78×46 and fully in view. |
+| Dashboard review at 320×720 | Approve plan and Cancel were fully in view after scroll, both 46 px high. |
+| Message review | Edit target and Cancel were fully in view at 390 and 320. At 320, Cancel wrapped under Edit target. |
+| Window choice | Telugu and Hindi choice buttons wrapped and were not clipped. At 390 they were 288×103. At 320 they were 218×159 and 218×131. Cancel stayed 46 px high and fully in view. |
+| Layout review | Approve plan, Swap sides, and Cancel were fully in view at 390 and 320. |
+| Plan review | Run in Agent mode and Cancel were fully in view at 390 and 320. |
+| Executing task | Stop started below the fold at y 1123 on 390 and y 1185 on 320. After scroll it was fully in view at 92×46. |
+| Completed task | Undo and Put windows back were fully in view at 390 and 320, both 46 px high. |
+| Due reminder | Dismiss was fully in view at 86×46 on 390 and 320. |
+| Activity | Undo was fully in view at 71×48 on 390 and 320. |
+| In-page floating panel at 390×844 | Send 44×44, Voice 98×46, Hide orb 96×46, all fully in view. |
+| Native `orb.html` at 340×372 | Approve 90×44, Cancel 75×44, Speak 92×44, Swap sides 44×44. Approve sat on a second footer row. Telugu and Hindi choices were 306×92 and fully in view after the second choice was scrolled. Stop 81×44 and Undo 88×44 were fully in view. This is the orb page in Edge, not an installed window. |
+
+No measured approval, dismissal, or emergency control stayed clipped or outside the viewport after scroll. Document overflow-x stayed false on the dashboard passes.
+
+### AX-11.2 keyboard
+
+| Check | Result |
+| --- | --- |
+| Review | From Command, Tab reached Approve plan in 11 steps. The outline was 3 px solid. Escape left focus on Approve plan and left the review on screen. |
+| Stop | From Command, Tab reached Stop in 11 steps. Enter sent Stop. Focus returned to Command with a 3 px outline, and Stop disappeared. |
+| Essential walk | A 40-step Tab walk from the page start reached Assistant, Inspector, Activity, Memory, Permissions, Settings, Ask, Plan, Agent, Research, and Dictate. |
+| Command palette | Ctrl+Shift+P focused Filter commands. Escape returned focus to Command with a 3 px outline. |
+| Native orb Escape | Escape collapsed the executing panel and left focus on the orb button with a 2 px outline. |
+
+### AX-10.4 local package
+
+`npm run build` passed. `desktop/dist` contained `index.html`, `orb.html`, `favicon.svg`, `capture.js`, and the assets `index-CHaJSMZ5.js`, `index-DBN77Yey.css`, `orb-Hi3M6XXp.js`, `orb-D9Z4qYRn.css`, `tokens-BchPIEXb.js`, `tokens-BAP3hE5-.css`, and `local-DkN1GL-I.js`. Built `index.html` and `orb.html` referenced those files with `/assets/` and `/favicon.svg` paths. No developer filesystem path was present. The installed app was not replaced. Docker was not used.
+
+### R98.02 adjacent controls
+
+Adjacent dashboard controls were checked at 390×844 and 130% text. Twenty neighboring button or link pairs were compared. None of those boxes overlapped. Measured gaps included 0 px between primary tabs, 2 px between Ask, Plan, Agent, and Research, 4 px between header icon buttons, and 8 px between idea buttons. A point in the gap between header icons, mode buttons, or idea buttons hit the parent surface, not the neighboring control. R98.02 does not state a 44 px height. Product CSS sets `button` and `a` to `min-height: 44px` and `min-width: 44px`. The only dashboard buttons under that size were Ask, Plan, Agent, and Research at 77×36, matching the more specific `.mode-switch button { min-height: 36px }` rule. Those mode buttons were left unchanged.
+
+### Contrast recheck on this product revision
+
+| Surface | Light normal | Light high | Dark normal | Dark high |
+| --- | --- | --- | --- | --- |
+| Connect | 6.59 | 10.64 | 10.5 | 14.33 |
+| Pairing key | 14.39 | 19.01 | 15.07 | 18.63 |
+| Approve plan | 6.59 | 10.64 | 10.5 | 14.33 |
+| Cancel | 5.98 | 9.65 | 8.84 | 10.6 |
+
+### Still not run
+
+- AX-10.1 and AX-10.3 need the installed Windows app. The installed app was not replaced. Live fixture windows from another worker were left alone.
+- AX-11.4 needs NVDA or TalkBack. NVDA was not installed.
+- AX-11.1 through AX-11.4 stay `NOT_RUN`. Browser bounds do not close AX-11.3.
+- `desktop/session_state.mjs` with Edge: 17 cases passed.
+
 ## Checkpoint · AX-08.3 / J04
 
 | Record | Observed value or stable reference |
