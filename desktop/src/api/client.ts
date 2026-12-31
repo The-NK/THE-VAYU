@@ -211,8 +211,14 @@ export async function stream(
     buffer = lines.pop()!;
     for (const line of lines) {
       const item = JSON.parse(line);
-      if (item.error) throw new Error(explain(item.error));
-      if (item.phase) phase(item.phase);
+      if (item.error) {
+        keep(epoch);
+        throw new Error(explain(item.error));
+      }
+      if (item.phase) {
+        keep(epoch);
+        phase(item.phase);
+      }
       if (item.task) {
         keep(epoch);
         return {
@@ -226,10 +232,14 @@ export async function stream(
 }
 export const vayuApi = {
   logout: async () => {
+    const epoch = generation;
     try {
       await request("/pairing", { method: "DELETE" });
+    } catch (err) {
+      if (live(epoch)) throw err;
     } finally {
-      endSession();
+      // A newer pair or restore must keep its session if this logout finished late.
+      if (live(epoch)) endSession();
     }
   },
   clear: () => request("/tasks", { method: "DELETE" }),

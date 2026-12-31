@@ -153,6 +153,42 @@ const cases = {
       ["a1"],
     );
   },
+
+  async "a late logout cannot clear a newer sign-in"() {
+    let release;
+    const held = new Promise((done) => {
+      release = done;
+    });
+    globalThis.fetch = async (url, init) => {
+      const path = new URL(url).pathname;
+      if (path === "/pairing" && init.method === "DELETE") {
+        await held;
+        return json({ ok: true });
+      }
+      if (path === "/pair") return json({ token: "token-b" });
+      return json([]);
+    };
+    client.adoptSession("token-a");
+    const loggingOut = client.vayuApi.logout();
+    await Promise.resolve();
+    await client.pair("pair-key-b");
+    release();
+    await loggingOut;
+    assert.equal(client.sessionToken(), "token-b");
+    assert.equal(client.sessionActive(), true);
+  },
+
+  async "a mixed-account task list is not shown"() {
+    const mixed = session.listed(session.NO_WORK, [task("a1", "alpha"), task("b1", "beta")]);
+    assert.equal(mixed.tasks.length, 0);
+    const first = session.listed(session.NO_WORK, [task("a1", "alpha")]);
+    const kept = session.listed(first, [task("a1", "alpha"), task("b1", "beta")]);
+    assert.deepEqual(
+      kept.tasks.map((item) => item.task_id),
+      ["a1"],
+    );
+    assert.equal(kept.account, "alpha");
+  },
 };
 
 let failed = 0;

@@ -12,8 +12,12 @@ export interface Work {
 
 export const NO_WORK: Work = { tasks: [], seen: null, account: null };
 
+const accountsOf = (tasks: TaskSession[]) => [
+  ...new Set(tasks.map((task) => task.account_id).filter(Boolean)),
+];
+
 const accountOf = (tasks: TaskSession[]) => {
-  const ids = [...new Set(tasks.map((task) => task.account_id).filter(Boolean))];
+  const ids = accountsOf(tasks);
   return ids.length === 1 ? ids[0]! : null;
 };
 
@@ -32,12 +36,19 @@ const statuses = (tasks: TaskSession[]) =>
 
 /** The first list after sign-in is history, except for commands already sent from here. */
 export function listed(work: Work, tasks: TaskSession[]): Work {
-  const incoming = accountOf(tasks);
   const held = work.account ?? accountOf(work.tasks);
+  // A list that names more than one account is untrusted. Keep the current account only.
+  const incomingTasks =
+    accountsOf(tasks).length > 1
+      ? held
+        ? tasks.filter((task) => task.account_id === held)
+        : []
+      : tasks;
+  const incoming = accountOf(incomingTasks);
   const switched = Boolean(held && incoming && held !== incoming);
   const base = switched ? NO_WORK : work;
   const account = incoming ?? (switched ? null : held);
-  const visible = scoped(tasks, account);
+  const visible = scoped(incomingTasks, account);
   const own = new Set(base.tasks.map((task) => task.task_id));
   return {
     tasks: visible,
