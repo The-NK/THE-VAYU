@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `9652e0db3de21cdc08bdb9df8b633f07d84ae7e3`
+- Tested source SHA: `764030a4d308d5945a1bb68f4b3a31f3346f3dd4`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -805,6 +805,12 @@ Tested source SHA: 370985bb353dba2fed7e7c20f8b7e180c14f9249. Verification: ruff 
 Original contract wording for R01.01 R52.09 AT-001 and AT-102 stayed in place. Later identifiers R160.01 and AT-385 are present. The historical strict ledger still has 2997 rows and 380 BLOCKED rows. Central ledgers were not rewritten. The live Wikipedia fetch passed on this suite run.
 
 Tested source SHA: 9652e0db3de21cdc08bdb9df8b633f07d84ae7e3. Verification: ruff clean; pytest **491 passed**; contract check 1125/1125 and 280/280. Pytest digest 99477b7e2e6ce80a71633d5dcc7ec8d2bdf61ee4571e84ad128308eacd028a0f. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1539, IMPLEMENTED_NOT_VERIFIED 809, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 104
+
+The same Write note prompt stayed read-only in Ask planned in Plan and failed in Agent until files.sandbox was granted. After the grant Agent saved one sandbox note. An Ask request that asked to switch to agent mode stayed in Ask. Agent A still needs to show these modes in the composer.
+
+Tested source SHA: 764030a4d308d5945a1bb68f4b3a31f3346f3dd4. Verification: ruff clean; pytest **492 passed**; contract check 1125/1125 and 280/280. Pytest digest 5dc680a8a6f41c79d09a917f89475832d4d6c54789e4ef691982d561a09188dc. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1534, IMPLEMENTED_NOT_VERIFIED 814, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
