@@ -1,3 +1,17 @@
+# Speech rate, orb and mode checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. Speech checks used a throwaway engine with the library and language packs in one folder. No microphone was used.
+
+| Check | Current observation |
+|---|---|
+| AT-287 file rates | The 16 kHz fixture lasted 1.895 s and transcribed as `Please open my calendar.` The same clip resampled to 44.1 kHz and 48 kHz kept that duration and transcription returned 422. Validate of the base64 body returned 413 `payload_too_large` because the JSON body is larger than 16384 bytes |
+| Speech permission | Transcription before the microphone grant returned 403 `permission_required`. Capabilities then listed en, hi and te |
+| R11.08 text | The floating orb label was `Vayu floating orb: Ready`. The expanded panel showed Ready, Mute microphone and Collapse floating panel |
+| R11 browser limit | The panel said it stays inside this page. The Windows and Android apps float over other apps |
+| R12.04 headers | An ask task showed `ASK`. A plan task showed `PLAN`. The Agent mode button stayed pressed after selection |
+
+---
+
 # Conversation and floating-settings checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. This was a browser layout. The native floating window was not reopened in this pass.
