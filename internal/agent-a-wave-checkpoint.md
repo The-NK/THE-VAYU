@@ -28,4 +28,6 @@ The next module pass integrated native settings temp recovery, orb keyboard plac
 
 A successful settings load now also drops a leftover `native.tmp`. Coordinator cargo after that integration: 39 passed, 0 failed, 38 ignored.
 
-Later integrated repairs: Android failed routines and memory reads keep the previous lists; a foreign task list is ignored; Settings catalog strings follow the display locale; a keyboard orb place survives restore. Coordinator reruns: Android 88 tests with 1 skip, security-client 14 passed, security-native 5 passed, session-state 18 passed on rerun, diamond passed on the matching 1420 client, voice gates 50 passed, cargo 42 passed and 38 ignored. Release stays **NOT READY**.
+Later integrated repairs: Android failed routines and memory reads keep the previous lists; a foreign task list is ignored; Settings catalog strings follow the display locale; a keyboard orb place survives restore. Coordinator reruns: Android 88 tests with 1 skip, security-client 14 passed, security-native 5 passed, session-state 18 passed on rerun, diamond passed on the matching 1420 client, voice gates 50 passed, cargo 42 passed and 38 ignored.
+
+An expanded orb panel now restores from its collapsed anchor after lock hide. Coordinator cargo: 44 passed, 0 failed, 38 ignored. Product disconnect research abort was recorded from source inspection. Release stays **NOT READY**.

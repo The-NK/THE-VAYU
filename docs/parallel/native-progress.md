@@ -198,6 +198,11 @@ Integrated `session_state.mjs` first run after the account-list repair failed on
 
 Source inspection, not a native-window observation: the collapsed native orb Stop is labeled Stop listening, and `App.tsx` maps orb `stop` while Listening to `voice.end`, which finishes capture, while the in-page orb Stop calls `voice.stop`. AT-306 remains unverified.
 
+Later:
+
+- `6e973c8`: lock reveal grows an expanded panel from the saved collapsed anchor, so a right or bottom dock does not place the panel past the work area. Worker-tree and integrated `cargo test --bin vayu-desktop`: 44 passed, 0 failed, 38 ignored. The native orb window was not observed. A real lock screen was not triggered. The live suite was not rerun.
+- `c78c492`: voice checkpoint records that product Disconnect and 401 `reset()` unmount `ResearchPanel`, and cleanup aborts the held research waits. Coordinator source inspection agrees: unpaired App returns the pairing screen, and `ResearchPanel` is mounted only in the paired tree. The worker's Edge hold observation was not independently rerun. No product code change. Voice gates were not rerun.
+
 ## Next independent action
 
-Assign the native orb Stop mapping, Android failed audit and security reads, remaining voice research abort, remaining security fail-closed gaps, and the Windows lock-hide geometry inspection. Leave device certification, real presentation mode, and Agent C inspection open. Release stays **NOT READY**.
+Integrate the Android failed audit and security read repair, the native orb Stop mapping, and any later security finding only after independent reruns. Leave device certification, real presentation mode, and Agent C inspection open. Release stays **NOT READY**.

@@ -35,7 +35,7 @@ Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT RE
 2. Android: a failed audit or security-status read still writes an empty default and can clear previously shown state. Confirm and fix with unit tests if the defect is real.
 3. Voice: attach the session abort to research fetch if the in-flight wait still ignores disconnect. Do not implement Agent B cancel.
 4. Security: inspect remaining fail-closed gaps in owned files. Presentation masking of the Inspector dump is App-owned.
-5. Windows: inspect lock-hide geometry if the panel is expanded, without triggering a real lock screen.
+5. Windows: expanded lock-hide restore is integrated in `6e973c8`. Coordinator cargo: 44 passed, 38 ignored. Native window and real lock screen were not observed.
 6. Do not re-probe missing hardware. Do not implement Agent B research cancel on this branch.
 
 ## External blockers
