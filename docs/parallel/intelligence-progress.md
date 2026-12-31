@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `b49fd794c7678ed3fb8fc2d299068496fd9aba07`
+- Tested source SHA: `3ea8851873a5035fbb3cd9efcc83e08b66778091`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -292,12 +292,20 @@ This runner resolves public hostnames to `198.18.0.0/15`. Those DNS answers are 
 
 Tested source SHA: `b49fd794c7678ed3fb8fc2d299068496fd9aba07`. Verification: ruff clean; pytest **379 passed**; contract check 1125/1125 and 280/280. Pytest digest `81ff8cf16769297c3403070285c6a482c49aeae23bb2e3d89a34413222afe112`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2125, IMPLEMENTED_NOT_VERIFIED 228, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 19
+
+Ten calculations in one session kept eight recent turns and reported `2 earlier turns omitted. 8 recent turns retained.` The summary did not invent an answer. Same-session `add 2 to that` still used the prior result 10 and returned 12. Another session and user B did not inherit that window. Restart kept the eight-turn bound. A progress callback that refused `Executing` cancelled `Write note should-not-exist` and wrote no markdown file.
+
+R39.07 stays open because the HTTP stream disconnect path was not exercised. The orchestrator cancel check is not that stream observation.
+
+Tested source SHA: `3ea8851873a5035fbb3cd9efcc83e08b66778091`. Verification: ruff clean; pytest **381 passed**; contract check 1125/1125 and 280/280. Pytest digest `a46966ab3338620953abcdbfa81e4833e717b6849dc9e906e19facd8b56935b3`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2124, IMPLEMENTED_NOT_VERIFIED 229, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R39.07 stays open because streaming provider cancellation was not exercised. R29.08 stays open because a bounded conversation context window was not measured.
+Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R39.07 stays open because streaming provider cancellation was not exercised.
 
 ```
-cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
+cd backend && python -m pytest -q tests/test_context_window_and_stream_cancel.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
