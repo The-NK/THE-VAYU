@@ -92,7 +92,6 @@ def protect(app, config):
 
     # Counted apart so a stranger on the network can't use up this PC's own attempts.
     attempts = {"local": deque(), "network": deque()}
-    requests = deque()
     lock = asyncio.Lock()
     origins = set(config.cors_origins)
     if "*" in origins:
@@ -158,6 +157,8 @@ def protect(app, config):
             "role": role,
             "scopes": scopes,
             "device_id": device_id,
+            # Counted per device, so a busy one can't hold up another's Stop or the PC's polling.
+            "requests": deque(),
             "reauth_at": now_mono if (role == "owner" and fresh_reauth) else 0.0,
         }
         return {
@@ -251,7 +252,7 @@ def protect(app, config):
             if not info:
                 return error(401, "pairing_required")
         local = request.client is None or request.client.host in {"127.0.0.1", "::1", "testclient"}
-        bucket = attempts["local" if local else "network"] if pairing or redeeming else requests
+        bucket = info["requests"] if info else attempts["local" if local else "network"]
         while bucket and bucket[0] <= start - 60:
             bucket.popleft()
         if len(bucket) >= (20 if (pairing or redeeming) else 240):

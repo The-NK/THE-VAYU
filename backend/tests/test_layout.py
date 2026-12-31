@@ -746,3 +746,14 @@ def test_side_words_never_overlap():
     for language, side in itertools.product(layouts.TEXT, layouts.SIDES):
         assert layouts.TEXT[language][side]
     assert len({frozenset(t) for t in layouts.TEXT.values()}) == 1
+def test_a_busy_device_never_starves_the_pc_or_another_devices_stop(world):
+    phone, make_pc, device, *_ = world
+    pc, second = make_pc(), device()
+    task = review(phone, pc)
+    approve(phone, task)
+    codes = {second.get("/tasks").status_code for _ in range(300)}
+    assert codes == {200, 429}
+    assert pc.step()["action"] == "desktop_place"
+    assert phone.post(f"/tasks/{task['task_id']}/cancel").json()["status"] == "cancelled"
+
+
