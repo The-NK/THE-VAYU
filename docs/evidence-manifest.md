@@ -1,3 +1,13 @@
+# Tampered checkpoint · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Damaged checkpoint | After one byte of the saved checkpoint was changed, ready returned degraded and checkpoint_ok false. Pairing returned 503 checkpoint_recovery_required. A valid backup restore was not attempted in that run |
+
+---
+
 # Fifty decodes and the debug APK · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
