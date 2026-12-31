@@ -793,6 +793,18 @@ export function App() {
       </main>
     );
 
+  const visibleTasks = tasks
+    .filter((t) =>
+      taskFilter === "all"
+        ? true
+        : taskFilter === "completed"
+          ? t.status === "completed"
+          : t.status !== "completed",
+    )
+    .filter((t) =>
+      (t.normalized_input + t.summary).toLowerCase().includes(query.toLowerCase()),
+    );
+
   return (
     <div className="shell" {...rootAttrs}>
       <aside>
@@ -1189,20 +1201,14 @@ export function App() {
                 </p>
               </div>
             )}
-            {!hidePrivate && tasks
-              .filter((t) =>
-                taskFilter === "all"
-                  ? true
-                  : taskFilter === "completed"
-                    ? t.status === "completed"
-                    : t.status !== "completed",
-              )
-              .filter((t) =>
-                (t.normalized_input + t.summary)
-                  .toLowerCase()
-                  .includes(query.toLowerCase()),
-              )
-              .map((t) => (
+            {tasks.length > 0 && visibleTasks.length === 0 && !hidePrivate && (
+              <div className="empty" role="status">
+                <b>No matching commands</b>
+                <p>Clear the search or choose All tasks to see the rest of this history.</p>
+              </div>
+            )}
+            {!hidePrivate &&
+              visibleTasks.map((t) => (
                 <TaskCard
                   key={t.task_id}
                   task={t}
