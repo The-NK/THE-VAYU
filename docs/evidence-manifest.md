@@ -1,3 +1,18 @@
+# Artifact resume, competing session and pairing replay · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
+
+| Check | Current observation |
+|---|---|
+| AT-295 | `Pay Maya about fifty rupees` returned blocked and did not open an amount review |
+| AT-307 | `/capabilities` listed modes, tools, speech languages and hard blocks. It did not name local or cloud reasoning. The model catalog still marks the local model `local_only` |
+| AT-308 | Only the TinyASR decoder is present. No second engine was available for comparison |
+| AT-311 | A generated markdown file kept the same hash after the engine restarted |
+| AT-313 | Two sessions declining the same Slack approval returned one cancelled result and one 400 |
+| AT-323 | Redeeming the same pairing challenge again returned 409 `challenge_used` |
+
+---
+
 # Bounds, resume, search and mixed-language checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. The Hinglish clip is synthetic file audio, not a microphone recording.
