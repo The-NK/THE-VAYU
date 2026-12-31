@@ -414,6 +414,12 @@ Explain read only the selected project file. Diagnosis used the supplied trace a
 
 Tested source SHA: 7862e570998367f2744f326346571b926aecc3bc. Verification: ruff clean; pytest **405 passed**; contract check 1125/1125 and 280/280. Pytest digest cca6a2b3f8ea1b8664273da4b0e933b6fb44cd1fd4a33f75ead65d34481f6cfc. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1993, IMPLEMENTED_NOT_VERIFIED 360, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 39
+
+A todo create returned a stable id and open status. Completing it kept the same id. A repeated idempotency key returned the same todo. User B listed no owner todos and could not patch the owner todo. Restart kept the completed todo. A reminder stored Asia/Kolkata and delivery durable_in_app. Joint reminder and task UI still need Agent A.
+
+Tested source SHA: e81878187c8202af752bfa4d539700452960c35e. Verification: ruff clean; pytest **406 passed**; contract check 1125/1125 and 280/280. Pytest digest 4e84b30b5f6c60fe0de4a8b1a1d9c4c5d2b551f2bfbcdde463508f019e252c5a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1990, IMPLEMENTED_NOT_VERIFIED 363, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
