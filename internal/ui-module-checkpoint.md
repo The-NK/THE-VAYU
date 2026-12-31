@@ -15,12 +15,22 @@ Product commit: `2283e1c0954fc2b260bc429c01f208d84c5fd9f5`
 
 ## Prioritized backlog
 
-1. **P0 Reproduce 320px Assistant intercept.** Done. On the baseline client at `127.0.0.1:8080`, a 320px Assistant click succeeded after drag and with the default orb position. The historical timeout did not reproduce before the layout edits. Later diamond runs on this branch also passed AT-014. Two earlier diamond runs on the Vite client timed out at the same click, then three consecutive reruns passed.
-2. **P0 Keyboard reachability.** Done for the in-page orb: Escape from any panel control, Tab trap, arrow-key move, focus return.
+1. **P0 320px Assistant intercept.** Done. Coordinator rerun of `desktop/diamond_e2e.mjs` against `http://127.0.0.1:1420` failed at the 320px Assistant click because the collapsed orb intercepted pointer events. The same intercept reproduced on this worktree client. The orb now stays below the narrow nav, and the nav stacks above the orb.
+2. **P0 Keyboard reachability.** Done for the in-page orb: Escape from any panel control, Tab trap, arrow-key move, focus return. Arrow-key move still works after the 320px clamp.
 3. **P0 Session isolation in owned UI.** Disconnect already unmounts settings, palette, and the orb. `session_state.mjs` passed. Remaining session wipe lives in `App.tsx`.
 4. **P1 Reduced motion, contrast, text scale.** Headings, settings nav, and other leftover px sizes now follow `--text-scale`. Accessibility exposes theme, density, scale, contrast, and motion. Appearance reset restores the OS reduced-motion preference.
 5. **P1 Responsive layouts.** Expanded orb no longer covers Settings controls at 1400px or 320px. Narrow settings sections scroll in one row. Main content can scroll clear of the expanded panel.
 6. **P2 Remaining polish.** `orbSnapEdge` is stored and unused. Most product strings remain outside `i18n.ts`. Settings section list has no arrow-key helper.
+
+## Coordinator 320px failure
+
+Observation from the coordinator: `desktop/diamond_e2e.mjs` against the worktree client at `http://127.0.0.1:1420` with Edge failed at the 320px Assistant click. Earlier diamond steps, including settings and en-XA axe checks, passed. Playwright timed out after 15000ms on `getByRole('button', { name: 'Assistant', exact: true })`. The intercepting node was `div.orb-root[data-orb-tone="idle"][data-expanded="false"]`.
+
+Reproduction on this worktree client:
+
+- Fresh diamond-path geometry at 320px kept Assistant at `{x:16,y:6}` and the dragged orb at the bottom or off-screen, so that click succeeded.
+- The coordinator error reproduced when the collapsed orb occupied the 320px nav band. Saved position `{x:16,y:16}` left the 52px orb at `{x:16,y:16}`. The Assistant center hit the orb SVG. Playwright reported the same intercept: `div.orb-root ... data-expanded="false"` subtree intercepts pointer events.
+- Cause: at `max-width: 960px`, `aside` used `z-index: 2` while `.orb-root` used `z-index: 50`, and clamp allowed the orb to `y: 16`, which covers the Assistant button.
 
 ## Defects fixed
 
@@ -32,12 +42,19 @@ Product commit: `2283e1c0954fc2b260bc429c01f208d84c5fd9f5`
 - Accessibility settings omitted theme, density, text scale, and high contrast.
 - Appearance reset forced reduced motion off even when the OS asked for reduced motion.
 - Mic meters lacked meter semantics.
+- Collapsed orb could cover the 320px Assistant button. Narrow clamp now keeps the orb below the sticky nav, and the nav `z-index` is 60 so Assistant stays clickable.
 
 ## Tests
 
-- Baseline 320px probe on `http://127.0.0.1:8080`: Assistant click succeeded; orb did not overlap Assistant.
-- Worktree Vite client on `http://127.0.0.1:1420`: keyboard, overlap, 130% scale, and 320px reachability probe passed.
-- `desktop/diamond_e2e.mjs` with Edge against `http://127.0.0.1:1420`: passed on three consecutive runs after two earlier 320px click timeouts. Baseline `http://127.0.0.1:8080` diamond also passed.
+Failed reruns recorded on this pass:
+
+- Before the nav-band fix, `desktop/diamond_e2e.mjs` against `http://127.0.0.1:1420` passed seven consecutive runs through AT-014, then loop 8 timed out waiting for Settings after reload. That failure was the engine session limit, not the 320px click.
+- Worktree probe with the collapsed orb at `{x:16,y:16}` and viewport 320x640: Assistant click timed out with the collapsed-orb intercept.
+
+After the fix:
+
+- Worktree probe at 320x640 with saved orb `{x:16,y:16}`: orb rendered at `{x:16,y:76}`, Assistant hit target was the nav button, click succeeded. ArrowDown moved the orb from `y:76` to `y:92`. Escape collapsed the panel.
+- `desktop/diamond_e2e.mjs` with Edge against `http://127.0.0.1:1420`: three consecutive passes, including `OK AT-014 320px narrow layout zero overflow & axe clean`.
 - `desktop/session_state.mjs` with Edge: 17 passed.
 - `npm run typecheck`: passed.
 

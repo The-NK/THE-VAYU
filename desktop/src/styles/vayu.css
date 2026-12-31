@@ -380,7 +380,8 @@ canvas {
   }
   aside {
     height: auto;
-    z-index: 2;
+    /* Above the collapsed orb so primary navigation stays clickable at 320px. */
+    z-index: 60;
     border-bottom: 1px solid var(--border);
     padding: 6px;
   }

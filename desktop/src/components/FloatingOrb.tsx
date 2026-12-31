@@ -100,6 +100,26 @@ export function OrbIcon({ state }: { state: OrbState }) {
   }
 }
 
+function narrowNavInset(): number {
+  if (window.innerWidth > 960) return 16;
+  const aside = document.querySelector("aside");
+  const bottom = aside?.getBoundingClientRect().bottom ?? 72;
+  return Math.max(16, Math.ceil(bottom) + 8);
+}
+
+function clampFloatingOrbPosition(pos: { x: number; y: number }): { x: number; y: number } {
+  const narrow = window.innerWidth <= 960;
+  const size = narrow ? 52 : 64;
+  const next = clampOrbPosition(pos, size);
+  if (!narrow) return next;
+  const inset = narrowNavInset();
+  const maxY = Math.max(inset, window.innerHeight - size - 16);
+  return {
+    x: next.x,
+    y: Math.min(Math.max(inset, next.y), maxY),
+  };
+}
+
 export function FloatingOrb({
   state,
   level,
@@ -145,7 +165,7 @@ export function FloatingOrb({
     x: Math.max(16, viewport.w - 84),
     y: Math.max(16, viewport.h - 92),
   };
-  const safePos = clampOrbPosition(pos);
+  const safePos = clampFloatingOrbPosition(pos);
 
   useEffect(() => {
     const onResize = () => {
@@ -153,7 +173,7 @@ export function FloatingOrb({
       const h = window.innerHeight;
       setViewport({ w, h });
       if (position) {
-        onPositionChange(clampOrbPosition(position));
+        onPositionChange(clampFloatingOrbPosition(position));
       }
     };
     window.addEventListener("resize", onResize);
@@ -356,7 +376,7 @@ export function FloatingOrb({
                       : null;
             if (!delta) return;
             e.preventDefault();
-            onPositionChange(clampOrbPosition({ x: safePos.x + delta[0], y: safePos.y + delta[1] }));
+            onPositionChange(clampFloatingOrbPosition({ x: safePos.x + delta[0], y: safePos.y + delta[1] }));
           }}
           onPointerDown={(e) => {
             dragRef.current = {
@@ -374,7 +394,7 @@ export function FloatingOrb({
             if (Math.abs(nx - safePos.x) > 4 || Math.abs(ny - safePos.y) > 4) {
               dragRef.current.moved = true;
             }
-            onPositionChange(clampOrbPosition({ x: nx, y: ny }));
+            onPositionChange(clampFloatingOrbPosition({ x: nx, y: ny }));
           }}
           onPointerUp={() => {
             dragRef.current.active = false;
