@@ -1,3 +1,16 @@
+# Capabilities, missing project and a blocked deploy · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Capabilities | A fresh session listed ask, plan, agent and research as available |
+| Missing project | Inspect returned exists false and an empty file list. No unrelated files were listed |
+| Deploy action | The inspect boundary returned 403 and said owner approval is required |
+| ID recount | The historical ledger still has 2997 unique rows. Label counts were unchanged |
+
+---
+
 # Notes isolation and an unsupported slide export · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
