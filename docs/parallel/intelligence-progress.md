@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `c0ecb5d40ddbba6b3cae6d8fe2ef52baf44b432f`
+- Tested source SHA: `b49fd794c7678ed3fb8fc2d299068496fd9aba07`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -284,12 +284,20 @@ An owner spend preview above the threshold stayed cancellable and recorded no sp
 
 Tested source SHA: `c0ecb5d40ddbba6b3cae6d8fe2ef52baf44b432f`. Verification: ruff clean; pytest **372 passed**. Pytest digest `6ebb6ae0661faf30e7597b9814ec4cc6080cd362a7eb7fd27617662dad5fa966`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2132, IMPLEMENTED_NOT_VERIFIED 221, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 18
+
+A Groq check returned `not_implemented` instead of `not_configured`. Catalog modality stayed unverified, and NVIDIA discoverability stayed `discovery_only`. Fetch refused a hostname whose DNS answer was loopback, blocked an unsupported content type and an oversized body, and returned inaccessible with no title when the page could not be opened. A redirect to loopback was refused before the next hop. A research query containing a synthetic key prefix returned 422. The injection fixture left permission grants unchanged. A `files.sandbox` grant kept its scope, expiry and device after restart. User B stayed denied. An expired grant refused the next note write.
+
+This runner resolves public hostnames to `198.18.0.0/15`. Those DNS answers are treated as reachable. Loopback, link-local, RFC1918 and shared-address answers stay refused.
+
+Tested source SHA: `b49fd794c7678ed3fb8fc2d299068496fd9aba07`. Verification: ruff clean; pytest **379 passed**; contract check 1125/1125 and 280/280. Pytest digest `81ff8cf16769297c3403070285c6a482c49aeae23bb2e3d89a34413222afe112`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2125, IMPLEMENTED_NOT_VERIFIED 228, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R39.07 stays open because streaming provider cancellation was not exercised.
+Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R39.07 stays open because streaming provider cancellation was not exercised. R29.08 stays open because a bounded conversation context window was not measured.
 
 ```
-cd backend && python -m pytest -q tests/test_spend_preview_and_revoke.py
+cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
