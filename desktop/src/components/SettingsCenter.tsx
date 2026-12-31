@@ -833,6 +833,9 @@ export function SettingsCenter({
               <li>
                 <kbd>Ctrl / ⌘ Shift V</kbd> — Toggle floating voice orb
               </li>
+              <li>
+                <kbd>Ctrl / ⌘ Shift P</kbd> — Open command palette
+              </li>
             </ul>
             <div className="setting-row">
               <div>

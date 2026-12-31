@@ -21,6 +21,7 @@ export function CommandPalette({ open, actions, onClose }: Props) {
   const [filter, setFilter] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -55,6 +56,21 @@ export function CommandPalette({ open, actions, onClose }: Props) {
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
+      } else if (e.key === "Tab") {
+        const root = cardRef.current;
+        if (!root) return;
+        const items = [...root.querySelectorAll<HTMLElement>("input, button:not(:disabled)")];
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey && (active === first || !root.contains(active))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+          e.preventDefault();
+          first.focus();
+        }
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
         setActiveIdx((i) => Math.min(Math.max(0, filtered.length - 1), i + 1));
@@ -84,7 +100,7 @@ export function CommandPalette({ open, actions, onClose }: Props) {
       aria-label="Command palette"
       onClick={onClose}
     >
-      <div className="palette-card" onClick={(e) => e.stopPropagation()}>
+      <div ref={cardRef} className="palette-card" onClick={(e) => e.stopPropagation()}>
         <div className="row" style={{ marginBottom: 8 }}>
           <Command aria-hidden="true" />
           <input

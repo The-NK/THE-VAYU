@@ -556,7 +556,7 @@ h1.page-title {
 }
 .mode-switch.compact button {
   flex: 1;
-  min-height: 34px;
+  min-height: 44px;
   padding: 4px 8px;
 }
 
@@ -726,8 +726,8 @@ h1.page-title {
   background: var(--card-elevated);
 }
 .setting-row input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   accent-color: var(--accent);
   flex: none;
 }
