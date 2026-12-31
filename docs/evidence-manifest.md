@@ -1,6 +1,6 @@
 # Spreadsheet rejection and account isolation · 30 December 2026
 
-Code after `002f327`. Windows Server 2022 virtual machine. Unit, API, file, and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 58. FAILED 2. NOT_RUN 40.
+Revision `04718b1`. The parent is `002f327`. Windows Server 2022 virtual machine. Unit, API, file, and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 58. FAILED 2. NOT_RUN 40.
 
 | Check | Result |
 |---|---|

@@ -115,7 +115,7 @@ AX-29.1,VERIFIED,Missing microphone evidence did not stop the window checks.
 AX-29.2,BLOCKED,"The Android 35 image and a debug APK are present. The emulator refused to start without hardware acceleration. A software run stayed offline and its CPU stopped advancing. Resume when the emulator reaches boot_completed."
 AX-29.3,VERIFIED,Each blocked row names the missing device or approval.
 AX-29.4,VERIFIED,Release stays NOT READY.
-AX-30.1,VERIFIED,HANDOFF.md and the evidence manifest name adb9a7f and the installed hashes.
+AX-30.1,VERIFIED,HANDOFF.md and the evidence manifest name 04718b1. The installed hashes still name the earlier binary, which was not rebuilt for this commit.
 AX-30.2,VERIFIED,"HANDOFF.md named the branch, the last verified revision and the open gaps. This session continued from that checkpoint."
 AX-30.3,VERIFIED,Installer SHA-256 25BF2543F8F698D34E6EF5F5020A4427DA7D1AB8B9E8C619ACA97600C36D4430. Release exe BFAAC7502830887609C3D11FA6653D50941425CE00BD096EA57F69AC1CE7BAE3. Installed exe BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413.
 AX-30.4,VERIFIED,Mandatory physical microphone monitor and phone evidence is absent so the release stays NOT READY.
