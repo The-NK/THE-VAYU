@@ -132,6 +132,34 @@ def test_fetch_checks_content_type_size_and_unreachable_pages(monkeypatch: pytes
     assert "title" not in missing
 
 
+def test_research_query_plan_names_type_freshness_and_split_queries(world):
+    _cfg, _app, owner, _other, _user = world
+    planned = owner.post(
+        "/research/query",
+        json={
+            "query": "current cricket score in India or latest tennis ranking",
+            "test_fixture": "conflict",
+        },
+    ).json()
+    plan = planned["query_plan"]
+    assert plan["question_type"] == "current_fact"
+    assert plan["freshness_needed"] is True
+    assert plan["jurisdiction"] == "india"
+    assert "cricket" in plan["terminology"]
+    assert plan["independent_queries"] == [
+        "current cricket score in India",
+        "latest tennis ranking",
+    ]
+    general = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict"},
+    ).json()
+    assert general["query_plan"]["question_type"] == "general"
+    assert general["query_plan"]["freshness_needed"] is False
+    assert general["query_plan"]["jurisdiction"] == "unspecified"
+    assert general["query_plan"]["independent_queries"] == ["Estimate study"]
+
+
 def test_credential_like_research_query_is_refused(world):
     _cfg, _app, owner, _other, _user = world
     refused = owner.post(

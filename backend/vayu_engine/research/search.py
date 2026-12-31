@@ -52,6 +52,45 @@ class ResearchSecurityError(PermissionError):
     """Raised when a research URL violates SSRF or protocol policy."""
 
 
+_JURISDICTIONS = (
+    "india",
+    "united states",
+    "united kingdom",
+    "european union",
+    "telangana",
+    "canada",
+    "australia",
+)
+_CURRENT_MARKERS = ("today", "current", "latest", "now", "price", "this week", "this year")
+_OFFICIAL_MARKERS = ("law", "regulation", "official", "statute", "government")
+_TECHNICAL_MARKERS = ("api", "version", "protocol", "specification", "sdk")
+
+
+def plan_research_query(query: str, *, freshness_days: int | None = None) -> dict[str, Any]:
+    """Describe the question before search. This plan does not retrieve sources."""
+    text = (query or "").strip()
+    lowered = text.lower()
+    if any(marker in lowered for marker in _CURRENT_MARKERS):
+        question_type = "current_fact"
+    elif any(marker in lowered for marker in _OFFICIAL_MARKERS):
+        question_type = "official"
+    elif any(marker in lowered for marker in _TECHNICAL_MARKERS):
+        question_type = "technical"
+    else:
+        question_type = "general"
+    jurisdiction = next((name for name in _JURISDICTIONS if name in lowered), "unspecified")
+    terminology = [token for token in re.findall(r"[a-z0-9]{3,}", lowered) if token not in {"the", "and", "for"}][:8]
+    parts = [part.strip() for part in re.split(r"\s+(?:or|vs|versus)\s+", text, flags=re.IGNORECASE) if part.strip()]
+    independent = parts if len(parts) > 1 else [text]
+    return {
+        "question_type": question_type,
+        "freshness_needed": bool(freshness_days) or question_type == "current_fact",
+        "jurisdiction": jurisdiction,
+        "terminology": terminology,
+        "independent_queries": independent[:3],
+    }
+
+
 def synthesize_evidence_answer(
     evidence: list[dict[str, Any]], conflict_detected: bool
 ) -> str:
@@ -632,6 +671,7 @@ class ResearchEngine:
             "revision_id": 1,
             "account_id": account_id,
             "query": clean_query,
+            "query_plan": plan_research_query(clean_query, freshness_days=freshness_days),
             "preset": clean_preset,
             "source_mode": source_mode,
             "provider_used": provider_used,
