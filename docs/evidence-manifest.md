@@ -1,3 +1,17 @@
+# Settings persistence and appearance reset · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. This was a browser layout.
+
+| Check | Current observation |
+|---|---|
+| AT-091 | After reload and a new pairing, theme stayed dark, density stayed compact and high contrast stayed on. Not every settings toggle was changed |
+| AT-092 | Reset appearance only returned theme system, density comfortable and high contrast off. The privacy page still showed durable memory and telemetry controls |
+| AT-094 | Docker is not installed on this machine. The CI container jobs were not rebuilt locally |
+| AT-095 | `render.yaml` names the backend Dockerfile, singapore, free plan, `/health` and blank secret placeholders. Nothing was deployed |
+| AT-096 | With no PC polling, Open Notepad failed and said nothing ran |
+
+---
+
 # Authorization, export and offline reminder checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
