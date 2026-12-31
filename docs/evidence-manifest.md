@@ -1,3 +1,20 @@
+# Timeline, review and settings checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. This was a browser layout.
+
+| Check | Current observation |
+|---|---|
+| R13 timeline | The Slack card stayed `awaiting confirmation`. Expanded steps showed task id, device desktop, `AWAITING_CONFIRMATION send_message`, rule `CONFIRM_OUTBOUND_MESSAGE`, risk high and the step id |
+| R13 timing | The card showed engine milliseconds separately from transport and browser milliseconds |
+| R14 review | The review showed the message, recipient Maya, plan version 1, an approval id and an expiry time. Edit target opened a recipient field containing Maya. Cancel and Edit were present. Approve plan was absent. The card said Preview only and Messaging unavailable |
+| R15 sections | Settings listed General, Voice, Appearance, Floating assistant, AI, Owner AI Vault, Tools & devices, Privacy, Accessibility and About |
+| R16 appearance | Theme offered System, Light and Dark. Text scale offered 100, 115 and 130. Density offered Comfortable and Compact. High contrast and Reduced motion were present |
+| R17 voice | Voice settings showed microphone input with only System default, and the output control was disabled because the browser does not expose output switching. Processing text said `Local Vosk WASM when model installed`. Mute, hands-free, noise suppression request and playback speed were present. The noise control said it requests the OS or browser driver and does not use a synthetic filter |
+| R18 AI | After load, AI settings showed `deterministic_local · vayu-local-rules-v1`, Ready, zero latency samples and Check connection. The page said server-side credentials stay on the engine |
+| R19 tools | Tools settings showed a pairing challenge, the browser client as active, Revoke, and permission-required tools including sandbox notes, calendar, microphone and browser links |
+
+---
+
 # Speech rate, orb and mode checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. Speech checks used a throwaway engine with the library and language packs in one folder. No microphone was used.
