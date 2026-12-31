@@ -29,6 +29,7 @@ export type OrbState =
   | "executing"
   | "speaking"
   | "paused"
+  | "stopped"
   | "completed"
   | "offline"
   | "error";
@@ -56,18 +57,19 @@ interface Props {
 }
 
 export const STATE_META: Record<OrbState, { label: string; tone: string }> = {
-  idle: { label: "Ready", tone: "idle" },
+  idle: { label: "Idle", tone: "idle" },
   listening: { label: "Listening", tone: "active" },
   transcribing: { label: "Transcribing", tone: "active" },
   thinking: { label: "Thinking", tone: "working" },
   planning: { label: "Planning", tone: "working" },
-  awaiting_approval: { label: "Approval needed", tone: "warn" },
-  executing: { label: "Executing", tone: "working" },
+  awaiting_approval: { label: "Waiting for approval", tone: "warn" },
+  executing: { label: "Applying", tone: "working" },
   speaking: { label: "Speaking", tone: "active" },
-  paused: { label: "Paused", tone: "idle" },
+  paused: { label: "Interrupted", tone: "idle" },
+  stopped: { label: "Stopped", tone: "idle" },
   completed: { label: "Completed", tone: "ok" },
   offline: { label: "Offline", tone: "error" },
-  error: { label: "Error", tone: "error" },
+  error: { label: "Failed", tone: "error" },
 };
 
 export function OrbIcon({ state }: { state: OrbState }) {
@@ -85,6 +87,7 @@ export function OrbIcon({ state }: { state: OrbState }) {
     case "speaking":
       return <Volume2 aria-hidden="true" />;
     case "paused":
+    case "stopped":
       return <Pause aria-hidden="true" />;
     case "completed":
       return <CheckCircle2 aria-hidden="true" />;

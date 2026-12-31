@@ -1,0 +1,2 @@
+contract_id,owner,counterpart,source_symbol,change_reason,baseline_ref,proposal_ref,migration_owner,backward_behavior,safe_fallback,joint_case,affected_ids,disposition
+layout-receipt-ownership,A,B,desktop/src-tauri/src/control/layout.rs,Undo must keep a later window revision even when the visible rectangle matches the earlier receipt,caf5fb63cc7f546c77072e76631d86d7ad40d736,docs/parallel/native-progress.md,A,Existing place and unplace actions stay the same,If ownership is uncertain the window stays where it is,J04,AX-08.3 BX-066,NO_SHARED_SCHEMA_CHANGE

@@ -1,6 +1,6 @@
 //! Tests against real windows. Run them with `live/live.ps1`.
 
-use super::layout::{forget_offers, watch};
+use super::layout::forget_offers;
 use super::win::{focus_back, half, visible_frame};
 use super::{installed_apps, run, Action, Outcome, Report, Side, StopLine, Ticket};
 use std::process::{Child, Command};
@@ -496,9 +496,9 @@ fn live_6_study_layout_keeps_typing_and_undoes_only_its_own_moves() {
         Outcome::Unverified
     );
 
-    // The person moves Notepad away and exactly back. Only the watcher can notice.
+    // The person moves Notepad away and exactly back. Undo must keep that later revision
+    // even when the visible rectangle matches the earlier receipt.
     right_one.nudge(40, 30);
-    watch();
     right_one.nudge(-40, -30);
     let owned = right_one.rect();
     let left_alone = unplace("Notepad", "w2");
@@ -909,4 +909,57 @@ fn live_13_a_layout_still_moves_the_second_reviewed_window() {
     ));
     assert_eq!(second.outcome, Outcome::Done, "{}", second.detail);
     assert!(web.fills(Side::Right) && notes.fills(Side::Left));
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_14_a_replaced_window_does_not_take_the_old_layout() {
+    let first = fixture(&[]);
+    let second = fixture(&[]);
+    let start = first.rect();
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert!(seen.len() >= 2, "two fixture windows");
+    let keep: Vec<String> = seen.iter().map(|row| row.0.clone()).collect();
+    let target = seen[0].0.clone();
+    drop(second);
+    std::thread::sleep(Duration::from_millis(400));
+    let replacement = fixture(&[]);
+    let replacement_start = replacement.rect();
+    let keep_json = keep
+        .iter()
+        .map(|token| format!("\"{token}\""))
+        .collect::<Vec<_>>()
+        .join(",");
+    let report = go(&format!(
+        r#"{{"action":"desktop_place","params":{{"app":"Vayu Fixture","window":"{target}","side":"left","keep":[{keep_json}]}}}}"#
+    ));
+    assert_eq!(report.outcome, Outcome::Failed, "{}", report.detail);
+    assert_eq!(first.rect(), start, "the remaining original window moved");
+    assert_eq!(
+        replacement.rect(),
+        replacement_start,
+        "the replacement window moved"
+    );
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_15_undo_keeps_a_window_moved_away_and_back() {
+    let web = fixture(&[]);
+    let start = web.rect();
+    let only = r#"["Vayu Fixture"]"#;
+    let seen = look(only);
+    assert_eq!(
+        place("j4", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    assert!(web.fills(Side::Left));
+    let placed = web.rect();
+    web.nudge(40, 30);
+    web.nudge(-40, -30);
+    assert_eq!(web.rect(), placed, "the fixture did not return");
+    let left_alone = unplace("Vayu Fixture", "j4");
+    assert_eq!(left_alone.code, Some("kept"), "{}", left_alone.detail);
+    assert_eq!(web.rect(), placed, "Undo restored a later revision");
+    assert_ne!(web.rect(), start);
 }

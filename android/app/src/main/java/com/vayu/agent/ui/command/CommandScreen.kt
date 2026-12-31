@@ -224,6 +224,11 @@ fun CommandScreen(
         )
         if (!voiceEnabled) Text("Enable microphone access in Safety to dictate.")
         voiceState?.lastError?.let { Text(it) }
+        Text(
+            text = assistantStatus(uiState, isListening),
+            style = MaterialTheme.typography.labelLarge,
+            color = VayuTextSecondary
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -653,5 +658,20 @@ private fun TaskActivityCard(
                 }
             }
         }
+    }
+}
+
+internal fun assistantStatus(uiState: VayuUiState, listening: Boolean): String {
+    if (listening) return "Listening"
+    if (uiState.isThinking) return "Thinking"
+    return when (uiState.activeTask?.status) {
+        TaskStage.AWAITING_CONFIRMATION -> "Waiting for approval"
+        TaskStage.EXECUTING -> "Applying"
+        TaskStage.CANCELLED -> "Stopped"
+        TaskStage.FAILED, TaskStage.BLOCKED -> "Failed"
+        TaskStage.UNCERTAIN -> "Interrupted"
+        else ->
+            if (uiState.statusBanner?.contains("reach", ignoreCase = true) == true) "Offline"
+            else "Idle"
     }
 }

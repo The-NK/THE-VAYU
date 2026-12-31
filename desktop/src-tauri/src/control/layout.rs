@@ -16,7 +16,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashSet, VecDeque};
 use std::mem::size_of;
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Mutex, MutexGuard, Once};
 use std::time::Duration;
 use windows::core::GUID;
 use windows::Win32::Foundation::{CloseHandle, FILETIME, HWND, POINT, RECT};
@@ -27,14 +28,18 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::System::Threading::{
     GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
 };
+use windows::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
 use windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetSystemMetrics, GetWindow, GetWindowLongW, GetWindowPlacement,
-    GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow, IsZoomed, SetWindowPlacement,
-    SetWindowPos, ShowWindowAsync, GWL_EXSTYLE, GWL_STYLE, GW_HWNDPREV, HWND_TOP, SM_CMONITORS,
-    SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SW_SHOWMAXIMIZED,
-    SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, WINDOWPLACEMENT, WINDOWPLACEMENT_FLAGS,
-    WPF_ASYNCWINDOWPLACEMENT, WPF_RESTORETOMAXIMIZED, WS_EX_TOPMOST, WS_THICKFRAME,
+    DispatchMessageW, GetAncestor, GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindow,
+    GetWindowLongW, GetWindowPlacement, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow,
+    IsZoomed, SetWindowPlacement, SetWindowPos, ShowWindowAsync, TranslateMessage,
+    EVENT_OBJECT_DESTROY, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_MINIMIZESTART,
+    EVENT_SYSTEM_MOVESIZEEND, GA_ROOT, GWL_EXSTYLE, GWL_STYLE, GW_HWNDPREV, HWND_TOP, MSG,
+    OBJID_WINDOW, SM_CMONITORS, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SW_SHOWMAXIMIZED, SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, WINDOWPLACEMENT, WINDOWPLACEMENT_FLAGS,
+    WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WPF_ASYNCWINDOWPLACEMENT, WPF_RESTORETOMAXIMIZED,
+    WS_EX_TOPMOST, WS_THICKFRAME,
 };
 
 const BROWSERS: &[&str] = &[
@@ -238,6 +243,17 @@ static OFFERS: Mutex<Vec<Offer>> = Mutex::new(Vec::new());
 /// move in the same layout can still see that the window is the one that was reviewed.
 static NAMED: Mutex<Vec<(String, Identity)>> = Mutex::new(Vec::new());
 static BOOK: Mutex<Option<Book>> = Mutex::new(None);
+/// Windows that moved after Vayu placed them. Geometry alone cannot prove ownership
+/// when a later edit returns the window to the approved rectangle.
+static SEEN: Mutex<Vec<Identity>> = Mutex::new(Vec::new());
+/// Placed windows whose later edits Undo must notice. Other desktop events are ignored.
+static WATCHED: Mutex<Vec<Identity>> = Mutex::new(Vec::new());
+static HOOK: Once = Once::new();
+static OUR_MOVE: AtomicBool = AtomicBool::new(false);
+static HOOK_HANDLE: Mutex<isize> = Mutex::new(0);
+static SEEN_OVERFLOW: AtomicBool = AtomicBool::new(false);
+static MOVE_DONE: AtomicU32 = AtomicU32::new(0);
+const SEEN_CAP: usize = 2048;
 
 /// Milliseconds since Windows started. Written with the record so a later reader can see when it was saved.
 fn wall() -> u64 {
@@ -457,13 +473,52 @@ pub fn forget_offers() {
 }
 
 /// Notes which placed windows the person has since moved. Runs a few times a second.
+fn arm(window: Identity) {
+    let mut watched = hold(&WATCHED);
+    if watched.iter().any(|item| *item == window) {
+        return;
+    }
+    watched.retain(|item| item.alive());
+    watched.push(window);
+    hold(&SEEN).retain(|item| *item != window);
+}
+
+fn arm_receipts() {
+    let windows = with_book(|book| {
+        book.receipts
+            .iter()
+            .filter(|r| matches!(r.state, State::Moved | State::Unsure) && !r.touched)
+            .map(|r| r.window)
+            .collect::<Vec<_>>()
+    });
+    for window in windows {
+        if window.alive() {
+            arm(window);
+        }
+    }
+}
+
+fn disarm(window: Identity) {
+    hold(&WATCHED).retain(|item| *item != window);
+    hold(&SEEN).retain(|item| *item != window);
+}
+
+/// Notes which placed windows the person has since moved. Runs a few times a second.
 pub fn watch() {
+    hear_moves();
+    arm_receipts();
     let Ok(mut book) = BOOK.try_lock() else {
         return;
     };
     let mut changed = false;
+    let seen = take_seen();
     for r in book.iter_mut().flat_map(|b| b.receipts.iter_mut()) {
-        if r.state == State::Moved && !r.touched && !still_there(r) {
+        if r.state == State::Moved
+            && !r.touched
+            && (SEEN_OVERFLOW.load(Ordering::SeqCst)
+                || seen_window(&seen, r.window)
+                || !still_there(r))
+        {
             r.touched = true;
             changed = true;
         }
@@ -473,6 +528,135 @@ pub fn watch() {
             save(b);
         }
     }
+}
+
+fn hear_moves() {
+    HOOK.call_once(|| {
+        let _ = std::thread::Builder::new()
+            .name("vayu-window-moves".into())
+            .spawn(hook_loop);
+    });
+    // The hook is bound to its own thread. Wait until that thread has installed it.
+    for _ in 0..50 {
+        if *hold(&HOOK_HANDLE) != 0 {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+fn hook_loop() {
+    unsafe {
+        let hook = SetWinEventHook(
+            EVENT_SYSTEM_MOVESIZEEND,
+            EVENT_OBJECT_LOCATIONCHANGE,
+            None,
+            Some(on_win_event),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        );
+        *hold(&HOOK_HANDLE) = hook.0 as isize;
+        if hook.0.is_null() {
+            return;
+        }
+        loop {
+            let mut msg = MSG::default();
+            let got = GetMessageW(&mut msg, None, 0, 0).0;
+            if got <= 0 {
+                break;
+            }
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+}
+
+/// Out-of-context move events arrive shortly after the window has already moved.
+fn settle_moves() {
+    hear_moves();
+    std::thread::sleep(Duration::from_millis(80));
+}
+
+fn take_seen() -> Vec<Identity> {
+    let mut seen = hold(&SEEN);
+    let out = seen.clone();
+    seen.clear();
+    out
+}
+
+fn seen_window(seen: &[Identity], window: Identity) -> bool {
+    seen.iter().any(|item| *item == window)
+}
+
+fn take_seen_for(window: Identity) -> bool {
+    let mut seen = hold(&SEEN);
+    let hit = seen.iter().any(|item| *item == window);
+    seen.retain(|item| *item != window);
+    hit
+}
+
+unsafe extern "system" fn on_win_event(
+    _hook: HWINEVENTHOOK,
+    event: u32,
+    hwnd: HWND,
+    id_object: i32,
+    id_child: i32,
+    _thread: u32,
+    time: u32,
+) {
+    if OUR_MOVE.load(Ordering::SeqCst) || hwnd.0.is_null() {
+        return;
+    }
+    // Out-of-context events can arrive after our own move has finished. Their
+    // generation time is still from that move, so a later user edit stays distinct.
+    let done = MOVE_DONE.load(Ordering::SeqCst);
+    if done != 0 && (time.wrapping_sub(done) as i32) <= 0 {
+        return;
+    }
+    if id_object != OBJID_WINDOW.0 || id_child != 0 {
+        return;
+    }
+    if !matches!(
+        event,
+        EVENT_OBJECT_LOCATIONCHANGE
+            | EVENT_OBJECT_DESTROY
+            | EVENT_SYSTEM_MOVESIZEEND
+            | EVENT_SYSTEM_MINIMIZESTART
+    ) {
+        return;
+    }
+    let root = GetAncestor(hwnd, GA_ROOT);
+    let target = if root.0.is_null() { hwnd } else { root };
+    let key = target.0 as isize;
+    if !hold(&WATCHED).iter().any(|item| item.hwnd == key) {
+        return;
+    }
+    if let Some(id) = Identity::of(target) {
+        if !hold(&WATCHED).iter().any(|item| *item == id) {
+            return;
+        }
+        let mut seen = hold(&SEEN);
+        if seen.len() >= SEEN_CAP {
+            SEEN_OVERFLOW.store(true, Ordering::SeqCst);
+        } else if !seen.iter().any(|item| *item == id) {
+            seen.push(id);
+        }
+    }
+}
+
+fn with_own_move<T>(work: impl FnOnce() -> T) -> T {
+    hear_moves();
+    OUR_MOVE.store(true, Ordering::SeqCst);
+    let result = work();
+    // Keep our own SetWindowPos events from counting as a later user edit.
+    std::thread::sleep(Duration::from_millis(120));
+    MOVE_DONE.store(
+        unsafe { windows::Win32::System::SystemInformation::GetTickCount() },
+        Ordering::SeqCst,
+    );
+    OUR_MOVE.store(false, Ordering::SeqCst);
+    result
 }
 
 fn close_to(a: RECT, b: RECT) -> bool {
@@ -722,37 +906,41 @@ pub fn place(
     if !with_book(|b| saved(b)) {
         return fail("Vayu couldn’t save what it is about to do. Nothing moved.");
     }
+    hear_moves();
     let front = unsafe { GetForegroundWindow() };
     let layer = layer(hwnd);
-    if !plain(hwnd) {
-        // A window minimized while maximized comes back maximized first.
-        for _ in 0..2 {
-            let _ = unsafe { ShowWindowAsync(hwnd, SW_SHOWNOACTIVATE) };
-            if wait_until(Duration::from_millis(800), || plain(hwnd)) {
-                break;
+    let placed = with_own_move(|| {
+        if !plain(hwnd) {
+            // A window minimized while maximized comes back maximized first.
+            for _ in 0..2 {
+                let _ = unsafe { ShowWindowAsync(hwnd, SW_SHOWNOACTIVATE) };
+                if wait_until(Duration::from_millis(800), || plain(hwnd)) {
+                    break;
+                }
             }
         }
-    }
-    let going = || stop.check("").is_ok();
-    // The second try is for a window that resizes itself when it reaches another screen.
-    let fits = || plain(hwnd) && close_to(visible_frame(hwnd), goal);
-    let placed = (0..2).any(|_| {
-        going() && {
-            set_frame(hwnd, goal, layer);
-            wait_until(LIMIT / 2, fits)
-        }
+        let going = || stop.check("").is_ok();
+        // The second try is for a window that resizes itself when it reaches another screen.
+        let fits = || plain(hwnd) && close_to(visible_frame(hwnd), goal);
+        (0..2).any(|_| {
+            going() && {
+                set_frame(hwnd, goal, layer);
+                wait_until(LIMIT / 2, fits)
+            }
+        })
     });
     focus_back(front);
     let side = side.name();
     if placed {
         update(step, State::Moved, goal);
+        arm(window);
         return Ok(Report::new(
             Outcome::Done,
             format!("Moved {app} to the {side} half."),
         ));
     }
     // After Stop nothing moves again, not even back.
-    if window.alive() && going() && put_back(hwnd, &before) {
+    if window.alive() && stop.check("").is_ok() && with_own_move(|| put_back(hwnd, &before)) {
         focus_back(front);
         update(step, State::NotRun, goal);
         return fail(format!(
@@ -886,6 +1074,9 @@ pub fn unplace(
     ticket: &Ticket,
     stop: &Stop,
 ) -> Step<Report> {
+    arm_receipts();
+    settle_moves();
+    watch();
     if with_book(|b| b.closed.contains(&ticket.step)) {
         return fail("This action already ran once and won’t repeat.");
     }
@@ -925,10 +1116,16 @@ pub fn unplace(
         if !r.window.alive() {
             return Next::Say(kept(&format!("That {app} window is closed.")));
         }
-        if r.touched || !still_there(r) {
+        if r.touched
+            || SEEN_OVERFLOW.load(Ordering::SeqCst)
+            || take_seen_for(r.window)
+            || !still_there(r)
+        {
             r.touched = true;
-            drop(r);
+            let window = r.window;
+            let _ = r;
             save(book);
+            disarm(window);
             return Next::Say(Ok(left_alone(app)));
         }
         let screen = unsafe { MonitorFromRect(&rect(r.before.outer), MONITOR_DEFAULTTONULL) };
@@ -943,7 +1140,7 @@ pub fn unplace(
         let window = r.window;
         let before = r.before.clone();
         r.state = State::Unsure;
-        drop(r);
+        let _ = r;
         save(book);
         if !saved(book) {
             if let Some(r) = book.receipts.iter_mut().find(|r| r.step == step) {
@@ -960,10 +1157,11 @@ pub fn unplace(
         Next::Move(window, before) => (window, before),
     };
     let front = unsafe { GetForegroundWindow() };
-    let back = put_back(window.window(), &before);
+    let back = with_own_move(|| put_back(window.window(), &before));
     focus_back(front);
     if back {
         update(step, State::Restored, rect(before.outer));
+        disarm(window);
         return Ok(coded("put_back", format!("Put {app} back where it was.")));
     }
     Ok(Report::new(

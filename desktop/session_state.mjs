@@ -216,6 +216,26 @@ const cases = {
     await t.context.close();
   },
 
+  async "current assistant states stay distinct after a live result"() {
+    const cases = [
+      ["awaiting_confirmation", "awaiting_approval"],
+      ["executing", "executing"],
+      ["cancelled", "stopped"],
+      ["failed", "error"],
+      ["uncertain", "paused"],
+    ];
+    for (const [status, state] of cases) {
+      const t = await open({ a: [task("old", "completed")] });
+      await t.signIn("a");
+      t.state.next = () =>
+        status === "awaiting_confirmation" ? review("live") : task("live", status);
+      await t.act({ type: "send", text: "open notepad" });
+      const view = await t.until(status, (v) => v.state === state);
+      assert.equal(view.state, state, `${status} came back as ${view.state}`);
+      await t.context.close();
+    }
+  },
+
   async "a waiting request stays reachable under a newer row"() {
     const t = await open({ a: [] });
     await t.signIn("a");
