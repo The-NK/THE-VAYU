@@ -2266,6 +2266,28 @@ class AgentOrchestrator:
                 due_utc = reminder_utc(due_at, timezone)
             except ReminderTimeError as exc:
                 return ToolExecutionResult(False, exc.code, artifacts={"effect": "none"})
+            existing = next(
+                (
+                    item
+                    for item in self.reminders.values()
+                    if item.get("account_id") == task.account_id
+                    and item.get("status") == "scheduled"
+                    and item.get("title") == title
+                    and item.get("due_at_utc") == due_utc
+                    and item.get("timezone") == timezone
+                ),
+                None,
+            )
+            if existing:
+                return ToolExecutionResult(
+                    True,
+                    f"Scheduled {existing['reminder_id']} at {due_utc}.",
+                    artifacts={
+                        "reminder_id": existing["reminder_id"],
+                        "due_at_utc": due_utc,
+                        "duplicate": True,
+                    },
+                )
             reminder_id = f"rem_{uuid.uuid4().hex[:10]}"
             self.reminders[reminder_id] = {
                 "reminder_id": reminder_id,

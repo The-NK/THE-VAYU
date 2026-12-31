@@ -40,6 +40,7 @@ def clients(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 def test_summary_and_drafts_stay_on_authorized_content(clients):
     owner, user = clients
     owner.post("/notes", json={"title": "Lab", "content": "Sample 7 used 12 mL"})
+    owner.post("/notes", json={"title": "Budget", "content": "unrelated private total 44"})
     user.post("/notes", json={"title": "Lab", "content": "other account secret 99"})
     summary = owner.post(
         "/commands",
@@ -48,6 +49,7 @@ def test_summary_and_drafts_stay_on_authorized_content(clients):
     assert summary["status"] == "completed"
     assert "12 mL" in summary["summary"]
     assert "secret 99" not in summary["summary"]
+    assert "private total 44" not in summary["summary"]
     assert summary["steps"][0]["proposal"]["action_type"] == "summarize_personal_note"
     assert summary["stages"][0]["effect"] == "read_only"
 
@@ -76,12 +78,35 @@ def test_summary_and_drafts_stay_on_authorized_content(clients):
 
 def test_send_reminder_and_cancel_do_not_claim_external_delivery(clients):
     owner, _user = clients
+    owner.patch("/permissions/apps.messaging", json={"granted": False})
+    denied = owner.post(
+        "/commands",
+        json={"text": "Send message to Ada saying hello", "mode": "agent"},
+    ).json()
+    assert denied["status"] != "completed"
+    assert "delivered" not in (denied.get("summary") or "").lower()
+    owner.patch("/permissions/apps.messaging", json={"granted": True})
+
     send = owner.post(
         "/commands",
         json={"text": "Send message to Ada saying hello", "mode": "agent"},
     ).json()
     assert send["status"] == "awaiting_confirmation"
     assert "delivered" not in send["summary"].lower()
+    confirmed = owner.post(
+        f"/tasks/{send['task_id']}/confirm",
+        json={
+            "approved": True,
+            "approval_id": send["approval_id"],
+            "approval_digest": send["approval_digest"],
+            "plan_version": send["plan_version"],
+        },
+    ).json()
+    assert "Nothing sent" in confirmed["summary"] or "Nothing sent" in (
+        confirmed["steps"][0].get("result_summary") or ""
+    )
+    assert "delivered" not in confirmed["summary"].lower()
+    assert confirmed["status"] != "completed" or "Nothing sent" in confirmed["summary"]
 
     created = owner.post(
         "/commands",
@@ -135,3 +160,18 @@ def test_send_reminder_and_cancel_do_not_claim_external_delivery(clients):
     assert cancelled["status"] == "cancelled"
     due = owner.post("/reminders/tick", json={"now_utc": "2032-02-10T03:30:00+00:00"}).json()
     assert all(item["reminder_id"] != again["reminder_id"] for item in due["delivered"])
+
+    replay_command = {
+        "text": "Create reminder Lab review at 2032-02-10T09:00 Asia/Kolkata",
+        "mode": "agent",
+    }
+    owner.post("/commands", json=replay_command)
+    owner.post("/commands", json=replay_command)
+    matching = [
+        item
+        for item in owner.get("/reminders").json()
+        if item["title"] == "Lab review"
+        and item["status"] != "cancelled"
+        and str(item.get("due_at_input") or "").startswith("2032-02-10T09:00")
+    ]
+    assert len(matching) == 1
