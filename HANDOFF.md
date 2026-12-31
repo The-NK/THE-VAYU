@@ -1,3 +1,34 @@
+# Files, schedules and source exclusion checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `13e446a`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+Excluding a research source now removes that source from the returned evidence list and keeps it in the excluded ids. A troubleshoot request that names a permission denial now reports a permission boundary. An HTTP 401 still reports a credential error.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- After the exclusion change, revision 2 returned only the remaining conflict source.
+- File list stayed inside the grant. A colliding rename and a move onto an existing file left the files unchanged.
+- A daily schedule fired once per slot, survived restart without a second fire, and stopped after cancel or expiry.
+- Revoking one device rejected that device and left the other session working.
+- Education and quiz assist still returned templates. Math assist returned 12.
+- Installed React 18.3.1, Vite 6.4.6 and Tauri API 2.13.0 still matched the desktop lockfile. No expected inventory file exists.
+- The historical ledger still has 2997 rows and stores only an ID and a status. 126 rows are PASSED, VERIFIED or PASS.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- Education and quiz assist still return templates.
+- A plan command for two events at the same time did not name the conflict.
+- Document analyze still rejects PDF input.
+- The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+
+---
+
 # Approval, research scope and comparison checks · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `ce8f586`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

@@ -1,3 +1,54 @@
+# Files, schedules and source exclusion checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Backend tests on `13e446a` passed 311.
+
+| Check | Current observation |
+|---|---|
+| AT-222 topic | A preference stored a synthetic marker. Ask sessions `topic-a` and `topic-b` returned `2 + 2 = 4` and `3 + 3 = 6`. The second result did not contain the marker |
+| AT-227 sources | After the exclusion change, revision 2 returned only `fix:cnf-b`. The excluded id stayed in `excluded_source_ids` |
+| AT-230 mixed script | A Telugu and English note round-tripped and search found `pytest`. Ask stayed read-only. Education assist returned the illustrative template and kept the source phrase |
+| AT-231 date | `2026-12-31T09:00:00` in Asia/Kolkata stored as `2026-12-31T03:30:00+00:00` |
+| AT-232 education | Education assist stayed illustrative. Math assist and `What is 15% of 80` returned 12 |
+| AT-233 quiz | Two distinct template questions were returned. Neither answer key computed a topic result. Fabricated citations stayed false |
+| AT-234 citation | A required general search returned unavailable with zero evidence and did not invent the missing DOI |
+| AT-235 conflict | The assist conflict check named Standup and Dentist and wrote nothing. The plan command stayed one allow step and did not name the conflict |
+| AT-236 duration | A timeline plan stayed one allow step and did not state a duration or assumption |
+| AT-237 list | The grant listed four text files as metadata only. An unrelated sibling folder was not listed |
+| AT-238 preview | A colliding rename preview stayed unready, required approval, and named `destination_exists` and `duplicate_destination`. Directory hashes were unchanged |
+| AT-239 move | A move onto an existing file stayed unready and named `destination_exists`. `stay.txt` still contained `STAY_PUT` |
+| AT-240 copy | The revised copy was written. The original hash matched and the original text stayed |
+| AT-241 PDF analyze | Document analyze rejected `.pdf`. A missing-page fixture was not submitted through an HTTP parser |
+| AT-242 table | An independent PDF reader found `Cups`, `2 kg` and the footnote line |
+| AT-243 nulls | One missing amount was counted. North grouped to 20 and south to 10. The amount total was 30 across the included numeric rows, including the duplicate rows |
+| AT-244 formula | An independent workbook read stored the formula-like cell as text beginning with an apostrophe |
+| AT-245 chart | The chart named Spike as an outlier and kept 150 in the SVG |
+| AT-246 slides | The HTML deck contained North total 15 and South total 10 |
+| AT-247 long slide | The long paragraph was split. The deck contained 80 `word` tokens and more than two sections |
+| AT-248 creative | The creative assist returned two text options and created no rendered media |
+| AT-249 media | An mp4 export returned 422 and wrote no file |
+| AT-250 dependency | A dependency resolution error was classified `dependency_or_rate_limit` and advised against wiping local config |
+| AT-251 permission | After the diagnosis change, an OS permission denial returned `permission_boundary` and did not ask for a secret |
+| AT-252 credential | An HTTP 401 troubleshoot result stayed `credential_or_authorization_error` and did not request a raw secret |
+| AT-253 receipt | A Slack command stayed `awaiting_confirmation` with an approval id. Nothing was sent |
+| AT-254 payload | Editing the Slack summary raised the plan version to 2. The earlier approval returned 409 `approval_mismatch` |
+| AT-255 devices | Two owner devices were listed. Open Notepad failed because PC control was not granted |
+| AT-256 execute | The first plan execute failed as an unsupported command. The second device execute returned 400 because the task was no longer planned |
+| AT-257 revoke | Revoking the second device made its next command return 401. The first session still completed `4 + 4` |
+| AT-258 schedule | A daily Asia/Kolkata schedule fired once at the start slot, did not refire in the same slot, fired on the next day, and later expired with run count 1 after the end |
+| AT-259 cancel | After cancel, a later tick returned count 0 |
+| AT-260 restart | A due slot fired once. After an engine restart on the same data directory, the same slot returned count 0 |
+| AT-261 notices | Three identical notices stayed one row. The count rose to 2 and then 3 |
+| AT-262 revoke | After the sandbox permission was revoked, the agent note command failed |
+| AT-263 credential | A synthetic credential was revoked. Responses and the engine log did not contain the secret. A later provider check returned `not_configured` |
+| AT-264 digest | A wrong backup digest returned 422 `backup_sha256_mismatch` |
+| AT-265 backup | Owner backup reported `contains_secrets` false. Restore succeeded |
+| AT-267 start | A throwaway engine answered health in 1142 ms. A later local command completed in 15 ms |
+| AT-272 version | API version 0.4.0 was compatible. Client 9.9.9 was incompatible and required `upgrade_client` |
+| AT-273 capabilities | Ask, plan, agent and research were available. Messaging was unavailable |
+| AT-276 owner | A secondary account received 403 `owner_required` for credential, backup and permission routes |
+
+---
+
 # Approval, research scope and comparison checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY.
@@ -7,7 +58,7 @@ Windows Server 2022 virtual machine. Historical ledger labels were not changed. 
 | AT-216 pin | The desktop source has no task-pin control. Research sources can be pinned |
 | AT-221 conversations | Two conversations were created with distinct ids. A stream switch between them was not exercised |
 | AT-223 approval | A sandbox note completed without a review after the sandbox permission was granted. A Slack review awaited confirmation and was declined. A later Slack review received a new approval. Reusing the first approval returned 409 `approval_mismatch` |
-| AT-227 sources | Excluding one conflict source raised the revision from 1 to 2. Both source ids stayed in the evidence list. The new answer used Source B |
+| AT-227 sources | Excluding one conflict source raised the revision from 1 to 2. Both source ids stayed in the evidence list. The new answer used Source B. A later retest after the exclusion change is recorded above |
 | AT-228 prices | Plan A totalled 12. Plan B had no price and no total. The recommendation stayed conditional |
 | AT-229 region | Mixed INR and USD, and mixed IN and US regions, stayed a conditional comparison |
 
