@@ -225,6 +225,9 @@ class TaskSession(BaseModel):
                         if action in {"create_note", "create_event", "generate_artifact"}
                         else "response_check"
                     ),
+                    "input_hash": _stage_input_hash(step),
+                    "dependency_hash": _stage_dependency_hash(self, index),
+                    "dependency_pending_hash": _stage_dependency_hash(self, index),
                 }
             )
         self.stages = stages
@@ -280,6 +283,32 @@ def compute_approval_digest(task_id: str, plan_version: int, steps: list[Planned
         ],
     }
     raw = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _stage_input_hash(step: PlannedStep) -> str:
+    payload = {
+        "action": step.proposal.action_type,
+        "parameters": step.proposal.parameters,
+        "target_path": step.proposal.target_path,
+        "recipient": step.proposal.recipient,
+        "summary": step.proposal.summary,
+    }
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _stage_dependency_hash(task, index: int) -> str:
+    if index == 0:
+        raw = b"none"
+    else:
+        previous = task.steps[index - 1]
+        payload = {
+            "step_id": previous.step_id,
+            "status": previous.status,
+            "result": previous.result_summary,
+        }
+        raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
 
 
@@ -893,6 +922,7 @@ class AgentOrchestrator:
             task.summary = f"Plan updated (v{task.plan_version}). Re-approval required: {task.confirmation_prompt}"
         else:
             task.summary = f"Plan updated (v{task.plan_version}). Still unexecuted."
+        self._refresh_stage_hashes(task)
         return task
 
     def execute_plan(
@@ -1173,6 +1203,51 @@ class AgentOrchestrator:
             task.execution_lease = f"lease_{uuid.uuid4().hex[:12]}"
             task.execution_owner = device_id or task.active_device
 
+    def _refresh_stage_hashes(self, task: TaskSession) -> None:
+        task.stages = []
+        task.describe_stages()
+
+    def _refresh_next_dependency(self, task: TaskSession, index: int) -> None:
+        if index + 1 < len(task.stages) and index + 1 < len(task.steps):
+            task.stages[index + 1]["dependency_hash"] = _stage_dependency_hash(task, index + 1)
+
+    def _advance_finished_dependency(self, task: TaskSession, index: int) -> None:
+        if index <= 0 or index >= len(task.stages) or index >= len(task.steps):
+            return
+        previous = task.steps[index - 1]
+        if previous.status not in {"completed", "failed", "blocked", "cancelled", "skipped"}:
+            return
+        stage = task.stages[index]
+        pending = stage.get("dependency_pending_hash")
+        current = _stage_dependency_hash(task, index)
+        if stage.get("dependency_hash") == pending and current != pending:
+            stage["dependency_hash"] = current
+
+    def _pending_stage_mismatch(self, task: TaskSession, index: int) -> str | None:
+        if len(task.stages) != len(task.steps) or index >= len(task.stages):
+            self._refresh_stage_hashes(task)
+            snapshot = dict(task.context_snapshot)
+            snapshot["stage_rebuild"] = (
+                f"Stage {index} was rebuilt because the saved stage list did not match the current plan."
+            )
+            task.context_snapshot = snapshot
+        stage = task.stages[index]
+        if not stage.get("input_hash") or not stage.get("dependency_hash"):
+            self._refresh_stage_hashes(task)
+            snapshot = dict(task.context_snapshot)
+            snapshot["stage_rebuild"] = (
+                f"Stage {index} was rebuilt because the saved stage had no input hash."
+            )
+            task.context_snapshot = snapshot
+            stage = task.stages[index]
+        expected_input = _stage_input_hash(task.steps[index])
+        expected_dependency = _stage_dependency_hash(task, index)
+        if stage.get("input_hash") != expected_input:
+            return f"Stage {index} input hash no longer matches. Nothing ran for this stage."
+        if stage.get("dependency_hash") != expected_dependency:
+            return f"Stage {index} dependency hash no longer matches. Nothing ran for this stage."
+        return None
+
     def _task_limit_reason(
         self,
         task: TaskSession,
@@ -1265,9 +1340,18 @@ class AgentOrchestrator:
 
         for index, step in enumerate(task.steps):
             if step.status == "completed":
+                self._advance_finished_dependency(task, index + 1)
                 continue
             if had_failure:
                 step.status = "skipped"
+                continue
+            self._advance_finished_dependency(task, index)
+            mismatch = self._pending_stage_mismatch(task, index)
+            if mismatch:
+                had_failure = True
+                step.status = "failed"
+                step.result_summary = mismatch
+                summaries.append(mismatch)
                 continue
             limit_reason = self._task_limit_reason(task, usage, started, step)
             if limit_reason:
@@ -1336,6 +1420,7 @@ class AgentOrchestrator:
                     reversible_ids.append(entry.entry_id)
                 if exec_res.success:
                     self._checkpoint_completed_step(task, step)
+                self._refresh_next_dependency(task, index)
 
             except (OSError, ValueError) as exc:
                 if (
@@ -1368,6 +1453,7 @@ class AgentOrchestrator:
                 step.result_summary = err_msg
                 step.audit_entry_id = entry.entry_id
                 summaries.append(err_msg)
+                self._refresh_next_dependency(task, index)
 
         snapshot = dict(task.context_snapshot)
         snapshot["task_limits"] = dict(self.task_limits)
@@ -1592,6 +1678,7 @@ class AgentOrchestrator:
                     task.summary = decision.reason
                     return task
             self._issue_approval(task)
+            self._refresh_stage_hashes(task)
         else:
             task.approval_expires_at = (
                 datetime.now(UTC) + timedelta(seconds=self.approval_ttl_seconds)
