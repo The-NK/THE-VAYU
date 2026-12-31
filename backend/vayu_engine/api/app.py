@@ -8,6 +8,7 @@ import contextlib
 import hashlib
 import json
 import re
+import sqlite3
 import struct
 import threading
 import time
@@ -1997,6 +1998,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(403, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+        except sqlite3.OperationalError as exc:
+            raise HTTPException(503, "storage_unavailable") from exc
         return schedule_view(created)
 
     @app.post("/schedules/{schedule_id}/condition")
@@ -2366,6 +2369,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "checkpoint_ok": app.state.checkpoint_ok,
             "sqlite_integrity_ok": runtime.sqlite.verify_integrity(),
             "sqlite_recovered_from_damage": runtime.sqlite.recovered_from_damage,
+            "sqlite_migrations": runtime.sqlite.migration_status(),
             "memory_enabled": runtime.memory.enabled_for(acct),
             "task_count": len(acct_tasks),
             "reminder_count": sum(1 for r in reminders.values() if r["account_id"] == acct),

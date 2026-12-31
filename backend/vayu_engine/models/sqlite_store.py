@@ -52,7 +52,8 @@ class SQLiteIntegrityError(RuntimeError):
 class SQLiteDurableStore:
     """Durable WAL SQLite store for migrations, idempotency, approvals, schedules, and notifications."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
+    SUPPORTED_BACKUP_SCHEMAS = frozenset({1, 2})
 
     def __init__(self, db_path: Path, fernet: Fernet) -> None:
         self.db_path = db_path
@@ -133,7 +134,7 @@ class SQLiteDurableStore:
             )
             conn.execute(
                 "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)",
-                (self.SCHEMA_VERSION, _now_iso()),
+                (1, _now_iso()),
             )
             columns = {row[1] for row in conn.execute("PRAGMA table_info(schedules)")}
             for name, decl in (
@@ -152,7 +153,22 @@ class SQLiteDurableStore:
                     timezone TEXT NOT NULL DEFAULT 'UTC'
                 )"""
             )
+            conn.execute(
+                "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)",
+                (self.SCHEMA_VERSION, _now_iso()),
+            )
             conn.commit()
+
+    def migration_status(self) -> dict[str, Any]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT version, applied_at FROM schema_migrations ORDER BY version"
+            ).fetchall()
+        return {
+            "schema_version": self.SCHEMA_VERSION,
+            "applied_versions": [int(row["version"]) for row in rows],
+            "recovery_strategy": "quarantine_damaged_database_and_recreate",
+        }
 
     def verify_integrity(self) -> bool:
         try:
@@ -444,7 +460,14 @@ class SQLiteDurableStore:
             }
         raw = json.dumps(data, sort_keys=True).encode()
         token = self._fernet.encrypt(raw).decode("ascii")
-        return {"backup_blob": token, "sha256": hashlib.sha256(raw).hexdigest(), "contains_secrets": False}
+        return {
+            "backup_blob": token,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "contains_secrets": False,
+            "contents": ["schedules", "notifications"],
+            "retention": "kept until the owner deletes the backup blob",
+            "schema_version": self.SCHEMA_VERSION,
+        }
 
     def restore_encrypted_backup(self, backup_blob: str, expected_sha256: str | None = None) -> dict[str, Any]:
         try:
@@ -455,9 +478,28 @@ class SQLiteDurableStore:
         if expected_sha256 and actual_sha != expected_sha256:
             raise SQLiteIntegrityError("backup_sha256_mismatch")
         data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict) or data.get("schema_version") not in self.SUPPORTED_BACKUP_SCHEMAS:
+            raise SQLiteIntegrityError("unsupported_backup_schema")
+        schedules = data.get("schedules", [])
+        if not isinstance(schedules, list):
+            raise SQLiteIntegrityError("invalid_backup_schema")
+        required = {
+            "schedule_id",
+            "account_id",
+            "title",
+            "timezone",
+            "interval_minutes",
+            "next_run_utc",
+            "status",
+            "run_count",
+            "created_at",
+        }
+        for item in schedules:
+            if not isinstance(item, dict) or not required.issubset(item):
+                raise SQLiteIntegrityError("invalid_backup_schema")
         restored_s = 0
         with self._connect() as conn:
-            for s in data.get("schedules", []):
+            for s in schedules:
                 conn.execute(
                     """INSERT OR IGNORE INTO schedules
                     (schedule_id, account_id, title, timezone, interval_minutes, next_run_utc, end_at_utc, status, run_count, last_run_slot, created_at)
