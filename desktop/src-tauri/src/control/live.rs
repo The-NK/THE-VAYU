@@ -1950,3 +1950,50 @@ fn live_34_allowed_place_does_not_grant_typing() {
     assert_eq!(unplace("Vayu Fixture", "p1").code, Some("put_back"));
     assert_eq!(web.rect(), web_start);
 }
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_35_stop_before_step_two_keeps_the_first_receipt() {
+    let first = fixture(&[]);
+    let second = fixture(&[]);
+    first.nudge(-26, 14);
+    second.nudge(30, 20);
+    let (first_start, second_start) = (first.rect(), second.rect());
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert!(seen.len() >= 2, "two fixture windows");
+    let line = StopLine::new();
+    let placed = place_as("s1", 0, "Vayu Fixture", &seen[0].0, "left", &line);
+    assert_eq!(placed.outcome, Outcome::Done, "{}", placed.detail);
+    let first_moved = [first.fills(Side::Left), second.fills(Side::Left)];
+    assert_eq!(first_moved.iter().filter(|hit| **hit).count(), 1);
+    let receipt = check("Vayu Fixture", "s1", 0);
+    assert_eq!(receipt.outcome, Outcome::Done, "{}", receipt.detail);
+    let kept = if first.fills(Side::Left) {
+        first.rect()
+    } else {
+        second.rect()
+    };
+    // Pause immediately before step two, then Stop and deliver the waiting place.
+    std::thread::sleep(Duration::from_millis(80));
+    line.stop();
+    let waiting = place_as("s2", 100, "Vayu Fixture", &seen[1].0, "right", &line);
+    assert_eq!(waiting.outcome, Outcome::Stopped, "{}", waiting.detail);
+    let later_check = check("Vayu Fixture", "s2", 100);
+    assert_ne!(later_check.outcome, Outcome::Done, "{}", later_check.detail);
+    let still = check("Vayu Fixture", "s1", 0);
+    assert_eq!(still.outcome, Outcome::Done, "{}", still.detail);
+    assert_eq!(
+        [first.fills(Side::Left), second.fills(Side::Left)],
+        first_moved,
+        "Stop let the waiting second step land"
+    );
+    if first.fills(Side::Left) {
+        assert_eq!(first.rect(), kept);
+        assert_eq!(second.rect(), second_start);
+        assert_ne!(first.rect(), first_start);
+    } else {
+        assert_eq!(second.rect(), kept);
+        assert_eq!(first.rect(), first_start);
+        assert_ne!(second.rect(), second_start);
+    }
+}
