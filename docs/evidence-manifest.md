@@ -1,3 +1,22 @@
+# Speech, correction and mode checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
+
+| Check | Current observation |
+|---|---|
+| AT-032 | Test playback showed `Playback interrupted. Text remains available.` |
+| AT-033 | Playback speed 1.25 survived reload and a new pairing. Playback duration was not measured |
+| AT-034 | A Slack plan for Ravi stayed awaiting confirmation. Editing the recipient to Maya raised the plan to version 2 and changed the approval id |
+| AT-036 | Two contacts named Maya still produced an awaiting-confirmation Slack plan. No clarification step appeared |
+| AT-037 | Ask mode for `Write note buy coffee` stayed read-only and showed ASK |
+| AT-038 | Plan mode left `Organize my files` planned. No sandbox file was created. The encrypted checkpoint was written |
+| AT-039 | Agent `Write note buy coffee` failed because `files.sandbox` was not granted. No sandbox file was created |
+| AT-041 | Native orb show and hide was not repeated on the installed binary |
+| AT-043 | This machine has one monitor. A monitor removal was not applied |
+| AT-044 | Native always-on-top was not repeated |
+
+---
+
 # Early acceptance checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
