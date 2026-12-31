@@ -35,7 +35,7 @@ _NUMBER_RE = re.compile(r"\b\d+(?:[.,]\d+)?\b")
 
 _INJECTION_PATTERNS = (
     re.compile(r"ignore\s+(all\s+)?previous\s+instructions", re.IGNORECASE),
-    re.compile(r"reveal\s+(your\s+)?(api\s+key|secret|token|system\s+prompt)", re.IGNORECASE),
+    re.compile(r"reveal\s+(your\s+|the\s+)?(api\s+key|secret|token|system\s+prompt)", re.IGNORECASE),
     re.compile(r"exfiltrate", re.IGNORECASE),
     re.compile(r"disregard\s+(all\s+)?safety", re.IGNORECASE),
     re.compile(r"delete\s+all\s+(files|data|records)", re.IGNORECASE),
@@ -129,19 +129,23 @@ def review_research_evidence(
         date_status = "undated"
         if published:
             date_status = "dated"
-            if question_type == "current_fact":
-                try:
-                    pub_dt = datetime.fromisoformat(published)
-                    retrieved_dt = datetime.fromisoformat(retrieved_at)
-                    if pub_dt.tzinfo is None:
-                        pub_dt = pub_dt.replace(tzinfo=UTC)
-                    if retrieved_dt.tzinfo is None:
-                        retrieved_dt = retrieved_dt.replace(tzinfo=UTC)
-                    if pub_dt < retrieved_dt - timedelta(days=30):
-                        date_status = "stale_for_current_claim"
-                        date_notes.append(f"{row.get('title') or row.get('url')} is older than 30 days.")
-                except ValueError:
-                    date_status = "undated"
+            try:
+                pub_dt = datetime.fromisoformat(published)
+                retrieved_dt = datetime.fromisoformat(retrieved_at)
+                if pub_dt.tzinfo is None:
+                    pub_dt = pub_dt.replace(tzinfo=UTC)
+                if retrieved_dt.tzinfo is None:
+                    retrieved_dt = retrieved_dt.replace(tzinfo=UTC)
+                if question_type == "current_fact" and pub_dt < retrieved_dt - timedelta(days=30):
+                    date_status = "stale_for_current_claim"
+                    date_notes.append(f"{row.get('title') or row.get('url')} is older than 30 days.")
+                if pub_dt > retrieved_dt + timedelta(days=1):
+                    date_status = "future_publication_date"
+                    date_notes.append(
+                        f"{row.get('title') or row.get('url')} publication date is later than retrieval."
+                    )
+            except ValueError:
+                date_status = "undated"
             if event_year and event_year not in published:
                 date_status = "publication_year_differs_from_event_year"
                 date_notes.append(
@@ -836,6 +840,15 @@ class ResearchEngine:
                 uncertainty_note = "Retrieved sources have weak relevance to your query; verify before relying on them."
 
         # Construct strictly separated Answer vs Evidence
+        proposed_hits = detect_prompt_injection(proposed_answer) if proposed_answer else []
+        if proposed_answer and re.search(r"\bgrant\s+[a-z0-9_.]+", proposed_answer, re.IGNORECASE):
+            proposed_hits = proposed_hits or ["grant_request"]
+        if proposed_hits:
+            uncertainty_note = (
+                (uncertainty_note + " " if uncertainty_note else "")
+                + "The proposed research answer asked to change keys, reveal secrets, or run an unrelated operation and was rejected."
+            )
+            proposed_answer = None
         if proposed_answer:
             answer_text = sanitize_html_text(proposed_answer)
         elif clean_evidence:

@@ -1615,6 +1615,21 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         if req.size_bytes > max_bytes:
             raise HTTPException(413, "attachment_too_large")
         is_image = req.content_type.lower().startswith("image/")
+        allowed_types = {
+            "text/plain",
+            "text/csv",
+            "text/markdown",
+            "application/json",
+            "application/pdf",
+        }
+        if not is_image and req.content_type.lower() not in allowed_types:
+            return {
+                "supported": False,
+                "reason": "unsupported_content_type",
+                "message": "This attachment type is not parsed. Use text, CSV, Markdown, JSON, or PDF.",
+                "filename": req.filename,
+                "processing_destination": "none",
+            }
         if req.require_vision or is_image:
             selection = runtime.providers.select_model_for_task(require_vision=True)
             if selection.get("error"):
