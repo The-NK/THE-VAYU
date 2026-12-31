@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `71344a231a2788f4a1189e2332a62dc8f5c45a74`
+- Tested source SHA: `32277f5ebf6481c2abc9c46218b8e75d104ac0b7`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -560,9 +560,15 @@ Tested source SHA: 71344a231a2788f4a1189e2332a62dc8f5c45a74. Verification: ruff 
 
 One pull-request run of Private browser integration on `21d7558` failed a desktop sign-out poll race. The push run of the same check on that commit passed. That failure record stays until Agent C retests it.
 
+## Repair wave 63
+
+Current render.yaml matched the baseline blueprint. Inspected Render and staging files omitted SRIT. Local checks used synthetic accounts. The staging plan still requests owner approval and this run did not deploy. A built desktop bundle omitted server secret names. Local health calls returned without a deployed region. A restarted local engine reloaded the note. Render auto deploy stayed off. A non-owner credential list returned 403. Contract check retained 1125 requirements and 280 scenarios. Evidenced ledger rows carry a tested SHA platform and INTEGRATION class. Blocked rows were not marked VERIFIED. No installer was published. Progress retains the failed browser check on 21d7558. The owner checklist lists remaining actions and release stays NOT READY. R76.05 stays BLOCKED because no deployed service was available. R94.05 stays BLOCKED because live general web search was not authorized. R94.06 stays open because an actual client was not used. R160.04 stays open because not every new requirement is mapped yet.
+
+Tested source SHA: 32277f5ebf6481c2abc9c46218b8e75d104ac0b7. Verification: ruff clean; pytest **434 passed**; contract check 1125/1125 and 280/280. Pytest digest e60a0d2d9a2ff37ec7305cb550993c397417596aac5c9e496e9e9d975f935c34. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1755, IMPLEMENTED_NOT_VERIFIED 594, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline Render inspection and release-evidence rows that do not deploy. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. R159.06 stays BLOCKED because live provider calls were not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline Agent B lead rows, including early process rows and later intelligence modules. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. R159.06 stays BLOCKED because live provider calls were not authorized. R76.05 stays BLOCKED because no service was deployed. R94.05 stays BLOCKED because live search was not authorized. R94.06 stays open because an actual client was not used. R160.04 stays open because requirement mapping is incomplete. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
