@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `c83f49a56077bae7382d1fa6f0ddea60f02591f1`
+- Tested source SHA: `4aa5c54a0a084d7cb1c4ce2a456aceed220b076d`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -473,6 +473,12 @@ Tested source SHA: e1cbe791762f3852d2a836c5d0fd5d54716bb8aa. Verification: ruff 
 Required general search without a provider stayed unavailable. An opened known URL stayed direct URL and general web search stayed unused. Fixture queries for government technical educational and local subjects kept an https URL and title. A 30-day freshness filter kept only Recent Update. Fixture snippets stayed context only. Page 2 returned a different URL than page 1 and a repeated page 1 request was cached. A domain miss returned insufficient evidence. A stubbed HTTP 429 returned rate limited with no evidence. Owner search call limit zero returned budget exceeded. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized.
 
 Tested source SHA: c83f49a56077bae7382d1fa6f0ddea60f02591f1. Verification: ruff clean; pytest **415 passed**; contract check 1125/1125 and 280/280. Pytest digest 0f3fc8c6fa7d21e1d34c81c6b3dbdad4d7cf328b722590c5c3c3a3ce269d24a3. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1915, IMPLEMENTED_NOT_VERIFIED 437, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
+
+## Repair wave 49
+
+Conflict fixture claim links named both sources. Evidence kept publication date retrieval time and a content hash. The mirror fixture labeled the original source and the mirror host separately. The conflict answer said Conflicting sources and did not pick one figure. Pin and exclude created revision 2. Excluding Source B marked only that claim affected. The injection fixture stayed quarantined. An opened citation quote stayed within 240 characters. The research artifact export included the citation URL and evidence hash.
+
+Tested source SHA: 4aa5c54a0a084d7cb1c4ce2a456aceed220b076d. Verification: ruff clean; pytest **416 passed**; contract check 1125/1125 and 280/280. Pytest digest f2198c1f92db78dd96392497381de5da478762b547f2d2d01657567823415541. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1906, IMPLEMENTED_NOT_VERIFIED 446, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
 
 ## Next executable action
 
