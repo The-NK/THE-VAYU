@@ -21,6 +21,8 @@ fn main() {
         "orb_expand",
         "orb_drag",
     ];
+    // Without this, a cached build keeps the previous icon in the exe.
+    println!("cargo:rerun-if-changed=icons");
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(commands)),
