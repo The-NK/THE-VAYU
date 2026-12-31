@@ -91,17 +91,37 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+fn parse_saved(raw: &[u8]) -> Option<Saved> {
+    serde_json::from_slice::<Saved>(raw).ok()
+}
+
+/// Crash after the temp write and before rename: finish the first save.
+fn recover_saved_tmp(file: &Path) -> Option<Saved> {
+    let tmp = file.with_extension("tmp");
+    let raw = std::fs::read(&tmp).ok()?;
+    match parse_saved(&raw) {
+        Some(saved) => {
+            let _ = std::fs::rename(&tmp, file);
+            Some(saved)
+        }
+        None => {
+            let _ = std::fs::remove_file(&tmp);
+            None
+        }
+    }
+}
+
 fn read_saved_file(file: &Path) -> Saved {
     let mut saved = match std::fs::read(file) {
-        Ok(raw) => match serde_json::from_slice::<Saved>(&raw) {
-            Ok(saved) => saved,
-            Err(_) => {
+        Ok(raw) => match parse_saved(&raw) {
+            Some(saved) => saved,
+            None => {
                 let aside = file.with_file_name("native.unreadable.json");
                 let _ = std::fs::rename(file, aside);
-                Saved::default()
+                recover_saved_tmp(file).unwrap_or_default()
             }
         },
-        Err(_) => Saved::default(),
+        Err(_) => recover_saved_tmp(file).unwrap_or_default(),
     };
     if !OPEN_KEYS.contains(&saved.open_key.as_str()) {
         saved.open_key = OPEN_KEYS[0].into();
@@ -800,6 +820,71 @@ mod tests {
         assert_eq!(saved.orb, Some(OrbPosition { x: 944, y: 624 }));
         assert!(saved.orb_display.is_none());
         assert!(!saved.orb_visible);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn leftover_settings_temp_write_finishes_when_the_committed_file_is_missing() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-tmp-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("native.json");
+        std::fs::write(
+            dir.join("native.tmp"),
+            br#"{"allowed_apps":["notepad"],"orb":{"x":120,"y":240},"orb_visible":false,"orb_on_top":true,"open_key":"Ctrl+Alt+V","stop_key":"Ctrl+Alt+X"}"#,
+        )
+        .unwrap();
+        assert!(!file.exists());
+        let saved = read_saved_file(&file);
+        assert_eq!(saved.allowed_apps, vec!["notepad".to_string()]);
+        assert_eq!(saved.orb, Some(OrbPosition { x: 120, y: 240 }));
+        assert!(!saved.orb_visible);
+        assert!(file.exists());
+        assert!(!dir.join("native.tmp").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn committed_settings_win_over_a_leftover_temp_write() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-tmp-keep-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("native.json");
+        std::fs::write(
+            &file,
+            br#"{"allowed_apps":["calculator"],"orb":{"x":10,"y":20},"orb_visible":true,"orb_on_top":true,"open_key":"Ctrl+Alt+V","stop_key":"Ctrl+Alt+X"}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("native.tmp"),
+            br#"{"allowed_apps":["notepad"],"orb":{"x":120,"y":240},"orb_visible":false,"orb_on_top":true,"open_key":"Ctrl+Alt+V","stop_key":"Ctrl+Alt+X"}"#,
+        )
+        .unwrap();
+        let saved = read_saved_file(&file);
+        assert_eq!(saved.allowed_apps, vec!["calculator".to_string()]);
+        assert_eq!(saved.orb, Some(OrbPosition { x: 10, y: 20 }));
+        assert!(saved.orb_visible);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unreadable_settings_recover_a_complete_temp_write() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-tmp-bad-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("native.json");
+        std::fs::write(&file, b"{not json").unwrap();
+        std::fs::write(
+            dir.join("native.tmp"),
+            br#"{"allowed_apps":["notepad"],"orb":{"x":80,"y":90},"orb_visible":true,"orb_on_top":false,"open_key":"Ctrl+Alt+V","stop_key":"Ctrl+Alt+X"}"#,
+        )
+        .unwrap();
+        let saved = read_saved_file(&file);
+        assert_eq!(saved.orb, Some(OrbPosition { x: 80, y: 90 }));
+        assert!(!saved.orb_on_top);
+        assert!(dir.join("native.unreadable.json").exists());
+        assert!(file.exists());
+        assert!(!dir.join("native.tmp").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

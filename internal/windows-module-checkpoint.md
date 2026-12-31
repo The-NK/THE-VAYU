@@ -4,85 +4,79 @@ Release stays **NOT READY**. This file is the Agent A Windows-module checkpoint 
 
 - Worktree: `C:\agent\worktrees\a-windows-be14`
 - Branch: `cursor/windows-native-recovery-be14`
-- Base commit: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Product commit: `dcec1e63f43e56c2b02d7d1fc8c22b29f329c26e`
-- Checkpoint commit: recorded after this product commit on the same branch
+- Recovery head inspected: `6be924fdbd330987e616842808b9b04af9763725`
+- Product commit: recorded with this checkpoint on the same branch
 - Coordinator checkout left untouched by this worker: `C:\agent\repos\THE-VAYU`
 - Ownership: `desktop/src-tauri/**` plus this checkpoint
 - Push: not requested and not done
 
+## Worktree reset
+
+The worktree was clean on `cursor/windows-native-recovery-be14` at `6d26683`. It was reset to `6be924fdbd330987e616842808b9b04af9763725` before inspection. No dirty files were present.
+
 ## Environment blockers recorded, not re-probed
 
 - One display only. Multi-monitor unplug was not run on hardware.
+- No second monitor.
 - No microphone.
-- Firmware virtualization false. No Android emulator, Docker, NVDA, or second user session.
+- Firmware virtualization false. No Android emulator, Docker, NVDA, or nested virtualization.
 - Real workstation lock was not used. Desktop-switch remains the lock stand-in.
-- Did not install over an unknown existing app, enable wake, merge, deploy, or force-push.
+- Real presentation mode was not entered. This VM is expected to report presentation mode false.
+- Did not install over the existing Vayu install, enable wake, merge, deploy, or force-push.
 
-## Completed repairs left alone
+## Already integrated, left alone
 
 - Engine origin allowlist
 - Undo away-and-back (`live_15`, `live_20`)
 - Watch re-arm after restart
-- DPAPI session resume after restart (`449f267`)
+- DPAPI session resume after restart
+- Lock-state Undo, look, and overlay hide
+- Orb clamp, snap, reopen, and display identity
+- Presentation-mode private-preview hiding (R138.09). Detection uses `SHQueryUserNotificationState` and only `QUNS_PRESENTATION_MODE`. The client fetches `pc_status` on start and listens for `pc-status`. The host announces when the query changes. This worker did not redo that work.
 
-## Defects fixed in this worktree
+## Defect fixed in this worktree
 
-1. **Lock-state Undo and look.** `look` and `unplace` now refuse when the input desktop is not the user desktop, matching `place`. `open_app` rechecks the same condition. `live_36` switches to another desktop, confirms look and Undo refuse, then puts the window back after return.
-2. **Overlay on lock or a secure prompt (R09.09, R138.09).** The host hides the floating orb while the user desktop is unavailable, keeps the saved visibility preference, refuses reopen and expand, and restores the orb after return without treating the hide as a user setting.
-3. **Installed-session crash recovery.** A corrupt DPAPI file is cleared and treated as no session. A leftover first-save temp file is finished when the committed file is missing. A later save still replaces the previous token.
-4. **Orb clamp, snap, reopen, display identity (R09.03, R09.04, R138.01, R138.02).** Restore keeps a slipped orb on a surviving monitor, recovers to primary when the saved display is gone, snaps on reopen, and persists display identity. Older settings files without identity still load. Unreadable `native.json` is set aside.
-5. **Native position commands.** `set_orb_position` clamps and snaps onto a current work area. `clamp_orb_position` uses the native 72 px orb and 8 px margin.
+**Installed settings crash recovery.** `native.json` is written through `native.tmp` and then renamed. Load previously treated a missing or unreadable committed file as defaults and ignored a complete leftover temp write. After a crash before the first rename, allowed apps, orb place, visibility, and shortcuts were lost. Load now finishes a complete leftover `native.tmp` when the committed file is missing, and recovers that temp write after an unreadable `native.json` is set aside. A readable committed file still wins over a leftover temp write.
+
+## Files inspected
+
+- `desktop/src-tauri/src/host.rs` — settings load/save, lock hide, presentation announce, orb restore
+- `desktop/src-tauri/src/window.rs` — clamp, snap, restore, overlay and private-preview gates
+- `desktop/src-tauri/src/session_store.rs` — DPAPI save, load, clear, leftover temp recovery
+- `desktop/src-tauri/src/control/layout.rs` — Undo record open, leftover `moves.tmp`, look/place/Undo lock and Stop rechecks
+- `desktop/src-tauri/src/control/win.rs` — presentation query, user-desktop check, execute path
+- `desktop/src-tauri/src/control/uia.rs` — click, type, and scroll Stop checks
+- `desktop/src-tauri/src/control/mod.rs` — Stop line and presentation query export
+- `desktop/src-tauri/src/control/live.rs` — live Undo restart, lock stand-in, 100 ms `live_9` gate
+- `desktop/src-tauri/src/main.rs` — session commands and `set_orb_position`
+- `desktop/src-tauri/src/safety.rs` — app and path gates
+- `desktop/src/App.tsx`, `desktop/src/native.ts`, `desktop/src/orb.tsx` — presentation masking follow-through, inspected only
+- `internal/windows-module-checkpoint.md` — this checkpoint
 
 ## Tests
 
 | Check | Result |
 | --- | --- |
-| Baseline `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop` on `15545af` | 20 passed, 0 failed, 37 ignored |
-| Same unit command after these fixes | **30 passed, 0 failed, 38 ignored** |
-| `desktop/src-tauri/live/live.ps1` first full run | 37 passed, 1 failed. `live_9` p95 116 ms. Gate stays 100 ms. |
-| Isolated `live_9` quiet rerun | passed. last letter n=100 p50=16 p95=83 max=160 ms |
-| Second full `live.ps1` | 37 passed, 1 failed. `live_9` p95 123 ms. Gate stays 100 ms. |
-| Isolated `live_9` second quiet rerun | passed. last letter n=100 p50=8 p95=88 max=121 ms |
-| Final full `live.ps1` | **38 passed, 0 failed**. `live_9` last letter n=100 p50=20 p95=90 max=182 ms. Gate stays 100 ms. `live_36` passed. |
+| `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop` after the settings recovery | **35 passed, 0 failed, 38 ignored** |
+| Live suite | Not run. Typing, click, Undo, and Stop behavior were not changed. |
+| `live_9` gate | Still `assert!(fence[94] <= 100)`. Not weakened. |
 
-Notepad and Calculator were closed before every live run. The workstation was not locked.
+The workstation was not locked. Real presentation mode was not entered.
 
-## Coordinator reruns on the integrated recovery branch
+## Prioritized backlog
 
-These are separate from the worker table above.
-
-| Check | Result |
-| --- | --- |
-| `cargo test --bin vayu-desktop` | 30 passed, 0 failed, 38 ignored |
-| Full `live.ps1` | 37 passed, 1 failed. `live_9` p95 106 ms. Gate stays 100 ms. |
-| Isolated command with an incomplete test name | 0 tests ran. Not a pass. |
-| Quiet isolated `live_9` | Passed. p50=9 p95=86 max=163 ms |
-| Second full `live.ps1` | 37 passed, 1 failed. `live_9` p95 101 ms. |
-| Third full `live.ps1` | 38 passed, 0 failed. `live_9` p50=13 p95=63 max=173 ms. `live_36` passed. |
-
-The installed app was not rebuilt. Real lock screen was not used.
-
-## Remaining defects and blockers
-
-- AT-155 multi-monitor hardware drag, dock, and unplug: one display only.
-- Microphone Stop from the orb (`AT-306`): no microphone.
-- Real lock-screen observation: desktop-switch stand-in only.
-- Installed Stop latency, publisher signing, and physical DPI matrix remain open.
-- Android runtime remains blocked by firmware virtualization false.
-- `OrbState` is still unused. That warning existed before this work.
-- Presentation-mode private preview hiding is not separately detected beyond the lock/secure-desktop check.
-
-## Unfinished backlog
-
-| Priority | Requirement | Next action |
+| Priority | Item | Next action |
 | --- | --- | --- |
 | Blocked | AT-155 / R138.07 hardware multi-monitor | Run on a machine with a second display. Do not re-probe this VM. |
 | Blocked | AT-306 microphone Stop from orb | Needs a microphone. |
 | Blocked | Real lock screen | Needs a physical lock, which this run must not trigger. |
-| P2 | Installed-session observation of the new corrupt-file recovery | Install a signed or known candidate only when that install is authorized. |
-| P2 | Presentation mode | Detect Windows presentation mode and hide private orb content. |
+| Blocked | Real presentation mode | Needs Windows presentation mode, which this run must not enter. |
+| P2 | Installed observation of settings and session crash recovery | Install a signed or known candidate only when that install is authorized. |
+| P2 | Installed Stop latency, publisher signing, physical DPI matrix | Needs an authorized installed build and hardware matrix. |
+| P2 | Android runtime | Firmware virtualization is false. |
+| Note | `OrbState` is unused | Warning existed before this work. |
+| Note | Leftover `moves.tmp` | A missing receipt stays unknown. A later save replaces `moves.json`, so a crash after the committed Undo record exists keeps the previous receipts. |
 
 ## Resume
 
-Stay on `cursor/windows-native-recovery-be14` in `C:\agent\worktrees\a-windows-be14`. Do not push unless asked. Next independent action: inspect product commit `dcec1e63f43e56c2b02d7d1fc8c22b29f329c26e` and the following checkpoint commit on this branch, then a hardware run can cover second display, microphone, and a real lock screen. Release stays **NOT READY**.
+Stay on `cursor/windows-native-recovery-be14` in `C:\agent\worktrees\a-windows-be14`. Do not push unless asked. Next independent action: keep this recovery branch, leave presentation-mode detection as integrated, and use a hardware run for a second display, microphone, a real lock screen, and real presentation mode. Release stays **NOT READY**.
