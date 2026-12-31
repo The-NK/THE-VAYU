@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `f2698058118cb5868682f2e9a0df618f097f97ef`
+- Tested source SHA: `b58c7866002b4b8e89c445865246f0d027653edd`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -859,6 +859,12 @@ Tested source SHA: 612d9a8e50504883fc812dc31d6093473f8e1e94. Verification: ruff 
 Credential list detail health models and catalog omitted the stored synthetic secret. The detail read returned the credential id and a masked hint. A missing credential id returned 404. The earlier detail route was absent and returned 405.
 
 Tested source SHA: f2698058118cb5868682f2e9a0df618f097f97ef. Verification: ruff clean; pytest **500 passed**; contract check 1125/1125 and 280/280. Pytest digest d3669b7f30e02a9ef7c3e5aece9b02b4264fe6d9f9b6fd5daf2e4e410a437906. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1523, IMPLEMENTED_NOT_VERIFIED 825, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 113
+
+Provider status listed Tavily and Brave. A stored Tavily key stayed configured_unverified with authentication not checked and inference not run. A search check did not run a live search. A simulated 401 stayed invalid_credentials. A simulated 403 stayed entitlement_denied. A quota 429 stayed quota_exhausted. Troubleshoot separated those credential errors and did not ask for a raw key. The synthetic secret was absent from the response the audit and captured logs. CI on this branch already runs for pushes here and for pull requests into the Agent A branch. Agent A's branch was not modified.
+
+Tested source SHA: b58c7866002b4b8e89c445865246f0d027653edd. Verification: ruff clean; pytest **502 passed**; contract check 1125/1125 and 280/280. Pytest digest 467dd938fa28f452a82718c1e4a17cc83c4444f7437017c1842746ff4f427b99. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1521, IMPLEMENTED_NOT_VERIFIED 827, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
