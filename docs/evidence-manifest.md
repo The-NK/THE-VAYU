@@ -1,3 +1,20 @@
+# Credential discovery, scan and plan revision checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Synthetic credential values were not written into this ledger.
+
+| Check | Current observation |
+|---|---|
+| AT-093 | A synthetic secret was not found in the worktree scan. `detect-secrets` exited 0 and did not print that value |
+| AT-099 | `npm audit --omit=dev` reported 0 vulnerabilities. No product LICENSE file was present |
+| AT-113 | Environment discovery found `tavily env base` and `tavily env #3` when the numbered gap was empty |
+| AT-114 | 27 numbered Brave environment entries were listed as 27 credentials |
+| AT-115 | The same inventory with one empty entry and one duplicate still totaled 27. Pages of 10 returned 10, 10 and 7 unique ids |
+| AT-152 | Editing the Slack recipient raised the plan from version 1 to version 2 and changed the approval id. The old approval returned 409 `approval_mismatch` |
+| AT-162 | The historical CSV still has 2997 data rows. All 385 master AT IDs are present in that CSV. Historical pass-like labels remain 126 |
+| AT-163 | Mandatory gates remain open, so release stays NOT READY |
+
+---
+
 # Research fixture, artifact and inspection checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
