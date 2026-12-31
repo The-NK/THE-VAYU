@@ -1,3 +1,17 @@
+# Scaled Stop bounds · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX-11.3 stayed NOT_RUN.
+
+| Check | Current observation |
+|---|---|
+| Stop | At 390 by 844, after 130 percent text scale, 200 percent root text and en-XA, Stop measured 83 by 44 and started at y 870 |
+| Edit | Edit measured 48 by 44 and started at y 923 |
+| Navigation | Inspector, Activity, Memory, Permissions and Settings extended past the right edge |
+| Labels | Hindi and Telugu voice labels were present. The task still said it was waiting for the PC |
+| Approval | This waiting Open Notepad task showed no approval control |
+
+---
+
 # Keyboard Stop and research evidence · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX-11.2 stayed NOT_RUN.

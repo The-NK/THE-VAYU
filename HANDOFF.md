@@ -40,6 +40,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - A repeated idempotency key returned the same task. The event stream sent sequence 1. Diagnostics reported secrets_exposed false.
 - A second account could not list or add owner credentials. The owner add returned a masked hint and no raw value.
 - Keyboard navigation reached Stop on a waiting Open Notepad task. Focus did not return to the command field. AX-11.2 stayed open.
+- At a narrow scaled layout, Stop sat below the viewport. AX-11.3 stayed open.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.
