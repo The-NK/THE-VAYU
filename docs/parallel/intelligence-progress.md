@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `6edfd95810ea31e3af66209a62c2ebff52b8c2a2`
+- Tested source SHA: `7c028bc2d4c075c0b8d91b44826e139f82d03b3c`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -790,7 +790,7 @@ Tested source SHA: 42a3def9e45a026671dce65a31e2a5b82bb04935. Verification: ruff 
 
 ## Repair wave 101
 
-Owner pause stopped a later command note write and schedule tick. The note written before pause stayed readable. Agent state listed the planned task and the active schedule. Resume required the recorded checkpoint id. R136.05 stays open because per-stage input hashes were not checked.
+Owner pause stopped a later command note write and schedule tick. The note written before pause stayed readable. Agent state listed the planned task and the active schedule. Resume required the recorded checkpoint id. R136.05 is recorded after stage hash checks. R136.06 stays open because no upgrade rebuild was run.
 
 Tested source SHA: 61fc2f4f5b9461cec98dc264d8ba05d99a33e48b. Verification: ruff clean; pytest **488 passed**; contract check 1125/1125 and 280/280. Pytest digest 1212df3fad433b50ded541b0129cf9d45767021255327e1c206e7313119b2b6a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1543, IMPLEMENTED_NOT_VERIFIED 805, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
@@ -832,9 +832,15 @@ Tested source SHA: 82a53334df4d6c79c8e06d65111c05a765d56ecd. Verification: ruff 
 
 ## Repair wave 108
 
-A planned note wrote nothing until execute. The first execute recorded an execution lease and wrote one note. A second execute returned duplicate_execution and the note count stayed one. The lease survived restart. R136.05 stays open because per-stage input hashes were not checked.
+A planned note wrote nothing until execute. The first execute recorded an execution lease and wrote one note. A second execute returned duplicate_execution and the note count stayed one. The lease survived restart. R136.05 is recorded after stage hash checks. R136.06 stays open because no upgrade rebuild was run.
 
 Tested source SHA: 6edfd95810ea31e3af66209a62c2ebff52b8c2a2. Verification: ruff clean; pytest **496 passed**; contract check 1125/1125 and 280/280. Pytest digest 7927a3061363b3b1336a30ceaf7ed0f287b3fd0fdff6e73c97671a7406e8cfcf. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1528, IMPLEMENTED_NOT_VERIFIED 820, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 109
+
+A planned note recorded stage input and dependency hashes and executed once. A changed input hash stopped the write and left the earlier note count unchanged. A changed dependency hash stopped the second calculation. A missing input hash recorded a rebuild reason and then completed. R136.06 stays open because that rebuild was not an upgrade.
+
+Tested source SHA: 7c028bc2d4c075c0b8d91b44826e139f82d03b3c. Verification: ruff clean; pytest **497 passed**; contract check 1125/1125 and 280/280. Pytest digest 7ab6e6ada5e8672c86b3369b35ffbcda09adc03c785d7a45844bed72a67187ad. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1527, IMPLEMENTED_NOT_VERIFIED 821, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
