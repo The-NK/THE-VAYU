@@ -607,6 +607,21 @@ class ProviderRouter:
             self.active_provider == target and self.api_key_configured
         )
 
+    def documented_context_limit(self) -> dict[str, Any]:
+        """Return the active model's catalog context limit. Missing models stay undocumented."""
+        spec = self.catalog.get(self.active_model)
+        if spec is None:
+            return {
+                "model_id": self.active_model,
+                "max_context_tokens": None,
+                "metadata_source": "undocumented",
+            }
+        return {
+            "model_id": spec.model_id,
+            "max_context_tokens": spec.max_context_tokens,
+            "metadata_source": spec.metadata_source,
+        }
+
     def _model_for_provider(self, provider: str) -> str:
         if provider == "deterministic_local":
             return "vayu-local-rules-v1"

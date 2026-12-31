@@ -304,6 +304,7 @@ class AgentOrchestrator:
         self.approval_ttl_seconds = approval_ttl_seconds
         self.tasks: dict[str, TaskSession] = {}
         self.session_context: dict[str, dict[str, Any]] = {}
+        self.context_limit_source = None
         self.task_limits = {
             "max_steps": 5,
             "max_duration_ms": 15000,
@@ -366,6 +367,19 @@ class AgentOrchestrator:
         if len(turns) > limit:
             omitted += len(turns) - limit
             turns = turns[-limit:]
+        documented = {}
+        if callable(self.context_limit_source):
+            documented = dict(self.context_limit_source() or {})
+        max_tokens = documented.get("max_context_tokens")
+        chars_per_token = 4
+        capability_bound = None
+        limited_by = "relevance"
+        if isinstance(max_tokens, int) and max_tokens > 0:
+            capability_bound = max_tokens * chars_per_token
+            while len(turns) > 1 and sum(len(str(item.get("text") or "")) for item in turns) > capability_bound:
+                turns = turns[1:]
+                omitted += 1
+                limited_by = "model_capability"
         ctx["turns"] = turns
         ctx["omitted_turns"] = omitted
         unresolved = [
@@ -395,6 +409,7 @@ class AgentOrchestrator:
         )
         self.session_context[key] = ctx
         snapshot = dict(task.context_snapshot)
+        assembled_chars = sum(len(str(item.get("text") or "")) for item in turns)
         snapshot["context_window"] = {
             "limit": limit,
             "retained": len(turns),
@@ -402,6 +417,13 @@ class AgentOrchestrator:
             "summary": ctx["context_summary"],
             "unresolved_decisions": unresolved,
             "verification_status": verification_status,
+            "model_id": documented.get("model_id"),
+            "max_context_tokens": max_tokens if isinstance(max_tokens, int) else None,
+            "metadata_source": documented.get("metadata_source"),
+            "chars_per_token": chars_per_token,
+            "capability_bound_chars": capability_bound,
+            "assembled_chars": assembled_chars,
+            "limited_by": limited_by,
         }
         task.context_snapshot = snapshot
 

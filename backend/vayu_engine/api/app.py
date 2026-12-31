@@ -754,6 +754,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         active_model=cfg.llm_model,
         api_key_configured=bool(cfg.llm_api_key),
     )
+    orchestrator.context_limit_source = providers.documented_context_limit
     vault = OwnerCredentialVault(cfg.data_dir / "owner_credentials.enc", memory._fernet)
     vault.discover_env_credentials(actor_role="owner")
     providers.sync_configured_from_vault(vault)
