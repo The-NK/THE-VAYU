@@ -1,3 +1,29 @@
+# Artifact and inspection checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `239a36a`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+No product code changed in this record.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- A generated markdown file contained the requested text.
+- Code inspection stayed inside the selected project.
+- A percent calculation returned 12.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- A proposed wrong research figure was left unverified and was not corrected.
+- A calendar event was saved without a review.
+- The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+
+---
+
 # Catalog and research checks · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `239a36a`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

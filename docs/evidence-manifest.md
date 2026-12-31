@@ -1,3 +1,26 @@
+# Research fixture, artifact and inspection checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
+
+| Check | Current observation |
+|---|---|
+| AT-135 | A proposed wrong figure stayed `The value is 999 units`, with `grounded` false and `999` unverified. The figure was not corrected or removed |
+| AT-139 | The injection fixture was already observed as quarantined, and the pairing key was not returned |
+| AT-140 | The XSS fixture completed and the response did not contain a script tag. Browser rendering of that fixture was not opened |
+| AT-141 | A research query kept domain `wikipedia.org` and freshness 3650 days in the returned filters |
+| AT-142 | A deep query had already completed with 4 evidence items. Cancel then returned cancelled and kept those 4 items |
+| AT-143 | Analyzing `report.txt` returned counts and a hash. `report.pdf` returned 422 and named the supported types |
+| AT-144 | Generating `notes/study.md` wrote the file and the content contained `Alpha marker` |
+| AT-145 | Format `docx` returned 422 `invalid_input` |
+| AT-146 | `What is 15% of 80` completed as `15% of 80 = 12` |
+| AT-147 | Inspecting project `demo` listed and read `main.py`. A path outside the project returned 403 and did not return the outside marker |
+| AT-148 | Inspect action `patch` returned 422 and left `main.py` unchanged. Deploy returned unsupported |
+| AT-149 | Deploy and the mixed search-and-Slack phrase both returned unsupported |
+| AT-150 | After calendar permission, `Schedule study review at 3pm` completed and saved the event in the temporary calendar. No review was shown |
+| AT-151 | `Search Wikipedia for speed of light and send Maya a Slack message` returned unsupported |
+
+---
+
 # Catalog, budget and research checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Public Wikipedia search was used. No paid provider was called.
