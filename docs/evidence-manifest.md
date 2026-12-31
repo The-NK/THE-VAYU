@@ -1,3 +1,20 @@
+# Orb, cancel and ownership checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
+
+| Check | Current observation |
+|---|---|
+| AT-045 browser | The in-page orb kept the draft `orb draft stays` after collapse and reopen, and still showed Ready |
+| AT-046 | Android overlay denial was not run. The emulator stayed offline |
+| AT-049 | No lock-screen notification was observed |
+| AT-051 | A failed note task kept its task id. The step status was `blocked`. The summary named the missing sandbox permission |
+| AT-052 | Cancelling a Slack review before approval returned `cancelled` and `Cancelled at safe boundary. No further actions were executed.` A later read stayed cancelled |
+| AT-058 | The owner note search for the other account phrase returned no rows. The owner task search for `12 + 12` returned no rows. The other account found its own task |
+| AT-060 | Disabling memory returned 403 on a new preference |
+| AT-062 | A password preference returned 400 and was not stored |
+
+---
+
 # Speech, correction and mode checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
