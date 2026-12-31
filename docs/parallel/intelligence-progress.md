@@ -116,7 +116,7 @@ Behavior:
 - A same-path export by user B no longer changes the owner file bytes.
 - User B `List files` does not name the owner sandbox note.
 
-Verification before the wave-2 commit: ruff clean; pytest **319 passed**; contract check retained 1125/1125 and 280/280. Pytest log digest `daaef1e2c7093bc81316e77b3bdde2cc43986d902d947d9ed3892a8479557c34`. Evidence class INTEGRATION.
+Tested source SHA: `9d3b0b3c916209746b8a8608fc02f96ba4db49ff`. Verification: ruff clean; pytest **319 passed**; contract check retained 1125/1125 and 280/280; isolation retest **4 passed**. Pytest log digest `daaef1e2c7093bc81316e77b3bdde2cc43986d902d947d9ed3892a8479557c34`. Evidence class INTEGRATION.
 
 AX-21.3 joint UI delayed reply still needs Agent A `session_state` observation. Calendar cross-account listing remains FAILED until the next repair.
 
