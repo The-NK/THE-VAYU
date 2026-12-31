@@ -324,9 +324,15 @@ Research records now label each source as primary or secondary and mark fixture 
 
 Tested source SHA: d375fbeb26f9bb7ef3b4e277a87642cbbc98062b. Verification: ruff clean; pytest **388 passed**; contract check 1125/1125 and 280/280. Pytest digest 7348300bbd528af1ab374d943961773c4493997172da7eef4d3fa40b67d1b72f. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2112, IMPLEMENTED_NOT_VERIFIED 241, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 24
+
+Citations are built only from opened https records. Fixture search snippets stayed uncited. Both conflict sources stayed linked to the figures in the synthesized answer. A proposed 999 ms answer was marked unverified against the 42 ms fixture. A missing India label was reported. An opened passage longer than 240 characters was truncated in the citation quote. Excluding one conflict source rebuilt the claim links.
+
+Tested source SHA: 32f82f4561e7bea8c910743c53c909f78a5b827. Verification: ruff clean; pytest **389 passed**; contract check 1125/1125 and 280/280. Pytest digest 7d4d16ce0d27a7c5112fb05b33adabddba3515871fcda7935157319f1f105e3. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2106, IMPLEMENTED_NOT_VERIFIED 247, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline citation, retrieval-policy, and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists.
+Continue remaining offline retrieval-policy, attachment, and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists.
 
 ```
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
