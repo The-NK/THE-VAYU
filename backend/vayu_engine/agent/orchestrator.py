@@ -1517,11 +1517,15 @@ class AgentOrchestrator:
         }:
             return self._run_reminder_action(action, params, task)
 
+        hint = params.get("hint")
+        if not hint and proposal.summary and proposal.summary != proposal.raw_utterance:
+            hint = proposal.summary
+            if "Nothing ran" not in hint:
+                hint = f"{hint}. Nothing ran."
         return ToolExecutionResult(
             success=False,
             summary=str(
-                params.get("hint")
-                or "Unsupported command. Try “Write note buy coffee” or “List events”."
+                hint or "Unsupported command. Try “Write note buy coffee” or “List events”."
             ),
         )
 

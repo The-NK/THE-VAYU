@@ -34,6 +34,7 @@ class ProviderErrorKind(str, Enum):
 
 
 class StructuredStepSchema(BaseModel):
+    model_config = {"extra": "forbid"}
     action_type: str = Field(min_length=1, max_length=64)
     summary: str = Field(min_length=1, max_length=300)
     target_app: str | None = Field(default=None, max_length=120)
@@ -43,6 +44,7 @@ class StructuredStepSchema(BaseModel):
 
 
 class StructuredPlanSchema(BaseModel):
+    model_config = {"extra": "forbid"}
     steps: list[StructuredStepSchema] = Field(min_length=1, max_length=5)
 
 
@@ -444,6 +446,27 @@ class ProviderRouter:
             self._last_checks[target] = result
             return result
 
+        if target != "deterministic_local":
+            spec = self.catalog.get(model)
+            estimate = 0.0 if spec is None else float(spec.est_cost_per_1k_tokens_usd)
+            allowed, reason = self.authorize_spend(estimate)
+            if not allowed:
+                result = ProviderCheckResult(
+                    provider=target,
+                    model=model,
+                    ok=False,
+                    status="budget_exceeded",
+                    error_kind=ProviderErrorKind.NONE,
+                    message=reason,
+                    latency_ms=round((time.perf_counter() - start) * 1000, 2),
+                    configuration="configured",
+                    authentication="not_checked",
+                    entitlement="not_checked",
+                    inference="not_run",
+                )
+                self._last_checks[target] = result
+                return result
+
         latency = round((time.perf_counter() - start) * 1000, 2)
         self.record_latency(target, model, latency)
         result = ProviderCheckResult(
@@ -744,6 +767,10 @@ class ProviderRouter:
             return False, f"Monthly spend hard-stop reached (${self.budget.monthly_limit_usd:.2f})."
         return True, "within_budget"
 
+    def authorize_spend(self, estimated_cost_usd: float) -> tuple[bool, str]:
+        """Server-side spend gate. A model plan cannot change these limits."""
+        return self.check_task_budget(estimated_cost_usd)
+
     def record_usage_estimate(
         self, *, model_id: str, tokens: int, cost_usd: float = 0.0
     ) -> None:
@@ -785,11 +812,27 @@ class ProviderRouter:
     def usage_summary(self) -> dict[str, Any]:
         limit = self.budget.monthly_limit_usd
         pct = round((self._estimated_spend_usd / limit) * 100, 2) if limit > 0 else 0.0
+        models = []
+        for key, bucket in self._buckets.items():
+            _project, provider, model = key.split(":", 2)
+            ordered = sorted(bucket.latencies_ms)
+            models.append(
+                {
+                    "provider": provider,
+                    "model_id": model,
+                    "calls": bucket.call_count,
+                    "samples": len(ordered),
+                    "p50_ms": ordered[len(ordered) // 2] if ordered else None,
+                }
+            )
         return {
             "is_estimate": True,
+            "reconciled_with_billing": False,
             "estimated_spend_usd": round(self._estimated_spend_usd, 6),
             "estimated_tokens": self._estimated_tokens,
             "event_count": len(self._usage_events),
+            "request_count": sum(bucket.call_count for bucket in self._buckets.values()),
+            "models": models,
             "budget": {
                 "monthly_limit_usd": self.budget.monthly_limit_usd,
                 "per_task_limit_usd": self.budget.per_task_limit_usd,

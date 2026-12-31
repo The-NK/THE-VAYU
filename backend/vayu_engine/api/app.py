@@ -1365,6 +1365,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             )
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
+        except OSError:
+            raise HTTPException(503, "storage_commit_failed") from None
 
     @app.patch("/notes/{note_id}")
     def api_update_note(note_id: str, req: NotePatchRequest, request: Request) -> dict[str, Any]:
@@ -1398,6 +1400,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(409, str(exc)) from exc
         except PermissionError as exc:
             raise HTTPException(403, "forbidden") from exc
+        except OSError:
+            raise HTTPException(503, "storage_commit_failed") from None
 
     @app.delete("/notes/{note_id}")
     def api_delete_note(note_id: str, request: Request) -> dict[str, bool]:
@@ -2081,6 +2085,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             return task
         if len(agent.tasks) >= 200:
             raise HTTPException(409, "clear_history")
+        persist_state()
         if scoped_key:
             if len(seen) >= 1024:
                 del seen[next(iter(seen))]
