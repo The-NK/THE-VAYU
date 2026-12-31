@@ -1,6 +1,6 @@
 # Closed layout window and opened citations · 30 December 2026
 
-Parent revision `1d8699d`. Windows Server 2022 virtual machine, one 1024x768 monitor. Unit, browser, native and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. FAILED is 0. VERIFIED 42. NOT_RUN 55.
+Revision `adb9a7f`. The parent is `1d8699d`. Windows Server 2022 virtual machine, one 1024x768 monitor. Unit, browser, native and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. FAILED is 0. VERIFIED 42. NOT_RUN 55.
 
 | Check | Result |
 |---|---|

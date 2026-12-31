@@ -1,6 +1,6 @@
 # Closed layout window and opened citations · NOT READY
 
-Parent revision: `1d8699d`, on `cursor/native-desktop-control-31a3`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+Tested revision: `adb9a7f`, on `cursor/native-desktop-control-31a3`. The parent is `1d8699d`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
 
 ## What changed
 
