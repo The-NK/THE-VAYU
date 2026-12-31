@@ -428,6 +428,194 @@ class CommandClientRecoveryTest {
     }
 
     @Test
+    fun aLostPlanExecuteReplyStaysUnverifiedAndIsNotRetried() = runBlocking {
+        var executes = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"planned","summary":"Ready to run."}"""
+                    )
+                    path == "/tasks/t1/execute" -> {
+                        executes += 1
+                        MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.PLANNED) delay(20)
+        }
+        model.executePlan("t1")
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking ||
+                model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.UNCERTAIN
+            ) delay(20)
+        }
+        delay(200)
+        assertEquals(1, executes)
+        assertEquals(TaskStage.UNCERTAIN, model.uiState.value.recentTasks.single().status)
+        assertTrue(model.uiState.value.recentTasks.single().summary.contains("unverified", ignoreCase = true))
+    }
+
+    @Test
+    fun aLostVerifyReplyDoesNotInventAResult() = runBlocking {
+        var verifies = 0
+        var commands = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> {
+                        commands += 1
+                        MockResponse().setBody(
+                            """{"task_id":"t1","status":"uncertain","summary":"Lost on the PC."}"""
+                        )
+                    }
+                    path == "/tasks/t1/verify" -> {
+                        verifies += 1
+                        MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.UNCERTAIN) delay(20)
+        }
+        model.checkTask("t1")
+        withTimeout(10_000) {
+            while (model.uiState.value.statusBanner != "Couldn’t ask your PC. Try again.") delay(20)
+        }
+        delay(200)
+        assertEquals(1, verifies)
+        assertEquals(1, commands)
+        assertEquals(TaskStage.UNCERTAIN, model.uiState.value.recentTasks.single().status)
+        assertEquals("Lost on the PC.", model.uiState.value.recentTasks.single().summary)
+    }
+
+    @Test
+    fun aLostUndoReplyDoesNotInventARestore() = runBlocking {
+        var undos = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"completed","summary":"Moved.","undoable":true}"""
+                    )
+                    path == "/tasks/t1/undo" -> {
+                        undos += 1
+                        MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("set up my study space")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.undoable != true) delay(20)
+        }
+        model.undoTask("t1")
+        withTimeout(10_000) {
+            while (model.uiState.value.statusBanner != "Couldn’t put the windows back. Check your PC.") delay(20)
+        }
+        delay(200)
+        assertEquals(1, undos)
+        assertEquals(TaskStage.COMPLETED, model.uiState.value.recentTasks.single().status)
+        assertEquals("Moved.", model.uiState.value.recentTasks.single().summary)
+    }
+
+    @Test
+    fun anUnverifiedLocalCardDoesNotAskThePc() = runBlocking {
+        var verifies = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setSocketPolicy(
+                        okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST
+                    )
+                    path?.endsWith("/verify") == true -> {
+                        verifies += 1
+                        MockResponse().setBody("""{"task_id":"t1","status":"completed","summary":"Opened."}""")
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.updateCommandInput("open notepad")
+        model.submitTextCommand()
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.taskId?.startsWith("offline_") != true) delay(20)
+        }
+        val localId = model.uiState.value.recentTasks.single().taskId
+        model.checkTask(localId)
+        delay(200)
+        assertEquals(0, verifies)
+        assertEquals(TaskStage.UNCERTAIN, model.uiState.value.recentTasks.single().status)
+    }
+
+    @Test
+    fun lostMicrophoneAccessKeepsTheDraftAndIgnoresALateTranscript() {
+        val model = CommandViewModel(VayuRepository())
+        model.updateCommandInput("keep typing")
+        val token = model.beginVoiceDraft()
+        model.onMicrophoneAccessLost()
+        model.applyRecognizedText(token, "late speech")
+        assertEquals("keep typing", model.uiState.value.commandInput)
+        assertEquals(
+            "Microphone capture stopped. Type your command instead.",
+            model.uiState.value.statusBanner
+        )
+    }
+
+    @Test
+    fun aLostPairingReplyStaysUnpaired() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/pairing/redeem" -> MockResponse().setSocketPolicy(
+                    okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST
+                )
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (model.uiState.value.isThinking) delay(20) }
+        assertFalse(model.uiState.value.paired)
+        assertEquals(
+            "Can’t reach your PC. Use the same network and check that Vayu is running there.",
+            model.uiState.value.statusBanner
+        )
+    }
+
+    @Test
     fun aRevokedSessionDoesNotSendALaterCommand() = runBlocking {
         var commands = 0
         server.dispatcher = object : Dispatcher() {

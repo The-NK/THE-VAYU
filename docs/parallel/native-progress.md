@@ -7,7 +7,7 @@ Private checkpoint on the isolated Agent A Android worktree. The central AX ledg
 - Branch: `cursor/native-a-android-3c3f`
 - Parent Agent A branch: `cursor/native-product-agent-a-3c3f`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
-- Starting head this continuation: `8ccc1bd8b1f6f6e2a4ec77f26bef2853e8faa9ac`
+- Starting head this continuation: `d46387c76d59933315e0f57083baa01de5d0dac1`
 - Tested product revision: `0cc04ef267e285f023515a974526deb8ca3080e5`
 - Documentation revision: this checkpoint commit, recorded after the product commit
 - Runner: Windows Server 2022 VM. Rechecked this continuation: no microphone, no Android device, no emulator binary, no AVD, no system image. `Win32_Processor.VirtualizationFirmwareEnabled` was False.
@@ -40,14 +40,21 @@ These are unit, package, static and environment observations. They are not emula
 | Check | Result |
 | --- | --- |
 | Independent rerun at `8ccc1bd` | `testDebugUnitTest --rerun-tasks` passed: 41 tests, 0 failures, 1 skipped |
-| Android `testDebugUnitTest` after remaining client checks | 45 tests, 0 failures, 1 ignored (`EnginePairingTest.liveEngine`) |
+| Independent recheck at `d46387c` | `testDebugUnitTest --rerun-tasks --offline` reported 45 tests, 0 failures, 1 skipped (`EnginePairingTest.liveEngine`) |
+| Local unit tests after remaining client checks | 50 tests, 0 failures, 0 skipped. `EnginePairingTest.liveEngine` was excluded because it grants every approval and dispatches commands. |
 | Lost-reply retry before repair | Same command sent two different idempotency keys |
 | Lost-reply retry after repair | Same command reused the first key. A different command used a new key. |
 | Revoked session | First `/commands` returned 401. A later submit did not send a second `/commands` request. |
 | Lost confirmation reply | MockWebServer disconnect left the card uncertain. `/tasks/t1/confirm` was sent once. |
 | Lost cancel reply | MockWebServer disconnect left the task executing. The stop was not invented. `/tasks/t1/cancel` was sent once. |
+| Lost plan execute reply | MockWebServer disconnect left the card uncertain. `/tasks/t1/execute` was sent once. |
+| Lost verify reply | MockWebServer disconnect kept the uncertain card. `/tasks/t1/verify` was sent once. `/commands` was not resent. |
+| Lost undo reply | MockWebServer disconnect left the completed card unchanged. `/tasks/t1/undo` was sent once. |
+| Unverified local card | Check on an `offline_` card sent no `/verify` request. |
+| Lost pairing reply | Redeem disconnect left the client unpaired. |
+| Microphone access lost in the view model | The typed draft stayed. A late transcript was ignored. No microphone hardware was used. |
 | Revoked cancel or confirm | Mock 401 signed the client out. A later submit did not send a second `/commands` request. |
-| Debug APK | SHA-256 `438FD86FB6AF8B8B23D18987FFF6BD1FB63E2B9D7F36A389F7F7DFA3B4AD540C`, 17841722 bytes, package `com.vayu.agent` version `0.4.0` / versionCode 4, minSdk 26, targetSdk 35, Android Debug signer. `apksigner` verified v2. Product code was unchanged, so the APK was not rebuilt. |
+| Debug APK | SHA-256 `438FD86FB6AF8B8B23D18987FFF6BD1FB63E2B9D7F36A389F7F7DFA3B4AD540C`, 17841722 bytes, package `com.vayu.agent` version `0.4.0` / versionCode 4, minSdk 26, targetSdk 35, Android Debug signer. `apksigner` verified v2. Product code was unchanged. A Gradle `--rerun-tasks` rebuild left the same hash. The APK was not installed. |
 | APK secret scan | No `VAYU_PAIRING_KEY`, private-key header, or API-key string in unpacked debug APK contents |
 | Manifest | `usesCleartextTraffic=false`. Overlay remains optional. |
 | Wake source scan | No wake, hotword or always-listen path in Android main sources. This is not the AX-14.4 exercise. |
@@ -97,10 +104,10 @@ These are unit, package, static and environment observations. They are not emula
 - AX-14.4 is BLOCKED. The required exercise was not run: disable wake after a failed threshold run, then begin an explicit push-to-talk request and observe that capture begins only on that gesture. A source scan is not that exercise. Missing a failed threshold run, an authorized Android runtime, and a microphone. Wake stayed off.
 - AX-15.1 client mapping of consumed, expired and wrong-account codes remains unit-only.
 - AX-15.2 / AX-15.3 remain unit-only. Overlay and microphone denial on a device were not observed.
-- Lost confirmation and cancel replies stayed uncertain in unit tests. A 401 on cancel or confirm signed the mock session out.
+- Lost confirmation, cancel, plan execute, verify and undo replies stayed unverified in unit tests and were not retried. A 401 on cancel or confirm signed the mock session out.
 - AX-27.1 stays BLOCKED. The existing debug APK was hashed and not installed.
 - AX-27.4: no physical handset. Bluetooth, TalkBack and battery fields stay open.
-- BX-024 stays PARTIAL. Installed hide, minimize, restore, stop, exit and sign-in were not rerun.
+- BX-024 stays BLOCKED. The ledger status is BLOCKED. Installed hide, minimize, restore, stop, exit and sign-in were not rerun. The row was not upgraded. Historical PARTIAL labels in central and historical files were left unchanged.
 
 ## Reconciliation
 
@@ -114,7 +121,7 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 
 ## Next independent action
 
-Agent C can inspect `0cc04ef267e285f023515a974526deb8ca3080e5` and this checkpoint. AX-14.4 stays blocked until a failed threshold run, then explicit push-to-talk, can be observed on an authorized runtime with a microphone. Do not enable wake. Do not install the APK on a personal phone.
+Agent C can inspect `0cc04ef267e285f023515a974526deb8ca3080e5` and this checkpoint. AX-14.4 stays blocked until a failed threshold run, then explicit push-to-talk, can be observed on an authorized runtime with a microphone. BX-024 stays BLOCKED until hide, minimize, restore, stop, exit and sign-in can be observed. Do not enable wake. Do not install the APK on a personal phone. Do not run `EnginePairingTest.liveEngine` against a live engine from this checkpoint.
 
 ## Interface proposal
 
