@@ -5,6 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
+- Tested source SHA: `eaf5ab2a526e601b945685525b4943f730c9b66a`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -79,7 +80,7 @@ python -m pytest -q
 python ../scripts/check_contract.py
 ```
 
-Observed: ruff clean; pytest **316 passed**; contract check retained 1125/1125 requirements and 280/280 scenarios.
+Observed on `eaf5ab2a526e601b945685525b4943f730c9b66a`: ruff clean; pytest **316 passed** before the documentation SHA bind; notes retest **8 passed**; contract check retained 1125/1125 requirements and 280/280 scenarios.
 
 Evidence class: INTEGRATION TestClient against the real FastAPI app and encrypted notes store. Not a native UI, installed binary, live provider, or physical device result.
 
