@@ -130,8 +130,8 @@ def test_device_sessions_stay_bound_and_do_not_duplicate(world):
         f"/tasks/{planned_write['task_id']}/execute",
         json={"device": "desktop"},
     )
-    assert executed.status_code == 403
-    assert executed.json()["detail"] == "device_mismatch"
+    assert executed.status_code == 409
+    assert executed.json()["detail"] == "handoff_required"
     notes = phone.get("/notes", params={"q": "DeviceBound"}).json()
     assert notes == []
     own = phone.post(

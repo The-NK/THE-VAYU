@@ -586,7 +586,10 @@ def test_revoking_the_device_that_tapped_undo_or_run_ends_it(world):
     assert not any(pc.restores.values()) and get(phone, task)["undoable"]
 
     plan = say(phone, "move Notepad to the left", mode="plan")
-    assert third.post(f"/tasks/{plan['task_id']}/execute", json={}).json()["status"] == "executing"
+    silent = third.post(f"/tasks/{plan['task_id']}/execute", json={})
+    assert silent.status_code == 409
+    assert silent.json()["detail"] == "handoff_required"
+    assert third.post(f"/tasks/{plan['task_id']}/execute", json={"handoff": True}).json()["status"] == "executing"
     phone.delete(f"/devices/{third.device_id}")
     assert pc.poll() is None
 

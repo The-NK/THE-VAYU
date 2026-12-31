@@ -122,6 +122,7 @@ class EditPlanRequest(Input):
 
 class ExecutePlanRequest(Input):
     device: str = Field(default="desktop", pattern="^(android|desktop)$")
+    handoff: StrictBool = False
 
 
 class ProviderCheckRequest(Input):
@@ -3313,7 +3314,10 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.execute_plan(
-                task_id=task_id, device=req.device, device_id=request.state.device_id
+                task_id=task_id,
+                device=req.device,
+                device_id=request.state.device_id,
+                handoff=req.handoff,
             )
             persist_state()
             emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
@@ -3321,7 +3325,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except PermissionError as exc:
-            raise HTTPException(status_code=403, detail=str(exc)) from exc
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

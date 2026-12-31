@@ -868,7 +868,12 @@ class AgentOrchestrator:
         return task
 
     def execute_plan(
-        self, *, task_id: str, device: str = "desktop", device_id: str | None = None
+        self,
+        *,
+        task_id: str,
+        device: str = "desktop",
+        device_id: str | None = None,
+        handoff: bool = False,
     ) -> TaskSession:
         """Promote a PLANNED task into Agent execution with full policy & confirmation gates."""
         task = self.tasks.get(task_id)
@@ -876,8 +881,8 @@ class AgentOrchestrator:
             raise KeyError(f"Task '{task_id}' not found.")
         if task.status != TaskStatus.PLANNED:
             raise ValueError(f"Task '{task_id}' is not in planned state.")
-        if device_id and task.devices and device_id != task.devices[0]:
-            raise PermissionError("device_mismatch")
+        if device_id and task.devices and device_id != task.devices[0] and not handoff:
+            raise PermissionError("handoff_required")
         self._from_device(task, device_id)
         task.mode = AgentMode.AGENT
         task.active_device = device
