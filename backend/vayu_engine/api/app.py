@@ -67,6 +67,7 @@ from vayu_engine.tools.exporters import (
     export_slides_html,
     export_xlsx,
     revise_document_copy,
+    share_document_copy,
 )
 from vayu_engine.tools.file_ops import (
     BulkFileOperationManager,
@@ -451,6 +452,13 @@ class ReviseArtifactRequest(BaseModel):
     source_path: str = Field(min_length=1, max_length=160)
     target_path: str = Field(min_length=1, max_length=160)
     revised_content: str = Field(max_length=12000)
+
+
+class ShareArtifactRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_path: str = Field(min_length=1, max_length=160)
+    target_path: str = Field(min_length=1, max_length=160)
+    redact_personal: bool = False
 
 
 class NoteCreateRequest(BaseModel):
@@ -1811,6 +1819,22 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 source_rel=req.source_path,
                 target_rel=req.target_path,
                 revised_content=req.revised_content,
+            )
+        except SandboxViolationError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/artifacts/share")
+    def api_share_artifact(req: ShareArtifactRequest, request: Request) -> dict[str, Any]:
+        try:
+            return share_document_copy(
+                runtime.tools.sandbox_for_account(req_account(request)),
+                source_rel=req.source_path,
+                target_rel=req.target_path,
+                redact_personal=req.redact_personal,
             )
         except SandboxViolationError as exc:
             raise HTTPException(403, str(exc)) from exc

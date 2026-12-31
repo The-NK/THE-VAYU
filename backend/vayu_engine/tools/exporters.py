@@ -558,3 +558,48 @@ def revise_document_copy(
         "preserved": preserved[:40],
         "omissions": omissions[:40],
     }
+
+
+_EMAIL = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
+_PHONE = re.compile(r"\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b")
+_AUTHOR = re.compile(r"(?im)^(author|email|phone)\s*:\s*.+$")
+
+
+def share_document_copy(
+    sandbox: SandboxExecutor,
+    *,
+    source_rel: str,
+    target_rel: str,
+    redact_personal: bool = False,
+) -> dict[str, Any]:
+    """Write a shareable copy. Remove personal markers only when redaction is requested."""
+    src_path = sandbox.resolve_safe_path(source_rel)
+    dst_path = sandbox.resolve_safe_path(target_rel)
+    if src_path == dst_path:
+        raise ValueError("must_write_to_separate_copy")
+    if not src_path.is_file():
+        raise FileNotFoundError(f"Source file '{source_rel}' not found.")
+    original = src_path.read_text(encoding="utf-8")
+    shared = original
+    removed: list[str] = []
+    if redact_personal:
+        if _EMAIL.search(shared):
+            removed.append("email")
+            shared = _EMAIL.sub("[email removed]", shared)
+        if _PHONE.search(shared):
+            removed.append("phone")
+            shared = _PHONE.sub("[phone removed]", shared)
+        if _AUTHOR.search(shared):
+            removed.append("author_line")
+            shared = _AUTHOR.sub(r"\1: [removed]", shared)
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
+    dst_path.write_text(shared, encoding="utf-8")
+    original_after = src_path.read_text(encoding="utf-8")
+    return {
+        "source_path": source_rel,
+        "copy_path": target_rel,
+        "redact_personal": redact_personal,
+        "removed": removed,
+        "original_unchanged": original == original_after,
+        "copy_sha256": hashlib.sha256(dst_path.read_bytes()).hexdigest(),
+    }
