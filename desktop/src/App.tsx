@@ -309,10 +309,12 @@ export function App() {
     }
   }
 
-  function change(fn: () => Promise<unknown>) {
+  function change(fn: () => Promise<unknown>, restoreComposer = false) {
     void run(async () => {
       await fn();
       await load();
+    }).then(() => {
+      if (restoreComposer) window.setTimeout(() => field.current?.focus(), 60);
     });
   }
 
@@ -1116,26 +1118,30 @@ export function App() {
                     field.current?.focus();
                   }}
                   onApprove={(task) =>
-                    change(() =>
-                      vayuApi.confirmTask(task.task_id, true, {
-                        approval_id: task.approval_id,
-                        plan_version: task.plan_version,
-                        approval_digest: task.approval_digest,
-                      }),
+                    change(
+                      () =>
+                        vayuApi.confirmTask(task.task_id, true, {
+                          approval_id: task.approval_id,
+                          plan_version: task.plan_version,
+                          approval_digest: task.approval_digest,
+                        }),
+                      true,
                     )
                   }
                   onDecline={(task) =>
-                    change(() =>
-                      vayuApi.confirmTask(task.task_id, false, {
-                        approval_id: task.approval_id,
-                      }),
+                    change(
+                      () =>
+                        vayuApi.confirmTask(task.task_id, false, {
+                          approval_id: task.approval_id,
+                        }),
+                      true,
                     )
                   }
                   onExecutePlan={(tid) => change(() => vayuApi.executePlan(tid))}
                   onEditStepRecipient={(tid, recipient) =>
                     change(() => vayuApi.editTaskPlan(tid, { recipient }))
                   }
-                  onCancelTask={(tid) => change(() => vayuApi.cancelTask(tid))}
+                  onCancelTask={(tid) => change(() => vayuApi.cancelTask(tid), true)}
                   onVerifyTask={(tid) => change(() => vayuApi.verifyTask(tid))}
                   onChooseWindow={(tid, window) =>
                     change(() => vayuApi.editTaskPlan(tid, { parameters: { window } }))
