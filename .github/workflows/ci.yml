@@ -27,7 +27,7 @@ jobs:
           cache-dependency-path: backend/pyproject.toml
 
       - name: Install backend and dev dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -c requirements.lock -e ".[dev]"
 
       - name: Check Vayu acceptance IDs
         run: python ../scripts/check_contract.py
