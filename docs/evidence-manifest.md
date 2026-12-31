@@ -1,3 +1,13 @@
+# Backend suite on 7ad9058 · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-001 stayed NOT_RUN.
+
+| Check | Current observation |
+|---|---|
+| Backend tests | `python -m pytest -q` on `7ad905830ddfe6c61f53c2522268c7941be76ba0` passed 311. One Starlette deprecation warning was printed |
+
+---
+
 # Dark theme after reload · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-005 and AT-008 stayed NOT_RUN in the historical ledger.

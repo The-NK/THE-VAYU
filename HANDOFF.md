@@ -47,6 +47,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Settings search for font found Appearance. Search for text scale found no section. The pairing key was not shown.
 - Appearance search now includes text scale. A rebuilt client returned Appearance for that query.
 - Dark theme stayed on after reload. Pairing was required again. Six principal screens stayed dark and showed headings.
+- Backend tests on `7ad9058` passed 311.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.
