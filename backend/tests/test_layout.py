@@ -396,7 +396,8 @@ def test_a_lost_reply_is_checked_and_never_repeated(world, ran):
     pc.reply(asked, pc.run(asked))
     known = get(phone, task)
     assert known["status"] == "failed" and known["undoable"] is ran
-    assert "Move Notepad to the left half on your PC: not done." in known["summary"]
+    first = "Microsoft Edgeను కుడివైపు ఉంచాను." if ran else "Microsoft Edgeను కదపలేదు."
+    assert known["summary"] == f"{first} Notepadను కదపలేదు."
     assert pc.poll() is None and pc.moves == {"edge": int(ran), "notes": 0}
 
 

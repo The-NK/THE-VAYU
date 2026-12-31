@@ -925,13 +925,8 @@ class AgentOrchestrator:
             return self._record_check(task, step, outcome, detail, code)
         if step.status not in ("running", "stopping"):
             return None
-        if outcome == "done" and job.action == layouts.PLACE and task.layout:
-            detail = layouts.say(
-                task.layout.language,
-                "moved",
-                app=job.params["app"],
-                side=layouts.TEXT[task.layout.language][job.params["side"]],
-            )
+        if outcome == "done" and job.action == layouts.PLACE:
+            detail = self._moved(task, step)
         was_cancelled = task.status == TaskStatus.CANCELLED
         entry = self.audit.record(
             session_id=task.session_id,
@@ -966,7 +961,9 @@ class AgentOrchestrator:
         task.summary = " ".join(
             s.result_summary
             for s in task.steps
-            if s.result_summary and s.status in ("completed", "failed", "uncertain", "cancelled")
+            if s.result_summary
+            and s.status in ("completed", "failed", "uncertain", "cancelled")
+            and not (s.status == "completed" and s.proposal.action_type == layouts.LOOK)
         )
         task.tts_confirmation = self.voice.prepare_confirmation_speech(task.summary)
         return self._settle_undo(task)
@@ -1138,6 +1135,15 @@ class AgentOrchestrator:
         source = task if task.layout else self.tasks.get(task.undo_of or "")
         return source.layout.language if source and source.layout else "en"
 
+    def _moved(self, task: TaskSession, step: PlannedStep) -> str:
+        language, params = self._layout_language(task), step.proposal.parameters
+        side = layouts.TEXT[language][params["side"]]
+        return layouts.say(language, "moved", app=params["app"], side=side)
+
+    def _not_moved(self, task: TaskSession, step: PlannedStep) -> str:
+        app = step.proposal.parameters["app"]
+        return layouts.say(self._layout_language(task), "not_moved", app=app)
+
     def _settle_undo(self, task: TaskSession) -> TaskSession:
         """Offer Undo only for moves the PC confirmed, and withdraw it once they are back."""
         if task.layout and task.status not in (TaskStatus.EXECUTING, TaskStatus.UNCERTAIN):
@@ -1190,6 +1196,11 @@ class AgentOrchestrator:
         )
         step.audit_entry_id = entry.entry_id
         step.result_summary = detail
+        if step.proposal.action_type == layouts.PLACE:
+            if outcome == "done":
+                step.result_summary = self._moved(task, step)
+            elif code == "not_run":
+                step.result_summary = self._not_moved(task, step)
         # A PC that is locked, busy or offline can't answer, so the move stays uncertain.
         if outcome == "done" or code == "not_run":
             step.status = "completed" if outcome == "done" else "failed"
@@ -1197,7 +1208,7 @@ class AgentOrchestrator:
             # What was skipped stays skipped. Finding out is not permission to go on.
             task.status = TaskStatus.COMPLETED if finished else TaskStatus.FAILED
         task.summary = " ".join(
-            s.result_summary or s.proposal.summary + ": not done."
+            s.result_summary or self._not_moved(task, s)
             for s in task.steps
             if s.proposal.action_type != layouts.LOOK
         )
