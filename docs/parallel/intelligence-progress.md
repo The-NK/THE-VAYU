@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `13ee8b9c510abefd9c5ca910f487e1bba4f7ed6b`
+- Tested source SHA: `b0088a79c32f75f804e102d1741ca1857d422967`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -871,6 +871,12 @@ Tested source SHA: b58c7866002b4b8e89c445865246f0d027653edd. Verification: ruff 
 Public registration returned 403 and the audit recorded an anonymous bootstrap attempt. A stale owner session could not replace a credential until reauth. Restart kept credential metadata and the raw secret stayed off disk. Discovery kept a gap and recognized 27 Gemini keys. A duplicate secret returned 409. Empty and malformed secrets returned 422. After revoke preferred selection and retry refused the cloud model. Rotation kept the old masked hint until offline validation. Two concurrent rotations with the same version produced one success and one version conflict.
 
 Tested source SHA: 13ee8b9c510abefd9c5ca910f487e1bba4f7ed6b. Verification: ruff clean; pytest **509 passed**; contract check 1125/1125 and 280/280. Pytest digest 80271dd5ea3d03ce0ba9b4a571c1fe643a2cf80534173e6ed6bd3f2d7bf7af51. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1510, IMPLEMENTED_NOT_VERIFIED 838, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 115
+
+Offline catalog refresh kept the same model ids. A vision request generated no image description. A simulated 429 set a cooldown and later checks made no new attempts. Two Gemini keys in one project group shared a quota cooldown. A simulated 504 fell back locally. A quota hold saved the later agent command. A zero per-task ceiling blocked a configured cloud check. A non-owner budget change returned 403. Owner usage omitted the private phrase.
+
+Tested source SHA: b0088a79c32f75f804e102d1741ca1857d422967. Verification: ruff clean; pytest **514 passed**; contract check 1125/1125 and 280/280. Pytest digest e39e279a26acb191daa4d9419de709e3c2e81a548290857e7eaaa87641273838. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1500, IMPLEMENTED_NOT_VERIFIED 848, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
