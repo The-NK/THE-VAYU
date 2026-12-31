@@ -42,7 +42,7 @@ from vayu_engine.safety.policy_engine import (
     RiskLevel,
 )
 from vayu_engine.sandbox.executor import SandboxViolationError
-from vayu_engine.skills.registry import bind_dispatch
+from vayu_engine.skills.registry import bind_dispatch, default_skills
 from vayu_engine.tools.notes_intent import (
     citation_for,
     clarification_text,
@@ -180,11 +180,29 @@ class TaskSession(BaseModel):
         stages: list[dict[str, Any]] = []
         for index, step in enumerate(self.steps):
             action = step.proposal.action_type
+            bound = bind_dispatch(action, step.proposal.parameters)
+            skill = None
+            if bound.get("skill_id"):
+                skill = next((item for item in default_skills() if item.skill_id == bound["skill_id"]), None)
+            effect = "read_only"
+            if action.startswith(("list_", "read_", "search_")) or action in {
+                "calculate",
+                "browse_research",
+                "inspect_code",
+            }:
+                effect = "read_only"
+            elif action == "delete_file" or (skill is not None and skill.side_effect_class == "destructive"):
+                effect = "consequential"
+            elif skill is not None and skill.side_effect_class == "draft":
+                effect = "draft"
+            elif skill is not None and skill.side_effect_class == "write":
+                effect = "local_reversible"
             stages.append(
                 {
                     "index": index,
                     "action": action,
                     "depends_on": None if index == 0 else index - 1,
+                    "effect": effect,
                     "budget": {"max_steps": 5},
                     "verification": (
                         "read_back"
@@ -195,6 +213,35 @@ class TaskSession(BaseModel):
             )
         self.stages = stages
         return self
+
+    @computed_field
+    @property
+    def final_result(self) -> dict[str, Any]:
+        verified = [
+            step.result_summary
+            for step in self.steps
+            if step.status == "completed" and step.result_summary
+        ]
+        failures = [
+            step.result_summary or step.proposal.summary
+            for step in self.steps
+            if step.status in {"failed", "blocked", "skipped"}
+        ]
+        if self.status == TaskStatus.AWAITING_CONFIRMATION:
+            next_action = "Confirm or cancel the pending action."
+        elif self.status == TaskStatus.PLANNED:
+            next_action = "Review the plan before any action runs."
+        elif failures:
+            next_action = "Review the failed step before retrying."
+        elif self.status == TaskStatus.COMPLETED:
+            next_action = "No further action is required."
+        else:
+            next_action = "Wait for the current step or cancel the task."
+        return {
+            "verified_outputs": verified,
+            "failures": failures,
+            "next_action": next_action,
+        }
 
 
 def compute_approval_digest(task_id: str, plan_version: int, steps: list[PlannedStep]) -> str:
