@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `2a2d2bd0d9552ea28b7f877e21636061e2293140`
+- Tested source SHA: `ace024020d3b9941b4f8257c2563e25d72904344`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -260,12 +260,18 @@ A six-step command now reports `Too many steps. Nothing ran.` A second paired de
 
 Tested source SHA: `2a2d2bd0d9552ea28b7f877e21636061e2293140`. Verification: ruff clean; pytest **359 passed**. Pytest digest `b781335a797b27b97ddc1ccdcc67ae1e1bc9c0599109e5468f20161dbe820255`. Contract check retained 1125/1125 requirements and 280/280 scenarios. Evidence class INTEGRATION. Release stays **NOT READY**.
 
+## Repair wave 14
+
+A note command kept one task id across an idempotent replay. Cancel before the PC claimed the job left no job. A second confirm returned 400. A quota hold saved the command and wrote no note. Restart kept a completed task and a waiting approval. An executing desktop task became uncertain and verify did not mark it completed. `/health` and `/ready` stayed minimal. A body over the request limit returned 413.
+
+Tested source SHA: `ace024020d3b9941b4f8257c2563e25d72904344`. Verification: ruff clean; pytest **362 passed**. Pytest digest `b6392a51ae7f02e70a311e94f28ad15f2617fcc09648fe80a23677a87b2c5849`. Evidence class INTEGRATION. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R30.02 stays open because skill manifests do not declare confirmation rules or parameters. R61.05 stays open because no cancellable expensive-operation preview exists.
+Continue remaining offline research and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R30.02 stays open because skill manifests do not declare confirmation rules or parameters. R61.05 stays open because no cancellable expensive-operation preview exists. R42.08 stays open because restart does not resume an unfinished desktop stage.
 
 ```
-cd backend && python -m pytest -q tests/test_approval_limits_and_storage.py
+cd backend && python -m pytest -q tests/test_task_durability_and_contract.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
