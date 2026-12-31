@@ -134,6 +134,7 @@ export function FloatingOrb({
   }>({ dx: 0, dy: 0, moved: false, active: false });
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const orbBtnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   const [viewport, setViewport] = useState(() => ({
     w: window.innerWidth,
@@ -159,8 +160,43 @@ export function FloatingOrb({
     return () => window.removeEventListener("resize", onResize);
   }, [position]);
 
+  const collapse = () => {
+    setExpanded(false);
+    requestAnimationFrame(() => orbBtnRef.current?.focus());
+  };
+
   useEffect(() => {
     if (expanded) requestAnimationFrame(() => inputRef.current?.focus());
+  }, [expanded]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        collapse();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const root = panelRef.current;
+      if (!root) return;
+      const items = [...root.querySelectorAll<HTMLElement>("textarea:not(:disabled), button:not(:disabled)")];
+      if (orbBtnRef.current) items.push(orbBtnRef.current);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !items.includes(active as HTMLElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !items.includes(active as HTMLElement))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [expanded]);
 
   const meta = STATE_META[state];
@@ -174,6 +210,10 @@ export function FloatingOrb({
   const panelRight = safePos.x > window.innerWidth / 2 ? "0" : "auto";
   const panelBottom = safePos.y > window.innerHeight / 2 ? "76px" : "auto";
   const panelTop = safePos.y > window.innerHeight / 2 ? "auto" : "76px";
+  const narrow = viewport.w <= 960;
+  const panelStyle = narrow
+    ? undefined
+    : { left: panelLeft, right: panelRight, bottom: panelBottom, top: panelTop };
 
   return (
     <div
@@ -181,13 +221,16 @@ export function FloatingOrb({
       style={{ left: safePos.x, top: safePos.y }}
       data-orb-state={state}
       data-orb-tone={meta.tone}
+      data-expanded={expanded ? "true" : "false"}
     >
       {expanded && (
         <section
+          ref={panelRef}
           className="orb-panel"
           role="dialog"
+          aria-modal="true"
           aria-label="Vayu floating assistant"
-          style={{ left: panelLeft, right: panelRight, bottom: panelBottom, top: panelTop }}
+          style={panelStyle}
         >
           <div className="row orb-panel-head">
             <span className="orb-status-pill" aria-live="polite">
@@ -206,10 +249,7 @@ export function FloatingOrb({
             <button
               type="button"
               aria-label="Collapse floating panel"
-              onClick={() => {
-                setExpanded(false);
-                requestAnimationFrame(() => orbBtnRef.current?.focus());
-              }}
+              onClick={collapse}
             >
               <X />
             </button>
@@ -230,7 +270,14 @@ export function FloatingOrb({
           </div>
 
           {micActive && (
-            <div className="meter-bar" aria-label="Live microphone signal level">
+            <div
+              className="meter-bar"
+              role="meter"
+              aria-label="Live microphone signal level"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(Math.min(1, level) * 100)}
+            >
               <div
                 className="meter-fill"
                 style={{ width: `${Math.round(Math.min(1, level) * 100)}%` }}
@@ -250,10 +297,6 @@ export function FloatingOrb({
             onChange={(e) => onDraftChange(e.target.value)}
             onKeyDown={(e) => {
               if (sendsOnEnter(e)) onSubmit();
-              if (e.key === "Escape" && !e.nativeEvent.isComposing) {
-                setExpanded(false);
-                orbBtnRef.current?.focus();
-              }
             }}
           />
 
@@ -297,7 +340,24 @@ export function FloatingOrb({
           type="button"
           className="orb-btn"
           aria-expanded={expanded}
-          aria-label={`Vayu floating orb: ${meta.label}${micActive ? ", microphone active" : ""}. Drag to move or press to ${expanded ? "collapse" : "expand"}.`}
+          aria-label={`Vayu floating orb: ${meta.label}${micActive ? ", microphone active" : ""}. Drag or use arrow keys to move, or press to ${expanded ? "collapse" : "expand"}.`}
+          onKeyDown={(e) => {
+            if (expanded) return;
+            const step = e.shiftKey ? 32 : 16;
+            const delta =
+              e.key === "ArrowLeft"
+                ? [-step, 0]
+                : e.key === "ArrowRight"
+                  ? [step, 0]
+                  : e.key === "ArrowUp"
+                    ? [0, -step]
+                    : e.key === "ArrowDown"
+                      ? [0, step]
+                      : null;
+            if (!delta) return;
+            e.preventDefault();
+            onPositionChange(clampOrbPosition({ x: safePos.x + delta[0], y: safePos.y + delta[1] }));
+          }}
           onPointerDown={(e) => {
             dragRef.current = {
               dx: e.clientX - safePos.x,
@@ -318,6 +378,10 @@ export function FloatingOrb({
           }}
           onPointerUp={() => {
             dragRef.current.active = false;
+          }}
+          onPointerCancel={() => {
+            dragRef.current.active = false;
+            dragRef.current.moved = false;
           }}
           onClick={() => {
             const wasMove = dragRef.current.moved;

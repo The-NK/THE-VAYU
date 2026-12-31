@@ -59,7 +59,7 @@ const BASE_SECTIONS: Array<[Section, string, typeof Sliders, string]> = [
   ["ai", "AI", Cpu, "provider model latency cooldown"],
   ["tools", "Tools & devices", Wrench, "pairing challenge revoke capabilities"],
   ["privacy", "Privacy", Shield, "memory export wipe history notifications telemetry"],
-  ["accessibility", "Accessibility", Accessibility, "keyboard shortcuts contrast motion"],
+  ["accessibility", "Accessibility", Accessibility, "keyboard shortcuts contrast motion text scale density theme"],
   ["about", "About", Info, "version diagnostics health request"],
 ];
 
@@ -354,7 +354,15 @@ export function SettingsCenter({
                 <button type="button" onClick={onTestMic}>
                   <Mic aria-hidden="true" /> {micActive ? "Testing…" : "Test mic"}
                 </button>
-                <div className="meter-bar" style={{ width: 120 }} aria-label="Settings mic meter">
+                <div
+                  className="meter-bar"
+                  style={{ width: 120 }}
+                  role="meter"
+                  aria-label="Settings mic meter"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(Math.min(1, micLevel) * 100)}
+                >
                   <div
                     className="meter-fill"
                     style={{ width: `${Math.round(Math.min(1, micLevel) * 100)}%` }}
@@ -839,6 +847,62 @@ export function SettingsCenter({
                 <kbd>Ctrl / ⌘ Shift P</kbd> — Open command palette
               </li>
             </ul>
+            <div className="setting-row">
+              <div>
+                <strong>Theme</strong>
+                <div className="vayu-muted">Light, dark, or follow the system.</div>
+              </div>
+              <select
+                aria-label="Accessibility theme mode"
+                value={settings.theme}
+                onChange={(e) => set("theme", e.target.value as ThemeChoice)}
+              >
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Layout density</strong>
+                <div className="vayu-muted">Comfortable spacing or a tighter compact layout.</div>
+              </div>
+              <select
+                aria-label="Accessibility density"
+                value={settings.density}
+                onChange={(e) => set("density", e.target.value as DensityChoice)}
+              >
+                <option value="comfortable">Comfortable</option>
+                <option value="compact">Compact</option>
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Text scale</strong>
+                <div className="vayu-muted">Enlarge text on every screen, including settings and the orb.</div>
+              </div>
+              <select
+                aria-label="Accessibility text scale"
+                value={String(settings.textScale)}
+                onChange={(e) => set("textScale", Number(e.target.value) as TextScaleChoice)}
+              >
+                <option value="100">100%</option>
+                <option value="115">115%</option>
+                <option value="130">130%</option>
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>High contrast</strong>
+                <div className="vayu-muted">Strengthens text, borders, and control contrast.</div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Accessibility high contrast"
+                checked={settings.highContrast}
+                onChange={(e) => set("highContrast", e.target.checked)}
+              />
+            </div>
             <div className="setting-row">
               <div>
                 <strong>Reduced motion</strong>

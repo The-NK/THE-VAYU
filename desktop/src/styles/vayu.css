@@ -143,7 +143,7 @@ nav button {
 footer {
   margin: auto 5px 0;
   color: var(--sub);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 main:not(.gate) {
   width: min(960px, 92%);
@@ -171,7 +171,7 @@ article p,
 }
 small,
 .fine {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 header small {
   background: var(--wash);
@@ -201,7 +201,7 @@ header small {
   opacity: 0.62;
 }
 .label {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--accent);
@@ -217,10 +217,10 @@ h1 {
 }
 h2 {
   letter-spacing: -0.04em;
-  font-size: 22px;
+  font-size: calc(22px * var(--text-scale));
 }
 h3 {
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   margin: 9px 0 3px;
 }
 form,
@@ -423,7 +423,7 @@ canvas {
     width: 70px;
   }
   h2 {
-    font-size: 19px;
+    font-size: calc(19px * var(--text-scale));
   }
   .row {
     gap: 4px;
@@ -446,7 +446,7 @@ canvas {
     font-size: calc(11px * var(--text-scale));
   }
   header b {
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale));
   }
   form {
     gap: 3px;
@@ -505,7 +505,7 @@ form textarea {
 
 .mono {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   overflow-wrap: anywhere;
 }
 
@@ -665,7 +665,7 @@ h1.page-title {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 .step-status {
   display: inline-block;
@@ -706,7 +706,7 @@ h1.page-title {
   margin: 0;
   padding: 10px 12px;
   justify-content: flex-start;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
 }
 .settings-nav button.active {
   background: var(--wash);
@@ -842,8 +842,22 @@ h1.page-title {
   font-size: calc(11px * var(--text-scale));
   color: var(--sub);
 }
+.shell:has(.orb-root) main {
+  padding-bottom: 96px;
+}
+.shell:has(.orb-root[data-expanded="true"]) main {
+  padding-bottom: 340px;
+  scroll-padding-bottom: 340px;
+}
+@media (min-width: 961px) {
+  .shell:has(.orb-root[data-expanded="true"]) main {
+    padding-inline-end: min(260px, 24vw);
+    padding-bottom: 96px;
+    scroll-padding-bottom: 96px;
+  }
+}
 .orb-note {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   color: var(--warn);
 }
 .spin {
@@ -864,7 +878,7 @@ h1.page-title {
   }
   .settings-nav {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     overflow-x: auto;
     padding: 6px;
   }
@@ -889,6 +903,16 @@ h1.page-title {
     width: 50px;
     height: 50px;
   }
+  .orb-panel {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 76px;
+    width: auto;
+    max-height: min(220px, calc(100dvh - 380px));
+    overflow: auto;
+  }
 }
 @media (max-width: 420px) {
   .shell,
@@ -910,7 +934,7 @@ h1.page-title {
   }
   .ideas button {
     min-width: 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale));
     padding: 10px 6px;
   }
   .mode-switch {
@@ -920,7 +944,7 @@ h1.page-title {
     flex: 1;
     min-width: 0;
     padding: 4px 6px;
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale));
   }
   header {
     flex-wrap: wrap;
@@ -932,7 +956,7 @@ h1.page-title {
   }
   h1 {
     max-width: 100%;
-    font-size: 28px;
+    font-size: calc(28px * var(--text-scale));
   }
   .fine select {
     max-width: 100%;
@@ -952,7 +976,7 @@ h1.page-title {
   padding: 8px 10px;
   background: var(--card-elevated);
   color: var(--ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   margin-bottom: 6px;
 }
 .owner-vault,

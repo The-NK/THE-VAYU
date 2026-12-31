@@ -169,6 +169,11 @@ body,
 .orb-window[data-reduced-motion="true"] .spin {
   animation: none;
 }
+.orb-window[data-contrast="high"] {
+  --ink: #ffffff;
+  --sub: #dcebe7;
+  --border: #6a8a8d;
+}
 @keyframes orb-spin {
   to {
     transform: rotate(1turn);

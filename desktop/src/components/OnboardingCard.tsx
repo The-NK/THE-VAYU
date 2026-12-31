@@ -64,7 +64,14 @@ export function OnboardingCard({
             <button type="button" onClick={onTestMic}>
               <Mic aria-hidden="true" /> {micActive ? "Listening…" : "Test microphone"}
             </button>
-            <div className="meter-bar grow" aria-label="Onboarding microphone level">
+            <div
+              className="meter-bar grow"
+              role="meter"
+              aria-label="Onboarding microphone level"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(Math.min(1, micLevel) * 100)}
+            >
               <div
                 className="meter-fill"
                 style={{ width: `${Math.round(Math.min(1, micLevel) * 100)}%` }}

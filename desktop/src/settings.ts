@@ -119,7 +119,9 @@ export function resetAppearanceOnly(current: VayuSettings): VayuSettings {
     density: "comfortable",
     textScale: 100,
     highContrast: false,
-    reducedMotion: false,
+    reducedMotion:
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches),
   };
 }
 
