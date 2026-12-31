@@ -392,6 +392,27 @@ pub fn keep_in(dir: PathBuf) {
     watch();
 }
 
+/// Isolated live workers only. A matching cut ends this test process after the
+/// named receipt point, so the parent can reopen the saved record.
+#[cfg(test)]
+fn cut_if(name: &str) {
+    if std::env::var_os("VAYU_CUT_WORKER").is_none() {
+        return;
+    }
+    if std::env::var("VAYU_CUT").ok().as_deref() != Some(name) {
+        return;
+    }
+    let code = match name {
+        "I" => 71,
+        "W" => 72,
+        _ => 73,
+    };
+    std::process::exit(code);
+}
+
+#[cfg(not(test))]
+fn cut_if(_name: &str) {}
+
 /// Drops the in-memory record so the next open reads the file again. Tests only.
 /// Watch state is cleared with it, the way a new process starts.
 #[cfg(test)]
@@ -915,6 +936,7 @@ pub fn place(
     if !with_book(|b| saved(b)) {
         return fail("Vayu couldn’t save what it is about to do. Nothing moved.");
     }
+    cut_if("I");
     hear_moves();
     let front = unsafe { GetForegroundWindow() };
     let layer = layer(hwnd);
@@ -941,7 +963,9 @@ pub fn place(
     focus_back(front);
     let side = side.name();
     if placed {
+        cut_if("W");
         update(step, State::Moved, goal);
+        cut_if("R");
         arm(window);
         return Ok(Report::new(
             Outcome::Done,
