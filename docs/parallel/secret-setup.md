@@ -19,6 +19,12 @@ Configuration names only. This file contains no secret values.
 
 Clients receive a session token after pairing. They do not receive provider keys or the encryption key.
 
+Provider environment names use a base name such as `OPENAI_API_KEY` and optional numbered suffixes such as `OPENAI_API_KEY_1`. Discovery reads the base name and any numbered suffix. It does not stop at 10, 20, or 27 keys. Empty values are skipped. Malformed values are skipped. An identical secret is counted as a duplicate and is not stored again. The public list omits the secret and the deduplication tag. A metadata backup accepts at most 500 records. A larger backup is refused with `backup_too_large`. A bounded check of 40 synthetic numbered keys is the performance sample. That sample is not a claim of unlimited capacity.
+
+## Owner recovery
+
+The owner recovers access by pairing again with `VAYU_PAIRING_KEY` on the server. There is no unauthenticated recovery route. A public registration request returns 403. A lost pairing key is replaced in the server environment. The replacement ends existing sessions. It does not reveal the previous key. Credential replacement stages the new secret and keeps the previous secret until a later validation. A failed replacement keeps the previous secret. Deletion removes the credential immediately. A metadata backup contains no secret. Restoring that backup after deletion requires secret re-entry and does not revive the deleted secret.
+
 ## Missing key
 
 Production startup refuses to run when `VAYU_ENCRYPTION_KEY` or `VAYU_PAIRING_KEY` is missing. A development profile may create a local key file once and reuse that same file on the next start. An existing encrypted store opened with a different key fails closed. The ciphertext is left unchanged.

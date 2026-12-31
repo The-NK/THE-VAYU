@@ -42,6 +42,7 @@ KNOWN_PROVIDERS = frozenset(
     }
 )
 VALID_STATUSES = frozenset({"enabled", "disabled", "revoked"})
+BACKUP_RECORD_LIMIT = 500
 ENV_KEY_PREFIXES: dict[str, str] = {
     "OPENAI_API_KEY": "openai",
     "GEMINI_API_KEY": "gemini",
@@ -214,13 +215,15 @@ class OwnerCredentialVault:
         source_env = env if env is not None else os.environ
         discovered = 0
         skipped_malformed = 0
+        skipped_empty = 0
         duplicates = 0
         for name in sorted(source_env, key=_env_order):
-            match = _NUMBERED_ENV_RE.match(name)
+            match = _NUMBERED_ENV_RE.fullmatch(name)
             if not match:
                 continue
             raw_val = (source_env.get(name) or "").strip()
             if not raw_val:
+                skipped_empty += 1
                 continue
             base_name, suffix = match.group(1), match.group(2)
             provider = ENV_KEY_PREFIXES[base_name]
@@ -267,6 +270,7 @@ class OwnerCredentialVault:
         return {
             "discovered": discovered,
             "skipped_malformed": skipped_malformed,
+            "skipped_empty": skipped_empty,
             "duplicates": duplicates,
             "total_records": len(self._records),
         }
@@ -641,6 +645,8 @@ class OwnerCredentialVault:
         records = backup.get("records")
         if not isinstance(records, list):
             raise VaultError("invalid_backup_records")
+        if len(records) > BACKUP_RECORD_LIMIT:
+            raise VaultError("backup_too_large")
         restored = 0
         for item in records:
             if not isinstance(item, dict):
