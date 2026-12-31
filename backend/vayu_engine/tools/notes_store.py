@@ -25,13 +25,15 @@ def _transaction(fn):
     @wraps(fn)
     def wrapped(self, *args, **kwargs):
         with self._lock:
-            old = self._notes, self._conversations
-            self._notes, self._conversations = self._notes.copy(), self._conversations.copy()
+            old = self._notes, self._conversations, self._idempotency
+            self._notes = self._notes.copy()
+            self._conversations = self._conversations.copy()
+            self._idempotency = self._idempotency.copy()
             try:
                 result = fn(self, *args, **kwargs)
                 self._save()
             except Exception:
-                self._notes, self._conversations = old
+                self._notes, self._conversations, self._idempotency = old
                 raise
             return result
 
@@ -56,6 +58,7 @@ class NotesAndConversationsStore:
         self._cipher = cipher
         self._notes: dict[str, dict[str, Any]] = {}
         self._conversations: dict[str, dict[str, Any]] = {}
+        self._idempotency: dict[str, dict[str, Any]] = {}
 
         try:
             raw = path.read_bytes()
@@ -69,10 +72,22 @@ class NotesAndConversationsStore:
                 if key != record[id_key] or not record["account_id"]:
                     raise ValueError("Invalid notes record")
         self._notes, self._conversations = payload["notes"], payload["conversations"]
+        for note in self._notes.values():
+            if not isinstance(note.get("revision"), int) or note["revision"] < 1:
+                note["revision"] = 1
+        stored_keys = payload.get("idempotency") or {}
+        if not isinstance(stored_keys, dict):
+            raise TypeError("Invalid notes idempotency")
+        self._idempotency = stored_keys
 
     def _save(self):
         raw = json.dumps(
-            {"version": 1, "notes": self._notes, "conversations": self._conversations}
+            {
+                "version": 1,
+                "notes": self._notes,
+                "conversations": self._conversations,
+                "idempotency": self._idempotency,
+            }
         ).encode()
         token = self._cipher.encrypt(raw)
         with tempfile.NamedTemporaryFile(dir=self._path.parent, delete=False) as stream:
@@ -90,20 +105,52 @@ class NotesAndConversationsStore:
     # --- Notes ---
     @_transaction
     def create_note(
-        self, *, account_id: str, title: str, content: str, tags: list[str] | None = None
+        self,
+        *,
+        account_id: str,
+        title: str,
+        content: str,
+        tags: list[str] | None = None,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
+        clean_title = title.strip()[:120]
+        clean_content = content[:12000]
+        clean_tags = [t.strip()[:32] for t in (tags or []) if t.strip()][:10]
+        if idempotency_key:
+            slot = f"{account_id}\n{idempotency_key}"
+            existing = self._idempotency.get(slot)
+            if existing:
+                note = self._notes.get(existing.get("note_id", ""))
+                if (
+                    note
+                    and note["account_id"] == account_id
+                    and (note["title"], note["content"], note["tags"])
+                    == (clean_title, clean_content, clean_tags)
+                ):
+                    return dict(note)
+                raise ValueError("key_reused")
         nid = f"note_{uuid.uuid4().hex[:10]}"
         now = _now_iso()
         note = {
             "note_id": nid,
             "account_id": account_id,
-            "title": title.strip()[:120],
-            "content": content[:12000],
-            "tags": [t.strip()[:32] for t in (tags or []) if t.strip()][:10],
+            "title": clean_title,
+            "content": clean_content,
+            "tags": clean_tags,
+            "revision": 1,
             "created_at": now,
             "updated_at": now,
         }
         self._notes[nid] = note
+        if idempotency_key:
+            self._idempotency[f"{account_id}\n{idempotency_key}"] = {"note_id": nid}
+        return dict(note)
+
+    @_read
+    def get_note(self, note_id: str, *, account_id: str) -> dict[str, Any]:
+        note = self._notes.get(note_id)
+        if not note or note["account_id"] != account_id:
+            raise KeyError("note_not_found")
         return dict(note)
 
     @_read
@@ -130,10 +177,14 @@ class NotesAndConversationsStore:
         title: str | None = None,
         content: str | None = None,
         tags: list[str] | None = None,
+        expected_revision: int | None = None,
     ) -> dict[str, Any]:
         note = self._notes.get(note_id)
         if not note or note["account_id"] != account_id:
             raise KeyError("note_not_found")
+        current = int(note.get("revision") or 1)
+        if expected_revision is not None and expected_revision != current:
+            raise ValueError("note_revision_conflict")
         note = self._notes[note_id] = note.copy()
         if title is not None:
             note["title"] = title.strip()[:120]
@@ -141,6 +192,7 @@ class NotesAndConversationsStore:
             note["content"] = content[:12000]
         if tags is not None:
             note["tags"] = [t.strip()[:32] for t in tags if t.strip()][:10]
+        note["revision"] = current + 1
         note["updated_at"] = _now_iso()
         return dict(note)
 

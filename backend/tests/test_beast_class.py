@@ -88,6 +88,8 @@ def test_at228_at229_option_comparison_incomplete_and_region_mismatch(tmp_path, 
 def test_at230_mixed_script_preservation(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
     hdr = _pair(client, USER_B_KEY)
+    owner = _pair(client, OWNER_KEY)
+    assert client.patch("/permissions/files.sandbox", headers=owner, json={"granted": True}).status_code == 200
     note = client.post(
         "/notes",
         headers=hdr,

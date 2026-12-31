@@ -42,11 +42,29 @@ from vayu_engine.safety.policy_engine import (
     RiskLevel,
 )
 from vayu_engine.sandbox.executor import SandboxViolationError
+from vayu_engine.tools.notes_intent import (
+    citation_for,
+    clarification_text,
+    format_citation,
+    parse_notes_command,
+)
+from vayu_engine.tools.notes_store import NotesAndConversationsStore
 from vayu_engine.tools.registry import ToolExecutionResult, ToolRegistry
 from vayu_engine.voice.pipeline import VoicePipeline
 
 READ_ONLY_ACTIONS = frozenset(
-    {"list_events", "list_files", "read_file", "browse_research", "calculate", "inspect_code"}
+    {
+        "list_events",
+        "list_files",
+        "read_file",
+        "browse_research",
+        "calculate",
+        "inspect_code",
+        "search_personal_notes",
+        "read_personal_note",
+        "clarify_personal_note",
+        "select_personal_note",
+    }
 )
 
 
@@ -154,12 +172,14 @@ class AgentOrchestrator:
         tools: ToolRegistry,
         voice: VoicePipeline,
         approval_ttl_seconds: int = 300,
+        notes_store: NotesAndConversationsStore | None = None,
     ) -> None:
         self.policy = policy
         self.memory = memory
         self.audit = audit
         self.tools = tools
         self.voice = voice
+        self.notes_store = notes_store
         self.approval_ttl_seconds = approval_ttl_seconds
         self.tasks: dict[str, TaskSession] = {}
         self.session_context: dict[str, dict[str, Any]] = {}
@@ -180,6 +200,14 @@ class AgentOrchestrator:
         task = self._follow_up(
             text or "", device=device, mode=mode, account_id=account_id, session_id=session_id
         )
+        if task is None:
+            task = self._notes_follow_up(
+                text or "",
+                device=device,
+                mode=mode,
+                account_id=account_id,
+                session_id=session_id,
+            )
         if task is None:
             task = self._submit(
                 text=text,
@@ -1380,12 +1408,28 @@ class AgentOrchestrator:
             expr = str(params.get("expression", ""))
             try:
                 calc = safe_calculate(expr)
+                key = self._notes_ctx_key(task.account_id, task.session_id)
+                ctx = dict(self.session_context.get(key, {}))
+                ctx["last_calc_result"] = calc["result"]
+                ctx["last_calc_expression"] = calc["expression"]
+                self.session_context[key] = ctx
+                task.context_snapshot = dict(ctx)
                 return ToolExecutionResult(
                     True,
                     f"{calc['expression']} = {calc['result']}",
+                    artifacts={"result": calc["result"]},
                 )
             except CalculatorError as exc:
                 return ToolExecutionResult(False, f"Calculation rejected: {exc}")
+
+        if action in {
+            "search_personal_notes",
+            "read_personal_note",
+            "clarify_personal_note",
+            "select_personal_note",
+            "update_personal_note",
+        }:
+            return self._run_notes_action(action, params, task)
 
         return ToolExecutionResult(
             success=False,
@@ -1394,6 +1438,304 @@ class AgentOrchestrator:
                 or "Unsupported command. Try “Write note buy coffee” or “List events”."
             ),
         )
+
+    def _notes_ctx_key(self, account_id: str, session_id: str) -> str:
+        return f"{account_id}:{session_id}"
+
+    def _remember_note(self, task: TaskSession, note: dict[str, Any]) -> dict[str, Any]:
+        cite = citation_for(note)
+        key = self._notes_ctx_key(task.account_id, task.session_id)
+        ctx = dict(self.session_context.get(key, {}))
+        ctx["last_note_id"] = cite["note_id"]
+        ctx["last_note_revision"] = cite["revision"]
+        self.session_context[key] = ctx
+        task.context_snapshot = dict(ctx)
+        task.context_snapshot["note_citation"] = cite
+        return cite
+
+    def _resolve_note_candidates(
+        self, *, account_id: str, target: str, note_id: str | None
+    ) -> list[dict[str, Any]]:
+        assert self.notes_store is not None
+        if note_id:
+            try:
+                return [self.notes_store.get_note(note_id, account_id=account_id)]
+            except KeyError:
+                return []
+        notes = self.notes_store.list_notes(account_id=account_id)
+        needle = target.strip().lower()
+        exact_title = [n for n in notes if n["title"].lower() == needle]
+        if exact_title:
+            return exact_title
+        return [
+            n
+            for n in notes
+            if needle in n["title"].lower() or needle in n["content"].lower()
+        ]
+
+    def _plan_notes(
+        self,
+        text: str,
+        raw_input: str,
+        ctx: dict[str, Any],
+        account_id: str,
+    ) -> tuple[list[ActionProposal], dict[str, Any]] | None:
+        if self.notes_store is None:
+            return None
+        intent = parse_notes_command(text)
+        if intent is None:
+            return None
+        if intent["kind"] == "search":
+            matches = self.notes_store.list_notes(account_id=account_id, query=intent["query"])
+            if len(matches) > 1:
+                ctx["note_candidates"] = [n["note_id"] for n in matches]
+                return [
+                    ActionProposal(
+                        action_type="clarify_personal_note",
+                        target_app="Notes",
+                        summary=clarification_text(matches),
+                        raw_utterance=raw_input,
+                        parameters={
+                            "candidates": [citation_for(n) for n in matches],
+                            "query": intent["query"],
+                        },
+                    )
+                ], ctx
+            note = matches[0] if matches else None
+            if note:
+                ctx["last_note_id"] = note["note_id"]
+                ctx["last_note_revision"] = int(note.get("revision") or 1)
+            return [
+                ActionProposal(
+                    action_type="search_personal_notes",
+                    target_app="Notes",
+                    summary=f"Search notes for '{intent['query']}'",
+                    raw_utterance=raw_input,
+                    parameters={
+                        "query": intent["query"],
+                        "note_id": note["note_id"] if note else None,
+                    },
+                )
+            ], ctx
+        if intent["kind"] == "update":
+            matches = self._resolve_note_candidates(
+                account_id=account_id,
+                target=intent["target"],
+                note_id=intent.get("note_id"),
+            )
+            if len(matches) != 1:
+                ctx["note_candidates"] = [n["note_id"] for n in matches]
+                summary = (
+                    clarification_text(matches)
+                    if matches
+                    else "No authorized note matches that request."
+                )
+                return [
+                    ActionProposal(
+                        action_type="clarify_personal_note",
+                        target_app="Notes",
+                        summary=summary,
+                        raw_utterance=raw_input,
+                        parameters={
+                            "candidates": [citation_for(n) for n in matches],
+                            "proposed_content": intent["content"],
+                        },
+                    )
+                ], ctx
+            note = matches[0]
+            ctx["last_note_id"] = note["note_id"]
+            ctx["last_note_revision"] = int(note.get("revision") or 1)
+            return [
+                ActionProposal(
+                    action_type="update_personal_note",
+                    target_app="Notes",
+                    target_path=note["note_id"],
+                    summary=(
+                        f"Update note {note['note_id']} revision "
+                        f"{int(note.get('revision') or 1)} to '{intent['content']}'"
+                    ),
+                    raw_utterance=raw_input,
+                    parameters={
+                        "note_id": note["note_id"],
+                        "expected_revision": int(note.get("revision") or 1),
+                        "content": intent["content"],
+                    },
+                )
+            ], ctx
+        return None
+
+    def _notes_follow_up(
+        self,
+        text: str,
+        *,
+        device: str,
+        mode: AgentMode,
+        account_id: str,
+        session_id: str,
+    ) -> TaskSession | None:
+        if self.notes_store is None:
+            return None
+        intent = parse_notes_command(text)
+        if intent is None or intent["kind"] not in {"follow_up", "select"}:
+            return None
+        ctx_key = self._notes_ctx_key(account_id, session_id)
+        ctx = dict(self.session_context.get(ctx_key, {}))
+        if intent["kind"] == "select":
+            note_id = intent["note_id"]
+        else:
+            note_id = ctx.get("last_note_id")
+            if not note_id:
+                return None
+        try:
+            note = self.notes_store.get_note(str(note_id), account_id=account_id)
+        except KeyError:
+            note = None
+        expected = ctx.get("last_note_revision")
+        if intent["kind"] == "follow_up" and note is not None and expected is not None:
+            if int(note.get("revision") or 1) != int(expected):
+                note = None
+                stale = True
+            else:
+                stale = False
+        else:
+            stale = False
+        if note is None:
+            summary = (
+                "The previously selected note is no longer valid for this follow-up."
+                if stale or intent["kind"] == "follow_up"
+                else "No authorized note matches that id."
+            )
+            task = TaskSession(
+                session_id=session_id,
+                account_id=account_id,
+                mode=mode,
+                origin_device=device,
+                active_device=device,
+                raw_input=text,
+                normalized_input=text,
+                status=TaskStatus.COMPLETED,
+                summary=summary,
+                context_snapshot=ctx,
+            )
+            self.tasks[task.task_id] = task
+            return task
+        cite = citation_for(note)
+        ctx["last_note_id"] = cite["note_id"]
+        ctx["last_note_revision"] = cite["revision"]
+        self.session_context[ctx_key] = ctx
+        snapshot = dict(ctx)
+        snapshot["note_citation"] = cite
+        task = TaskSession(
+            session_id=session_id,
+            account_id=account_id,
+            mode=mode,
+            origin_device=device,
+            active_device=device,
+            raw_input=text,
+            normalized_input=text,
+            status=TaskStatus.COMPLETED,
+            summary=format_citation(note),
+            context_snapshot=snapshot,
+        )
+        self.tasks[task.task_id] = task
+        return task
+
+    def _run_notes_action(
+        self, action: str, params: dict[str, Any], task: TaskSession
+    ) -> ToolExecutionResult:
+        if self.notes_store is None:
+            return ToolExecutionResult(False, "Notes are unavailable.")
+        account_id = task.account_id
+        if action == "clarify_personal_note":
+            candidates = params.get("candidates") or []
+            summary = (
+                clarification_text(
+                    [
+                        {
+                            "note_id": c["note_id"],
+                            "revision": c.get("revision", 1),
+                            "title": c.get("title", ""),
+                            "content": c.get("excerpt", ""),
+                        }
+                        for c in candidates
+                    ]
+                )
+                if candidates
+                else "No authorized note matches that request."
+            )
+            return ToolExecutionResult(
+                True,
+                summary,
+                artifacts={"candidates": candidates, "effect": "none"},
+            )
+        if action == "search_personal_notes":
+            query = str(params.get("query") or "")
+            matches = self.notes_store.list_notes(account_id=account_id, query=query)
+            if not matches:
+                return ToolExecutionResult(
+                    True,
+                    "No authorized note matches that search.",
+                    artifacts={"match_count": 0},
+                )
+            note = matches[0]
+            cite = self._remember_note(task, note)
+            return ToolExecutionResult(
+                True,
+                format_citation(note),
+                artifacts={
+                    "note_id": cite["note_id"],
+                    "revision": cite["revision"],
+                    "match_count": len(matches),
+                },
+            )
+        if action in {"read_personal_note", "select_personal_note"}:
+            try:
+                note = self.notes_store.get_note(str(params.get("note_id")), account_id=account_id)
+            except KeyError:
+                return ToolExecutionResult(False, "note_not_found")
+            cite = self._remember_note(task, note)
+            return ToolExecutionResult(
+                True,
+                format_citation(note),
+                artifacts={"note_id": cite["note_id"], "revision": cite["revision"]},
+            )
+        if action == "update_personal_note":
+            grant = self.memory.permissions.get("files.sandbox")
+            if grant is None or not grant.granted:
+                return ToolExecutionResult(False, "permission_required")
+            note_id = str(params.get("note_id") or "")
+            expected = params.get("expected_revision")
+            try:
+                current = self.notes_store.get_note(note_id, account_id=account_id)
+            except KeyError:
+                return ToolExecutionResult(False, "note_not_found")
+            if expected is None or int(current.get("revision") or 1) != int(expected):
+                return ToolExecutionResult(
+                    False,
+                    "note_revision_conflict",
+                    artifacts={
+                        "note_id": note_id,
+                        "expected_revision": expected,
+                        "current_revision": int(current.get("revision") or 1),
+                        "effect": "none",
+                    },
+                )
+            try:
+                updated = self.notes_store.update_note(
+                    note_id,
+                    account_id=account_id,
+                    content=str(params.get("content") or ""),
+                    expected_revision=int(expected),
+                )
+            except ValueError:
+                return ToolExecutionResult(False, "note_revision_conflict", artifacts={"effect": "none"})
+            cite = self._remember_note(task, updated)
+            return ToolExecutionResult(
+                True,
+                f"Updated {format_citation(updated)}",
+                artifacts={"note_id": cite["note_id"], "revision": cite["revision"]},
+            )
+        return ToolExecutionResult(False, "Unsupported notes action.")
 
     # -----------------------------------------------------------------------
     # Deterministic Natural-Language Intent & Follow-Up Planner
@@ -1409,6 +1751,10 @@ class AgentOrchestrator:
         text = normalized_input.strip()
         lower = text.lower()
         ctx = dict(prior_ctx)
+
+        notes_plan = self._plan_notes(text, raw_input, ctx, account_id)
+        if notes_plan is not None:
+            return notes_plan
 
         # Text inside quotes is content, not another step.
         parts = re.split(
@@ -1478,6 +1824,22 @@ class AgentOrchestrator:
         )
         if percent_match:
             expr = f"{percent_match.group(1)}% of {percent_match.group(2)}"
+            return [
+                ActionProposal(
+                    action_type="calculate",
+                    summary=f"Calculate {expr}",
+                    raw_utterance=raw_input,
+                    parameters={"expression": expr},
+                )
+            ], ctx
+
+        follow_calc = re.fullmatch(
+            r"(?:add|plus)\s+([0-9]+(?:\.[0-9]+)?)\s+to\s+(?:that|it)",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if follow_calc and ctx.get("last_calc_result") is not None:
+            expr = f"{ctx['last_calc_result']} + {follow_calc.group(1)}"
             return [
                 ActionProposal(
                     action_type="calculate",

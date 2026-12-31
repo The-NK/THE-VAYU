@@ -194,6 +194,10 @@ def test_at190_at191_math_and_education(tmp_path, monkeypatch):
 
     math_res = client.post("/answer/assist", headers=hdr, json={"task": "math", "prompt": "0.1 + 0.2"}).json()
     assert math_res["exact"] is True and math_res["result"] == "0.3"
+    phrase = client.post(
+        "/answer/assist", headers=hdr, json={"task": "math", "prompt": "What is 2 + 2?"}
+    ).json()
+    assert phrase["exact"] is True and phrase["result"] == "4"
 
     edu = client.post("/answer/assist", headers=hdr, json={"task": "education", "prompt": "Linear equations"}).json()
     assert edu["style"] == "step_by_step" and edu["illustrative_only"] is True
@@ -311,6 +315,8 @@ def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
     b_hdr = _pair(client, USER_B_KEY)
     c_hdr = _pair(client, USER_C_KEY)
+    owner_hdr = _pair(client, OWNER_KEY)
+    assert client.patch("/permissions/files.sandbox", headers=owner_hdr, json={"granted": True}).status_code == 200
 
     created = client.post(
         "/notes", headers=b_hdr, json={"title": "Private B", "content": "alpha private project note", "tags": ["work"]}
@@ -319,8 +325,12 @@ def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     created_id = created.json()["note_id"]
     assert len(client.get("/notes?q=alpha", headers=b_hdr).json()) == 1
     assert len(client.get("/notes?q=alpha", headers=c_hdr).json()) == 0
-    foreign = client.patch(f"/notes/{created_id}", headers=c_hdr, json={"title": "Hack"})
-    missing = client.patch("/notes/note_missing", headers=c_hdr, json={"title": "Hack"})
+    foreign = client.patch(
+        f"/notes/{created_id}", headers=c_hdr, json={"title": "Hack", "expected_revision": 1}
+    )
+    missing = client.patch(
+        "/notes/note_missing", headers=c_hdr, json={"title": "Hack", "expected_revision": 1}
+    )
     assert foreign.status_code == 404
     assert missing.status_code == 404
     assert foreign.json()["detail"] == missing.json()["detail"]

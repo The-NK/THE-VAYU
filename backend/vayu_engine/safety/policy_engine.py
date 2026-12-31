@@ -293,6 +293,7 @@ CONFIRM_DESTRUCTIVE_ACTIONS: frozenset[str] = frozenset(
         "overwrite_file",
         "delete_event",
         "clear_data",
+        "update_personal_note",
     }
 )
 

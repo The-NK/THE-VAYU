@@ -183,6 +183,12 @@ for phase in ("baseline", "restart", "restore"):
             )
             assert reminder["due_at_utc"] == "2032-02-10T03:30:00+00:00"
             request(
+                "/permissions/files.sandbox",
+                token=auth,
+                method="PATCH",
+                body={"granted": True},
+            )
+            request(
                 "/notes",
                 token=user,
                 method="POST",

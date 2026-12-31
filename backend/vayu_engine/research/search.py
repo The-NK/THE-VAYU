@@ -52,6 +52,17 @@ class ResearchSecurityError(PermissionError):
     """Raised when a research URL violates SSRF or protocol policy."""
 
 
+def synthesize_evidence_answer(
+    evidence: list[dict[str, Any]], conflict_detected: bool
+) -> str:
+    """Quote every conflicting source; otherwise lead with the first citation."""
+    if conflict_detected and len(evidence) >= 2:
+        quoted = " | ".join(f"{item['title']}: {item['snippet']}" for item in evidence)
+        return f"Conflicting sources. {quoted}"
+    lead = evidence[0]
+    return f"{lead['title']}: {lead['snippet']}"
+
+
 def _is_forbidden_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     return (
         ip_obj.is_private
@@ -583,8 +594,7 @@ class ResearchEngine:
         if proposed_answer:
             answer_text = sanitize_html_text(proposed_answer)
         elif clean_evidence:
-            lead = clean_evidence[0]
-            answer_text = f"{lead['title']}: {lead['snippet']}"
+            answer_text = synthesize_evidence_answer(clean_evidence, conflict_detected)
             if conflict_detected:
                 uncertainty_note = "Conflicting figures detected across retrieved sources; inspect all citations below."
         else:
@@ -720,8 +730,13 @@ class ResearchEngine:
         # Order pinned sources first
         scoped_ev.sort(key=lambda e: 0 if e.get("source_id") in pinned else 1)
         next_rev = int(rec.get("revision_id", 1)) + 1
+        conflict_now = False
+        if len(scoped_ev) >= 2:
+            num_sets = [_extract_numbers(e["snippet"]) for e in scoped_ev if _extract_numbers(e["snippet"])]
+            if len(num_sets) >= 2 and num_sets[0] != num_sets[1]:
+                conflict_now = True
         answer_text = (
-            f"{scoped_ev[0]['title']}: {scoped_ev[0]['snippet']}"
+            synthesize_evidence_answer(scoped_ev, conflict_now)
             if scoped_ev
             else "All sources were excluded or quarantined; no answer synthesized."
         )

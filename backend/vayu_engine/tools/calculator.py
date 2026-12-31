@@ -91,12 +91,19 @@ def safe_calculate(expression: str) -> dict[str, str]:
     expr = (expression or "").strip()
     if not expr or len(expr) > MAX_EXPR_LEN:
         raise CalculatorError("invalid_expression_length")
+    phrase = re.fullmatch(
+        r"(?:what\s+is|calculate|compute|calc)\s+(.+?)\??",
+        expr,
+        flags=re.IGNORECASE,
+    )
+    if phrase:
+        expr = phrase.group(1).strip()
     percent = re.fullmatch(
         r"([0-9]+(?:\.[0-9]+)?)\s*(?:%|percent)\s+of\s+([0-9]+(?:\.[0-9]+)?)",
         expr,
         flags=re.IGNORECASE,
     )
-    shown = expr
+    shown = (expression or "").strip()
     if percent:
         expr = f"({percent.group(1)}/100)*{percent.group(2)}"
     try:

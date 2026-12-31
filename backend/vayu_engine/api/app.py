@@ -332,6 +332,7 @@ class NoteCreateRequest(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     content: str = Field(default="", max_length=12000)
     tags: list[str] = Field(default_factory=list, max_length=10)
+    idempotency_key: str | None = Field(default=None, max_length=100)
 
 
 class NotePatchRequest(BaseModel):
@@ -339,6 +340,7 @@ class NotePatchRequest(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     content: str | None = Field(default=None, max_length=12000)
     tags: list[str] | None = Field(default=None, max_length=10)
+    expected_revision: int | None = Field(default=None, ge=1)
 
 
 class ConversationCreateRequest(BaseModel):
@@ -498,12 +500,14 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     )
     tools = ToolRegistry(sandbox=sandbox, memory=memory)
     voice = VoicePipeline(latency_budget_ms=cfg.voice_latency_budget_ms)
+    notes_store = NotesAndConversationsStore(cfg.data_dir / "notes.enc", memory._fernet)
     orchestrator = AgentOrchestrator(
         policy=policy,
         memory=memory,
         audit=audit,
         tools=tools,
         voice=voice,
+        notes_store=notes_store,
     )
     checkpoints = StateCheckpointStore(cfg.data_dir / "state_checkpoint.enc", memory._fernet)
     providers = ProviderRouter(
@@ -517,7 +521,6 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     retriever = PublicSourceRetriever()
     research = ResearchEngine(vault=vault, retriever=retriever)
     skills = SkillRegistry()
-    notes_store = NotesAndConversationsStore(cfg.data_dir / "notes.enc", memory._fernet)
     sqlite = SQLiteDurableStore(cfg.data_dir / "vayu_state.db", memory._fernet)
     file_ops = BulkFileOperationManager(memory._fernet)
     return VayuRuntime(
@@ -1276,39 +1279,87 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
+    def require_notes_write() -> None:
+        grant = runtime.memory.permissions.get("files.sandbox")
+        if grant is None or not grant.granted:
+            raise HTTPException(403, "permission_required")
+
     @app.get("/notes")
     def api_list_notes(request: Request, q: str = Query("", max_length=120)) -> list[dict[str, Any]]:
         return runtime.notes_store.list_notes(account_id=req_account(request), query=q)
 
+    @app.get("/notes/{note_id}")
+    def api_get_note(note_id: str, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.notes_store.get_note(note_id, account_id=req_account(request))
+        except KeyError as exc:
+            raise HTTPException(404, "note_not_found") from exc
+
     @app.post("/notes")
     def api_create_note(req: NoteCreateRequest, request: Request) -> dict[str, Any]:
+        require_notes_write()
         try:
             assert_no_credentials(req.content)
+            assert_no_credentials(req.title)
         except CredentialStorageForbiddenError:
             raise HTTPException(422, "sensitive_input") from None
-        return runtime.notes_store.create_note(
-            account_id=req_account(request), title=req.title, content=req.content, tags=req.tags
-        )
-
-    @app.patch("/notes/{note_id}")
-    def api_update_note(note_id: str, req: NotePatchRequest, request: Request) -> dict[str, Any]:
+        key = req.idempotency_key or request.headers.get("idempotency-key")
+        if key and len(key) > 100:
+            raise HTTPException(422, "invalid_key")
         try:
-            return runtime.notes_store.update_note(
-                note_id,
+            return runtime.notes_store.create_note(
                 account_id=req_account(request),
                 title=req.title,
                 content=req.content,
                 tags=req.tags,
+                idempotency_key=key,
+            )
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.patch("/notes/{note_id}")
+    def api_update_note(note_id: str, req: NotePatchRequest, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            runtime.notes_store.get_note(note_id, account_id=acct)
+        except KeyError as exc:
+            raise HTTPException(404, "note_not_found") from exc
+        require_notes_write()
+        if req.expected_revision is None:
+            raise HTTPException(422, "expected_revision_required")
+        try:
+            if req.content is not None:
+                assert_no_credentials(req.content)
+            if req.title is not None:
+                assert_no_credentials(req.title)
+        except CredentialStorageForbiddenError:
+            raise HTTPException(422, "sensitive_input") from None
+        try:
+            return runtime.notes_store.update_note(
+                note_id,
+                account_id=acct,
+                title=req.title,
+                content=req.content,
+                tags=req.tags,
+                expected_revision=req.expected_revision,
             )
         except KeyError as exc:
             raise HTTPException(404, "note_not_found") from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
         except PermissionError as exc:
             raise HTTPException(403, "forbidden") from exc
 
     @app.delete("/notes/{note_id}")
     def api_delete_note(note_id: str, request: Request) -> dict[str, bool]:
+        acct = req_account(request)
         try:
-            runtime.notes_store.delete_note(note_id, account_id=req_account(request))
+            runtime.notes_store.get_note(note_id, account_id=acct)
+        except KeyError as exc:
+            raise HTTPException(404, "note_not_found") from exc
+        require_notes_write()
+        try:
+            runtime.notes_store.delete_note(note_id, account_id=acct)
             return {"deleted": True}
         except KeyError as exc:
             raise HTTPException(404, "note_not_found") from exc
