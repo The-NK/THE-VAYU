@@ -411,7 +411,8 @@ export function App() {
     notice("");
     preview("");
     if (input.trim() && !confirm("Replace the current draft with dictation?")) return;
-    setInput("");
+    // Keep the typed draft until recognition actually produces text. Mute,
+    // missing devices, denial and a declined cloud prompt must leave typing intact.
     void voice.listen();
   }
 

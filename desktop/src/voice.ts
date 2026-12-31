@@ -222,9 +222,14 @@ export function useVoice(
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      stream.getTracks().forEach((track) =>
-        track.addEventListener("ended", finishTest, { once: true }),
-      );
+      const stopIfTrackEnded = () => {
+        if (stream?.getTracks().some((track) => track.readyState !== "live"))
+          finishTest();
+      };
+      stream.getTracks().forEach((track) => {
+        track.addEventListener("ended", finishTest, { once: true });
+        track.addEventListener("mute", stopIfTrackEnded);
+      });
       setMicActive(true);
       void refreshDevices();
       audio = new AudioContext();
@@ -240,6 +245,8 @@ export function useVoice(
         analyser.getFloatTimeDomainData(buf);
         const rms = Math.sqrt(buf.reduce((a, x) => a + x * x, 0) / buf.length);
         setLevel(Math.min(1, rms * 5));
+        stopIfTrackEnded();
+        if (!active) return;
         if (performance.now() >= endAt) finishTest();
         else frame = requestAnimationFrame(tick);
       };
@@ -345,11 +352,17 @@ export function useVoice(
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
-      // Handle mid-capture disconnect or permission revocation (AT-020)
-      stream.getTracks().forEach((track) => {
-        track.addEventListener("ended", () => {
+      // Handle mid-capture disconnect or permission revocation (AT-020).
+      // Some hosts mark a track ended without firing the event, so also watch readyState.
+      let ending = false;
+      const stopIfTrackEnded = () => {
+        if (ending) return;
+        if (stream?.getTracks().some((track) => track.readyState !== "live"))
           finish("Microphone disconnected or permission revoked. Capture stopped.");
-        });
+      };
+      stream.getTracks().forEach((track) => {
+        track.addEventListener("ended", stopIfTrackEnded);
+        track.addEventListener("mute", stopIfTrackEnded);
       });
       void refreshDevices();
       setMicActive(true);
@@ -372,8 +385,7 @@ export function useVoice(
       const samples = new Float32Array(analyser.fftSize);
       let last = 0,
         first = 0,
-        floor = 0.006,
-        ending = false;
+        floor = 0.006;
       let finalize = () => rec?.stop();
       function result(text: string, final: boolean) {
         if (!active) return;
@@ -424,6 +436,8 @@ export function useVoice(
         );
       };
       function draw() {
+        if (!active) return;
+        stopIfTrackEnded();
         if (!active) return;
         analyser.getFloatTimeDomainData(samples);
         const rms = Math.sqrt(
