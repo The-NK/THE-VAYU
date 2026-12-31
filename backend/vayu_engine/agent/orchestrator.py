@@ -1357,7 +1357,9 @@ class AgentOrchestrator:
             return ToolExecutionResult(
                 True,
                 " • ".join(
-                    f"{e['title']} — {e['when']}" for e in self.tools.calendar_events.values()
+                    f"{e['title']} — {e['when']}"
+                    for e in self.tools.calendar_events.values()
+                    if e.get("account_id", "owner") == task.account_id
                 )
                 or "No events in this Vayu session.",
             )
@@ -1391,9 +1393,12 @@ class AgentOrchestrator:
                 when=str(params.get("when", "tomorrow 10:00")),
                 duration_minutes=int(params.get("duration_minutes", 30)),
                 attendees=list(params.get("attendees", [])),
+                account_id=task.account_id,
             )
         if action == "delete_event":
-            return self.tools.delete_calendar_event(str(params.get("event_id", "")))
+            return self.tools.delete_calendar_event(
+                str(params.get("event_id", "")), account_id=task.account_id
+            )
         if action == "organize_files":
             moves = [tuple(m) for m in params.get("moves", [])]
             return self.tools.organize_files(moves=moves, account_id=task.account_id)

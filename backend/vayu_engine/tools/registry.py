@@ -119,11 +119,13 @@ class ToolRegistry:
         when: str,
         duration_minutes: int = 30,
         attendees: list[str] | None = None,
+        account_id: str = "owner",
     ) -> ToolExecutionResult:
         self._require_permission("calendar.events")
         event_id = f"evt_{uuid.uuid4().hex[:10]}"
         event = {
             "event_id": event_id,
+            "account_id": account_id,
             "title": title,
             "when": when,
             "duration_minutes": duration_minutes,
@@ -143,9 +145,13 @@ class ToolRegistry:
             artifacts=event,
         )
 
-    def delete_calendar_event(self, event_id: str) -> ToolExecutionResult:
+    def delete_calendar_event(self, event_id: str, account_id: str = "owner") -> ToolExecutionResult:
         self._require_permission("calendar.events")
-        existing = self.calendar_events.pop(event_id, None)
+        existing = self.calendar_events.get(event_id)
+        if existing is None or existing.get("account_id", "owner") != account_id:
+            existing = None
+        else:
+            self.calendar_events.pop(event_id, None)
         if existing is None:
             return ToolExecutionResult(
                 success=False,

@@ -583,7 +583,10 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         runtime.orchestrator.tasks.update(restored)
         runtime.orchestrator.recover_interrupted()
         seen.update(loaded["idempotency"])
-        runtime.tools.calendar_events.update(loaded["calendar_events"])
+        for event_id, event in loaded["calendar_events"].items():
+            restored_event = dict(event)
+            restored_event.setdefault("account_id", "owner")
+            runtime.tools.calendar_events[event_id] = restored_event
         reminders.update(loaded["reminders"])
         # Older snapshots also stored unscoped session aliases. Never reuse those.
         runtime.orchestrator.session_context.update(
@@ -1612,7 +1615,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "memory_enabled": runtime.memory.enabled_for(acct),
             "task_count": len(acct_tasks),
             "reminder_count": sum(1 for r in reminders.values() if r["account_id"] == acct),
-            "calendar_event_count": len(runtime.tools.calendar_events),
+            "calendar_event_count": sum(
+                1
+                for event in runtime.tools.calendar_events.values()
+                if event.get("account_id", "owner") == acct
+            ),
             "provider": runtime.providers.status_snapshot(),
             "paired_device_count": sum(
                 1 for d in app.state.devices.values() if d["account_id"] == acct and not d["revoked"]

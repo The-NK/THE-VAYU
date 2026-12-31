@@ -118,11 +118,19 @@ Behavior:
 
 Tested source SHA: `9d3b0b3c916209746b8a8608fc02f96ba4db49ff`. Verification: ruff clean; pytest **319 passed**; contract check retained 1125/1125 and 280/280; isolation retest **4 passed**. Pytest log digest `daaef1e2c7093bc81316e77b3bdde2cc43986d902d947d9ed3892a8479557c34`. Evidence class INTEGRATION.
 
-AX-21.3 joint UI delayed reply still needs Agent A `session_state` observation. Calendar cross-account listing remains FAILED until the next repair.
+AX-21.3 joint UI delayed reply still needs Agent A `session_state` observation.
+
+## Repair wave 3
+
+On `12f44f33b2473c657bc97c4627c16b1278a3af80`, user B `List events` returned `OWNER-CAL-MARKER`. Diagnostics counted every temporary calendar event.
+
+Repair: each temporary event stores `account_id`. List, delete and diagnostics count only the calling account. Older checkpoint events without `account_id` load as owner. A foreign delete leaves the owner event in place. User B can still create and list `B-CAL-CONTROL`.
+
+Verification before the wave-3 commit: ruff clean; pytest **320 passed**. Pytest log digest `e0c37cc36889d2175e458d91da999834f84814ba4af173d74b3c1b3d0cd2c77e`.
 
 ## Next executable action
 
-Scope temporary calendar events and diagnostics counts to the calling account. Then reminder recovery, provider entitlement states, and remaining B-lead productivity rows. Resume:
+Reminder recovery, timezone transitions, provider entitlement states, and remaining B-lead productivity rows. Resume:
 
 ```
 cd backend && python -m pytest -q tests/test_account_isolation.py tests/test_notes_workflow.py

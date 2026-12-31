@@ -161,6 +161,65 @@ def test_ax211_sandbox_note_list_does_not_cross_accounts(tmp_path, monkeypatch):
     assert "OWNER-SANDBOX-NOTE" in owner_files[0].read_text(encoding="utf-8")
 
 
+def test_calendar_events_stay_with_the_creating_account(tmp_path, monkeypatch):
+    app, client = _make_client(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    user_b = _pair(client, USER_B_KEY)
+    assert client.patch("/permissions/calendar.events", headers=owner, json={"granted": True}).status_code == 200
+
+    created = client.post(
+        "/commands",
+        headers=owner,
+        json={"text": "Create event OWNER-CAL-MARKER tomorrow 10:00", "mode": "agent"},
+    ).json()
+    assert created["status"] == "completed"
+    assert len(app.state.vayu.tools.calendar_events) == 1
+    event = next(iter(app.state.vayu.tools.calendar_events.values()))
+    assert event["account_id"] == "owner"
+
+    listed_b = client.post(
+        "/commands",
+        headers=user_b,
+        json={"text": "List events", "mode": "ask"},
+    ).json()
+    assert "OWNER-CAL-MARKER" not in listed_b.get("summary", "")
+    owner_diag = client.get("/diagnostics", headers=owner).json()
+    b_diag = client.get("/diagnostics", headers=user_b).json()
+    assert owner_diag["calendar_event_count"] == 1
+    assert b_diag["calendar_event_count"] == 0
+
+    denied_delete = app.state.vayu.tools.delete_calendar_event(
+        event["event_id"], account_id="user_b"
+    )
+    assert denied_delete.success is False
+    assert event["event_id"] in app.state.vayu.tools.calendar_events
+    assert app.state.vayu.tools.calendar_events[event["event_id"]]["title"].startswith(
+        "OWNER-CAL-MARKER"
+    )
+
+    listed_owner = client.post(
+        "/commands",
+        headers=owner,
+        json={"text": "List events", "mode": "ask"},
+    ).json()
+    assert "OWNER-CAL-MARKER" in listed_owner.get("summary", "")
+
+    b_created = client.post(
+        "/commands",
+        headers=user_b,
+        json={"text": "Create event B-CAL-CONTROL tomorrow 11:00", "mode": "agent"},
+    ).json()
+    assert b_created["status"] == "completed"
+    listed_b_again = client.post(
+        "/commands",
+        headers=user_b,
+        json={"text": "List events", "mode": "ask"},
+    ).json()
+    assert "B-CAL-CONTROL" in listed_b_again.get("summary", "")
+    assert "OWNER-CAL-MARKER" not in listed_b_again.get("summary", "")
+    assert len(app.state.vayu.tools.calendar_events) == 2
+
+
 def test_ax213_sign_out_drops_late_session_and_hides_old_profile(tmp_path, monkeypatch):
     _app, client = _make_client(tmp_path, monkeypatch)
     owner = _pair(client, OWNER_KEY)
