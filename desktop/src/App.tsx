@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowUp,
   AudioLines,
+  Command,
   Bell,
   CalendarDays,
   Globe,
@@ -127,6 +128,7 @@ export function App() {
   const [link, preview] = useState("");
   const [alarms, remind] = useState<{ due: number; text: string }[]>([]);
   const pendingReminder = useRef<{text: string; due: number; key: string} | null>(null);
+  const pairKey = useRef<HTMLInputElement>(null);
   const [now, clock] = useState(Date.now());
   const [showOnboarding, setShowOnboarding] = useState(() => !settings.onboardingCompleted);
   const [session, setSession] = useState<SessionMe | null>(null);
@@ -218,7 +220,8 @@ export function App() {
   useEffect(() => {
     document.documentElement.dir = settings.rtl ? "rtl" : "ltr";
     document.documentElement.lang = settings.displayLocale === "ar-XA" ? "ar" : "en";
-  }, [settings.rtl, settings.displayLocale]);
+    document.documentElement.setAttribute("data-text-scale", String(settings.textScale));
+  }, [settings.rtl, settings.displayLocale, settings.textScale]);
 
   useEffect(() => {
     if (!paired) return;
@@ -228,6 +231,16 @@ export function App() {
       notice("Session expired. Pair again.");
     }, 3600000);
     return () => clearTimeout(expiry);
+  }, [paired]);
+
+  useEffect(() => {
+    if (!paired) return;
+    const id = window.setTimeout(() => {
+      const skip = document.querySelector<HTMLButtonElement>("[aria-label='Skip onboarding']");
+      if (skip) skip.focus();
+      else field.current?.focus();
+    }, 60);
+    return () => window.clearTimeout(id);
   }, [paired]);
 
   function reset() {
@@ -281,6 +294,8 @@ export function App() {
               ? e.message
               : "Request failed",
       );
+      // A failed pair disables Connect, which drops keyboard focus onto the page.
+      if (!paired) window.setTimeout(() => pairKey.current?.focus(), 0);
     } finally {
       if (mine === signIn.current) {
         running.current = false;
@@ -598,6 +613,8 @@ export function App() {
       pcEnabled: pcControl.status?.enabled ?? false,
       dark,
       reducedMotion: settings.reducedMotion,
+      textScale: settings.textScale,
+      highContrast: settings.highContrast,
     },
     (action) => {
       if (!paired) return;
@@ -688,6 +705,7 @@ export function App() {
             }}
           >
             <input
+              ref={pairKey}
               aria-label="Pairing key"
               type="password"
               name="secret"
@@ -734,6 +752,13 @@ export function App() {
           <b>{tabs.find((t) => t[0] === tab)?.[1]}</b>
           <span className="grow" />
           <small>{offline ? "Offline" : busy ? "Working…" : "Paired"}</small>
+          <button
+            aria-label="Open command palette"
+            title="Command palette (Ctrl+Shift+P)"
+            onClick={() => setPaletteOpen(true)}
+          >
+            <Command aria-hidden="true" />
+          </button>
           <button
             aria-label="Toggle floating orb"
             title={copy.floatingOrb}
@@ -799,10 +824,12 @@ export function App() {
                 onFinish={() => {
                   setShowOnboarding(false);
                   updateSettings({ ...settings, onboardingCompleted: true });
+                  window.setTimeout(() => field.current?.focus(), 0);
                 }}
                 onSkip={() => {
                   setShowOnboarding(false);
                   updateSettings({ ...settings, onboardingCompleted: true });
+                  window.setTimeout(() => field.current?.focus(), 0);
                 }}
                 onTestMic={() => void voice.testMicrophone()}
                 micLevel={voice.level}

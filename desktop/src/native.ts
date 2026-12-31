@@ -36,6 +36,8 @@ export interface OrbView {
   pcEnabled: boolean;
   dark: boolean;
   reducedMotion: boolean;
+  textScale?: 100 | 115 | 130;
+  highContrast?: boolean;
 }
 export type OrbAction =
   | { type: "ready" | "dictate" | "stop" | "seen" }

@@ -76,7 +76,7 @@ a {
   min-width: 44px;
   padding: 9px 12px;
   border-radius: 13px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   font-weight: 600;
   /* The background changes at once. Fading it while the text colour has already
      changed leaves white text on a pale button, which is hard to read. */
@@ -394,9 +394,10 @@ canvas {
     overflow-x: auto;
   }
   nav button {
+    width: auto;
     flex-direction: column;
     padding: 8px 4px;
-    font-size: 11px;
+    font-size: calc(11px * var(--text-scale));
     gap: 3px;
     margin: 0;
     flex: 1 0 auto;
@@ -416,7 +417,7 @@ canvas {
   }
   .ideas button {
     padding: 10px 4px;
-    font-size: 13px;
+    font-size: calc(13px * var(--text-scale));
   }
   label input {
     width: 70px;
@@ -429,7 +430,7 @@ canvas {
     flex-wrap: wrap;
   }
   .fine small {
-    font-size: 11px;
+    font-size: calc(11px * var(--text-scale));
     flex: 1;
   }
   kbd {
@@ -442,7 +443,7 @@ canvas {
   header small {
     margin: 0;
     padding: 4px 7px;
-    font-size: 11px;
+    font-size: calc(11px * var(--text-scale));
   }
   header b {
     font-size: 16px;
@@ -456,6 +457,14 @@ canvas {
   }
   .gate .hero {
     max-width: calc(100vw - 40px);
+  }
+  .gate form {
+    flex-wrap: wrap;
+  }
+  .gate form input {
+    flex: 1 1 12rem;
+    min-width: 12rem;
+    width: auto;
   }
   .vayu-card form {
     flex-wrap: wrap;
@@ -501,7 +510,7 @@ form textarea {
 }
 
 h1.page-title {
-  font: 700 22px/1.25 var(--font-sans);
+  font: 700 calc(22px * var(--text-scale)) / 1.25 var(--font-sans);
   letter-spacing: -0.03em;
   margin: 0 0 12px;
   max-width: 100%;
@@ -512,7 +521,7 @@ h1.page-title {
   align-items: center;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.06em;
   background: var(--wash);
@@ -546,7 +555,7 @@ h1.page-title {
   min-width: 56px;
   padding: 4px 12px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   color: var(--sub);
 }
 .mode-switch button.active,
@@ -556,7 +565,7 @@ h1.page-title {
 }
 .mode-switch.compact button {
   flex: 1;
-  min-height: 34px;
+  min-height: 44px;
   padding: 4px 8px;
 }
 
@@ -660,7 +669,7 @@ h1.page-title {
 }
 .step-status {
   display: inline-block;
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: 700;
   text-transform: uppercase;
   padding: 1px 6px;
@@ -706,6 +715,7 @@ h1.page-title {
 .settings-panel {
   margin: 0;
   padding: var(--density-pad);
+  min-width: 0;
 }
 .setting-row {
   display: flex;
@@ -715,6 +725,7 @@ h1.page-title {
   padding: 12px 0;
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
+  min-width: 0;
 }
 .setting-row:last-of-type {
   border-bottom: none;
@@ -724,10 +735,12 @@ h1.page-title {
   border-radius: 10px;
   padding: 6px 10px;
   background: var(--card-elevated);
+  max-width: 100%;
+  min-width: 0;
 }
 .setting-row input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   accent-color: var(--accent);
   flex: none;
 }
@@ -821,12 +834,12 @@ h1.page-title {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: 700;
   color: var(--accent);
 }
 .orb-hint {
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   color: var(--sub);
 }
 .orb-note {
@@ -851,10 +864,16 @@ h1.page-title {
   }
   .settings-nav {
     flex-direction: row;
+    flex-wrap: wrap;
     overflow-x: auto;
     padding: 6px;
   }
+  .settings-nav .settings-search {
+    flex: 1 0 100%;
+    width: 100%;
+  }
   .settings-nav button {
+    width: auto;
     white-space: nowrap;
     flex: none;
   }
@@ -884,7 +903,7 @@ h1.page-title {
     overflow-x: auto;
   }
   nav button span {
-    font-size: 10px;
+    font-size: calc(10px * var(--text-scale));
   }
   .ideas {
     grid-template-columns: 1fr 1fr;

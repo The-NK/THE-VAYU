@@ -21,6 +21,8 @@ const IDLE: OrbView = {
   pcEnabled: false,
   dark: true,
   reducedMotion: false,
+  textScale: 100,
+  highContrast: false,
 };
 
 const act = (action: OrbAction) => void emitTo("main", "orb-action", action);
@@ -40,8 +42,27 @@ function Orb() {
     setSide(grown);
     setOpen(next);
     if (!next) act({ type: "seen" });
-    requestAnimationFrame(() => (next ? field.current : button.current)?.focus());
   }
+
+  const approvalKey = view.approval?.id ?? view.choice?.task ?? "";
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      if (!open) {
+        button.current?.focus();
+        return;
+      }
+      if (field.current) {
+        field.current.focus();
+        return;
+      }
+      const next =
+        document.querySelector<HTMLButtonElement>(".orb-window section footer button.primary") ??
+        document.querySelector<HTMLButtonElement>(".orb-window section .ask button") ??
+        document.querySelector<HTMLButtonElement>(".orb-window section footer button");
+      next?.focus();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [open, approvalKey]);
 
   useEffect(() => {
     const offs = [
@@ -54,10 +75,9 @@ function Orb() {
   }, []);
 
   // A question from Vayu must be seen, so it opens the panel by itself.
-  const approval = view.approval?.id ?? view.choice?.task;
   useEffect(() => {
-    if (approval) void toggle(true);
-  }, [approval]);
+    if (approvalKey) void toggle(true);
+  }, [approvalKey]);
 
   function drag(e: ReactPointerEvent) {
     const from = press.current;
@@ -112,6 +132,8 @@ function Orb() {
       className="orb-window"
       data-dark={view.dark}
       data-reduced-motion={view.reducedMotion}
+      data-text-scale={String(view.textScale ?? 100)}
+      data-contrast={view.highContrast ? "high" : "normal"}
       data-tone={meta.tone}
       data-left={side.left}
       data-up={side.up}
