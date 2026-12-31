@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `26f8fd8a43dfda710dba0da62d3c4cfbd91596a6`
+- Tested source SHA: `612d9a8e50504883fc812dc31d6093473f8e1e94`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -847,6 +847,12 @@ Tested source SHA: 7c028bc2d4c075c0b8d91b44826e139f82d03b3c. Verification: ruff 
 The skill registry has no vault or credential skill. Chat requests to add show or retrieve a provider key returned blocked and directed the owner to Owner AI Vault. The stored synthetic key was absent from the reply the credential list and the audit. A retrieve request previously returned sensitive_input and did not name the vault.
 
 Tested source SHA: 26f8fd8a43dfda710dba0da62d3c4cfbd91596a6. Verification: ruff clean; pytest **498 passed**; contract check 1125/1125 and 280/280. Pytest digest 3a72c47f29476ce52b939315bc6c160c098a6211d2b811a620d133f8117691ec. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1526, IMPLEMENTED_NOT_VERIFIED 822, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 111
+
+A user credential request with forged is_owner and role fields returned 422 invalid_input. A plain user credential request returned 403. The owner credential total stayed unchanged. Ordinary user calls to owner credential catalog usage and audit routes returned 403. Agent A still needs the admin page recording.
+
+Tested source SHA: 612d9a8e50504883fc812dc31d6093473f8e1e94. Verification: ruff clean; pytest **499 passed**; contract check 1125/1125 and 280/280. Pytest digest 0322ae93ee50f182ca76d92de174383477c9586131cbb7ee8645b635df0d46ac. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1524, IMPLEMENTED_NOT_VERIFIED 824, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
