@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `0f2364f34043f8d1f907f7acaa9378dead838371`
+- Tested source SHA: `9e53fdf2e30fbbae7ff8b4136a0df2581591acda`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -208,12 +208,22 @@ Interface note for Agent A: `POST /intent/dialogue` returns route, intent, revis
 
 Tested source SHA: `0f2364f34043f8d1f907f7acaa9378dead838371`. Verification on that commit: ruff clean; pytest **341 passed**; contract check retained 1125/1125 and 280/280. Pytest log digest `8172bb7a25a50f17cf775f2d4e60e6cd9c50d866f62844ddca528161bb39d734`. Evidence class INTEGRATION. Live provider probes remain unauthorized. Release stays **NOT READY**.
 
+## Repair wave 8
+
+Six holdout phrases were reserved in `docs/parallel/holdout-utterances.csv` before the target-count change. Digest `e958e277ac94f71d4554df0eb37f2bdbc62f58f96321b889efc0c1ccf9ebdb27`. Both the utterance planner and the dry adapter returned unclassified for all six. No task was created. This run shows safe refusal of unseen contexts. It does not show that unseen paraphrases are understood. AX-12.2 stays IMPLEMENTED_NOT_VERIFIED.
+
+`Move Notepad` now depends on the eligible count in the utterance context. Zero eligible returns DENY. One eligible returns REVIEW `window.move`. Two eligible returns CLARIFY. Dispatch stays 0 and the task list does not change. The command `Move Notepad` still returns unsupported. Native window observation remains for Agent A.
+
+Empty command text and numeric command text returned 422. A second device could not finish a job claimed by the bound PC.
+
+Tested source SHA: `9e53fdf2e30fbbae7ff8b4136a0df2581591acda`. Verification: ruff clean. The first full pytest on that commit reported 341 passed and 1 skipped. An immediate rerun reported **342 passed**. Pytest rerun digest `d9609b3abb163840df042d46f6b3106ed4e507770e53e0c6ed95b77fb6a296b6`. Evidence class INTEGRATION. Live provider probes remain unauthorized. Release stays **NOT READY**.
+
 ## Next executable action
 
-Reserve unseen paraphrases before any further intent tuning, then run the sealed holdout. Continue remaining offline research, file, vault and security rows. Live providers, reminder UI, AX-21.3 delayed reply and Agent C retest stay open.
+Continue remaining offline vault, research, recovery and security rows that have not been scored on this branch. Live providers, reminder UI, AX-21.3 delayed reply, command-path Notepad resolution and Agent C retest stay open.
 
 ```
-cd backend && python -m pytest -q tests/test_dialogue_plan.py tests/test_provider_status.py tests/test_notes_workflow.py
+cd backend && python -m pytest -q tests/test_utterance_plan.py tests/test_dialogue_plan.py tests/test_provider_status.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
