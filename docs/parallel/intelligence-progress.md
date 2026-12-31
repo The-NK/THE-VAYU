@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `cd8944f5f4e82186745cdf357f8560555a8e0969`
+- Tested source SHA: `dac77787e687197ad9ceb65986d63858da5d1dd3`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -272,12 +272,18 @@ Skill manifests now declare parameters, confirmation rules and verification meth
 
 Tested source SHA: `cd8944f5f4e82186745cdf357f8560555a8e0969`. Verification: ruff clean; pytest **365 passed**. Pytest digest `43626a06a2ab4d04edc718535f5a54939f23d06242a9415d79915cc1720b5c47`. Evidence class INTEGRATION. Release stays **NOT READY**.
 
+## Repair wave 16
+
+Conversation search now filters by title and folder. An empty history search returns alternative filters. A deleted conversation stays out of the later search. Plan `change it` with no referent asks which item and says nothing ran. Ask `What is the capital of France?` says the answer is not verified and does not invent Paris. Same-session `add 2 to that` still uses the prior calculation. User B cannot read owner history or research. Owner credential create returns a masked hint. Simulated 401 stays `invalid_credentials` and simulated 403 stays `entitlement_denied`. An expired session returns 401. Notes version 2 is refused and the file bytes stay unchanged. R37.08 is BLOCKED because no previous compatible schema exists to upgrade.
+
+Tested source SHA: `dac77787e687197ad9ceb65986d63858da5d1dd3`. Verification: ruff clean; pytest **370 passed**. Pytest digest `27bc480c4e6ef82286eebd2383a24e295e7d52e281a4a035276277ab2acc23ea`. Contract check retained 1125/1125 requirements and 280/280 scenarios. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2156, IMPLEMENTED_NOT_VERIFIED 197, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R61.05 stays open because no cancellable expensive-operation preview exists. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS.
+Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R61.05 stays open because no cancellable expensive-operation preview exists. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R59.03 stays open because a new task after credential revocation was not run.
 
 ```
-cd backend && python -m pytest -q tests/test_pairing_memory_and_injection.py
+cd backend && python -m pytest -q tests/test_history_intent_and_owner.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
