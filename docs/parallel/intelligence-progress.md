@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `aef6835cd90ad241f9c4f61963adead0411d57db`
+- Tested source SHA: `bc86239724e5c36c053e79f48836f9a3d50224b2`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -578,9 +578,15 @@ desktop.control stayed unavailable without a PC client. Local fallback kept paid
 
 Tested source SHA: aef6835cd90ad241f9c4f61963adead0411d57db. Verification: ruff clean; pytest **438 passed**; contract check 1125/1125 and 280/280. Pytest digest daf6508f0721c5c7d71e4fdebef9b6f8f8c5b349ede978453bacbc41fa8a1693. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1727, IMPLEMENTED_NOT_VERIFIED 622, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
 
+## Repair wave 66
+
+An offline credential test stayed configured_unverified. A simulated 401 stayed invalid_credentials. The secret was absent from the test response and the owner audit. R39.01 still needs a live credential validation.
+
+Tested source SHA: bc86239724e5c36c053e79f48836f9a3d50224b2. Verification: ruff clean; pytest **439 passed**; contract check 1125/1125 and 280/280. Pytest digest 217e757e5e6538d26e8e062375aaa880ddb3fd02f4fe827b035c40d1d83dd41b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1726, IMPLEMENTED_NOT_VERIFIED 623, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline intelligence rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. R159.06 stays BLOCKED because live provider calls were not authorized. R76.05 stays BLOCKED because no service was deployed. R94.05 stays BLOCKED because live search was not authorized. R94.06 stays open because an actual client was not used. R160.04 stays open because requirement mapping is incomplete. R01.02 stays open for Android and Rust runs. R18.07 stays open for a user-configured fallback order. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline intelligence rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. R159.06 stays BLOCKED because live provider calls were not authorized. R76.05 stays BLOCKED because no service was deployed. R94.05 stays BLOCKED because live search was not authorized. R94.06 stays open because an actual client was not used. R160.04 stays open because requirement mapping is incomplete. R01.02 stays open for Android and Rust runs. R18.07 stays open for a user-configured fallback order. R39.01 stays open for live credential validation. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
