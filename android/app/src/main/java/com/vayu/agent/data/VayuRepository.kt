@@ -146,7 +146,8 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         text: String,
         sessionId: String,
         isVoice: Boolean,
-        mode: com.vayu.agent.domain.model.AgentMode = com.vayu.agent.domain.model.AgentMode.AGENT
+        mode: com.vayu.agent.domain.model.AgentMode = com.vayu.agent.domain.model.AgentMode.AGENT,
+        idempotencyKey: String = UUID.randomUUID().toString()
     ): TaskFeedItem = withContext(Dispatchers.IO) {
         // Defense-in-depth: evaluate on-device BEFORE making any network call
         val localVerdict = LocalSafetyGuard.evaluateCommand(text)
@@ -175,7 +176,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         runCatching {
             val req = Request.Builder()
                 .url("$baseUrl/commands")
-                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .header("Idempotency-Key", idempotencyKey)
                 .post(payload.toString().toRequestBody(mediaJson))
                 .build()
             client.newCall(req).execute().use { resp ->
