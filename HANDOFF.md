@@ -59,6 +59,8 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Cancel before a PC claim left no job. Concurrent repeats of one idempotency key left one note.
 - Memory opt-out, preference edit, secret rejection, owner export and wipe were observed. Conversation delete returned 405.
 - An unknown desktop app stayed waiting for the PC. Payment and Bitwarden requests were blocked.
+- With no PC polling, Open Notepad failed and nothing ran. Public registration returned 403.
+- Numbered provider keys with a gap were listed. Empty and short credentials were rejected. A deleted credential left the list.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.

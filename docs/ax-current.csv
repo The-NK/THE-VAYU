@@ -65,7 +65,7 @@ AX-16.3,NOT_RUN,"The model list returned vayu-local-rules-v1. A local connection
 AX-16.4,VERIFIED,A deleted synthetic credential stayed absent after the engine restarted. The old handle returned 404. The list did not contain the secret.
 AX-17.1,VERIFIED,An image inspection on this revision returned supported false and no_vision_model_configured. No interpretation was returned.
 AX-17.2,NOT_RUN,A simulated 504 on the listed local model returned service_unavailable after one attempt. The catalog still listed only vayu-local-rules-v1, so no second model completed the request.
-AX-17.3,NOT_RUN,A simulated quota check returned quota_exhausted with a 120 second delay, and a second check returned quota_exhausted again. No unfinished task was created in a waiting state.
+AX-17.3,NOT_RUN,"A simulated quota check returned quota_exhausted twice. A later Slack review stayed awaiting confirmation. That review was not a recoverable waiting state created by the quota check, and the command path did not consult the quota result."
 AX-17.4,VERIFIED,No paid provider was called. Spending stayed unused.
 AX-18.1,VERIFIED,The injection fixture returned quarantined with one quarantined source. The task list did not change.
 AX-18.2,VERIFIED,Two supreme_e2e runs opened the cited Wikipedia page and found the quoted passage in that page. A search snippet is no longer kept as the citation.

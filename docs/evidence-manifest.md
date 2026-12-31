@@ -1,3 +1,23 @@
+# Owner, browser and credential checks · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY.
+
+| Check | Current observation |
+|---|---|
+| Browser native action | With no PC polling, capabilities said desktop control was unavailable. After the grant, Open Notepad failed because the PC was not connected. Nothing ran |
+| Dependency audit | Desktop `npm audit --omit=dev` reported 0 vulnerabilities. `pip-audit` was not installed in the backend environment. fastapi 0.170.5 MIT, pydantic 2.14.4 MIT, uvicorn 0.58.0 BSD-3-Clause, cryptography 51.0.1 Apache-2.0 OR BSD-3-Clause |
+| Render blueprint | `render.yaml` still names the backend Dockerfile, `/health`, and pairing, encryption and CORS with sync false |
+| Owner bootstrap | Public registration returned 403. The owner key paired as owner |
+| Fresh credential | Pairing then add returned 200 with a masked hint and no raw value. A stale reauth window was not exercised |
+| Forged owner | Extra role fields returned 422. The same request without those fields returned 403 owner_required |
+| Assistant vault | Save a provider credential returned Unsupported command. The synthetic secret was absent |
+| Secret reads | List, impact, models, diagnostics and catalog omitted the synthetic secret. The engine log contained no copy |
+| Key discovery | Base, slot 1, slot 3 and slot 8 were listed. The empty slot 4 was skipped. Raw values were absent |
+| Invalid credential | Empty and short values returned 422. The stored count stayed 0 |
+| Credential delete | Delete returned 200. The credential left the list. An OpenAI check returned not_configured and named the local rules model |
+
+---
+
 # Cancel, memory and safety checks · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-052 through AT-085 stayed at their stored labels.
