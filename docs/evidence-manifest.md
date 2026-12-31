@@ -1,3 +1,16 @@
+# Cross-account tasks, attachments and backup · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Cross-account task | A second account read and cancel of the owner's task id returned 403 forbidden. A missing task id returned 404 Task not found |
+| Attachment size | A declared size above 5 MB returned 413 attachment_too_large. Decompression was not exercised |
+| Image inspect | An image inspection returned supported false and no_vision_model_configured |
+| Secondary backup | A secondary account backup request returned 403 owner_required |
+
+---
+
 # Unsupported Slack, multilingual PDF and null totals · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
