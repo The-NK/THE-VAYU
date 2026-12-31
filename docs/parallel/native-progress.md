@@ -10,8 +10,9 @@ Private checkpoint on the isolated Agent A desktop-voice worktree. The central A
 - Starting head: `4b458602cf602110efeb434aeb7ed0cbe46b52da`
 - Tested product revision: `04665d1d615c916e45ae07e31195449aaf0e7632`
 - Follow-up harness: `desktop/voice_gates.mjs` on this checkpoint commit. Product source was not changed in the follow-up.
+- Speech-boundary follow-up: live `/voice/transcribe` against a disposable engine. Product source was not changed.
 - Documentation revision: this checkpoint commit, recorded after the product commit
-- Runner: Windows Server 2022 VM, one interactive desktop, no `Win32_SoundDevice`, no audio PnP device, no second monitor, no NVDA, no TalkBack
+- Runner: Windows Server 2022 VM, one interactive desktop, Audiosrv Stopped, no `Win32_SoundDevice`, no audio PnP device, no MMDevices capture or render endpoint, no second monitor, no NVDA, no TalkBack
 - Toolchain observed this run: Node v22.24.0, Edge headless as the browser executable
 - Installed app: not replaced. No installed Vayu executable was opened.
 - Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking and closing still ask first
@@ -77,6 +78,33 @@ Product source stayed at `04665d1`. This VM still lists no sound device. Wake st
 
 Cancelled-session isolation: a cancelled listen uploaded no audio. A cancelled Understanding session had already started one engine upload; the later session still ignored that transcript and stayed Listening.
 
+## Follow-up · AX-13 speech boundary, corpus and wake recheck
+
+Product source stayed at `04665d1`. Agent B backend was not edited. Wake stayed off. Rechecked before any BLOCKED mark:
+
+- Microphone and endpoints: Audiosrv Stopped. `Win32_SoundDevice` 0. AudioEndpoint 0. MMDevices Capture and Render keys absent.
+- Desktop Vosk worker: `desktop/public/english.tar.gz` is absent, so the browser worker model is not installed.
+- TinyASR on this VM at the start of the recheck: no `tinyasr.dll`, no packs, `VAYU_SPEECH_DIR` unset. `/capabilities.speech_languages` was `[]`.
+- Corpus: no `.wav` or `.flac` under `C:\agent`. Missing FLEURS files: the earlier 60-clip set, 20 English, 20 Hindi and 20 Telugu, plus the earlier hash manifest and file-mode hypotheses. Missing holdout files: 28 held-out Telugu command clips and the other held-out language clips. Missing probe fixtures: `en.wav`, `hi.wav`, `te.wav`. Missing wake files: held-out clean and similar wake clips, and a frozen wake configuration.
+- For the live boundary only, a temp folder outside the repository received a freshly compiled `tinyasr.dll` SHA-256 `649689AF2E9FF86C9A3CE10779CA66FA542B629A859FA22F4C6A7924CF3E7269`, pinned `en-es-it-pt.tzf.gz` `7F2DCFCF16ABD076769291AFF538AFA48AE08697C1EC69B90C7B9896F28B2E20` and `silero_vad.onnx.gz` `4F4FD094F7D05A852D037C5C190C91FD2C0B87047F4F788DA63AD7322E7FBC13`. Those files are not the FLEURS corpus.
+
+These HTTP observations used the normal `/voice/transcribe` boundary. They are not physical-microphone evidence.
+
+| Check | Result |
+| --- | --- |
+| `backend/tests/test_local_speech.py` and `test_tinyasr.py` | 42 passed. Unit tests, not a live microphone. |
+| No speech dir, English silence WAV | 409 `speech_language_not_installed`. Malformed also 409 because language availability is checked first. |
+| English pack installed, 0.5 s silence WAV | 200, text empty, `stored` false, tasks 0, health ok |
+| Malformed, empty, stereo, 44100 Hz | 422 `invalid_audio_format` |
+| French or Hindi with only the English pack | 409 `speech_language_not_installed` |
+| `/voice/validate` short silent WAV of 100 samples | 200, `stored` false |
+| `/voice/validate` 0.5 s silent WAV | 413 `payload_too_large` because JSON bodies stay under 16384 bytes. Agent B owns that limit. Desktop was not changed. |
+| Abort a 12 s silence transcribe after 400 ms, then a new session | New session 200, empty text, health ok, tasks 0 |
+| Desktop against the live engine, stand-in track | Listening, then tone and silence. Notice `No final speech detected. Check the draft.` Draft `keep engine draft` stayed. Stop ended tracks. Later Dictate reached Listening with `typed after cancel`. |
+| `desktop/voice_gates.mjs` | 21 stand-in cases passed again |
+
+AX-13.3 is IMPLEMENTED_NOT_VERIFIED from the live boundary. AX-13.4 is IMPLEMENTED_NOT_VERIFIED from cancel-then-new-session on that boundary and the desktop stand-in session. Neither closes a physical-microphone row. AX-13.1 and AX-13.2 stay BLOCKED until the missing corpus files return. AX-14.1 stays BLOCKED: wake clips are absent and wake stays off.
+
 ## Checkpoint · AX-14.2 / AX-14.3 desktop voice denial and typed fallback
 
 | Record | Observed value or stable reference |
@@ -98,17 +126,20 @@ Cancelled-session isolation: a cancelled listen uploaded no audio. A cancelled U
 
 Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN` unless a previous Agent A checkpoint already changed them. No parallel row is `VERIFIED`.
 
-- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, AX-14.2, AX-14.3, BX-047, BX-048, BX-050, BX-066
-- BLOCKED: BX-024, AX-27.1
-- AX-14.1 remains NOT_RUN here. Wake stays off. No held-out clip run.
+- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, AX-13.3, AX-13.4, AX-14.2, AX-14.3, BX-047, BX-048, BX-050, BX-066
+- BLOCKED: AX-13.1, AX-13.2, AX-14.1, BX-024, AX-27.1
 - AX-14.4 remains NOT_RUN. Stand-in push-to-talk started only after Dictate while wake stayed off. The failed wake-threshold path was not run.
+- Resume AX-13.1: restore the 60 hashed FLEURS clips, the earlier hash manifest and the earlier file-mode hypotheses, then replay.
+- Resume AX-13.2: restore the held-out command clips, including the 28 Telugu clips.
+- Resume AX-14.1: restore held-out wake clips and a frozen configuration. Do not enable wake unless that configuration meets 90 percent found and 5 percent false accept.
+- Resume BX-024: installed lifecycle and capture after Stop on a machine with a microphone.
 - Central `docs/ax-current.csv` unchanged
 - Installed, physical microphone, second-monitor, NVDA, TalkBack and pairing checks remain open
 - Release recommendation: **NOT READY**
 
 ## Next independent action
 
-Agent C can inspect `04665d1d615c916e45ae07e31195449aaf0e7632` and this checkpoint. Remaining desktop voice work needs an authorized installed candidate and a microphone. Do not replace the installed app from this branch. Do not enable wake.
+Agent C can inspect `04665d1d615c916e45ae07e31195449aaf0e7632` and this checkpoint. Restore the missing FLEURS, holdout and wake files before AX-13.1, AX-13.2 and AX-14.1 can run. Remaining desktop voice work also needs an authorized installed candidate and a microphone. Do not replace the installed app from this branch. Do not enable wake.
 
 ## Interface proposal
 
