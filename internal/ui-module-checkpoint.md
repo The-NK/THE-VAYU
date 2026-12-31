@@ -4,6 +4,7 @@ Agent A worker for premium floating UI and accessibility.
 Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
 Reset base: `5f1245a462b1083eedc16fc39dc54fc7745e8c94` (`origin/cursor/native-product-agent-a-be14`)
+Product commit: `d0f2170bd132313ea38c43c9b111b13af59790c6`
 
 ## Already completed (do not redo)
 
@@ -14,6 +15,8 @@ Reset base: `5f1245a462b1083eedc16fc39dc54fc7745e8c94` (`origin/cursor/native-pr
 - 320px Assistant intercept: narrow nav inset and nav stacking above the orb
 
 ## This pass
+
+Commit: `d0f2170bd132313ea38c43c9b111b13af59790c6`
 
 R09.03 asked for drag and snap. `orbSnapEdge` was stored and unused. The in-page orb clamped and did not snap.
 
