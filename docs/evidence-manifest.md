@@ -1,3 +1,19 @@
+# Pairing, wipe, timezone and reconnect checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
+
+| Check | Current observation |
+|---|---|
+| AT-054 | A planned note task kept the same id and `planned` status after the engine restarted. Unfinished stage counters were not recounted |
+| AT-057 | A local WebSocket replay after sequence 1 returned sequence 2 and no duplicate sequence |
+| AT-064 | Wiping memory removed the saved city Surat |
+| AT-065 | Redeeming a challenge after its 15-second lifetime returned 410 `challenge_expired` |
+| AT-066 | Redeeming the owner challenge as account `other` returned 403 `wrong_account` |
+| AT-082 | A WebSocket from origin `http://evil.example` was rejected with HTTP 403 |
+| AT-089 | `2026-12-31T09:00:00` in Asia/Kolkata and `2026-12-31T03:30:00` in UTC both stored `2026-12-31T03:30:00+00:00` |
+
+---
+
 # Accessibility, duplicate and delete checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Browser checks used Edge. NVDA was not used.
