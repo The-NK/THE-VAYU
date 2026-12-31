@@ -1,3 +1,16 @@
+# Attachment inspect · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Text metadata | A 12-byte text attachment returned supported, local_sandbox. The route did not read file contents |
+| Image | An image attachment returned supported false and no_vision_model_configured |
+| Size | A 6 MiB attachment returned 413 attachment_too_large |
+| Daylight time | 02:30 on 8 March 2026 in America/New_York returned nonexistent_local_time_choose_another_time. 01:30 on 1 November 2026 returned ambiguous_local_time_specify_utc_offset |
+
+---
+
 # Device revoke and repeated-task memory · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX-25.3 stayed NOT_RUN.
