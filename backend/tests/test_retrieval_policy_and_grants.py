@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import socket
+import urllib.error
 import urllib.request
+import zlib
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -995,3 +997,233 @@ def test_typed_search_request_locators_and_research_delete(world, monkeypatch):
     assert captured
     assert "sroffset=4" in captured[0]
     assert "srlimit=4" in captured[0]
+
+
+def test_retrieval_policy_presets_claims_and_cache(world, monkeypatch):
+    _cfg, app, owner, _other, _user = world
+    assert owner.post("/research/fetch-url", json={"url": "http://example.com/"}).status_code == 403
+    assert owner.post("/research/fetch-url", json={"url": "https://127.0.0.1/secret"}).status_code == 403
+    assert owner.post("/research/fetch-url", json={"url": "https://169.254.169.254/latest"}).status_code == 403
+    assert (
+        owner.post(
+            "/research/query",
+            json={"query": "latency study", "target_url": "https://127.0.0.1/secret"},
+        ).status_code
+        == 403
+    )
+    monkeypatch.setattr(socket, "getaddrinfo", _public_addrinfo)
+    handler = _SafeRedirectHandler(max_redirects=3)
+    request = urllib.request.Request("https://docs.example.test/page")
+    for _ in range(3):
+        handler.redirect_request(request, None, 302, "Found", {}, "https://docs.example.test/next")
+    with pytest.raises(ResearchSecurityError, match="Too many redirects"):
+        handler.redirect_request(request, None, 302, "Found", {}, "https://docs.example.test/next")
+    from vayu_engine.research.retrieval import check_decompression_bounds
+
+    with pytest.raises(RetrievalError, match="decompression_ratio_limit_exceeded"):
+        check_decompression_bounds(zlib.compress(b"a" * 20000))
+
+    timeouts: list[float] = []
+
+    class _Html:
+        def __init__(self):
+            self.headers = {"Content-Type": "text/html"}
+
+        def geturl(self):
+            return "https://docs.example.test/page"
+
+        def read(self, size):
+            body = (
+                b"<html><head><title>Latency</title>"
+                b"<meta name='date' content='2026-11-01'>"
+                b"<meta name='last-modified' content='2026-11-20'></head>"
+                b"<body><p>The latency study recorded a median response of 42 ms across the opened document.</p>"
+                b"<a href='https://docs.example.test/more'>more</a></body></html>"
+            )
+            return body[:size]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    class _Open:
+        def open(self, req, timeout=None):
+            del req
+            timeouts.append(timeout)
+            return _Html()
+
+    monkeypatch.setattr(
+        "vayu_engine.research.retrieval.urllib.request.build_opener",
+        lambda *args, **kwargs: _Open(),
+    )
+    fetched = PublicSourceRetriever(timeout_seconds=3).fetch("https://docs.example.test/page")
+    assert timeouts == [3]
+    assert fetched["retrieval_status"] == "retrieved"
+    assert fetched["title"] == "Latency"
+    assert fetched["published_at"] == "2026-11-01"
+    assert fetched["modified_at"] == "2026-11-20"
+    assert fetched["links"]
+    assert "42 ms" in fetched["main_text"]
+
+    class _Denied:
+        def open(self, req, timeout=None):
+            del req, timeout
+            raise urllib.error.HTTPError(
+                "https://docs.example.test/denied", 403, "Forbidden", hdrs=None, fp=None
+            )
+
+    monkeypatch.setattr(
+        "vayu_engine.research.retrieval.urllib.request.build_opener",
+        lambda *args, **kwargs: _Denied(),
+    )
+    denied = PublicSourceRetriever().fetch("https://docs.example.test/denied")
+    assert denied["retrieval_status"] == "blocked"
+    assert "main_text" not in denied
+
+    passage = "The latency study recorded a median response of 42 ms across the opened document."
+
+    class _Target:
+        def fetch(self, url, max_bytes_override=None):
+            del max_bytes_override
+            return {
+                "retrieval_status": "retrieved",
+                "title": "Latency",
+                "main_text": passage,
+                "sections": [{"locator": "sec_2/p_1", "text": passage}],
+                "final_url": url,
+                "retrieved_at": "2026-12-01T00:00:00+00:00",
+                "published_at": "2026-11-01",
+                "modified_at": "2026-11-20",
+            }
+
+    app.state.vayu.research.retriever = _Target()
+    direct = owner.post(
+        "/research/query",
+        json={
+            "query": "latency study",
+            "target_url": "https://docs.example.test/latency",
+            "force_refresh": True,
+        },
+    ).json()
+    assert direct["source_mode"] == "direct_url"
+    assert direct["evidence"][0]["retrieval_status"] == "opened"
+    assert direct["citations"][0]["url"] == "https://docs.example.test/latency"
+    assert direct["claim_support"]["links"][0]["statement_kind"] == "exact"
+
+    quick = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict", "preset": "quick"},
+    ).json()
+    assert quick["preset"] == "quick"
+    assert quick["budget"]["max_results"] == 2
+    assert quick["budget"]["max_calls"] == 1
+    standard = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict", "preset": "standard"},
+    ).json()
+    assert len(standard["evidence"]) >= 2
+    assert standard["conflict_detected"] is True
+    assert standard["claim_support"]["snippet_only"] is True
+    assert standard["claim_support"]["links"][0]["statement_kind"] == "limited"
+    deep = owner.post(
+        "/research/query",
+        json={"query": "Estimate study in 2024", "test_fixture": "conflict", "preset": "deep"},
+    ).json()
+    assert deep["outline"]
+    assert deep["source_review"]["event_year"] == "2024"
+    assert deep["stop_reason"]
+    approx = owner.post(
+        "/research/query",
+        json={
+            "query": "Estimate study",
+            "test_fixture": "conflict",
+            "proposed_answer": "The estimate is approximately 12 ms.",
+        },
+    ).json()
+    assert approx["claim_support"]["links"][0]["statement_kind"] == "approximation"
+    invented = owner.post(
+        "/research/query",
+        json={
+            "query": "Estimate study",
+            "test_fixture": "conflict",
+            "proposed_answer": "See cite:missing-source for the figure.",
+        },
+    ).json()
+    assert "cite:missing-source" not in invented["answer"]["text"]
+    assert "unknown source" in (invented["uncertainty_note"] or "")
+    long_quote = build_citations(
+        [
+            {
+                "retrieval_status": "opened",
+                "final_url": "https://docs.example.test/long",
+                "title": "Long",
+                "snippet": "opened passage " * 30,
+                "source_id": "long",
+            }
+        ]
+    )
+    assert long_quote[0]["truncated"] is True
+    primary = review_research_evidence(
+        "official latency study",
+        [
+            {
+                "title": "Official",
+                "url": "https://docs.example.test/official",
+                "snippet": passage,
+                "trust_tier": "official",
+                "retrieval_status": "opened",
+                "published_at": "2026-11-01T00:00:00+00:00",
+            }
+        ],
+        retrieved_at="2026-12-31T00:00:00+00:00",
+        question_type="official",
+    )
+    assert primary["evidence"][0]["source_role"] == "primary"
+
+    searches = {"count": 0}
+
+    class _Wiki:
+        def search(self, query, *, limit=4, page=1, locale="en"):
+            del query, limit, page, locale
+            searches["count"] += 1
+            return [
+                {
+                    "title": "Latency",
+                    "url": "https://docs.example.test/latency",
+                    "snippet": passage,
+                    "source_id": "wiki:1",
+                    "trust_tier": "public_encyclopedia",
+                    "published_at": datetime.now(UTC).isoformat(),
+                }
+            ]
+
+    app.state.vayu.research.live_provider = _Wiki()
+    app.state.vayu.research.retriever = None
+    first = owner.post(
+        "/research/query",
+        json={"query": "latency cache", "force_refresh": True, "freshness_days": 3650},
+    ).json()
+    assert first["cached"] is False
+    second = owner.post(
+        "/research/query",
+        json={"query": "latency cache", "freshness_days": 3650},
+    ).json()
+    assert second["cached"] is True
+    assert searches["count"] == 1
+    cache_key = next(key for key in app.state.vayu.research._cache if "latency cache" in key)
+    app.state.vayu.research._cache[cache_key]["retrieved_at"] = "2010-01-01T00:00:00+00:00"
+    refreshed = owner.post(
+        "/research/query",
+        json={"query": "latency cache", "freshness_days": 3650},
+    ).json()
+    assert refreshed["cached"] is False
+    assert refreshed["stale_cache"] is True
+    assert searches["count"] == 2
+    forced = owner.post(
+        "/research/query",
+        json={"query": "latency cache", "force_refresh": True, "freshness_days": 3650},
+    ).json()
+    assert forced["cached"] is False
+    assert searches["count"] == 3

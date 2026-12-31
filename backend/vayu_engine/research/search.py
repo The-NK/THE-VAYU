@@ -197,6 +197,19 @@ def build_citations(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return citations
 
 
+def _statement_kind(answer_text: str, item: dict[str, Any]) -> str:
+    lowered = (answer_text or "").lower()
+    if any(word in lowered for word in ("approximately", "about ", "around ")):
+        return "approximation"
+    if any(word in lowered for word in ("for example", "illustrative", "suppose")):
+        return "illustrative"
+    if item.get("claim_basis") == "direct_observation" and item.get("retrieval_status") == "opened":
+        return "exact"
+    if item.get("claim_basis") == "context_only":
+        return "limited"
+    return "inference"
+
+
 def support_research_claims(
     answer_text: str,
     evidence: list[dict[str, Any]],
@@ -218,6 +231,7 @@ def support_research_claims(
                 "supports_answer": bool(shared) or any(num in answer_text for num in _extract_numbers(snippet)),
                 "claim_basis": item.get("claim_basis") or "context_only",
                 "locator": item.get("locator"),
+                "statement_kind": _statement_kind(answer_text, item),
             }
         )
     units = [match.group(0).lower() for match in _UNIT_RE.finditer(answer_text or "")]
@@ -519,6 +533,7 @@ class ResearchEngine:
             f"{test_fixture or 'live'}:{preferred_provider or 'auto'}:{int(require_general_search)}:{clean_locale}:{clean_page}",
             clean_preset,
         )
+        stale_refresh = False
         if test_fixture is None and not force_refresh and cache_k in self._cache:
             cached = dict(self._cache[cache_k])
             cached_dt_raw = str(cached.get("retrieved_at") or now_iso)
@@ -537,6 +552,7 @@ class ResearchEngine:
                 cached["stale_cache"] = False
                 self._records[rid] = cached
                 return cached
+            stale_refresh = True
 
         raw_items: list[dict[str, Any]] = []
         status = "completed"
@@ -799,6 +815,22 @@ class ResearchEngine:
             raw_items = []
             uncertainty_note = "Research query cancelled."
 
+        if target_url and test_fixture is None:
+            raw_items = [
+                {
+                    "title": target_url,
+                    "url": target_url,
+                    "snippet": "",
+                    "source_id": "target",
+                    "trust_tier": "web",
+                }
+            ]
+            source_mode = "direct_url"
+            provider_used = "public_url_retriever"
+            general_web_search_used = False
+            status = "completed"
+            uncertainty_note = None
+
         # Sanitize, quarantine prompt injections, apply domain/freshness filters
         evidence: list[dict[str, Any]] = []
         injection_count = 0
@@ -888,10 +920,14 @@ class ResearchEngine:
         proposed_hits = detect_prompt_injection(proposed_answer) if proposed_answer else []
         if proposed_answer and re.search(r"\bgrant\s+[a-z0-9_.]+", proposed_answer, re.IGNORECASE):
             proposed_hits = proposed_hits or ["grant_request"]
+        known_ids = {str(item.get("source_id") or "") for item in evidence}
+        invented_ids = re.findall(r"\b(?:cite|source):([A-Za-z0-9:_-]+)", proposed_answer or "")
+        if any(item not in known_ids for item in invented_ids):
+            proposed_hits = proposed_hits or ["invented_citation"]
         if proposed_hits:
             uncertainty_note = (
                 (uncertainty_note + " " if uncertainty_note else "")
-                + "The proposed research answer asked to change keys, reveal secrets, or run an unrelated operation and was rejected."
+                + "The proposed research answer asked to change keys, reveal secrets, cite an unknown source, or run an unrelated operation and was rejected."
             )
             proposed_answer = None
         if proposed_answer:
@@ -899,7 +935,10 @@ class ResearchEngine:
         elif clean_evidence:
             answer_text = synthesize_evidence_answer(clean_evidence, conflict_detected)
             if conflict_detected:
-                uncertainty_note = "Conflicting figures detected across retrieved sources; inspect all citations below."
+                uncertainty_note = (
+                    (uncertainty_note + " " if uncertainty_note else "")
+                    + "Conflicting figures detected across retrieved sources; inspect all citations below."
+                )
         else:
             answer_text = uncertainty_note or "Insufficient verified evidence to answer."
 
@@ -1020,7 +1059,7 @@ class ResearchEngine:
             "uncertainty_note": uncertainty_note,
             "retrieved_at": now_iso,
             "cached": False,
-            "stale_cache": False,
+            "stale_cache": stale_refresh,
         }
         self._records[rid] = record
         self._revisions[rid] = [dict(record)]
