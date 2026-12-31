@@ -657,8 +657,8 @@ class CommandViewModel(
     }
 
     private suspend fun refreshAuditAndSecurity(started: Int = generation) {
-        val audit = repository.fetchAuditLog()
-        val security = repository.fetchSecurityStatus()
+        val audit = repository.readAuditLog()
+        val security = repository.readSecurityStatus()
         if (!live(started)) return
         if (!repository.paired()) {
             val draft = _uiState.value.commandInput
@@ -668,8 +668,8 @@ class CommandViewModel(
         }
         _uiState.update { state ->
             state.copy(
-                auditEntries = audit,
-                securityStatus = security
+                auditEntries = audit ?: state.auditEntries,
+                securityStatus = security ?: state.securityStatus
             )
         }
     }

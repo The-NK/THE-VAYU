@@ -314,4 +314,88 @@ class SessionRestoreTest {
         assertTrue(memoryReads > 1)
         assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
     }
+
+    @Test
+    fun failedAuditAndSecurityReadsKeepThePreviouslyShownState() = runBlocking {
+        var auditReads = 0
+        var securityReads = 0
+        val audit =
+            """[{"entry_id":"a1","timestamp":"now","device":"android","action_type":"open","summary":"Opened Notepad.","verdict":"allow","risk_level":"low","outcome":"completed","reason":"ok"}]"""
+        val security =
+            """{"sandbox_active":true,"memory_encrypted_at_rest":true,"hard_blocks_enforced":["bank"],"blocked_attempts_logged":2}"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path.startsWith("/audit") -> {
+                        auditReads += 1
+                        if (auditReads == 1) MockResponse().setBody(audit)
+                        else MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    path == "/security/status" -> {
+                        securityReads += 1
+                        if (securityReads == 1) MockResponse().setBody(security)
+                        else MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (model.uiState.value.auditEntries.none { it.entryId == "a1" } ||
+                !model.uiState.value.securityStatus.sandboxActive
+            ) delay(20)
+        }
+        model.refreshDashboard()
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("a1", model.uiState.value.auditEntries.single().entryId)
+        assertEquals("Opened Notepad.", model.uiState.value.auditEntries.single().summary)
+        assertTrue(model.uiState.value.securityStatus.sandboxActive)
+        assertTrue(model.uiState.value.securityStatus.memoryEncrypted)
+        assertEquals(1, model.uiState.value.securityStatus.hardBlocksActive)
+        assertEquals(2, model.uiState.value.securityStatus.blockedAttemptsLogged)
+        assertTrue(auditReads > 1)
+        assertTrue(securityReads > 1)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun successfulEmptyAuditReadMayClearThePreviouslyShownEntries() = runBlocking {
+        var auditReads = 0
+        val audit =
+            """[{"entry_id":"a1","timestamp":"now","device":"android","action_type":"open","summary":"Opened Notepad.","verdict":"allow","risk_level":"low","outcome":"completed","reason":"ok"}]"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path.startsWith("/audit") -> {
+                        auditReads += 1
+                        if (auditReads == 1) MockResponse().setBody(audit)
+                        else MockResponse().setBody("[]")
+                    }
+                    path == "/security/status" -> MockResponse().setBody(
+                        """{"sandbox_active":true,"memory_encrypted_at_rest":true,"hard_blocks_enforced":[],"blocked_attempts_logged":0}"""
+                    )
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (model.uiState.value.auditEntries.none { it.entryId == "a1" }) delay(20)
+        }
+        model.refreshDashboard()
+        withTimeout(10_000) { while (model.uiState.value.auditEntries.isNotEmpty()) delay(20) }
+        assertTrue(model.uiState.value.paired)
+        assertTrue(model.uiState.value.auditEntries.isEmpty())
+        assertTrue(auditReads > 1)
+    }
 }

@@ -355,17 +355,23 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         }.getOrNull()?.takeIf { live(started, active) }
     }
 
-    suspend fun fetchAuditLog(): List<AuditRecord> = withContext(Dispatchers.IO) {
+    /**
+     * Audit entries as the engine sees them now, or null when the list can't
+     * be read. Null is not an empty audit list and must not clear shown entries.
+     * A successful empty read still returns an empty list.
+     */
+    suspend fun readAuditLog(): List<AuditRecord>? = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
         runCatching {
-            val started = epoch
-            val active = connection
             val req = Request.Builder().url("${active.url}/audit?limit=50").get().build()
             active.client.newCall(req).execute().use { resp ->
-                val raw = resp.body?.string().orEmpty()
-                json.decodeFromString<List<AuditRecord>>(raw)
-            }.takeIf { live(started, active) } ?: emptyList()
-        }.getOrDefault(emptyList())
+                json.decodeFromString<List<AuditRecord>>(resp.body?.string().orEmpty())
+            }
+        }.getOrNull()?.takeIf { live(started, active) }
     }
+
+    suspend fun fetchAuditLog(): List<AuditRecord> = readAuditLog().orEmpty()
 
     suspend fun reverseAuditEntry(entryId: String): Boolean = withContext(Dispatchers.IO) {
         val started = epoch
@@ -488,7 +494,11 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         }.getOrDefault(false) && live(started, active)
     }
 
-    suspend fun fetchSecurityStatus(): SecurityDashboardUi = withContext(Dispatchers.IO) {
+    /**
+     * Security status as the engine sees it now, or null when it can't be read.
+     * Null is not a default dashboard and must not clear a shown status.
+     */
+    suspend fun readSecurityStatus(): SecurityDashboardUi? = withContext(Dispatchers.IO) {
         val started = epoch
         val active = connection
         runCatching {
@@ -501,9 +511,11 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                     hardBlocksActive = (obj["hard_blocks_enforced"] as? JsonArray)?.size ?: 0,
                     blockedAttemptsLogged = obj["blocked_attempts_logged"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
                 )
-            }.takeIf { live(started, active) } ?: SecurityDashboardUi()
-        }.getOrDefault(SecurityDashboardUi())
+            }
+        }.getOrNull()?.takeIf { live(started, active) }
     }
+
+    suspend fun fetchSecurityStatus(): SecurityDashboardUi = readSecurityStatus() ?: SecurityDashboardUi()
 
     private fun parseTaskSession(obj: JsonObject): TaskFeedItem {
         val rawStatus = obj["status"]?.jsonPrimitive?.content ?: "failed"
