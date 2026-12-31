@@ -80,10 +80,23 @@ async function stubEngine(page, extra = {}) {
       };
     else if (path === "/research/query") {
       extra.researchQueries = (extra.researchQueries || 0) + 1;
+      extra.researchAuth = req.headers()["authorization"] || "";
+      extra.researchAuths = extra.researchAuths || [];
+      extra.researchAuths.push(extra.researchAuth);
       extra.researchAborted = false;
       req.signal?.addEventListener?.("abort", () => {
         extra.researchAborted = true;
       });
+      if (extra.failResearch) {
+        return route.fulfill({
+          status: extra.failResearch,
+          headers: CORS,
+          contentType: "application/json",
+          body: JSON.stringify({
+            detail: extra.failResearchDetail || "research failed",
+          }),
+        });
+      }
       if (extra.holdResearch) await extra.holdResearch;
       body = extra.researchResult || {
         research_id: "res_" + extra.researchQueries,
@@ -1235,6 +1248,92 @@ try {
     await page.getByText("second research answer").waitFor();
     assert.equal(await page.getByText("late resynthesize answer").count(), 0);
     passed.push("a new search ignores a late re-synthesize revision");
+    await page.close();
+  }
+
+  {
+    const extra = { researchQueries: 0, researchAuths: [] };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.evaluate(async () => {
+      const client = await import("/src/api/client.ts");
+      client.endSession();
+    });
+    await page.getByLabel("Research query").fill("signed out query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: /Pair again/i }).waitFor();
+    assert.match(
+      await page.getByRole("alert").filter({ hasText: /Pair again/i }).innerText(),
+      /Pair again/i,
+    );
+    assert.equal(extra.researchQueries, 0);
+    assert.equal(
+      extra.researchAuths.some((auth) => !auth || auth === "Bearer" || auth === "Bearer "),
+      false,
+    );
+    passed.push("signed-out research search does not send an empty bearer");
+    await page.close();
+  }
+
+  {
+    const shaped = "a".repeat(64);
+    const extra = {
+      failResearch: 500,
+      failResearchDetail: `leak Bearer token-a and ${shaped}`,
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").fill("redact query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: /leak|redacted|fail/i }).waitFor();
+    const notice = await page
+      .getByRole("alert")
+      .filter({ hasText: /leak|redacted|fail/i })
+      .innerText();
+    assert.doesNotMatch(notice, /token-a/);
+    assert.doesNotMatch(notice, new RegExp(shaped));
+    assert.match(notice, /\[redacted\]/);
+    passed.push("research engine errors redact bearer tokens and pairing-shaped secrets");
+    await page.close();
+  }
+
+  {
+    let release;
+    const hold = new Promise((r) => {
+      release = r;
+    });
+    const extra = {
+      holdResearch: hold,
+      researchAnswer: "late signed-out research answer",
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").fill("late session query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await page.evaluate(async () => {
+      const client = await import("/src/api/client.ts");
+      client.endSession();
+    });
+    release();
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByText("late signed-out research answer").count(), 0);
+    passed.push("a research result after sign-out is discarded");
     await page.close();
   }
 

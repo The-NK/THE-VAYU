@@ -13,7 +13,7 @@ import {
   Square,
   XCircle,
 } from "lucide-react";
-import { sessionToken, vayuApi } from "../api/client";
+import { sessionEpoch, sessionToken, vayuApi } from "../api/client";
 import type {
   FetchedUrlResult,
   ResearchProviderCapabilities,
@@ -30,12 +30,41 @@ function isAbort(err: unknown) {
   );
 }
 
+function sessionEnded() {
+  return new DOMException("Session ended.", "AbortError");
+}
+
+function keepSession(epoch: number) {
+  if (epoch !== sessionEpoch()) throw sessionEnded();
+}
+
+function redactResearchError(message: string, secret: string) {
+  let text = message.replace(/Bearer\s+\S+/gi, "Bearer [redacted]");
+  if (secret) text = text.split(secret).join("[redacted]");
+  return text.replace(/\b[0-9a-f]{64}\b/gi, "[redacted]");
+}
+
+function explainResearchError(code: string, secret: string) {
+  const safe = redactResearchError(code, secret);
+  return safe === "sensitive_input"
+    ? "That looks like a password, code or other secret, so Vayu didn’t use or save it."
+    : safe === "origin_denied"
+      ? "This Vayu window is not an allowed engine origin."
+      : safe === "session_limit"
+        ? "This engine already has the maximum number of signed-in sessions. Disconnect another session, then pair again."
+        : safe.replaceAll("_", " ");
+}
+
 async function enginePost<T>(
   path: string,
   payload: unknown,
   signal: AbortSignal,
   timeoutMs: number,
 ): Promise<T> {
+  const epoch = sessionEpoch();
+  const credential = sessionToken();
+  keepSession(epoch);
+  if (!credential) throw new Error("Pair again with your engine key.");
   const url = new URL(ENGINE);
   if (
     url.protocol !== "https:" &&
@@ -49,20 +78,29 @@ async function enginePost<T>(
     signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + sessionToken(),
+      Authorization: "Bearer " + credential,
       "X-Vayu-Client-Version": "0.4.0",
     },
     body: JSON.stringify(payload),
   });
+  keepSession(epoch);
   if (!response.ok) {
     const detail = await response.json().catch(() => ({}));
+    keepSession(epoch);
     throw new Error(
       response.status === 401
         ? "Pair again with your engine key."
-        : String(detail.detail || "Engine unavailable").replaceAll("_", " "),
+        : response.status === 426
+          ? "Update Vayu to match this engine, then pair again."
+          : explainResearchError(
+              String(detail.detail || "Engine unavailable"),
+              credential,
+            ),
     );
   }
-  return (await response.json()) as T;
+  const body = (await response.json()) as T;
+  keepSession(epoch);
+  return body;
 }
 
 async function queryResearch(

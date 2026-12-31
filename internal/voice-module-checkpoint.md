@@ -3,24 +3,23 @@
 Release stays **NOT READY**. This file is the Agent A voice, speech, and cancellation backlog for `cursor/voice-speech-cancel-be14`. It does not change historical ledgers or `docs/ax-current.csv`.
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
-- Reset head: `1f263e31b118ac31aa575897733a68c01244bc9d`
-- Earlier URL-abort repair: `9c5bd76` and checkpoint `1f263e3`. Those commits were left intact.
-- Agent B head observed: `origin/cursor/intelligence-backend-3fc5` at `21cc93ec1d057367d5afb1ffcb20a51006dfa06c`
+- Reset head: `6be924fdbd330987e616842808b9b04af9763725`
+- Earlier URL-abort and re-synthesize abort repairs were left intact.
+- Agent B head observed: `5f62b4450a99ac052b546a4565df558f579f47f8`
 - Wake stays off
 - Microphone evidence: none on this VM. Stand-in Edge recognition and stubbed engine uploads are not microphone evidence. File transcription is not microphone evidence.
 
-## Inspection on `1f263e3`
+## Inspection on `6be924f`
 
-Language selection, stale recognition callbacks, voice Stop, client abort of an in-flight `/research/query` wait, and Escape abort of an in-flight `/research/fetch-url` wait were already present. Escape already stopped stand-in listening and playback.
+Language selection, stale recognition callbacks, voice Stop, client abort of in-flight research, URL, and re-synthesize waits were already present. Escape already stopped stand-in listening and playback.
 
-Two genuine remaining hardware-independent defects were present in `ResearchPanel`:
+One genuine remaining hardware-independent defect was present in `ResearchPanel`:
 
-- Escape did not abort an in-flight Re-synthesize wait, and a late `/research/{id}/sources` revision could replace the earlier answer.
-- A new search did not abort that Re-synthesize wait, so the late revision could also replace the later search result.
+- `enginePost` always sent `Authorization: "Bearer " + sessionToken()`. After sign-out, `sessionToken()` is empty, so the panel could send `Bearer ` and it did not use the session client's redaction path.
 
-`desktop/src/voice.ts`, `desktop/src/engineSpeech.ts`, and `desktop/src/local.ts` were inspected and left unchanged.
+`desktop/src/voice.ts`, `desktop/src/engineSpeech.ts`, `desktop/src/local.ts`, and `desktop/src/api/client.ts` were inspected and left unchanged.
 
-## Agent B recheck at `21cc93e`
+## Agent B recheck at `5f62b44`
 
 In-flight server cancel is still impossible. This continuation did not edit Agent B.
 
@@ -39,8 +38,8 @@ Desktop abort stops this client's wait only. It does not cancel the provider, re
 
 ## What this continuation changed
 
-- `desktop/src/components/ResearchPanel.tsx`: abort an in-flight Re-synthesize wait on Escape, unmount, or a new search; ignore a late revision; keep Re-synthesize disabled while a search is waiting.
-- `desktop/voice_gates.mjs`: Escape during Re-synthesize, and a new search that must ignore a late revision.
+- `desktop/src/components/ResearchPanel.tsx`: refuse a signed-out research request before any engine call, send only a non-empty session bearer, discard a late result after sign-out, and redact bearer tokens and pairing-shaped secrets from engine errors.
+- `desktop/voice_gates.mjs`: signed-out search sends no empty bearer, research errors are redacted, and a result after sign-out is discarded.
 - `internal/voice-module-checkpoint.md`: this continuation record and the backlog below.
 
 ## Tests
@@ -50,7 +49,7 @@ Runner: Windows Server 2022 VM, Edge at `C:\Program Files (x86)\Microsoft\Edge\A
 | Check | Result |
 | --- | --- |
 | `npx tsc --noEmit` in `desktop` | Passed |
-| `node voice_gates.mjs` from `desktop` with Edge | 47 passed |
+| `node voice_gates.mjs` from `desktop` with Edge | First attempt failed because the redaction case read the existing Research mode alert. After the case waited for the error notice: 50 passed. |
 
 Stand-in cases filled drafts or research panels only. They did not use a microphone.
 
