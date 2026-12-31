@@ -4,7 +4,7 @@ Release stays **NOT READY**. This file is the Agent A voice, speech, and cancell
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
 - Base commit: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Product commit: recorded after the repair commit below
+- Product commit: `77cd16407e6a98cc26e72aedaca7e2d8b2cffd37`
 - Wake stays off
 - Microphone evidence: none on this VM. Stand-in Edge recognition, stubbed engine uploads, and Chromium synthetic tracks are not microphone evidence. File transcription is not microphone evidence.
 
@@ -78,4 +78,4 @@ Desktop abort stops this client's wait only. It does not cancel the provider, re
 
 ## Resume action
 
-Resume on `cursor/voice-speech-cancel-be14` in `C:\agent\worktrees\a-voice-be14`. From `desktop`, run `node voice_gates.mjs` with Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B, `desktop/src-tauri`, `android`, `backend`, `App.tsx`, or historical ledgers. After Agent B exposes an in-flight research id and keeps cancel reachable during the provider wait, wire `ResearchPanel` to that id. Until then, keep client abort and late-result ignore only.
+Resume on `cursor/voice-speech-cancel-be14` at `77cd16407e6a98cc26e72aedaca7e2d8b2cffd37` in `C:\agent\worktrees\a-voice-be14`. From `desktop`, run `node voice_gates.mjs` with Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B, `desktop/src-tauri`, `android`, `backend`, `App.tsx`, or historical ledgers. After Agent B exposes an in-flight research id and keeps cancel reachable during the provider wait, wire `ResearchPanel` to that id. Until then, keep client abort and late-result ignore only. Physical microphone certification remains a later independent step.
