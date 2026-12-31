@@ -1360,6 +1360,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             code = 503 if str(exc) == "storage_unavailable" else 422
             raise HTTPException(code, str(exc)) from exc
 
+    @app.get("/owner/credentials/{credential_id}")
+    def owner_get_credential(credential_id: str, request: Request) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=False)
+        try:
+            return runtime.vault.get_metadata(credential_id, actor_role=info["role"])
+        except KeyError as exc:
+            raise HTTPException(404, "credential_not_found") from exc
+
     @app.get("/owner/credentials/{credential_id}/impact")
     def owner_credential_impact(credential_id: str, request: Request) -> dict[str, Any]:
         info = app.state.require_owner(request, require_fresh_reauth=False)

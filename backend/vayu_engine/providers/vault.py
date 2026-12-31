@@ -504,6 +504,14 @@ class OwnerCredentialVault:
             "retry_external_effect": False,
         }
 
+    def get_metadata(self, credential_id: str, *, actor_role: str) -> dict[str, Any]:
+        """Return one credential's masked metadata. The raw secret is never included."""
+        self._require_owner(actor_role)
+        rec = self._records.get(credential_id)
+        if not rec:
+            raise KeyError("credential_not_found")
+        return self._public_view(rec)
+
     def impact_preview(self, credential_id: str, *, actor_role: str) -> dict[str, Any]:
         self._require_owner(actor_role)
         rec = self._records.get(credential_id)
