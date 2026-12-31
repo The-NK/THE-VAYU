@@ -141,7 +141,7 @@ Repair: reminder commands are parsed before notes. Plan shows a typed `create_re
 
 Supported chat form: `Create reminder Study at 2032-02-10T09:00 Asia/Kolkata`. Relative phrases still clarify instead of guessing a timezone.
 
-Verification before the wave-4 commit: ruff clean; pytest **321 passed**; contract check retained 1125/1125 and 280/280. Pytest log digest `7ba654d7e7fbb9335221bc87d6020f997e6f4888ed4d4a272722fd2f5e215483`. Joint reminder UI remains for Agent A.
+Tested source SHA: `6ed085bc2b945a3283bdc65f712dc5803f1fb270`. Verification: ruff clean; pytest **321 passed**; contract check retained 1125/1125 and 280/280; reminder retest passed. Pytest log digest `7ba654d7e7fbb9335221bc87d6020f997e6f4888ed4d4a272722fd2f5e215483`. Joint reminder UI remains for Agent A.
 
 ## Next executable action
 
