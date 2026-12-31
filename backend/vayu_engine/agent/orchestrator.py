@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -151,6 +152,8 @@ class TaskSession(BaseModel):
     # Devices that asked for or approved this. Revoking one of them ends unfinished work.
     devices: list[str] = Field(default_factory=list)
     stages: list[dict[str, Any]] = Field(default_factory=list)
+    execution_lease: str | None = None
+    execution_owner: str | None = None
     _authorised_at: float | None = PrivateAttr(default=None)
 
     @computed_field
@@ -305,6 +308,7 @@ class AgentOrchestrator:
         self.tasks: dict[str, TaskSession] = {}
         self.session_context: dict[str, dict[str, Any]] = {}
         self.context_limit_source = None
+        self._lease_lock = threading.RLock()
         self.task_limits = {
             "max_steps": 5,
             "max_duration_ms": 15000,
@@ -671,6 +675,7 @@ class AgentOrchestrator:
                 context_snapshot=prior_ctx,
             )
             self.tasks[task.task_id] = task
+            self._claim_execution(task, device_id=None)
             result = self._execute_task_steps(task, progress)
             result.elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
             return result
@@ -796,6 +801,7 @@ class AgentOrchestrator:
         if planned_steps and planned_steps[0].proposal.action_type == layouts.LOOK:
             self._begin_layout(task)
         self.tasks[task.task_id] = task
+        self._claim_execution(task, device_id=None)
         result = self._execute_task_steps(task, progress)
         result.elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
         return result
@@ -901,6 +907,8 @@ class AgentOrchestrator:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task '{task_id}' not found.")
+        if task.execution_lease:
+            raise ValueError("duplicate_execution")
         if task.status != TaskStatus.PLANNED:
             raise ValueError(f"Task '{task_id}' is not in planned state.")
         if device_id and task.devices and device_id != task.devices[0] and not handoff:
@@ -929,6 +937,7 @@ class AgentOrchestrator:
             task.status = TaskStatus.AWAITING_CONFIRMATION
             self._issue_approval(task)
             return task
+        self._claim_execution(task, device_id=device_id)
         task.status = TaskStatus.EXECUTING
         if task.steps and task.steps[0].proposal.action_type == layouts.LOOK:
             self._begin_layout(task)
@@ -1151,8 +1160,18 @@ class AgentOrchestrator:
                 task.summary = fresh_decision.reason
                 return task
 
+        if not task.execution_lease:
+            self._claim_execution(task, device_id=device_id)
         task.status = TaskStatus.EXECUTING
         return self._execute_task_steps(task)
+
+    def _claim_execution(self, task: TaskSession, *, device_id: str | None) -> None:
+        """Take the execution lease once. A later claim cannot run the same task again."""
+        with self._lease_lock:
+            if task.execution_lease:
+                raise ValueError("duplicate_execution")
+            task.execution_lease = f"lease_{uuid.uuid4().hex[:12]}"
+            task.execution_owner = device_id or task.active_device
 
     def _task_limit_reason(
         self,
@@ -1617,6 +1636,7 @@ class AgentOrchestrator:
         )
         self._from_device(task, device_id)
         self.tasks[task.task_id] = task
+        self._claim_execution(task, device_id=device_id)
         return self._execute_task_steps(task)
 
     def _layout_pc(self, task: TaskSession) -> str | None:
