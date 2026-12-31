@@ -21,6 +21,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - An unknown desktop app stayed waiting for the PC instead of returning a missing-app result.
 - Reminder times kept their timezone, and a secondary account could not call owner routes.
 - A stored synthetic credential stayed masked, and a secondary account could not change the budget.
+- Private research fetches were refused. A PDF export opened and contained the requested sentence. DOCX stayed unsupported.
 
 ## Known gaps
 

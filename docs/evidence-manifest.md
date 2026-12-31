@@ -1,3 +1,14 @@
+# Artifact export · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| PDF | Export returned 200. An independent reader opened one page and found the requested sentence |
+| DOCX | Export returned 422 and wrote no DOCX file |
+
+---
+
 # Research fetch and arithmetic · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
