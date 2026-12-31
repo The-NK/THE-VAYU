@@ -50,6 +50,12 @@ from vayu_engine.research.search import ResearchEngine, ResearchSecurityError, c
 from vayu_engine.safety.policy_engine import PolicyEngine, PolicyVerdict, RiskLevel
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
 from vayu_engine.skills.registry import SkillRegistry, SkillValidationError, validate_manifest
+from vayu_engine.tools.attachments import (
+    AttachmentError,
+    decode_attachment,
+    parse_attachment,
+    safe_filename,
+)
 from vayu_engine.tools.boundaries import BoundaryError, calculate
 from vayu_engine.tools.calculator import CalculatorError, convert_units, safe_calculate
 from vayu_engine.tools.code_inspector import inspect_scoped_project
@@ -525,6 +531,16 @@ class AttachmentInspectRequest(BaseModel):
     require_vision: StrictBool = False
 
 
+class AttachmentStoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    filename: str = Field(min_length=1, max_length=120)
+    content_type: str = Field(min_length=1, max_length=80)
+    content_base64: str = Field(min_length=1, max_length=7_000_000)
+    task_id: str = Field(min_length=1, max_length=80)
+    consent: StrictBool = False
+    cancel: StrictBool = False
+
+
 class DryIntentRequest(Input):
     fixture: str = Field(min_length=1, max_length=400)
     utterance: str = Field(min_length=1, max_length=200)
@@ -727,6 +743,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     reminders: dict[str, dict[str, Any]] = {}
     todos: dict[str, dict[str, Any]] = {}
     plans: dict[str, dict[str, Any]] = {}
+    attachments: dict[str, dict[str, Any]] = {}
     runtime.orchestrator.reminders = reminders
     event_log: deque[dict[str, Any]] = deque(maxlen=200)
     event_seq = 0
@@ -1022,6 +1039,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 },
             ],
             "speech_languages": runtime.speech.languages(),
+            "attachments": _attachment_capabilities(),
             "hard_blocks": [
                 "financial_and_banking",
                 "password_managers",
@@ -2127,6 +2145,111 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "size_bytes": req.size_bytes,
             "processing_destination": "local_sandbox",
         }
+
+    def _attachment_capabilities() -> dict[str, Any]:
+        vision = runtime.providers.select_model_for_task(require_vision=True)
+        languages = runtime.speech.languages()
+        return {
+            "document": {
+                "status": "local_parser",
+                "types": ["text/plain", "text/csv", "text/markdown", "application/json", "application/pdf"],
+                "processing_destination": "local_parser",
+            },
+            "vision": {
+                "status": "not_verified" if not vision.get("error") else "unavailable",
+                "inference": "not_run",
+                "selected_model": None,
+            },
+            "audio": {
+                "status": "local_with_consent" if languages else "unavailable",
+                "consent_required": True,
+                "languages": languages,
+                "processing_destination": "local_speech",
+            },
+        }
+
+    def _attachment_view(item: dict[str, Any]) -> dict[str, Any]:
+        if item.get("status") == "cancelled":
+            return {
+                "attachment_id": item["attachment_id"],
+                "task_id": item["task_id"],
+                "filename": item["filename"],
+                "status": "cancelled",
+                "extracted_text": "",
+                "provider_sent": False,
+                "processing_destination": item.get("processing_destination"),
+            }
+        return {key: value for key, value in item.items() if key != "account_id"}
+
+    @app.post("/attachments")
+    def api_store_attachment(req: AttachmentStoreRequest, request: Request) -> dict[str, Any]:
+        if req.cancel:
+            return {
+                "status": "cancelled",
+                "stored": False,
+                "provider_sent": False,
+                "processing_destination": "none",
+            }
+        try:
+            filename = safe_filename(req.filename)
+            raw = decode_attachment(req.content_base64)
+            parsed = parse_attachment(
+                filename=filename,
+                content_type=req.content_type,
+                raw=raw,
+                consent=req.consent,
+                speech_languages=runtime.speech.languages(),
+                transcribe=runtime.speech.transcribe,
+            )
+        except AttachmentError as exc:
+            raise HTTPException(exc.status_code, exc.code) from None
+        attachment_id = f"att_{uuid.uuid4().hex[:12]}"
+        item = {
+            **parsed,
+            "attachment_id": attachment_id,
+            "account_id": req_account(request),
+            "task_id": req.task_id,
+            "status": "ready",
+        }
+        attachments[attachment_id] = item
+        return _attachment_view(item)
+
+    @app.get("/attachments")
+    def api_list_attachments(request: Request, task_id: str = Query(min_length=1, max_length=80)) -> dict[str, Any]:
+        acct = req_account(request)
+        items = [
+            _attachment_view(item)
+            for item in attachments.values()
+            if item["account_id"] == acct and item["task_id"] == task_id and item.get("status") != "removed"
+        ]
+        return {"task_id": task_id, "attachments": items}
+
+    @app.get("/attachments/{attachment_id}")
+    def api_get_attachment(attachment_id: str, request: Request) -> dict[str, Any]:
+        item = attachments.get(attachment_id)
+        if item is None or item["account_id"] != req_account(request) or item.get("status") == "removed":
+            raise HTTPException(404, "attachment_not_found")
+        return _attachment_view(item)
+
+    @app.post("/attachments/{attachment_id}/cancel")
+    def api_cancel_attachment(attachment_id: str, request: Request) -> dict[str, Any]:
+        item = attachments.get(attachment_id)
+        if item is None or item["account_id"] != req_account(request) or item.get("status") == "removed":
+            raise HTTPException(404, "attachment_not_found")
+        item["status"] = "cancelled"
+        item["extracted_text"] = ""
+        item["preview"] = ""
+        item["pages"] = []
+        item["transcript"] = ""
+        return _attachment_view(item)
+
+    @app.delete("/attachments/{attachment_id}")
+    def api_delete_attachment(attachment_id: str, request: Request) -> dict[str, Any]:
+        item = attachments.get(attachment_id)
+        if item is None or item["account_id"] != req_account(request):
+            raise HTTPException(404, "attachment_not_found")
+        attachments.pop(attachment_id, None)
+        return {"attachment_id": attachment_id, "status": "removed", "provider_sent": False}
 
     @app.post("/intent/dry-run")
     def api_dry_intent(req: DryIntentRequest) -> dict[str, Any]:
