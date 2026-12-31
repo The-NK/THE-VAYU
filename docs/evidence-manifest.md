@@ -1,3 +1,15 @@
+# Text scale search · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. The Appearance search keywords now include text scale.
+
+| Check | Current observation |
+|---|---|
+| Text scale | After the keyword change and a client rebuild, searching text scale left only Appearance |
+| Font | Searching font still left only Appearance |
+| Pairing | Searching pairing still left Tools and devices. The pairing key was not shown |
+
+---
+
 # Settings search · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.

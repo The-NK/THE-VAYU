@@ -45,6 +45,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Revoking a device stopped its tasks and event socket. Repeated tasks left the engine working set above the idle sample. AX-25.3 stayed open.
 - Attachment inspect marked text as local and image as unavailable. A skipped or repeated local reminder time returned 422.
 - Settings search for font found Appearance. Search for text scale found no section. The pairing key was not shown.
+- Appearance search now includes text scale. A rebuilt client returned Appearance for that query.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.

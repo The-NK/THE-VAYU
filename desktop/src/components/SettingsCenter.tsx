@@ -54,7 +54,7 @@ type Section =
 const BASE_SECTIONS: Array<[Section, string, typeof Sliders, string]> = [
   ["general", "General", Sliders, "language locale rtl mode onboarding reset"],
   ["voice", "Voice", Mic, "microphone input output speech rate tts vosk mute"],
-  ["appearance", "Appearance", Eye, "theme dark light density font size contrast motion"],
+  ["appearance", "Appearance", Eye, "theme dark light density font size text scale contrast motion"],
   ["floating", "Floating assistant", Sparkles, "orb position top overlay"],
   ["ai", "AI", Cpu, "provider model latency cooldown"],
   ["tools", "Tools & devices", Wrench, "pairing challenge revoke capabilities"],
