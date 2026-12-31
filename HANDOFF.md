@@ -38,6 +38,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Unauthenticated task and model reads returned 401. A foreign origin returned 403. Simulated provider errors kept distinct kinds and one attempt.
 - The paired device list included last_seen. The emulator stayed offline.
 - A repeated idempotency key returned the same task. The event stream sent sequence 1. Diagnostics reported secrets_exposed false.
+- A second account could not list or add owner credentials. The owner add returned a masked hint and no raw value.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.

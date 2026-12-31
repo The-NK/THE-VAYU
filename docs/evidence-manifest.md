@@ -1,3 +1,20 @@
+# Owner credentials and a second account · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. A synthetic secret was used and is not recorded here.
+
+| Check | Current observation |
+|---|---|
+| Public registration | POST /auth/register returned 403 |
+| Roles | The owner key paired as owner. The secondary key paired as user on a different account |
+| Credential add | The owner add returned 200. The raw value was absent. A masked hint was present |
+| Credential list | The owner list returned 200 without the raw value. The second account received 403 owner_required |
+| Second account add | The second account add returned 403 |
+| Models | The second account model list returned only vayu-local-rules-v1 and did not contain the raw value |
+| Impact | The owner impact preview returned 200 without the raw value. The second account received 403 |
+| Revoke | The owner status change returned 200 without the raw value. The later model list still omitted the raw value |
+
+---
+
 # Events, diagnostics and deployment files · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. WQ-001 stayed BLOCKED in the historical ledger.
