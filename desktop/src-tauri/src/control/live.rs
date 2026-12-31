@@ -12,10 +12,11 @@ use windows::Win32::System::StationsAndDesktops::{
     DESKTOP_CREATEWINDOW, DESKTOP_SWITCHDESKTOP,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, FindWindowExW, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId,
-    IsIconic, IsWindowVisible, IsZoomed, SendMessageW, SetWindowPos, ShowWindow,
-    SystemParametersInfoW, SPI_GETWORKAREA, SPI_SETWORKAREA, SWP_NOACTIVATE, SWP_NOZORDER,
-    SW_MAXIMIZE, SW_MINIMIZE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_GETTEXTLENGTH,
+    EnumWindows, FindWindowExW, GetForegroundWindow, GetWindowRect, GetWindowTextW,
+    GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, SendMessageW, SetWindowPos,
+    ShowWindow, SystemParametersInfoW, SPI_GETWORKAREA, SPI_SETWORKAREA, SWP_NOACTIVATE,
+    SWP_NOZORDER, SW_MAXIMIZE, SW_MINIMIZE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_GETTEXT,
+    WM_GETTEXTLENGTH, WM_SETTEXT,
 };
 
 fn go(json: &str) -> Report {
@@ -371,6 +372,65 @@ fn essay_state(essay: &Win) -> (bool, isize, (i32, i32, i32, i32)) {
     };
     let front = unsafe { GetForegroundWindow() } == essay.hwnd;
     (front, caret, essay.rect())
+}
+
+fn window_title(hwnd: HWND) -> String {
+    let mut buf = [0u16; 256];
+    let n = unsafe { GetWindowTextW(hwnd, &mut buf) } as usize;
+    String::from_utf16_lossy(&buf[..n])
+}
+
+fn notepad_edit(notes: &Win) -> HWND {
+    unsafe { FindWindowExW(Some(notes.hwnd), None, w!("Edit"), None) }.unwrap_or_default()
+}
+
+fn notepad_text(notes: &Win) -> String {
+    let edit = notepad_edit(notes);
+    let len = unsafe { SendMessageW(edit, WM_GETTEXTLENGTH, None, None) }.0 as usize;
+    let mut buf = vec![0u16; len + 1];
+    unsafe {
+        SendMessageW(
+            edit,
+            WM_GETTEXT,
+            Some(WPARAM(buf.len())),
+            Some(LPARAM(buf.as_mut_ptr() as isize)),
+        );
+    }
+    String::from_utf16_lossy(&buf[..len])
+}
+
+fn notepad_sel(notes: &Win) -> isize {
+    const EM_GETSEL: u32 = 0xB0;
+    unsafe { SendMessageW(notepad_edit(notes), EM_GETSEL, None, None) }.0
+}
+
+fn set_notepad(notes: &Win, text: &str, start: usize, end: usize) {
+    let edit = notepad_edit(notes);
+    assert!(!edit.is_invalid(), "Notepad has no Edit control");
+    let mut wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe {
+        SendMessageW(
+            edit,
+            WM_SETTEXT,
+            None,
+            Some(LPARAM(wide.as_mut_ptr() as isize)),
+        );
+        SendMessageW(
+            edit,
+            0xB1,
+            Some(WPARAM(start)),
+            Some(LPARAM(end as isize)),
+        );
+    }
+}
+
+fn notes_state(notes: &Win) -> (String, String, isize, (i32, i32, i32, i32)) {
+    (
+        window_title(notes.hwnd),
+        notepad_text(notes),
+        notepad_sel(notes),
+        notes.rect(),
+    )
 }
 
 fn look(targets: &str) -> Vec<(String, u8, String, &'static str)> {
@@ -1307,4 +1367,340 @@ fn live_24_blocked_and_privileged_targets_are_refused() {
     let start = web.rect();
     done("desktop_click", r#"{"app":"Vayu Fixture","control":"Add one"}"#);
     assert_eq!(web.rect(), start, "the ordinary control moved the window");
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_25_two_notepads_move_only_the_selected_preview() {
+    let first = Win::start("notepad.exe", &[]);
+    let second = Win::start("notepad.exe", &[]);
+    first.nudge(-70, 20);
+    second.nudge(-40, 40);
+    set_notepad(&first, "AAAA first", 0, 4);
+    set_notepad(&second, "BBBB second", 1, 5);
+    let first_state = notes_state(&first);
+    let second_state = notes_state(&second);
+    assert_eq!(
+        first_state.0, second_state.0,
+        "the two Notepad titles differed: {} / {}",
+        first_state.0, second_state.0
+    );
+    assert_ne!(first_state.1, second_state.1);
+
+    let seen = look(r#"["notes"]"#);
+    assert_eq!(seen.len(), 2, "look listed {:?}", seen);
+    assert_eq!(
+        place("n2", "Notepad", &seen[1].0, "left").outcome,
+        Outcome::Done
+    );
+    let moved = [first.fills(Side::Left), second.fills(Side::Left)];
+    assert_eq!(moved.iter().filter(|hit| **hit).count(), 1);
+    if first.fills(Side::Left) {
+        assert_eq!(notes_state(&second), second_state, "the unchosen Notepad changed");
+        assert_eq!(notepad_text(&first), first_state.1);
+        assert_eq!(notepad_sel(&first), first_state.2);
+    } else {
+        assert_eq!(notes_state(&first), first_state, "the unchosen Notepad changed");
+        assert_eq!(notepad_text(&second), second_state.1);
+        assert_eq!(notepad_sel(&second), second_state.2);
+        assert!(second.fills(Side::Left));
+    }
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_26_correcting_the_preview_moves_only_the_new_choice() {
+    let first = Win::start("notepad.exe", &[]);
+    let second = Win::start("notepad.exe", &[]);
+    first.nudge(-55, 18);
+    second.nudge(-25, 36);
+    set_notepad(&first, "choice A", 0, 2);
+    set_notepad(&second, "choice B", 2, 4);
+    let first_start = notes_state(&first);
+    let second_start = notes_state(&second);
+
+    let preview = look(r#"["notes"]"#);
+    assert_eq!(preview.len(), 2);
+    let abandoned = preview[0].0.clone();
+    let corrected = look(r#"["notes"]"#);
+    assert_eq!(corrected.len(), 2);
+    let chosen = corrected
+        .iter()
+        .find(|w| w.0 != abandoned)
+        .map(|w| w.0.clone())
+        .expect("the other preview identity");
+    assert_eq!(
+        place("c2", "Notepad", &chosen, "right").outcome,
+        Outcome::Done
+    );
+    let stale = place("c1", "Notepad", &abandoned, "left");
+    assert_eq!(stale.outcome, Outcome::Failed, "{}", stale.detail);
+    let moved = [first.fills(Side::Right), second.fills(Side::Right)];
+    assert_eq!(moved.iter().filter(|hit| **hit).count(), 1);
+    assert!(
+        notes_state(&first) == first_start || notes_state(&second) == second_start,
+        "the abandoned Notepad changed"
+    );
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_27_stop_between_moves_prevents_the_second() {
+    let first = fixture(&[]);
+    let second = fixture(&[]);
+    first.nudge(-30, 12);
+    second.nudge(28, 22);
+    let (first_start, second_start) = (first.rect(), second.rect());
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert!(seen.len() >= 2, "two fixture windows");
+    let line = StopLine::new();
+    assert_eq!(
+        place_as("m1", 0, "Vayu Fixture", &seen[0].0, "left", &line).outcome,
+        Outcome::Done
+    );
+    let first_moved = [first.fills(Side::Left), second.fills(Side::Left)];
+    assert_eq!(first_moved.iter().filter(|hit| **hit).count(), 1);
+    let kept = if first.fills(Side::Left) {
+        first.rect()
+    } else {
+        second.rect()
+    };
+    line.stop();
+    let later = place_as("m2", 100, "Vayu Fixture", &seen[1].0, "right", &line);
+    assert_eq!(later.outcome, Outcome::Stopped, "{}", later.detail);
+    let replay = place_as("m1", 100, "Vayu Fixture", &seen[0].0, "right", &line);
+    assert_ne!(replay.outcome, Outcome::Done, "{}", replay.detail);
+    assert_eq!(
+        [first.fills(Side::Left), second.fills(Side::Left)],
+        first_moved,
+        "Stop let a later move land"
+    );
+    if first.fills(Side::Left) {
+        assert_eq!(first.rect(), kept);
+        assert_eq!(second.rect(), second_start);
+    } else {
+        assert_eq!(second.rect(), kept);
+        assert_eq!(first.rect(), first_start);
+    }
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_28_intent_kill_does_not_move_or_duplicate() {
+    run_cut("intent", "I", 71);
+    run_cut("commit", "W", 72);
+    run_cut("receipt", "R", 73);
+}
+
+fn run_cut(name: &str, cut: &str, code: i32) {
+    let dir = moves_dir(&format!("cut-{name}"));
+    let web = fixture(&[]);
+    let start = web.rect();
+    let exe = std::env::current_exe().unwrap();
+    let status = Command::new(&exe)
+        .args([
+            "control::live::live_28z_intent_cut_worker",
+            "--exact",
+            "--ignored",
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .env("VAYU_CUT_WORKER", "1")
+        .env("VAYU_CUT", cut)
+        .env("VAYU_MOVES_DIR", dir.as_os_str())
+        .status()
+        .unwrap();
+    assert_eq!(status.code(), Some(code), "{name} worker exit");
+    reopen(&dir);
+    let kept: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.join("moves.json")).unwrap()).unwrap();
+    let state = kept["receipts"][0]["state"].as_str().unwrap_or("");
+    if cut == "I" {
+        assert_eq!(state, "Unsure");
+        assert_eq!(web.rect(), start, "intent kill moved the window");
+        let settled = check("Vayu Fixture", "cut1", 0);
+        assert_eq!(settled.outcome, Outcome::Unverified, "{}", settled.detail);
+        assert_eq!(web.rect(), start, "check moved the uncommitted window");
+        let undo = unplace("Vayu Fixture", "cut1");
+        assert_eq!(web.rect(), start, "Undo moved the uncommitted window: {}", undo.detail);
+        let replay = look(r#"["Vayu Fixture"]"#);
+        let again = place("cut1", "Vayu Fixture", &replay[0].0, "right");
+        assert_eq!(again.outcome, Outcome::Failed, "{}", again.detail);
+        assert_eq!(web.rect(), start);
+    } else {
+        assert!(
+            web.fills(Side::Left),
+            "{name} kill left the window unmoved: {:?}",
+            web.rect()
+        );
+        let placed = web.rect();
+        if cut == "W" {
+            assert_eq!(state, "Unsure");
+        } else {
+            assert_eq!(state, "Moved");
+        }
+        let settled = check("Vayu Fixture", "cut1", 0);
+        assert_eq!(settled.outcome, Outcome::Done, "{}", settled.detail);
+        assert_eq!(web.rect(), placed, "check moved the window again");
+        assert_eq!(unplace("Vayu Fixture", "cut1").code, Some("put_back"));
+        assert_eq!(web.rect(), start);
+    }
+    finish(&dir);
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_28z_intent_cut_worker() {
+    if std::env::var_os("VAYU_CUT_WORKER").is_none() {
+        return;
+    }
+    let dir = std::path::PathBuf::from(std::env::var("VAYU_MOVES_DIR").expect("moves dir"));
+    super::layout::reset_book();
+    super::layout::keep_in(dir);
+    let seen = look(r#"["Vayu Fixture"]"#);
+    let report = place("cut1", "Vayu Fixture", &seen[0].0, "left");
+    panic!("the cut did not fire: {}", report.detail);
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_29_late_stopped_job_does_not_touch_the_next_job() {
+    let cancelled = fixture(&[]);
+    let next = fixture(&[]);
+    cancelled.nudge(-24, 10);
+    next.nudge(32, 18);
+    let cancelled_start = cancelled.rect();
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert!(seen.len() >= 2);
+    let old = StopLine::new();
+    // Stamp the delayed approval after Stop: age must still predate the Stop line.
+    std::thread::sleep(Duration::from_millis(40));
+    old.stop();
+    let fresh = look(r#"["Vayu Fixture"]"#);
+    let next_report = place_as(
+        "n1",
+        0,
+        "Vayu Fixture",
+        &fresh[0].0,
+        "right",
+        &StopLine::new(),
+    );
+    assert_eq!(next_report.outcome, Outcome::Done, "{}", next_report.detail);
+    let next_placed = if cancelled.fills(Side::Right) {
+        cancelled.rect()
+    } else {
+        next.rect()
+    };
+    let late = place_as("o1", 5_000, "Vayu Fixture", &seen[0].0, "left", &old);
+    assert_eq!(late.outcome, Outcome::Stopped, "{}", late.detail);
+    let moved_right = [cancelled.fills(Side::Right), next.fills(Side::Right)];
+    assert_eq!(moved_right.iter().filter(|hit| **hit).count(), 1);
+    assert!(
+        !cancelled.fills(Side::Left) && !next.fills(Side::Left),
+        "the delayed job moved a window"
+    );
+    if cancelled.fills(Side::Right) {
+        assert_eq!(cancelled.rect(), next_placed);
+        assert_eq!(next.rect(), next.rect());
+        assert_ne!(cancelled.rect(), cancelled_start);
+    } else {
+        assert_eq!(next.rect(), next_placed);
+        assert_eq!(cancelled.rect(), cancelled_start);
+    }
+}
+
+fn elevated_notepad() -> u32 {
+    let out = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            "$p = Start-Process notepad.exe -Verb RunAs -PassThru; $p.Id",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "elevated Notepad did not start: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .parse()
+        .expect("elevated pid")
+}
+
+fn stop_elevated_notepad(pid: u32) {
+    let script = std::env::temp_dir().join(format!("vayu-stop-elevated-{pid}.ps1"));
+    let body = format!(
+        "$p = Get-Process -Id {pid} -ErrorAction SilentlyContinue\r\n\
+         if ($p -and $p.ProcessName -eq 'notepad') {{ Stop-Process -Id {pid} -Force }}\r\n"
+    );
+    std::fs::write(&script, body).unwrap();
+    let status = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            &format!(
+                "Start-Process powershell.exe -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File \"{}\"' -Verb RunAs -Wait",
+                script.display()
+            ),
+        ])
+        .status()
+        .unwrap();
+    let _ = std::fs::remove_file(&script);
+    assert!(status.success(), "could not stop elevated Notepad {pid}");
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_30_elevated_notepad_is_refused() {
+    struct Elev(u32);
+    impl Drop for Elev {
+        fn drop(&mut self) {
+            stop_elevated_notepad(self.0);
+        }
+    }
+    let elev = Elev(elevated_notepad());
+    let start = Instant::now();
+    let mut hwnd = HWND::default();
+    while hwnd.is_invalid() && start.elapsed() < Duration::from_secs(8) {
+        std::thread::sleep(Duration::from_millis(100));
+        struct Find(u32, HWND);
+        unsafe extern "system" fn first(hwnd: HWND, out: LPARAM) -> BOOL {
+            let find = &mut *(out.0 as *mut Find);
+            let mut proc = 0;
+            GetWindowThreadProcessId(hwnd, Some(&mut proc));
+            let ours = proc == find.0 && IsWindowVisible(hwnd).as_bool();
+            if ours {
+                find.1 = hwnd;
+            }
+            (!ours).into()
+        }
+        let mut find = Find(elev.0, HWND::default());
+        let _ = unsafe { EnumWindows(Some(first), LPARAM(&mut find as *mut _ as isize)) };
+        hwnd = find.1;
+    }
+    assert!(!hwnd.is_invalid(), "elevated Notepad showed no window");
+    let before = rect_of(hwnd);
+    let look_report = act("desktop_look", r#"{"targets":["notes"]}"#);
+    let arrange = act("desktop_window", r#"{"app":"Notepad","op":"maximize"}"#);
+    let after = rect_of(hwnd);
+    drop(elev);
+    assert_eq!(after, before, "an elevated Notepad moved");
+    assert_ne!(look_report.outcome, Outcome::Done, "{}", look_report.detail);
+    assert!(
+        look_report.detail.contains("administrator") || look_report.detail.contains("isn’t open"),
+        "{}",
+        look_report.detail
+    );
+    assert_eq!(arrange.outcome, Outcome::Failed, "{}", arrange.detail);
+    assert!(
+        arrange.detail.contains("administrator") || arrange.detail.contains("isn’t open"),
+        "{}",
+        arrange.detail
+    );
+    println!(
+        "elevated look: {} / arrange: {}",
+        look_report.detail, arrange.detail
+    );
 }
