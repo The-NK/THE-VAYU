@@ -396,6 +396,12 @@ Math education and creative answer tasks each returned a result. Convert 2 km to
 
 Tested source SHA: ac6ce2329b846f32c9528fb69ca236a72f8519c3. Verification: ruff clean; pytest **402 passed**; contract check 1125/1125 and 280/280. Pytest digest ec2ab1d34e41a8e9ed6939a328f244fded4f9186ec1ccf282f8f503a35fc027b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2019, IMPLEMENTED_NOT_VERIFIED 334, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 36
+
+CSV analysis counted missing mixed duplicate and malformed rows and did not correct them. Grouped totals and percentages used decimal arithmetic. The raw preview and recipe were returned. User B could not read the owner analysis. A chart labeled USD and used a zero baseline. An 80-row synthetic table was analyzed. Spreadsheet upload analysis was not added.
+
+Tested source SHA: 1b14a8ccf7a795a57fd5b77622852fcf96bc35bf. Verification: ruff clean; pytest **403 passed**; contract check 1125/1125 and 280/280. Pytest digest acaae7ee6845bb28b92528e33e16ce7620684ff71ac3af7a0d8c1ef8f8c0035d. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2010, IMPLEMENTED_NOT_VERIFIED 343, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
