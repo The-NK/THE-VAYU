@@ -1904,8 +1904,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def confirm_task(task_id: str, req: ConfirmTaskRequest, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.resolve_confirmation(
                 task_id=task_id,
@@ -1930,8 +1930,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def edit_task_plan(task_id: str, req: EditPlanRequest, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.edit_plan(
                 task_id=task_id,
@@ -1959,8 +1959,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def execute_task_plan(task_id: str, req: ExecutePlanRequest, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.execute_plan(
                 task_id=task_id, device=req.device, device_id=request.state.device_id
@@ -1977,8 +1977,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def cancel_task_route(task_id: str, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.cancel_task(task_id=task_id)
             persist_state()
@@ -1991,8 +1991,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def undo_task_route(task_id: str, req: ExecutePlanRequest, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.undo_layout(
                 task_id=task_id, device=req.device, device_id=request.state.device_id
@@ -2008,8 +2008,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def verify_task_route(task_id: str, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.verify_task(task_id=task_id)
             persist_state()
@@ -2038,10 +2038,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         acct = req_account(request)
         expire_desktop_jobs()
         task = runtime.orchestrator.tasks.get(task_id)
-        if task is None:
+        if task is None or task.account_id != acct:
             raise HTTPException(status_code=404, detail="Task not found")
-        if task.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
         return task
 
     @app.get("/audit", response_model=list[AuditEntry])

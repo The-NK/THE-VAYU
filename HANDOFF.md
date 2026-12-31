@@ -1,3 +1,31 @@
+# Task denial, modes and settings checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The product change in this record hides another account's task. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+A foreign task read, cancel, confirm, plan edit, execute, undo or verify now returns 404 with the same missing-task detail. Before, a real task id from another account returned 403 and a missing id returned 404.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- Backend tests passed 313. A foreign task read and a missing task read both returned 404 `Task not found`.
+- Ask mode left the sandbox empty. Plan mode created a planned task and wrote no note. Agent mode wrote one sandbox note after the grant.
+- A history search with no match hid the answer and showed no empty-result message.
+- Settings showed System, Light and Dark, Comfortable and Compact, and the nine settings sections. The AI page named `vayu-local-rules-v1`.
+- A hard-stop budget of 0 still allowed a local note write, and estimated spend stayed 0.
+- Owner reauthentication aging was still running when this record was written.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- Remaining original requirement rows still need native install, microphone, Android, NVDA, TalkBack, a second monitor, or a missing fixture.
+- The emulator stayed offline. The installed app was not replaced.
+- Direct `POST /notes` still does not check `files.sandbox`.
+
+---
+
 # Remaining acceptance blockers · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `239a36a`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

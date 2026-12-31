@@ -282,7 +282,12 @@ def test_pairing_challenge_revocation_and_account_isolation(env_client):
 
     # Account B cannot read or search Account A's task
     b_headers = {"Authorization": f"Bearer {token_b}"}
-    assert client.get(f"/tasks/{t_a['task_id']}", headers=b_headers).status_code == 403
+    foreign = client.get(f"/tasks/{t_a['task_id']}", headers=b_headers)
+    missing = client.get("/tasks/missing-task-id", headers=b_headers)
+    assert foreign.status_code == 404
+    assert missing.status_code == 404
+    assert foreign.json()["detail"] == missing.json()["detail"]
+    assert client.post(f"/tasks/{t_a['task_id']}/cancel", headers=b_headers).status_code == 404
     assert client.get("/tasks?q=List+events", headers=b_headers).json() == []
 
     # Issue pairing challenge for Account A

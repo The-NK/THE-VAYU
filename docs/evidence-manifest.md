@@ -1,3 +1,35 @@
+# Task denial, modes and settings checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical AT statuses. Browser checks used Edge. No microphone was used. The emulator stayed offline.
+
+| Check | Current observation |
+|---|---|
+| R01.01 | Branch `cursor/native-desktop-control-31a3`, HEAD `e3e2538`, working tree clean before this record |
+| R01.03 | Backend tests passed 313 with no live credentials |
+| R01.07 | No unrelated owner file was overwritten |
+| R07.01 / R07.06 | Home showed Take a note, Plan an event and Search the web |
+| R07.04 | Edit copied the Maya Slack draft back into the command field. A later Enter created a second review. No separate recognized-correction lock was observed |
+| R08.06 | Empty history showed `No commands yet`. A later search for `zzzz-no-match` hid the answer and showed no empty-result message |
+| R08.05 / R13.06 | An ask result had a Steps control. Expanding it showed the calculation detail |
+| R12.01 / R12.02 / R12.03 / R12.09 | The same `Write note mode check` phrase wrote no file in Ask or Plan and wrote one sandbox note in Agent after the grant |
+| R15.01 | Settings showed General, Voice, Appearance, Floating assistant, AI, Tools & devices, Privacy, Accessibility and About |
+| R16.01 / R16.06 | Theme options were System, Light and Dark. Density options were Comfortable and Compact. Dark set `data-dark` |
+| R16.04 | Reduced motion was present and checking it set `data-reduced-motion` |
+| R17.05 / R17.06 | Voice settings showed a TTS voice, playback speed and Vosk text, and the word local. The word cloud was absent |
+| R18.01 / R18.04 / R18.05 | `/models` listed only `vayu-local-rules-v1`. The AI page named that model. Simulated checks returned `invalid_credentials`, `service_unavailable` and `cooldown` |
+| R19.01 | Capabilities listed sandbox, calendar, microphone, research, messaging and PC control, with grant or unavailable reasons |
+| R90.01 | `POST /notes` created a note, search for coffee returned 1, and edit changed the content to tea |
+| WQ-003 | Client version `0.0.0` made `/version` report compatible false. The same header made `/commands` return 426 `upgrade_client` |
+| WQ-004 | After the denial change, a foreign task read and a missing task read both returned 404 `Task not found`. A foreign cancel returned 404 |
+| AX-10.4 | The rebuilt dist resolved all 9 referenced assets. `orb.html` had no developer path. A browser load returned 200 and an empty body. Docker is absent, and the finished image files were not enumerated |
+| AX-22.4 | The task existence difference is closed. Remaining open findings still include the direct note route, education templates, a hard-stop budget that left a $0 local note write allowed, and the earlier secret-scan miss |
+| AX-23.1 | Lockfile React 18.3.1, Vite 6.4.6 and Tauri API 2.13.0 were read again. No expected inventory file exists |
+| AX-28.1 | Current AX verified samples AX-01.2, AX-17.4 and AX-30.4 each had evidence text. Historical PASSED, VERIFIED and PASS rows still store only an ID and a status |
+| AT-083 | Rechecked with the denial change. Foreign and missing task reads now match |
+| AT-104 | Owner reauthentication aging was still running when this record was written |
+
+---
+
 # Speech file, edit, undo and remaining blocker checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. No microphone, physical phone, NVDA, TalkBack or second monitor was used. The emulator stayed `emulator-5554 offline`.
