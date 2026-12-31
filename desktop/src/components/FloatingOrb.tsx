@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { AgentMode } from "../types";
 import { clampOrbPosition } from "../settings";
+import { sendsOnEnter } from "../session";
 
 export type OrbState =
   | "idle"
@@ -40,6 +41,7 @@ interface Props {
   draft: string;
   onDraftChange: (v: string) => void;
   onSubmit: () => void;
+  onSeen: () => void;
   onDictate: () => void;
   onStop: () => void;
   onMuteToggle: () => void;
@@ -103,6 +105,7 @@ export function FloatingOrb({
   draft,
   onDraftChange,
   onSubmit,
+  onSeen,
   onDictate,
   onStop,
   onMuteToggle,
@@ -115,7 +118,11 @@ export function FloatingOrb({
   micActive,
   noticeText,
 }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, expand] = useState(false);
+  const setExpanded = (next: boolean) => {
+    expand(next);
+    if (!next) onSeen();
+  };
   const dragRef = useRef<{
     dx: number;
     dy: number;
@@ -239,11 +246,8 @@ export function FloatingOrb({
             disabled={busy}
             onChange={(e) => onDraftChange(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                onSubmit();
-              }
-              if (e.key === "Escape") {
+              if (sendsOnEnter(e)) onSubmit();
+              if (e.key === "Escape" && !e.nativeEvent.isComposing) {
                 setExpanded(false);
                 orbBtnRef.current?.focus();
               }
@@ -313,7 +317,7 @@ export function FloatingOrb({
             const wasMove = dragRef.current.moved;
             dragRef.current.active = false;
             dragRef.current.moved = false;
-            if (!wasMove) setExpanded((v) => !v);
+            if (!wasMove) setExpanded(!expanded);
           }}
         >
           <OrbIcon state={state} />

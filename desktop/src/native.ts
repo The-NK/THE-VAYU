@@ -38,7 +38,7 @@ export interface OrbView {
   reducedMotion: boolean;
 }
 export type OrbAction =
-  | { type: "ready" | "dictate" | "stop" }
+  | { type: "ready" | "dictate" | "stop" | "seen" }
   | { type: "send"; text: string }
   | { type: "approve" | "decline"; id: string };
 
@@ -76,11 +76,12 @@ export function usePcControl(
   paired: boolean,
   onChange: () => void,
   onNotice: (text: string) => void,
+  onError: (error: unknown) => void,
 ) {
   const [status, setStatus] = useState<PcStatus | null>(null);
   const [current, setCurrent] = useState("");
-  const latest = useRef({ paired, onChange, onNotice });
-  latest.current = { paired, onChange, onNotice };
+  const latest = useRef({ paired, onChange, onNotice, onError });
+  latest.current = { paired, onChange, onNotice, onError };
   const polling = useRef(false);
   const running = useRef(false);
   const enabled = status?.enabled ?? false;
@@ -104,7 +105,13 @@ export function usePcControl(
       polling.current = true;
       try {
         const next = await vayuApi.desktopPoll(true);
-        if (!next.permitted) {
+        if (!live) {
+          if (next.job)
+            void report(next.job.job_id, {
+              outcome: "stopped",
+              detail: "PC control was turned off before this started.",
+            });
+        } else if (!next.permitted) {
           setStatus(await pc.enable(false));
           latest.current.onNotice("Grant PC control in Permissions first.");
         } else if (next.stop) {
@@ -128,8 +135,9 @@ export function usePcControl(
               if (live) void tick();
             });
         }
-      } catch {
-        // Offline or signed out. The engine expires unclaimed jobs by itself.
+      } catch (e) {
+        // Offline is fine: the engine expires unclaimed jobs by itself.
+        if (live) latest.current.onError(e);
       } finally {
         polling.current = false;
       }

@@ -27,6 +27,7 @@ const BASE_URL =
   import.meta.env.VITE_VAYU_ENGINE_URL || "http://127.0.0.1:8420";
 
 let bearer = "";
+let signedIn = new AbortController();
 let conversation = crypto.randomUUID();
 export class ApiError extends Error {
   constructor(
@@ -35,6 +36,12 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+}
+/** Drops the token and every unfinished request, so a late answer can't reach the next sign-in. */
+export function endSession() {
+  bearer = "";
+  signedIn.abort();
+  signedIn = new AbortController();
 }
 const explain = (code: string) =>
   code === "sensitive_input"
@@ -51,7 +58,7 @@ async function send(path: string, init: RequestInit = {}, credential = bearer) {
     ...init,
     redirect: "error",
     cache: "no-store",
-    signal: init.signal ?? AbortSignal.timeout(10000),
+    signal: AbortSignal.any([init.signal ?? AbortSignal.timeout(10000), signedIn.signal]),
     headers: {
       "Content-Type": "application/json",
       Authorization: "Bearer " + credential,
@@ -81,6 +88,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 }
 export async function pair(key: string) {
+  endSession();
   const response = await send("/pair", { method: "POST" }, key);
   bearer = (await response.json()).token;
   conversation = crypto.randomUUID();
@@ -132,7 +140,7 @@ export const vayuApi = {
     try {
       await request("/pairing", { method: "DELETE" });
     } finally {
-      bearer = "";
+      endSession();
     }
   },
   clear: () => request("/tasks", { method: "DELETE" }),

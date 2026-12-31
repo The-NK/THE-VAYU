@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import ReactDOM from "react-dom/client";
 import { OrbIcon, STATE_META } from "./components/FloatingOrb";
 import type { OrbAction, OrbView } from "./native";
+import { sendsOnEnter } from "./session";
 import "./styles/tokens.css";
 import "./styles/orb.css";
 
@@ -36,6 +37,7 @@ function Orb() {
     const grown = await invoke<{ left: boolean; up: boolean }>("orb_expand", { expanded: next });
     setSide(grown);
     setOpen(next);
+    if (!next) act({ type: "seen" });
     requestAnimationFrame(() => (next ? field.current : button.current)?.focus());
   }
 
@@ -78,7 +80,7 @@ function Orb() {
       data-left={side.left}
       data-up={side.up}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && open) void toggle(false);
+        if (e.key === "Escape" && open && !e.nativeEvent.isComposing) void toggle(false);
       }}
     >
       {open && (
@@ -127,10 +129,7 @@ function Orb() {
                 disabled={!view.paired}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    send();
-                  }
+                  if (sendsOnEnter(e)) send();
                 }}
               />
               <footer>

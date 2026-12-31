@@ -22,7 +22,7 @@ import {
   Trash2,
   Wind,
 } from "lucide-react";
-import { ApiError, pair, stream, vayuApi } from "./api/client";
+import { ApiError, endSession, pair, stream, vayuApi } from "./api/client";
 import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
 import { FloatingOrb, type OrbState } from "./components/FloatingOrb";
 import { PcControlCard } from "./components/PcControlCard";
@@ -32,6 +32,7 @@ import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
 import { LOCALES } from "./i18n";
 import { native, pc, useNativeOrb, usePcControl } from "./native";
+import { acknowledged, answered, focusOf, listed, NO_WORK, sendsOnEnter } from "./session";
 import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from "./settings";
 import type {
   AuditEntry,
@@ -41,7 +42,6 @@ import type {
   Routine,
   SecurityStatus,
   SessionMe,
-  TaskSession,
 } from "./types";
 import { SPEECH_LANGUAGES, useVoice } from "./voice";
 
@@ -101,7 +101,8 @@ export function App() {
   const [tab, setTab] = useState<Tab>("command");
   const [mode, setMode] = useState<AgentMode>(() => settings.defaultMode);
   const [input, setInput] = useState("");
-  const [tasks, setTasks] = useState<TaskSession[]>([]);
+  const [history, setHistory] = useState(NO_WORK);
+  const { tasks } = history;
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [memory, setMemory] = useState<MemoryExport>({
     preferences: [],
@@ -167,20 +168,36 @@ export function App() {
   const field = useRef<HTMLTextAreaElement>(null);
   const work = useRef<AbortController | null>(null);
   const running = useRef(false);
+  const signIn = useRef(0);
   const retry = useRef({ text: "", id: "" });
-  const activeTask = tasks[0];
-  const refreshTasks = () => void vayuApi.listTasks().then(setTasks).catch(() => {});
-  const pcControl = usePcControl(paired, refreshTasks, notice);
+  const focus = focusOf(history, Date.now());
+  const showTasks = async () => {
+    const list = await vayuApi.listTasks();
+    setHistory((old) => listed(old, list));
+  };
+  const lostSession = (e: unknown) => {
+    if (!(e instanceof ApiError) || ![401, 426].includes(e.code)) return;
+    reset();
+    notice(e.message);
+  };
+  const refreshTasks = () => void showTasks().catch(lostSession);
+  const pcControl = usePcControl(paired, refreshTasks, notice, lostSession);
 
   // A step on the PC finishes later, so watch the task until it settles.
-  const waitingOnPc = tasks.some(
-    (t) => t.status === "executing" || t.steps.some((s) => s.status === "stopping"),
-  );
+  const waitingOnPc = focus.kind === "running";
   useEffect(() => {
     if (!paired || !waitingOnPc) return;
     const id = setInterval(refreshTasks, 1500);
     return () => clearInterval(id);
   }, [paired, waitingOnPc]);
+
+  // An expired request can no longer be approved, so stop offering it.
+  const expires = Date.parse(focus.task?.approval_expires_at ?? "");
+  useEffect(() => {
+    if (focus.kind !== "review" || !(expires > Date.now())) return;
+    const id = setTimeout(() => clock(Date.now()), expires - Date.now() + 50);
+    return () => clearTimeout(id);
+  }, [focus.kind, expires]);
 
   const granted = (id: string) =>
     permissions.some((p) => p.permission_id === id && p.granted);
@@ -213,10 +230,16 @@ export function App() {
   }, [paired]);
 
   function reset() {
+    endSession();
+    signIn.current += 1;
+    running.current = false;
+    setBusy(false);
+    status("");
+    work.current = null;
     connect(false);
     setSession(null);
     setPaletteOpen(false);
-    setTasks([]);
+    setHistory(NO_WORK);
     setAudit([]);
     setSecurity(null);
     setReminders([]);
@@ -237,13 +260,15 @@ export function App() {
 
   async function run(fn: () => Promise<void>) {
     if (running.current) return;
+    const mine = signIn.current;
     running.current = true;
     setBusy(true);
     notice("");
     try {
       await fn();
-      setOffline(false);
+      if (mine === signIn.current) setOffline(false);
     } catch (e) {
+      if (mine !== signIn.current) return;
       if (e instanceof ApiError && [401, 426].includes(e.code)) reset();
       if (e instanceof TypeError) setOffline(true);
       notice(
@@ -256,16 +281,18 @@ export function App() {
               : "Request failed",
       );
     } finally {
-      running.current = false;
-      setBusy(false);
-      status("");
-      work.current = null;
+      if (mine === signIn.current) {
+        running.current = false;
+        setBusy(false);
+        status("");
+        work.current = null;
+      }
     }
   }
 
   async function load(page = tab) {
     if (page === "command" || page === "live") {
-      setTasks(await vayuApi.listTasks());
+      await showTasks();
     }
     if (page === "command") {
       setReminders(await vayuApi.listReminders());
@@ -467,6 +494,7 @@ export function App() {
       );
       return;
     }
+    setHistory(acknowledged);
     void run(async () => {
       const controller = new AbortController();
       work.current = controller;
@@ -482,10 +510,7 @@ export function App() {
         mode,
       );
       retry.current = { text: "", id: "" };
-      setTasks((old) => [
-        result.task,
-        ...old.filter((t) => t.task_id !== result.task.task_id),
-      ]);
+      setHistory((old) => answered(old, result.task));
       measure(
         result.engine +
           " ms engine · " +
@@ -518,13 +543,15 @@ export function App() {
                 : phase === "Executing"
                   ? "executing"
                   : "thinking"
-              : activeTask?.status === "awaiting_confirmation"
+              : focus.kind === "review" || focus.kind === "waiting"
                 ? "awaiting_approval"
-                : activeTask?.status === "failed" || activeTask?.status === "blocked"
-                  ? "error"
-                  : activeTask?.status === "completed"
+                : focus.kind !== "result"
+                  ? "idle"
+                  : focus.task.status === "completed"
                     ? "completed"
-                    : "idle";
+                    : ["planned", "cancelled"].includes(focus.task.status)
+                      ? "idle"
+                      : "error";
 
   useNativeOrb(
     {
@@ -534,10 +561,17 @@ export function App() {
       micActive: voice.micActive,
       text: link
         ? "Open Vayu to review this link."
-        : message || voice.phase || phase || input || activeTask?.summary || "What’s on your mind?",
+        : message ||
+          voice.phase ||
+          phase ||
+          input ||
+          focus.task?.summary ||
+          (focus.kind === "waiting"
+            ? "An earlier request is waiting. Open Vayu to review it."
+            : "What’s on your mind?"),
       approval:
-        activeTask?.status === "awaiting_confirmation" && activeTask.approval_id
-          ? { id: activeTask.approval_id, prompt: activeTask.summary }
+        focus.kind === "review" && focus.task.approval_id
+          ? { id: focus.task.approval_id, prompt: focus.task.summary }
           : null,
       pcEnabled: pcControl.status?.enabled ?? false,
       dark,
@@ -550,16 +584,18 @@ export function App() {
       else if (action.type === "stop") {
         if (voice.phase === "Listening") voice.end.current();
         else cancel();
-        if (activeTask?.status === "executing")
-          change(() => vayuApi.cancelTask(activeTask.task_id));
+        if (focus.kind === "running") change(() => vayuApi.cancelTask(focus.task.task_id));
+      } else if (action.type === "seen") {
+        setHistory(acknowledged);
       } else if (action.type === "approve" || action.type === "decline") {
         // Only the request that was on screen can be answered.
-        if (activeTask?.approval_id !== action.id) return;
+        const { task } = focus;
+        if (focus.kind !== "review" || !task || task.approval_id !== action.id) return;
         change(() =>
-          vayuApi.confirmTask(activeTask.task_id, action.type === "approve", {
-            approval_id: activeTask.approval_id,
-            plan_version: activeTask.plan_version,
-            approval_digest: activeTask.approval_digest,
+          vayuApi.confirmTask(task.task_id, action.type === "approve", {
+            approval_id: task.approval_id,
+            plan_version: task.plan_version,
+            approval_digest: task.approval_digest,
           }),
         );
       }
@@ -687,11 +723,13 @@ export function App() {
             onClick={() => {
               if (confirm("Disconnect and dismiss tab reminders?"))
                 void run(async () => {
-                  try {
-                    await vayuApi.logout();
-                  } finally {
-                    reset();
-                  }
+                  const told = await vayuApi.logout().then(
+                    () => true,
+                    () => false,
+                  );
+                  reset();
+                  if (!told)
+                    notice("Signed out here. The engine didn’t confirm, so its session ends within the hour.");
                 });
             }}
           >
@@ -841,10 +879,7 @@ export function App() {
                     preview("");
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      submit();
-                    }
+                    if (sendsOnEnter(e)) submit();
                   }}
                 />
                 {work.current ? (
@@ -1045,7 +1080,7 @@ export function App() {
                 <TaskCard
                   key={t.task_id}
                   task={t}
-                  isLatest={t === activeTask}
+                  isLatest={t === tasks[0]}
                   busy={busy}
                   locale={settings.displayLocale}
                   onSpeak={voice.speak}
@@ -1096,7 +1131,7 @@ export function App() {
               Allowed research hosts:{" "}
               {security?.allowed_research_hosts.join(", ") || "None"}
             </p>
-            {activeTask ? (
+            {tasks[0] ? (
               <pre
                 style={{
                   background: "#080b10",
@@ -1106,7 +1141,7 @@ export function App() {
                   fontSize: 12,
                 }}
               >
-                {JSON.stringify(activeTask, null, 2)}
+                {JSON.stringify(tasks[0], null, 2)}
               </pre>
             ) : (
               <p className="vayu-muted">No task active.</p>
@@ -1460,6 +1495,7 @@ export function App() {
             preview("");
           }}
           onSubmit={() => submit()}
+          onSeen={() => setHistory(acknowledged)}
           onDictate={startDictation}
           onStop={voice.stop}
           onMuteToggle={() =>
