@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `6d2a7fc97dd137e0f2ecc1615a9dac3a7ab3786b`
+- Tested source SHA: `87fe3939f0424a15b92a3603da4fe93310c2b37d`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -534,9 +534,15 @@ Scoped code list and read stayed inside the project. A parent path returned 403 
 
 Tested source SHA: 6d2a7fc97dd137e0f2ecc1615a9dac3a7ab3786b. Verification: ruff clean; pytest **425 passed**; contract check 1125/1125 and 280/280. Pytest digest 5db7e262872a97985d044868dca462a2406faac1ff804d4cd902a30a3671b919. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1825, IMPLEMENTED_NOT_VERIFIED 527, VERIFIED 26, BLOCKED 2. R152.04 and R152.08 still need an isolated runner. Release stays **NOT READY**.
 
+## Repair wave 59
+
+A Kolkata schedule kept its timezone and showed the next run at 09:30 local. An ambiguous New York local start returned 422. A repeated tick of the same slot returned count 0. Cancel before the next slot returned count 0. A due reminder stayed incomplete until status completed. Quiet hours suppressed delivery and a private schedule omitted the title. A met condition expired the schedule. Three missed slots collapsed to one catch-up. An external schedule without authorization returned 403 and an authorized tick left external send false.
+
+Tested source SHA: 87fe3939f0424a15b92a3603da4fe93310c2b37d. Verification: ruff clean; pytest **426 passed**; contract check 1125/1125 and 280/280. Pytest digest 8728d657b3684a5a86944356e3f9ea3e4ef1959e8ae52ae2545627e0b5ac740e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1816, IMPLEMENTED_NOT_VERIFIED 536, VERIFIED 26, BLOCKED 2. Joint R153 rows stay open for Agent A display and Agent C retest. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline scheduling rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline security isolation rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
