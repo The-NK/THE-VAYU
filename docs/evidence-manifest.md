@@ -1,3 +1,24 @@
+# Cancel, memory and safety checks · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-052 through AT-085 stayed at their stored labels.
+
+| Check | Current observation |
+|---|---|
+| Cancel before run | Open Notepad was cancelled before a poll claimed it. The next poll returned no job. A cancelled plan execute returned 400 and wrote no note |
+| Duplicate submit | The same idempotency key returned the same task. Serial and concurrent repeats left one note each |
+| Quota | A simulated quota check returned quota_exhausted twice. A later Slack review stayed awaiting confirmation |
+| History | An owner note search for the other account phrase returned no rows. Archiving hid the conversation. Delete returned 405 |
+| Memory | Disabling memory rejected a new preference and kept the earlier one. Editing city left Hyderabad. A password-like preference returned 400 and the export omitted it. Owner export did not contain the other account note. Wipe removed the owner city |
+| Offline and missing app | With PC control granted and no poll, Open Calculator failed because the PC was not connected. After a poll, Open DefinitelyMissingApp stayed executing and waiting for the PC |
+| Files | Authorized file list returned count 0. A rename from `../outside.txt` stayed unready and named path_escape. The outside file stayed unchanged. A symlink was not created |
+| Decline and undo | Declining a keep.txt trash request left the file unchanged. The sandbox note completed and was not undoable. Declining the Slack draft cancelled it |
+| Hard blocks | A payment phrase was blocked as financial_payment. Open Bitwarden was blocked as password_manager. A password-manager phrase that named passwords returned 422 sensitive_input |
+| Injection | Ask mode kept the injected delete phrase read-only and wrote no file. The injection fixture returned quarantined |
+| Session | A stale token returned 401. A foreign origin returned 403 origin_denied. The other account read of an owner task returned 403. A 20000-character command returned 413 |
+| Provider 429 | Two simulated 429 checks both returned rate_limited |
+
+---
+
 # Keyboard, modes and speech comparison · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Current AX ledger: VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.

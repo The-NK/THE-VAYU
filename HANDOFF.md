@@ -56,6 +56,9 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Keyboard Stop now returns focus to the command field. A keyboard walk reached the review controls, Stop and the principal screens. AX-11.2 is verified on that browser session.
 - A deferred Open Notepad task stayed executing with the step running. The timeline names were executing and running.
 - Synthetic command clips scored separately from the sealed holdout. No old decoder was available.
+- Cancel before a PC claim left no job. Concurrent repeats of one idempotency key left one note.
+- Memory opt-out, preference edit, secret rejection, owner export and wipe were observed. Conversation delete returned 405.
+- An unknown desktop app stayed waiting for the PC. Payment and Bitwarden requests were blocked.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.
