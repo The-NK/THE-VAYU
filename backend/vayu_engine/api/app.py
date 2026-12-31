@@ -49,7 +49,7 @@ from vayu_engine.research.retrieval import PublicSourceRetriever, extract_pdf_pa
 from vayu_engine.research.search import ResearchEngine, ResearchSecurityError, compare_options
 from vayu_engine.safety.policy_engine import PolicyEngine, PolicyVerdict, RiskLevel
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
-from vayu_engine.skills.registry import SkillRegistry, SkillValidationError
+from vayu_engine.skills.registry import SkillRegistry, SkillValidationError, validate_manifest
 from vayu_engine.tools.boundaries import BoundaryError, calculate
 from vayu_engine.tools.calculator import CalculatorError, convert_units, safe_calculate
 from vayu_engine.tools.code_inspector import inspect_scoped_project
@@ -1638,10 +1638,15 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return runtime.skills.list_skills(search_configured=caps["general_web_search_enabled"])
 
     @app.post("/skills/validate")
-    def api_validate_skill(manifest: dict[str, Any]) -> dict[str, Any]:
+    def api_validate_skill(manifest: dict[str, Any], request: Request) -> dict[str, Any]:
         try:
-            sk = runtime.skills.register_raw(manifest)
-            return {"valid": True, "skill": sk.to_dict()}
+            checked = validate_manifest(manifest)
+            registered = False
+            role = getattr(request.state, "role", "")
+            if role == "owner" and manifest.get("register") is True:
+                checked = runtime.skills.register_raw(manifest)
+                registered = True
+            return {"valid": True, "registered": registered, "skill": checked.to_dict()}
         except SkillValidationError as exc:
             raise HTTPException(422, str(exc)) from exc
 

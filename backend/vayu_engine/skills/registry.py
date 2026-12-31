@@ -54,6 +54,10 @@ class SkillManifest:
     parameters: tuple[str, ...] = ()
     confirmation_rule: str = "none"
     verification_method: str = "policy_result"
+    authentication: str = "paired_session"
+    authorization: str = "scope_and_account"
+    dependencies: tuple[str, ...] = ()
+    provider_capabilities: tuple[str, ...] = ()
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -69,6 +73,10 @@ class SkillManifest:
             "parameters": list(self.parameters),
             "confirmation_rule": self.confirmation_rule,
             "verification_method": self.verification_method,
+            "authentication": self.authentication,
+            "authorization": self.authorization,
+            "dependencies": list(self.dependencies),
+            "provider_capabilities": list(self.provider_capabilities),
             "available": self.available,
             "unavailable_reason": self.unavailable_reason,
         }
@@ -107,13 +115,23 @@ def validate_manifest(raw: dict[str, Any]) -> SkillManifest:
         platforms=platforms,
         required_scopes=scopes,
         side_effect_class=side_fx,
-        requires_verification=bool(raw.get("requires_verification", side_fx in {"write", "destructive"})),
+        requires_verification=(
+            True
+            if side_fx in {"write", "destructive"}
+            else bool(raw.get("requires_verification", False))
+        ),
         available=bool(raw.get("available", True)),
         unavailable_reason=(str(raw["unavailable_reason"])[:200] if raw.get("unavailable_reason") else None),
         parameters=tuple(str(p).strip()[:40] for p in (raw.get("parameters") or []) if str(p).strip()),
         confirmation_rule=str(raw.get("confirmation_rule") or "none").strip()[:80] or "none",
         verification_method=str(raw.get("verification_method") or "policy_result").strip()[:80]
         or "policy_result",
+        authentication=str(raw.get("authentication") or "paired_session").strip()[:40] or "paired_session",
+        authorization=str(raw.get("authorization") or "scope_and_account").strip()[:40] or "scope_and_account",
+        dependencies=tuple(str(item).strip()[:40] for item in (raw.get("dependencies") or []) if str(item).strip()),
+        provider_capabilities=tuple(
+            str(item).strip()[:40] for item in (raw.get("provider_capabilities") or []) if str(item).strip()
+        ),
     )
 
 
@@ -240,6 +258,7 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend",),
             required_scopes=("artifacts:export",),
             side_effect_class="write",
+            requires_verification=True,
             parameters=("prompt",),
             confirmation_rule="unavailable",
             verification_method="provider_unavailable",
@@ -254,6 +273,7 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend", "desktop", "android"),
             required_scopes=("calendar.events:read", "calendar.events:write"),
             side_effect_class="write",
+            requires_verification=True,
             parameters=("title", "when"),
             confirmation_rule="calendar.events",
             verification_method="session_event_readback",
@@ -266,6 +286,7 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend", "desktop", "android"),
             required_scopes=("assistant:read",),
             side_effect_class="write",
+            requires_verification=True,
             parameters=("title", "due_at", "timezone"),
             confirmation_rule="none",
             verification_method="reminder_record",
@@ -278,6 +299,7 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend", "desktop"),
             required_scopes=("files.sandbox:read", "files.sandbox:write"),
             side_effect_class="write",
+            requires_verification=True,
             parameters=("path", "content"),
             confirmation_rule="files.sandbox",
             verification_method="sandbox_readback",
@@ -290,6 +312,7 @@ def default_skills() -> list[SkillManifest]:
             platforms=("desktop",),
             required_scopes=("assistant:read",),
             side_effect_class="write",
+            requires_verification=True,
             parameters=("app",),
             confirmation_rule="desktop_input",
             verification_method="desktop_result",
@@ -302,6 +325,7 @@ def default_skills() -> list[SkillManifest]:
             platforms=("backend", "android", "desktop"),
             required_scopes=("assistant:read",),
             side_effect_class="write",
+            requires_verification=True,
             parameters=("recipient", "body"),
             confirmation_rule="send_requires_confirmation",
             verification_method="provider_send_unverified",
@@ -313,10 +337,23 @@ def default_skills() -> list[SkillManifest]:
             purpose="Clarify, calculate follow-up, or refuse an unsupported command without a side effect.",
             platforms=("backend", "desktop", "android"),
             required_scopes=("assistant:read",),
-            side_effect_class="read",
+            side_effect_class="draft",
             parameters=(),
             confirmation_rule="none",
             verification_method="response_check",
+        ),
+        SkillManifest(
+            skill_id="files.sandbox_delete",
+            version="1.0",
+            label="Sandbox File Delete",
+            purpose="Delete one authorized sandbox file after confirmation.",
+            platforms=("backend", "desktop"),
+            required_scopes=("files.sandbox:delete",),
+            side_effect_class="destructive",
+            requires_verification=True,
+            parameters=("path",),
+            confirmation_rule="delete_requires_confirmation",
+            verification_method="sandbox_absence",
         ),
     ]
 
@@ -338,7 +375,7 @@ ACTION_SKILLS = {
     "list_files": "files.sandbox_workspace",
     "read_file": "files.sandbox_workspace",
     "create_note": "files.sandbox_workspace",
-    "delete_file": "files.sandbox_workspace",
+    "delete_file": "files.sandbox_delete",
     "organize_files": "files.sandbox_workspace",
     "browse_research": "research.wikipedia",
     "calculate": "math.calculator",
