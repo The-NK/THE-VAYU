@@ -27,6 +27,25 @@ const IDLE: OrbView = {
 
 const act = (action: OrbAction) => void emitTo("main", "orb-action", action);
 
+/** Same step as the in-page orb. The Windows worker owns the native move command. */
+function nudgeOrb(e: { key: string; shiftKey: boolean; preventDefault: () => void }) {
+  const step = e.shiftKey ? 32 : 16;
+  const delta =
+    e.key === "ArrowLeft"
+      ? [-step, 0]
+      : e.key === "ArrowRight"
+        ? [step, 0]
+        : e.key === "ArrowUp"
+          ? [0, -step]
+          : e.key === "ArrowDown"
+            ? [0, step]
+            : null;
+  if (!delta) return false;
+  e.preventDefault();
+  void invoke("orb_nudge", { dx: delta[0], dy: delta[1] }).catch(() => {});
+  return true;
+}
+
 function Orb() {
   const [view, setView] = useState(IDLE);
   const [open, setOpen] = useState(false);
@@ -137,10 +156,27 @@ function Orb() {
       data-tone={meta.tone}
       data-left={side.left}
       data-up={side.up}
+      data-open={open}
+      data-listening={view.micActive ? "true" : "false"}
       onKeyDown={(e) => {
         if (e.key === "Escape" && open && !e.nativeEvent.isComposing) void toggle(false);
+        if (open || e.nativeEvent.isComposing) return;
+        const target = e.target as HTMLElement;
+        if (target.closest("textarea, input, select")) return;
+        nudgeOrb(e);
       }}
     >
+      {!open && view.micActive && (
+        <button
+          type="button"
+          className="orb-listen-stop"
+          aria-label="Stop listening"
+          onClick={() => act({ type: "stop" })}
+        >
+          <Square aria-hidden="true" />
+          Stop
+        </button>
+      )}
       {open && (
         <section role="dialog" aria-label="Vayu floating control">
           <header>
@@ -257,7 +293,11 @@ function Orb() {
         ref={button}
         className="orb"
         aria-expanded={open}
-        aria-label={`Vayu, ${meta.label}. ${open ? "Collapse" : "Open"} the floating control.`}
+        aria-label={`Vayu, ${meta.label}${view.micActive ? ", microphone active" : ""}. ${open ? "Collapse" : "Open"} the floating control. Drag or use arrow keys to move.`}
+        onKeyDown={(e) => {
+          if (open || e.nativeEvent.isComposing) return;
+          if (nudgeOrb(e)) e.stopPropagation();
+        }}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           const scale = window.devicePixelRatio;

@@ -437,6 +437,47 @@ const cases = {
     await t.context.close();
   },
 
+  async "the native orb moves with arrow keys and keeps Stop while listening collapsed"() {
+    const t = await open({ a: [] });
+    await t.page.goto(new URL("orb.html", server.resolvedUrls.local[0]).href);
+    const p = t.page;
+    await p.waitForFunction(() => window.actions?.some((a) => a.type === "ready"));
+    const show = (extra) =>
+      p.evaluate((e) => window.fire("orb-view", {
+        paired: true, state: "listening", busy: false, micActive: false, text: "", approval: null,
+        choice: null, undo: null, pcEnabled: false, dark: true, reducedMotion: false, ...e,
+      }), extra);
+    await show({});
+    const orb = p.getByRole("button", { name: /Vayu,/ });
+    await orb.focus();
+    await orb.press("ArrowRight");
+    await orb.press("Shift+ArrowDown");
+    const nudges = await p.evaluate(() => (window.args || []).filter(([name]) => name === "orb_nudge"));
+    assert.deepEqual(nudges, [
+      ["orb_nudge", { dx: 16, dy: 0 }],
+      ["orb_nudge", { dx: 0, dy: 32 }],
+    ]);
+    await show({ micActive: true, state: "listening" });
+    const stop = p.getByRole("button", { name: "Stop listening" });
+    await stop.waitFor();
+    assert.equal(await p.getByRole("button", { name: "Finish" }).count(), 0);
+    const focused = await p.evaluate(() => document.activeElement?.getAttribute("aria-label") || document.activeElement?.className);
+    assert.match(String(focused), /Vayu,/);
+    await show({ micActive: true, state: "listening", text: "still listening" });
+    assert.equal(
+      await p.evaluate(() => document.activeElement?.getAttribute("aria-label") || ""),
+      await orb.getAttribute("aria-label"),
+    );
+    await stop.click();
+    const actions = await p.evaluate(() => window.actions.filter((a) => a.type !== "ready"));
+    assert.deepEqual(actions.at(-1), { type: "stop" });
+    await orb.click();
+    await p.getByRole("button", { name: "Finish" }).waitFor();
+    await p.getByRole("button", { name: "Collapse", exact: true }).click();
+    await stop.waitFor();
+    await t.context.close();
+  },
+
   async "a slow delivery makes a job older, and what the PC saw is passed on"() {
     const t = await open({ a: [] });
     await t.signIn("a");
