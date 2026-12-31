@@ -7,6 +7,7 @@ import base64
 import contextlib
 import hashlib
 import json
+import re
 import struct
 import threading
 import time
@@ -48,7 +49,7 @@ from vayu_engine.safety.policy_engine import PolicyEngine
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
 from vayu_engine.skills.registry import SkillRegistry, SkillValidationError
 from vayu_engine.tools.boundaries import BoundaryError, calculate
-from vayu_engine.tools.calculator import CalculatorError, safe_calculate
+from vayu_engine.tools.calculator import CalculatorError, convert_units, safe_calculate
 from vayu_engine.tools.code_inspector import inspect_scoped_project
 from vayu_engine.tools.data_analysis import analyze_csv, generate_svg_chart
 from vayu_engine.tools.documents import analyze_document, generate_artifact
@@ -440,6 +441,8 @@ class AnswerAssistRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=1500)
     events: list[dict[str, str]] = Field(default_factory=list, max_length=20)
     error_text: str = Field(default="", max_length=1500)
+    language: str = Field(default="en", pattern="^[a-z]{2}$", max_length=2)
+    style: str = Field(default="", pattern="^(|beginner|concise|detailed)$")
 
 
 class StateRestoreRequest(BaseModel):
@@ -1800,15 +1803,32 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def api_answer_assist(req: AnswerAssistRequest, request: Request) -> dict[str, Any]:
         if req.task == "math":
             try:
+                converted = convert_units(req.prompt)
+                if converted is not None:
+                    return {"task": "math", "exact": True, **converted}
                 res = safe_calculate(req.prompt)
                 return {"task": "math", "exact": True, **res}
             except CalculatorError as exc:
+                if str(exc) == "missing_conversion_inputs":
+                    return {
+                        "task": "math",
+                        "exact": False,
+                        "needs_input": True,
+                        "missing": ["value", "from_unit", "to_unit"],
+                        "question": "Which value and units should be converted? Nothing was invented.",
+                    }
                 raise HTTPException(422, str(exc)) from exc
         if req.task == "education":
             pref = runtime.memory.get_preference("detail", account_id=req_account(request))
-            detail = (pref.value if pref else "standard").strip().lower()
+            detail = (req.style or (pref.value if pref else "standard")).strip().lower()
+            if detail == "concise":
+                detail = "short"
             technical = any(token in req.prompt.lower() for token in ("code", "function", "api", "python", "javascript"))
-            if detail == "short":
+            current = any(token in req.prompt.lower() for token in ("today", "current", "latest", "now"))
+            code_match = re.search(r"`([^`]+)`", req.prompt)
+            if detail == "beginner":
+                explanation = f"Beginner help for '{req.prompt}': start with the inputs, then one plain step, then a check."
+            elif detail == "short":
                 explanation = f"Short help for '{req.prompt}': name the inputs, apply the rule, and check the result."
             elif detail == "detailed":
                 explanation = (
@@ -1823,16 +1843,26 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 "task": "education",
                 "style": "step_by_step",
                 "prompt": req.prompt,
-                "detail": detail if detail in {"short", "detailed"} else "standard",
+                "detail": detail if detail in {"short", "detailed", "beginner"} else "standard",
+                "language": req.language,
                 "explanation": explanation,
                 "illustrative_only": True,
+                "measured_evidence": False,
                 "verified_documentation": False,
                 "evidence_class": "illustrative_guess" if technical else "learning_outline",
+                "source_required": current,
+                "preserved_syntax": code_match.group(1) if code_match else None,
                 "example": {
                     "text": "Illustrative steps only. No measured result or real record is claimed.",
                     "invented_real_data": False,
                 },
-                "note": "Check worked numerical steps deterministically with task='math'.",
+                "worked_example": "Name the inputs, apply the rule once, then check the result.",
+                "check": "Compare the result with the original inputs.",
+                "note": (
+                    "This current question needs a retrieved source. No current fact was invented."
+                    if current
+                    else "Check worked numerical steps deterministically with task='math'."
+                ),
             }
         if req.task == "quiz":
             return {

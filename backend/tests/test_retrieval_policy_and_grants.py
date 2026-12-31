@@ -1295,3 +1295,41 @@ def test_research_brief_groups_conflicts_and_stable_ranking(world):
     ).json()
     assert filtered["search_request"]["locale"] == "hi"
     assert filtered["evidence"] == []
+
+
+def test_answer_workflow_conversion_styles_and_missing_inputs(world):
+    _cfg, _app, owner, _other, _user = world
+    converted = owner.post("/answer/assist", json={"task": "math", "prompt": "convert 2 km to m"}).json()
+    assert converted["exact"] is True
+    assert converted["result"] == "2000"
+    assert converted["engine"] == "unit_conversion"
+    missing = owner.post("/answer/assist", json={"task": "math", "prompt": "convert temperature"}).json()
+    assert missing["needs_input"] is True
+    assert "Nothing was invented" in missing["question"]
+    beginner = owner.post(
+        "/answer/assist",
+        json={"task": "education", "prompt": "compare fractions", "style": "beginner", "language": "hi"},
+    ).json()
+    assert beginner["detail"] == "beginner"
+    assert beginner["language"] == "hi"
+    assert beginner["measured_evidence"] is False
+    assert beginner["worked_example"]
+    assert beginner["check"]
+    coded = owner.post(
+        "/answer/assist",
+        json={"task": "education", "prompt": "Explain `def add(a, b):`", "style": "concise"},
+    ).json()
+    assert coded["preserved_syntax"] == "def add(a, b):"
+    assert coded["detail"] == "short"
+    current = owner.post(
+        "/answer/assist",
+        json={"task": "education", "prompt": "current river level today"},
+    ).json()
+    assert current["source_required"] is True
+    assert "No current fact was invented" in current["note"]
+    creative = owner.post(
+        "/answer/assist", json={"task": "creative", "prompt": "write a haiku about rain"}
+    ).json()
+    assert creative["rendered_media_created"] is False
+    factual = owner.post("/answer/assist", json={"task": "math", "prompt": "What is 2 + 2?"}).json()
+    assert factual["result"] == "4"
