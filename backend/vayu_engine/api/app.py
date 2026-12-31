@@ -33,6 +33,7 @@ from vayu_engine.desktop.broker import DesktopJob
 from vayu_engine.desktop.layout import CHECK, LOOK, UNPLACE, Seen
 from vayu_engine.intent.dry_adapter import DryIntentError, classify
 from vayu_engine.models.checkpoints import CheckpointError, StateCheckpointStore
+from vayu_engine.models.draft_store import DraftStore
 from vayu_engine.models.memory import (
     CredentialStorageForbiddenError,
     MemoryStore,
@@ -478,6 +479,17 @@ class NotePatchRequest(BaseModel):
     expected_revision: int | None = Field(default=None, ge=1)
 
 
+class DraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    session_id: str = Field(default="default", pattern="^[a-zA-Z0-9_-]{1,64}$")
+    text: str = Field(default="", max_length=4000)
+
+
+class TelemetryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: StrictBool
+
+
 class ConversationCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(default="New topic", max_length=120)
@@ -692,6 +704,7 @@ class VayuRuntime:
     retriever: PublicSourceRetriever
     skills: SkillRegistry
     notes_store: NotesAndConversationsStore
+    drafts: DraftStore
     sqlite: SQLiteDurableStore
     file_ops: BulkFileOperationManager
     analyses: dict[str, dict[str, Any]]
@@ -716,6 +729,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     )
     voice = VoicePipeline(latency_budget_ms=cfg.voice_latency_budget_ms)
     notes_store = NotesAndConversationsStore(cfg.data_dir / "notes.enc", memory._fernet)
+    drafts = DraftStore(cfg.data_dir / "drafts.enc", memory._fernet)
     orchestrator = AgentOrchestrator(
         policy=policy,
         memory=memory,
@@ -755,6 +769,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         retriever=retriever,
         skills=skills,
         notes_store=notes_store,
+        drafts=drafts,
         sqlite=sqlite,
         file_ops=file_ops,
         analyses={},
@@ -2029,6 +2044,31 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except PermissionError as exc:
             raise HTTPException(403, "forbidden") from exc
 
+    @app.put("/drafts")
+    def api_put_draft(req: DraftRequest, request: Request) -> dict[str, Any]:
+        return runtime.drafts.put_draft(
+            account_id=req_account(request),
+            session_id=req.session_id,
+            text=req.text,
+        )
+
+    @app.get("/drafts/{session_id}")
+    def api_get_draft(session_id: str, request: Request) -> dict[str, Any]:
+        return runtime.drafts.get_draft(account_id=req_account(request), session_id=session_id)
+
+    @app.get("/telemetry")
+    def api_get_telemetry(request: Request) -> dict[str, Any]:
+        return runtime.drafts.telemetry(account_id=req_account(request))
+
+    @app.put("/telemetry")
+    def api_put_telemetry(req: TelemetryRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.drafts.set_telemetry(
+                account_id=req_account(request), enabled=req.enabled
+            )
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
     @app.get("/conversations")
     def api_list_conversations(
         request: Request,
@@ -3244,7 +3284,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 except HTTPException as exc:
                     queue.put_nowait({"error": exc.detail})
                 except (OSError, ValueError, RuntimeError):
-                    queue.put_nowait({"error": "Check history before retrying."})
+                    queue.put_nowait(
+                        {
+                            "error": "Check history before retrying.",
+                            "retry": "check_history_then_retry",
+                            "executed": "unknown",
+                        }
+                    )
                 finally:
                     queue.put_nowait(None)
 
