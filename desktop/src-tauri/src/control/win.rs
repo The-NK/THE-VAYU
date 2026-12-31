@@ -1,13 +1,12 @@
 //! Windows side: app list, windows, focus and synthetic input.
 
-use super::uia;
 use super::{
     app_listed, fail, find_app, input_blocked, is_built_in, program_blocked, program_stem, Action,
-    App, Outcome, Report, Step, Stop, WindowOp,
+    App, Outcome, Report, Side, Step, Stop, StopLine, Ticket, WindowOp,
 };
+use super::{layout, uia};
 use std::collections::HashMap;
 use std::mem::size_of;
-use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows::core::{Interface, BOOL, HSTRING, PCWSTR, PWSTR};
@@ -31,7 +30,7 @@ use windows::Win32::System::StationsAndDesktops::{
     DESKTOP_READOBJECTS, UOI_NAME,
 };
 use windows::Win32::System::Threading::{
-    AttachThreadInput, GetCurrentThreadId, OpenProcess, OpenProcessToken,
+    AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId, OpenProcess, OpenProcessToken,
     QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -146,7 +145,7 @@ pub struct Window {
     pub program: String,
 }
 
-fn process_info(hwnd: HWND) -> Option<(String, bool, Option<String>)> {
+pub fn process_info(hwnd: HWND) -> Option<(String, bool, Option<String>)> {
     unsafe {
         let mut pid = 0;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
@@ -209,7 +208,7 @@ fn class_name(hwnd: HWND) -> String {
     String::from_utf16_lossy(&buffer[..len.max(0) as usize])
 }
 
-fn top_level_windows() -> Vec<HWND> {
+pub fn top_level_windows() -> Vec<HWND> {
     unsafe extern "system" fn collect(hwnd: HWND, out: LPARAM) -> BOOL {
         (*(out.0 as *mut Vec<HWND>)).push(hwnd);
         true.into()
@@ -266,6 +265,96 @@ fn app_windows(app: &App) -> (Vec<Window>, bool) {
         }
     }
     (found, protected)
+}
+
+/// Windows of any of these apps among `windows`, in the same order, with the app's name.
+/// Elevated ones are left out, and one of their names is returned instead.
+pub fn app_windows_of(apps: &[&App], windows: &[HWND]) -> (Vec<(Window, String)>, Option<String>) {
+    let mut found = Vec::new();
+    let mut protected = None;
+    for &hwnd in windows {
+        let Some((program, elevated, process_id)) = process_info(hwnd) else {
+            continue;
+        };
+        let app = apps
+            .iter()
+            .find(|a| belongs(a, hwnd, &program, process_id.as_deref()));
+        match app {
+            Some(app) if elevated => protected = Some(app.name.clone()),
+            Some(app) if !program_blocked(&program) => {
+                found.push((Window { hwnd, program }, app.name.clone()))
+            }
+            _ => {}
+        }
+    }
+    (found, protected)
+}
+
+pub fn own_window(hwnd: HWND) -> bool {
+    let mut pid = 0;
+    unsafe {
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        pid == GetCurrentProcessId()
+    }
+}
+
+/// Return focus if arranging windows took it from the one in use.
+pub fn focus_back(front: HWND) {
+    unsafe {
+        let taken = GetForegroundWindow();
+        if front.is_invalid() || taken == front || !IsWindow(Some(front)).as_bool() {
+            return;
+        }
+        let other = GetWindowThreadProcessId(taken, None);
+        let mine = GetCurrentThreadId();
+        let joined = other != 0 && other != mine && AttachThreadInput(mine, other, true).as_bool();
+        let _ = SetForegroundWindow(front);
+        if joined {
+            let _ = AttachThreadInput(mine, other, false);
+        }
+        wait_until(Duration::from_millis(500), || {
+            GetForegroundWindow() == front
+        });
+    }
+}
+
+/// Half of the usable screen. The right half takes the odd pixel, so no gap is left.
+pub fn half(area: RECT, side: Side) -> RECT {
+    let middle = area.left + (area.right - area.left) / 2;
+    match side {
+        Side::Left => RECT {
+            right: middle,
+            ..area
+        },
+        Side::Right => RECT {
+            left: middle,
+            ..area
+        },
+    }
+}
+
+/// Moves the visible frame to `goal` without taking focus. `after` sets the layer.
+pub fn set_frame(hwnd: HWND, goal: RECT, after: Option<HWND>) {
+    // Resizable windows have an invisible border outside the visible frame.
+    let (mut outer, inner) = (RECT::default(), visible_frame(hwnd));
+    unsafe {
+        let _ = GetWindowRect(hwnd, &mut outer);
+        let (l, t) = (inner.left - outer.left, inner.top - outer.top);
+        let (r, b) = (outer.right - inner.right, outer.bottom - inner.bottom);
+        let mut flags = SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+        if after.is_none() {
+            flags |= SWP_NOZORDER;
+        }
+        let _ = SetWindowPos(
+            hwnd,
+            after,
+            goal.left - l,
+            goal.top - t,
+            goal.right - goal.left + l + r,
+            goal.bottom - goal.top + t + b,
+            flags,
+        );
+    }
 }
 
 fn remember(app: &App, hwnd: HWND) {
@@ -441,7 +530,7 @@ fn open_app(app: &App, stop: &Stop) -> Step<Report> {
     }
 }
 
-fn visible_frame(hwnd: HWND) -> RECT {
+pub fn visible_frame(hwnd: HWND) -> RECT {
     let mut rect = RECT::default();
     unsafe {
         if DwmGetWindowAttribute(
@@ -534,39 +623,18 @@ fn place(app: &App, hwnd: HWND, op: WindowOp) -> Step<Report> {
                 if !GetMonitorInfoW(monitor, &mut info).as_bool() {
                     return fail("Windows didn’t report the screen size.");
                 }
-                let area = info.rcWork;
-                let half = (area.right - area.left) / 2;
-                let left = if op == WindowOp::Left {
-                    area.left
+                let side = if op == WindowOp::Left {
+                    Side::Left
                 } else {
-                    area.left + half
+                    Side::Right
                 };
-                // Resizable windows have an invisible border outside the visible frame.
-                let (mut outer, inner) = (RECT::default(), visible_frame(hwnd));
-                let _ = GetWindowRect(hwnd, &mut outer);
-                let (l, r, b) = (
-                    inner.left - outer.left,
-                    outer.right - inner.right,
-                    outer.bottom - inner.bottom,
-                );
-                let _ = SetWindowPos(
-                    hwnd,
-                    None,
-                    left - l,
-                    area.top,
-                    half + l + r,
-                    area.bottom - area.top + b,
-                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
-                );
+                let goal = half(info.rcWork, side);
+                set_frame(hwnd, goal, None);
                 let placed = wait_until(limit, || {
                     let f = visible_frame(hwnd);
-                    (f.left - left).abs() <= 8 && (f.right - left - half).abs() <= 8
+                    (f.left - goal.left).abs() <= 8 && (f.right - goal.right).abs() <= 8
                 });
-                let side = if op == WindowOp::Left {
-                    "left"
-                } else {
-                    "right"
-                };
+                let side = side.name();
                 if placed {
                     return Ok(Report::new(
                         Outcome::Done,
@@ -663,16 +731,31 @@ pub fn modifier_held() -> bool {
         .any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } as u16 & 0x8000 != 0)
 }
 
-pub fn run(action: Action, allowed: &[String], stop: &AtomicBool) -> Report {
+pub fn run(action: Action, ticket: Ticket, allowed: &[String], line: &StopLine) -> Report {
     let _com = Com::new(false);
-    let stop = Stop(stop);
-    execute(action, allowed, &stop).unwrap_or_else(|report| report)
+    // Reads a record, so an earlier Stop is no reason to withhold it.
+    if let Action::DesktopCheck { app, step, back } = &action {
+        return layout::check(app, step, *back, &ticket);
+    }
+    let stop = Stop {
+        line,
+        authorised: ticket.authorised(),
+    };
+    execute(action, &ticket, allowed, &stop).unwrap_or_else(|report| report)
 }
 
-fn execute(action: Action, allowed: &[String], stop: &Stop) -> Step<Report> {
+fn execute(action: Action, ticket: &Ticket, allowed: &[String], stop: &Stop) -> Step<Report> {
     stop.check("Stopped before anything happened.")?;
     if !on_user_desktop() {
         return fail("The PC is locked or showing a Windows security prompt. Nothing ran.");
+    }
+    match &action {
+        Action::DesktopLook { targets } => return layout::look(targets, allowed, stop),
+        Action::DesktopPlace { app, window, side } => {
+            return layout::place(app, window, *side, allowed, ticket, stop)
+        }
+        Action::DesktopUnplace { app, step } => return layout::unplace(app, step, ticket, stop),
+        _ => {}
     }
     let apps = installed_apps(allowed);
     let name = match &action {
@@ -682,6 +765,7 @@ fn execute(action: Action, allowed: &[String], stop: &Stop) -> Step<Report> {
         | Action::DesktopScroll { app, .. }
         | Action::DesktopClick { app, .. }
         | Action::DesktopType { app, .. } => app,
+        _ => unreachable!("handled above"),
     };
     let app = find_app(&apps, name)?;
     if matches!(action, Action::OpenApp { .. }) {
@@ -713,6 +797,6 @@ fn execute(action: Action, allowed: &[String], stop: &Stop) -> Step<Report> {
             bring_to_front(app, window.hwnd)?;
             uia::type_text(&app.name, window.hwnd, &text, stop)
         }
-        Action::OpenApp { .. } => unreachable!("handled above"),
+        _ => unreachable!("handled above"),
     }
 }

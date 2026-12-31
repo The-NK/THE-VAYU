@@ -10,6 +10,8 @@ New-Item -ItemType Directory -Force $dir | Out-Null
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 & $csc /nologo /target:winexe "/out:$dir\VayuFixture.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$PSScriptRoot\Fixture.cs"
 if ($LASTEXITCODE) { throw 'The test window did not compile.' }
+# The same window under a name that is not in the Start menu, so Vayu must leave it alone.
+Copy-Item "$dir\VayuFixture.exe" "$dir\VayuEssay.exe" -Force
 
 $menu = [Environment]::GetFolderPath('Programs')
 $links = @{ 'Vayu Fixture' = "$dir\VayuFixture.exe"; 'Vayu Hidden Shell' = "$env:WINDIR\System32\cmd.exe" }
@@ -29,6 +31,6 @@ try {
 }
 finally {
     foreach ($name in $links.Keys) { Remove-Item "$menu\$name.lnk" -ErrorAction SilentlyContinue }
-    Get-Process VayuFixture -ErrorAction SilentlyContinue | Stop-Process
+    Get-Process VayuFixture, VayuEssay -ErrorAction SilentlyContinue | Stop-Process
 }
 exit $code

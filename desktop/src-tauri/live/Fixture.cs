@@ -32,6 +32,24 @@ static class Fixture
         add(new Button(), "Locked").Enabled = false;
         add(new CheckBox(), "Remember");
         add(new Button(), "Ask").Click += (s, e) => MessageBox.Show(form, "Continue?", "Question");
+        if (args.Length > 0 && args[0] == "wide")
+            form.MinimumSize = new Size(Screen.PrimaryScreen.WorkingArea.Width - 80, 300);
+        if (args.Length > 0 && args[0] == "essay")
+        {
+            // The document someone is typing in while Vayu arranges other windows.
+            var lines = new string[40];
+            for (var i = 0; i < lines.Length; i++) lines[i] = "Essay line " + (i + 1);
+            var essay = new TextBox { Multiline = true, Lines = lines, Dock = DockStyle.Fill };
+            form.Controls.Clear();
+            form.Controls.Add(essay);
+            form.Text = "Private essay title";
+            form.Shown += (s, e) =>
+            {
+                essay.Focus();
+                essay.Select(essay.GetFirstCharIndexFromLine(16) + 5, 0);
+                form.Activate();
+            };
+        }
         if (args.Length > 0 && args[0] == "secret")
         {
             var secret = new TextBox { UseSystemPasswordChar = true };

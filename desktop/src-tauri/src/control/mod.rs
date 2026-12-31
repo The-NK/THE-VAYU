@@ -6,8 +6,12 @@
 
 use crate::safety::{evaluate_desktop_target, DesktopSafetyVerdict};
 use serde::{Deserialize, Serialize};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::OnceLock;
+use std::time::Instant;
 
+#[cfg(windows)]
+mod layout;
 #[cfg(all(test, windows))]
 mod live;
 #[cfg(windows)]
@@ -110,6 +114,43 @@ pub enum Action {
         app: String,
         text: String,
     },
+    /// Lists the windows that fit. Changes nothing.
+    DesktopLook {
+        targets: Vec<String>,
+    },
+    DesktopPlace {
+        app: String,
+        window: String,
+        side: Side,
+    },
+    /// Puts back the window that `step` moved.
+    DesktopUnplace {
+        app: String,
+        step: String,
+    },
+    /// Says what became of `step`, or with `back` of putting it back. Changes nothing.
+    DesktopCheck {
+        app: String,
+        step: String,
+        #[serde(default)]
+        back: bool,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Side {
+    Left,
+    Right,
+}
+
+impl Side {
+    pub fn name(self) -> &'static str {
+        match self {
+            Side::Left => "left",
+            Side::Right => "right",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -146,6 +187,29 @@ pub enum Outcome {
 pub struct Report {
     pub outcome: Outcome,
     pub detail: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seen: Option<Seen>,
+    /// `not_run` when this PC is certain that nothing happened.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<&'static str>,
+}
+
+/// Open windows that fit a request, front to back. Titles stay on this PC.
+#[derive(Debug, Clone, Serialize)]
+pub struct Seen {
+    pub screen: u8,
+    pub screens: u8,
+    pub windows: Vec<SeenWindow>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SeenWindow {
+    /// A one-use name. It means nothing outside this PC and this review.
+    pub window: String,
+    pub target: u8,
+    pub app: String,
+    pub r#where: &'static str,
+    pub front: bool,
 }
 
 impl Report {
@@ -153,6 +217,8 @@ impl Report {
         Self {
             outcome,
             detail: detail.into().chars().take(240).collect(),
+            seen: None,
+            code: None,
         }
     }
 }
@@ -164,11 +230,54 @@ pub fn fail<T>(detail: impl Into<String>) -> Step<T> {
     Err(Report::new(Outcome::Failed, detail))
 }
 
-pub struct Stop<'a>(pub &'a AtomicBool);
+/// Milliseconds since Vayu started on this PC.
+pub fn clock() -> u64 {
+    static START: OnceLock<Instant> = OnceLock::new();
+    START.get_or_init(Instant::now).elapsed().as_millis() as u64
+}
+
+/// The step a job belongs to, and when a person last asked for or approved it.
+#[derive(Debug, Clone)]
+pub struct Ticket {
+    pub step: String,
+    authorised: u64,
+}
+
+impl Ticket {
+    pub fn new(step: impl Into<String>, age_ms: u64) -> Self {
+        Self {
+            step: step.into(),
+            authorised: clock().saturating_sub(age_ms),
+        }
+    }
+
+    pub fn authorised(&self) -> u64 {
+        self.authorised
+    }
+}
+
+/// When Stop was last used on this PC. Work authorised up to then never starts or
+/// continues, however late it arrives, and nothing has to be reset afterwards.
+pub struct StopLine(AtomicU64);
+
+impl StopLine {
+    pub const fn new() -> Self {
+        Self(AtomicU64::new(0))
+    }
+
+    pub fn stop(&self) {
+        self.0.fetch_max(clock(), Ordering::SeqCst);
+    }
+}
+
+pub struct Stop<'a> {
+    pub line: &'a StopLine,
+    pub authorised: u64,
+}
 
 impl Stop<'_> {
     pub fn requested(&self) -> bool {
-        self.0.load(Ordering::SeqCst)
+        self.line.0.load(Ordering::SeqCst) >= self.authorised
     }
 
     pub fn check(&self, detail: &str) -> Step<()> {
@@ -290,7 +399,9 @@ pub fn control_blocked(label: &str) -> bool {
 }
 
 #[cfg(windows)]
-pub use win::{installed_apps, run};
+pub use layout::{forget_offers, watch};
+#[cfg(windows)]
+pub use win::{installed_apps, on_user_desktop, run};
 
 #[cfg(not(windows))]
 pub fn installed_apps(_allowed: &[String]) -> Vec<App> {
@@ -298,9 +409,20 @@ pub fn installed_apps(_allowed: &[String]) -> Vec<App> {
 }
 
 #[cfg(not(windows))]
-pub fn run(_action: Action, _allowed: &[String], _stop: &AtomicBool) -> Report {
+pub fn run(_action: Action, _ticket: Ticket, _allowed: &[String], _line: &StopLine) -> Report {
     Report::new(Outcome::Failed, "PC control works on Windows only.")
 }
+
+#[cfg(not(windows))]
+pub fn on_user_desktop() -> bool {
+    true
+}
+
+#[cfg(not(windows))]
+pub fn forget_offers() {}
+
+#[cfg(not(windows))]
+pub fn watch() {}
 
 #[cfg(test)]
 mod tests {
@@ -323,6 +445,9 @@ mod tests {
             r#"{"action":"open_app","params":{"app":"Notepad","args":"/x"}}"#,
             r#"{"action":"shell","params":{"app":"cmd"}}"#,
             r#"{"action":"desktop_window","params":{"app":"Notepad","op":"destroy"}}"#,
+            r#"{"action":"desktop_place","params":{"app":"Notepad","window":"a","side":"top"}}"#,
+            r#"{"action":"desktop_place","params":{"app":"Notepad","side":"left"}}"#,
+            r#"{"action":"desktop_look","params":{"targets":["notes"],"titles":true}}"#,
         ] {
             assert!(parse(bad).is_err(), "{bad}");
         }
@@ -382,12 +507,27 @@ mod tests {
 
     #[test]
     fn a_stop_request_ends_the_step() {
-        let flag = AtomicBool::new(false);
-        assert!(Stop(&flag).check("x").is_ok());
-        flag.store(true, Ordering::SeqCst);
-        assert_eq!(
-            Stop(&flag).check("x").unwrap_err().outcome,
-            Outcome::Stopped
-        );
+        clock();
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        let line = StopLine::new();
+        let stop = |ticket: &Ticket| {
+            Stop {
+                line: &line,
+                authorised: ticket.authorised(),
+            }
+            .check("x")
+            .map_err(|r| r.outcome)
+        };
+        let running = Ticket::new("a", 0);
+        assert!(stop(&running).is_ok());
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        line.stop();
+        assert_eq!(stop(&running), Err(Outcome::Stopped));
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        // Approved before the stop but delivered after it.
+        assert_eq!(stop(&Ticket::new("b", 20)), Err(Outcome::Stopped));
+        assert!(stop(&Ticket::new("c", 0)).is_ok());
+        // Older than this run of Vayu, so nothing here can vouch for it.
+        assert_eq!(stop(&Ticket::new("d", u64::MAX)), Err(Outcome::Stopped));
     }
 }

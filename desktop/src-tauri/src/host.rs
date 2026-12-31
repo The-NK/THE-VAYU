@@ -1,7 +1,7 @@
 //! Native shell around the web interface: floating control, tray, shortcuts and
 //! the switch that lets approved actions run on this PC.
 
-use crate::control::{self, Action, App as PcApp, Outcome, Report};
+use crate::control::{self, Action, App as PcApp, Outcome, Report, StopLine, Ticket};
 use crate::window::{relocate_if_offscreen, snap_to_edge, OrbPosition, WorkArea};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, Webvi
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 const ORB: f64 = 72.0;
-const PANEL: (f64, f64) = (340.0, 300.0);
+const PANEL: (f64, f64) = (340.0, 350.0);
 const MARGIN: i32 = 8;
 const TICK: Duration = Duration::from_millis(1500);
 const OPEN_KEYS: &[&str] = &["Ctrl+Alt+V", "Ctrl+Shift+Space", "Ctrl+Alt+Space"];
@@ -23,7 +23,7 @@ const STOP_KEYS: &[&str] = &["Ctrl+Alt+X", "Ctrl+Alt+Backspace", "Ctrl+Shift+F12
 
 /// Read by the action thread. Kept outside managed state so every stop path,
 /// including the tray and shortcuts, reaches it without a lock.
-static STOP: AtomicBool = AtomicBool::new(false);
+static STOP: StopLine = StopLine::new();
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -147,10 +147,10 @@ fn announce(app: &AppHandle) {
 }
 
 fn set_enabled(app: &AppHandle, enabled: bool) {
+    // Turning it on draws the line too: nothing approved while it was off may run.
+    STOP.stop();
+    control::forget_offers();
     app.state::<Host>().enabled.store(enabled, Ordering::SeqCst);
-    if !enabled {
-        STOP.store(true, Ordering::SeqCst);
-    }
     announce(app);
 }
 
@@ -180,7 +180,7 @@ pub fn pc_enable(app: AppHandle, enabled: bool) -> Status {
 
 #[tauri::command]
 pub fn pc_stop() {
-    STOP.store(true, Ordering::SeqCst);
+    STOP.stop();
 }
 
 #[tauri::command]
@@ -209,7 +209,14 @@ pub async fn pc_allow(host: State<'_, Host>, id: String, allowed: bool) -> Resul
 
 /// Runs one job. A job id is accepted once, whatever the engine sends.
 #[tauri::command]
-pub async fn pc_run(app: AppHandle, job_id: String, job: Action) -> Result<Report, String> {
+pub async fn pc_run(
+    app: AppHandle,
+    job_id: String,
+    step_id: String,
+    age_ms: u64,
+    job: Action,
+) -> Result<Report, String> {
+    let ticket = Ticket::new(step_id, age_ms);
     let worker = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let host = worker.state::<Host>();
@@ -217,8 +224,6 @@ pub async fn pc_run(app: AppHandle, job_id: String, job: Action) -> Result<Repor
         let Ok(_turn) = host.running.try_lock() else {
             return refuse("This PC is still busy with another action.");
         };
-        // Reset before the check, so a stop that lands in between is not lost.
-        STOP.store(false, Ordering::SeqCst);
         if !host.enabled.load(Ordering::SeqCst) {
             return refuse("PC control is off on this PC. Nothing ran.");
         }
@@ -236,7 +241,7 @@ pub async fn pc_run(app: AppHandle, job_id: String, job: Action) -> Result<Repor
         // Escape belongs to other apps except while Vayu is acting.
         let keys = worker.global_shortcut();
         let escape = keys.register("Escape").is_ok();
-        let report = std::panic::catch_unwind(|| control::run(job, &allowed, &STOP))
+        let report = std::panic::catch_unwind(|| control::run(job, ticket, &allowed, &STOP))
             .unwrap_or_else(|_| {
                 Report::new(
                     Outcome::Unverified,
@@ -299,7 +304,7 @@ fn on_key(app: &AppHandle, pressed: &tauri_plugin_global_shortcut::Shortcut, sta
             .is_ok_and(|k| k.id() == pressed.id())
     };
     if is("Escape") {
-        STOP.store(true, Ordering::SeqCst);
+        STOP.stop();
     } else if is(&stop) {
         set_enabled(app, false);
     } else if is(&open) {
@@ -555,7 +560,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             }
             "stop" => set_enabled(app, false),
             "quit" => {
-                STOP.store(true, Ordering::SeqCst);
+                STOP.stop();
                 app.exit(0);
             }
             _ => {}
@@ -578,6 +583,12 @@ fn background(app: AppHandle) {
         if dropped {
             settle(&app);
         }
+        // Locking the PC or a security prompt ends the work and the review behind it.
+        if host.enabled.load(Ordering::SeqCst) && !control::on_user_desktop() {
+            STOP.stop();
+            control::forget_offers();
+        }
+        control::watch();
         if last_tick.elapsed() < TICK {
             continue;
         }
@@ -632,6 +643,7 @@ pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry
 }
 
 pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    control::clock();
     let handle = app.handle().clone();
     app.manage(Host::load(&handle));
     register_keys(&handle);
