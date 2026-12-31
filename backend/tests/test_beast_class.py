@@ -166,7 +166,7 @@ def test_at240_at241_at244_at245_safe_copy_pdf_image_formula_and_outlier(tmp_pat
     app, client = _make_client(tmp_path, monkeypatch)
     hdr = _pair(client, USER_B_KEY)
 
-    orig = app.state.vayu.sandbox.workspace_dir / "orig.md"
+    orig = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "orig.md"
     orig.write_text("# Original\nKeep untouched.", encoding="utf-8")
     rev = client.post(
         "/artifacts/revise",

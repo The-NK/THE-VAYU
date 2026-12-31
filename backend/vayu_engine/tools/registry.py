@@ -6,9 +6,11 @@ user-granted permissions in `MemoryStore`.
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from vayu_engine.desktop.broker import DesktopBroker, DesktopStopped, DesktopUnavailable
@@ -33,12 +35,39 @@ class ToolExecutionResult:
 class ToolRegistry:
     """Registry of safe, policy-mediated capability adapters."""
 
-    def __init__(self, sandbox: SandboxExecutor, memory: MemoryStore) -> None:
+    def __init__(
+        self,
+        sandbox: SandboxExecutor,
+        memory: MemoryStore,
+        data_dir: Path | None = None,
+        allowed_hosts: tuple[str, ...] = (),
+    ) -> None:
         self.sandbox = sandbox
         self.memory = memory
+        self.data_dir = data_dir
+        self.allowed_hosts = allowed_hosts
+        self.account_sandboxes: dict[str, SandboxExecutor] = {}
         self.calendar_events: dict[str, dict[str, Any]] = {}
         self.sent_messages: list[dict[str, Any]] = []
         self.desktop = DesktopBroker()
+
+    def sandbox_for_account(self, account_id: str = "owner") -> SandboxExecutor:
+        """Owner keeps the historical sandbox. Other accounts get a separate jail."""
+        account = (account_id or "owner").strip() or "owner"
+        if account == "owner" or self.data_dir is None:
+            return self.sandbox
+        cached = self.account_sandboxes.get(account)
+        if cached is not None:
+            return cached
+        digest = hashlib.sha256(account.encode("utf-8")).hexdigest()
+        root = self.data_dir / "sandbox_accounts" / digest
+        box = SandboxExecutor(
+            workspace_dir=root / "workspace",
+            trash_dir=root / "trash",
+            allowed_hosts=self.allowed_hosts or self.sandbox.allowed_hosts,
+        )
+        self.account_sandboxes[account] = box
+        return box
 
     def _require_permission(self, permission_id: str) -> None:
         grant = self.memory.permissions.get(permission_id)
@@ -139,15 +168,17 @@ class ToolRegistry:
         self,
         *,
         moves: list[tuple[str, str]],
+        account_id: str = "owner",
     ) -> ToolExecutionResult:
         self._require_permission("files.sandbox")
+        sandbox = self.sandbox_for_account(account_id)
         if not moves:
             return ToolExecutionResult(False, "No file moves specified. Nothing changed.")
         completed: list[SandboxResult] = []
         failures: list[str] = []
 
         for src, dst in moves:
-            res = self.sandbox.execute_with_retry(lambda s=src, d=dst: self.sandbox.move_file(s, d))
+            res = sandbox.execute_with_retry(lambda s=src, d=dst: sandbox.move_file(s, d))
             if res.success:
                 completed.append(res)
             else:
@@ -175,11 +206,12 @@ class ToolRegistry:
             artifacts={"moved_count": len(completed), "failures": failures},
         )
 
-    def create_sandbox_note(self, *, relative_path: str, content: str) -> ToolExecutionResult:
+    def create_sandbox_note(
+        self, *, relative_path: str, content: str, account_id: str = "owner"
+    ) -> ToolExecutionResult:
         self._require_permission("files.sandbox")
-        res = self.sandbox.execute_with_retry(
-            lambda: self.sandbox.write_file(relative_path, content)
-        )
+        sandbox = self.sandbox_for_account(account_id)
+        res = sandbox.execute_with_retry(lambda: sandbox.write_file(relative_path, content))
         return ToolExecutionResult(
             success=res.success,
             summary=res.message,
@@ -188,9 +220,12 @@ class ToolRegistry:
             artifacts=res.data or {},
         )
 
-    def delete_sandbox_file(self, *, relative_path: str) -> ToolExecutionResult:
+    def delete_sandbox_file(
+        self, *, relative_path: str, account_id: str = "owner"
+    ) -> ToolExecutionResult:
         self._require_permission("files.sandbox")
-        res = self.sandbox.execute_with_retry(lambda: self.sandbox.soft_delete_file(relative_path))
+        sandbox = self.sandbox_for_account(account_id)
+        res = sandbox.execute_with_retry(lambda: sandbox.soft_delete_file(relative_path))
         return ToolExecutionResult(
             success=res.success,
             summary=res.message,
@@ -199,9 +234,11 @@ class ToolRegistry:
             artifacts=res.data or {},
         )
 
-    def list_sandbox_files(self, relative_dir: str = ".") -> ToolExecutionResult:
+    def list_sandbox_files(
+        self, relative_dir: str = ".", account_id: str = "owner"
+    ) -> ToolExecutionResult:
         self._require_permission("files.sandbox")
-        res = self.sandbox.list_files(relative_dir)
+        res = self.sandbox_for_account(account_id).list_files(relative_dir)
         return ToolExecutionResult(
             success=res.success,
             summary=res.message,
@@ -209,9 +246,11 @@ class ToolRegistry:
             artifacts=res.data or {},
         )
 
-    def read_sandbox_file(self, *, relative_path: str) -> ToolExecutionResult:
+    def read_sandbox_file(
+        self, *, relative_path: str, account_id: str = "owner"
+    ) -> ToolExecutionResult:
         self._require_permission("files.sandbox")
-        res = self.sandbox.read_file(relative_path)
+        res = self.sandbox_for_account(account_id).read_file(relative_path)
         return ToolExecutionResult(
             success=res.success,
             summary=res.message,

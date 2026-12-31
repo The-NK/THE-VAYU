@@ -658,7 +658,7 @@ def test_at146_safe_decimal_calculator(tmp_path, monkeypatch):
 def test_at147_at148_scoped_code_inspector(tmp_path, monkeypatch):
     app, client = _make_client(tmp_path, monkeypatch)
     _, hdr = _pair(client, USER_B_KEY)
-    proj_dir = app.state.vayu.sandbox.workspace_dir / "projects" / "demo"
+    proj_dir = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "projects" / "demo"
     proj_dir.mkdir(parents=True)
     (proj_dir / "main.py").write_text("print('hello')\n", encoding="utf-8")
 

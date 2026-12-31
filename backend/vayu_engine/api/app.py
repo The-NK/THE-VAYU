@@ -498,7 +498,12 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         trash_dir=cfg.sandbox_trash_dir,
         allowed_hosts=cfg.allowed_hosts,
     )
-    tools = ToolRegistry(sandbox=sandbox, memory=memory)
+    tools = ToolRegistry(
+        sandbox=sandbox,
+        memory=memory,
+        data_dir=cfg.data_dir,
+        allowed_hosts=cfg.allowed_hosts,
+    )
     voice = VoicePipeline(latency_budget_ms=cfg.voice_latency_budget_ms)
     notes_store = NotesAndConversationsStore(cfg.data_dir / "notes.enc", memory._fernet)
     orchestrator = AgentOrchestrator(
@@ -1155,10 +1160,10 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(422, str(exc)) from exc
 
     @app.post("/artifacts/generate")
-    def api_generate_artifact(req: GenerateArtifactRequest) -> dict[str, Any]:
+    def api_generate_artifact(req: GenerateArtifactRequest, request: Request) -> dict[str, Any]:
         try:
             return generate_artifact(
-                runtime.sandbox,
+                runtime.tools.sandbox_for_account(req_account(request)),
                 relative_path=req.relative_path,
                 title=req.title,
                 content=req.content,
@@ -1170,10 +1175,10 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(422, str(exc)) from exc
 
     @app.post("/code/inspect")
-    def api_inspect_code(req: CodeInspectRequest) -> dict[str, Any]:
+    def api_inspect_code(req: CodeInspectRequest, request: Request) -> dict[str, Any]:
         try:
             return inspect_scoped_project(
-                runtime.sandbox,
+                runtime.tools.sandbox_for_account(req_account(request)),
                 project_name=req.project_name,
                 action=req.action,
                 relative_file=req.relative_file,
@@ -1217,8 +1222,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(422, str(exc)) from exc
 
     @app.post("/artifacts/export")
-    def api_export_artifact(req: ExportArtifactRequest) -> dict[str, Any]:
+    def api_export_artifact(req: ExportArtifactRequest, request: Request) -> dict[str, Any]:
         fmt = req.format.strip().lower().lstrip(".")
+        sandbox = runtime.tools.sandbox_for_account(req_account(request))
         if fmt in UNSUPPORTED_EXPORT_FORMATS:
             raise HTTPException(
                 422,
@@ -1228,7 +1234,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             if fmt == "pdf":
                 secs = req.sections or [{"heading": req.title, "body": req.content}]
                 return export_pdf(
-                    runtime.sandbox,
+                    sandbox,
                     relative_path=req.relative_path,
                     title=req.title,
                     sections=secs,
@@ -1236,7 +1242,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 )
             if fmt == "xlsx":
                 return export_xlsx(
-                    runtime.sandbox,
+                    sandbox,
                     relative_path=req.relative_path,
                     sheet_name=req.sheet_name,
                     headers=req.headers,
@@ -1244,14 +1250,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 )
             if fmt in {"slides_html", "slides"}:
                 return export_slides_html(
-                    runtime.sandbox,
+                    sandbox,
                     relative_path=req.relative_path,
                     title=req.title,
                     slides=req.slides,
                 )
             if fmt in {"md", "txt", "json", "csv"}:
                 return generate_artifact(
-                    runtime.sandbox,
+                    sandbox,
                     relative_path=req.relative_path,
                     title=req.title,
                     content=req.content,
@@ -1264,10 +1270,10 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(422, str(exc)) from exc
 
     @app.post("/artifacts/revise")
-    def api_revise_artifact(req: ReviseArtifactRequest) -> dict[str, Any]:
+    def api_revise_artifact(req: ReviseArtifactRequest, request: Request) -> dict[str, Any]:
         try:
             return revise_document_copy(
-                runtime.sandbox,
+                runtime.tools.sandbox_for_account(req_account(request)),
                 source_rel=req.source_path,
                 target_rel=req.target_path,
                 revised_content=req.revised_content,

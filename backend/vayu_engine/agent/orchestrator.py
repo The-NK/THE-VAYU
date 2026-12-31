@@ -732,7 +732,11 @@ class AgentOrchestrator:
         checked: list[str] = []
         for step in task.steps:
             if step.proposal.action_type == "create_note" and step.proposal.target_path:
-                exists = self.tools.sandbox.resolve_safe_path(step.proposal.target_path).is_file()
+                exists = (
+                    self.tools.sandbox_for_account(task.account_id)
+                    .resolve_safe_path(step.proposal.target_path)
+                    .is_file()
+                )
                 checked.append(f"{step.proposal.target_path}: {'exists' if exists else 'not found'}")
         task.summary = (
             "State verification complete (" + "; ".join(checked) + "). Review before retrying."
@@ -1358,9 +1362,13 @@ class AgentOrchestrator:
                 or "No events in this Vayu session.",
             )
         if action == "list_files":
-            return self.tools.list_sandbox_files(str(params.get("dir", ".")))
+            return self.tools.list_sandbox_files(
+                str(params.get("dir", ".")), account_id=task.account_id
+            )
         if action == "read_file":
-            return self.tools.read_sandbox_file(relative_path=str(params.get("path", "")))
+            return self.tools.read_sandbox_file(
+                relative_path=str(params.get("path", "")), account_id=task.account_id
+            )
         if desktop.is_desktop(action) or action in layouts.ACTIONS:
             return self.tools.run_on_desktop(
                 account_id=task.account_id,
@@ -1388,15 +1396,17 @@ class AgentOrchestrator:
             return self.tools.delete_calendar_event(str(params.get("event_id", "")))
         if action == "organize_files":
             moves = [tuple(m) for m in params.get("moves", [])]
-            return self.tools.organize_files(moves=moves)
+            return self.tools.organize_files(moves=moves, account_id=task.account_id)
         if action == "create_note":
             return self.tools.create_sandbox_note(
                 relative_path=str(params.get("path", "notes/vayu_note.md")),
                 content=str(params.get("content", "")),
+                account_id=task.account_id,
             )
         if action == "delete_file":
             return self.tools.delete_sandbox_file(
-                relative_path=str(params.get("path", proposal.target_path or ""))
+                relative_path=str(params.get("path", proposal.target_path or "")),
+                account_id=task.account_id,
             )
         if action == "browse_research":
             return self.tools.browse_research(

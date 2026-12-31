@@ -243,7 +243,7 @@ def test_at172_at194_at195_at196_at197_real_exporters(tmp_path, monkeypatch):
         },
     ).json()
     assert pdf_res["verified"] is True and pdf_res["page_count"] >= 1
-    raw_pdf = (app.state.vayu.sandbox.workspace_dir / "out/brief.pdf").read_bytes()
+    raw_pdf = (app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/brief.pdf").read_bytes()
     parsed = extract_pdf_pages(raw_pdf)
     assert "Verified PDF paragraph" in parsed["pages"][0]["text"]
     assert parsed["pages"][0]["locator"] == "page_1"
@@ -263,7 +263,7 @@ def test_at172_at194_at195_at196_at197_real_exporters(tmp_path, monkeypatch):
     assert xlsx_res["verified"] is True
     assert "SUM(B2:B3)" in xlsx_res["formulas"]
     assert xlsx_res["totals"]["Cost"] == "35.5"
-    raw_xlsx = (app.state.vayu.sandbox.workspace_dir / "out/totals.xlsx").read_bytes()
+    raw_xlsx = (app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/totals.xlsx").read_bytes()
     with zipfile.ZipFile(io.BytesIO(raw_xlsx), "r") as zf:
         sheet_xml = zf.read("xl/worksheets/sheet1.xml").decode("utf-8")
         assert "'=CMD" in sheet_xml
@@ -291,9 +291,9 @@ def test_at172_at194_at195_at196_at197_real_exporters(tmp_path, monkeypatch):
         json={"format": "mp4", "relative_path": "out/video", "title": "Nope"},
     )
     assert bad.status_code == 422
-    assert not (app.state.vayu.sandbox.workspace_dir / "out/video.mp4").exists()
+    assert not (app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/video.mp4").exists()
 
-    kept = app.state.vayu.sandbox.workspace_dir / "out/totals.xlsx"
+    kept = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/totals.xlsx"
     before = kept.read_bytes()
     mixed = client.post(
         "/artifacts/export",
@@ -307,7 +307,7 @@ def test_at172_at194_at195_at196_at197_real_exporters(tmp_path, monkeypatch):
     )
     assert mixed.status_code == 422
     assert "Cost" in mixed.json()["detail"] and "row 3" in mixed.json()["detail"]
-    assert not (app.state.vayu.sandbox.workspace_dir / "out/mixed.xlsx").exists()
+    assert not (app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/mixed.xlsx").exists()
     assert kept.read_bytes() == before
 
 
@@ -492,7 +492,7 @@ def test_pdf_paginates_without_clipping_or_substituting(tmp_path, monkeypatch):
     }
     response = client.post("/artifacts/export", headers=headers, json=payload).json()
     assert response["verified"] and response["page_count"] == 3
-    path = app.state.vayu.sandbox.workspace_dir / "report.pdf"
+    path = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "report.pdf"
     raw = path.read_bytes()
     lines = [line[1:-7] for line in raw.splitlines() if line.endswith(b") Tj T*")]
     assert b" ".join(lines).strip().endswith(b"Last marker") and b"Page 3 of 3" in raw

@@ -90,12 +90,42 @@ Pytest log digest: `581da4eede6e78a2228a1580d7fb7e04ee516247a46036416863ece3e9f8
 
 Working ledger rows remain 2,380. Most stay `NOT_RUN`. This wave records only the notes/isolation checks actually executed. Joint UI and Agent C review remain open. Release stays **NOT READY**.
 
+## Repair wave 2
+
+Baseline reproduction on `fcd525e50ad8584da5ad650539f2d319480e3a68` / product `eaf5ab2`:
+
+- Owner exported `out/owner-export.md` containing `OWNER-EXPORT-MARKER`.
+- User B `POST /artifacts/export` and `POST /artifacts/generate` on the same path returned 200 and replaced the owner file with `B-GENERATE`.
+- Owner memory, notes, tasks, reminders and conversations stayed isolated.
+- User B listing events returned the owner marker `OWNER-CAL-MARKER`. That calendar defect is the next repair and is still open.
+- Sign-out: `DELETE /pairing` made the old token return 401 for task read, a new command and a late desktop result. User B tasks stayed empty. Owner re-pair still listed the earlier calculation.
+
+Changed paths:
+
+- `backend/vayu_engine/tools/registry.py`
+- `backend/vayu_engine/api/app.py`
+- `backend/vayu_engine/agent/orchestrator.py`
+- `backend/tests/test_account_isolation.py`
+- `backend/tests/test_universal.py`
+- `backend/tests/test_beast_class.py`
+- `backend/tests/test_supreme.py`
+
+Behavior:
+
+- The owner sandbox stays at `sandbox_workspace`. Each other account writes exports, generated files, revised copies, code inspection and sandbox notes into `sandbox_accounts/<account-hash>/`.
+- A same-path export by user B no longer changes the owner file bytes.
+- User B `List files` does not name the owner sandbox note.
+
+Verification before the wave-2 commit: ruff clean; pytest **319 passed**; contract check retained 1125/1125 and 280/280. Pytest log digest `daaef1e2c7093bc81316e77b3bdde2cc43986d902d947d9ed3892a8479557c34`. Evidence class INTEGRATION.
+
+AX-21.3 joint UI delayed reply still needs Agent A `session_state` observation. Calendar cross-account listing remains FAILED until the next repair.
+
 ## Next executable action
 
-Retest AX-21.1 export/draft counters, AX-21.3 delayed session reply, reminder recovery, provider entitlement states, and remaining B-lead productivity rows. Resume:
+Scope temporary calendar events and diagnostics counts to the calling account. Then reminder recovery, provider entitlement states, and remaining B-lead productivity rows. Resume:
 
 ```
-cd backend && python -m pytest -q tests/test_notes_workflow.py
+cd backend && python -m pytest -q tests/test_account_isolation.py tests/test_notes_workflow.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
