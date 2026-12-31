@@ -23,7 +23,7 @@ import type {
   SessionMe,
 } from "../types";
 import { pc, type PcStatus } from "../native";
-import { SPEECH_LANGUAGES, type AudioDeviceOption } from "../voice";
+import { SPEECH_LANGUAGES, engineSpeechCode, type AudioDeviceOption } from "../voice";
 import {
   resetAppearanceOnly,
   resetVoiceOnly,
@@ -334,7 +334,7 @@ export function SettingsCenter({
             <p className="vayu-muted">
               Processing:{" "}
               <strong>
-                {engineLanguages.includes(speechLang.split("-")[0])
+                {engineLanguages.includes(engineSpeechCode(speechLang))
                   ? "By your paired Vayu engine. Recordings are not stored or sent to a speech provider."
                   : engineLanguages.length > 0
                     ? "The speech model for this language is not installed. Type a command."
