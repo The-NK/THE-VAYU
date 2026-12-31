@@ -180,10 +180,61 @@ class EnginePairingTest {
         assertEquals("Opened Notepad.", model.uiState.value.recentTasks.single().summary)
     }
 
+    @Test
+    fun aLayoutIsChosenCorrectedAndUndoneInOneCard() = runBlocking {
+        val sent = mutableListOf<String>()
+        fun task(id: String, rest: String) = MockResponse().setBody("""{"task_id":"$id",$rest}""")
+        fun target(chosen: String) =
+            """{"chosen":$chosen,"choices":[{"window":"w1","app":"Notepad","label":"One"},{"window":"w2","app":"Notepad","label":"Two"}]}"""
+        val waiting = """"status":"awaiting_confirmation","summary":"Move?""""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                if (request.method != "GET") sent += "${request.method} $path ${request.body.readUtf8()}"
+                return when (path) {
+                    "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    "/commands" -> if (sent.count { "/commands" in it } == 1) {
+                        task("t1", """$waiting,"approval_id":null,"layout":{"targets":[${target("null")}]}""")
+                    } else {
+                        task("t1", """$waiting,"approval_id":"a2","plan_version":2,"note":"Only those.","layout":{"targets":[${target("{}")}]}""")
+                    }
+                    "/tasks/t1/plan" -> task("t1", """$waiting,"approval_id":"a1","layout":{"targets":[${target("{}")}]}""")
+                    "/tasks/t1/confirm" -> task("t1", """"status":"completed","summary":"Moved.","undoable":true""")
+                    "/tasks/t1/undo" -> task("t2", """"status":"completed","summary":"Back."""")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve(leaf().build())
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        suspend fun until(ready: (com.vayu.agent.domain.model.TaskFeedItem) -> Boolean) = withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.let(ready) != true) delay(20)
+            model.uiState.value.recentTasks.first()
+        }
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("set up my study space")
+        val asked = until { it.choices.size == 2 }
+        assertNull(asked.approvalId)
+        model.chooseWindow("t1", "w2")
+        until { it.approvalId == "a1" && it.choices.isEmpty() }
+        assertTrue(sent.last(), sent.any { it.startsWith("PATCH /tasks/t1/plan") && """"parameters":{"window":"w2"}""" in it })
+        model.dispatchCommand("will my editor stay where it is")
+        assertEquals("Only those.", until { it.approvalId == "a2" }.note)
+        assertEquals(1, model.uiState.value.recentTasks.size)
+        model.resolveConfirmation("t1", true)
+        until { it.undoable }
+        assertTrue(sent.any { "confirm" in it && """"approval_id":"a2"""" in it && """"plan_version":2""" in it })
+        model.undoTask("t1")
+        until { it.taskId == "t2" && it.summary == "Back." }
+        assertEquals(2, model.uiState.value.recentTasks.size)
+    }
+
     /**
      * Runs this app's own networking and view model against a real engine:
      * VAYU_LIVE_LINK, VAYU_LIVE_CODE and VAYU_LIVE_COMMANDS (separated by "|"). Every approval is
-     * granted, so use it only with a disposable engine.
+     * granted, so use it only with a disposable engine. A command ending in "&" is left waiting,
+     * so that the next one can correct it. When windows are offered, the first is chosen.
      */
     @Test
     fun liveEngine() = runBlocking {
@@ -197,13 +248,21 @@ class EnginePairingTest {
         assertTrue(model.uiState.value.statusBanner.orEmpty(), model.uiState.value.paired)
         println("PAIRED ${model.uiState.value.engine!!.url}")
         for (command in System.getenv("VAYU_LIVE_COMMANDS")!!.split("|")) {
-            val before = model.uiState.value.recentTasks.size
-            model.dispatchCommand(command)
+            val before = model.uiState.value.recentTasks.firstOrNull()
+            model.dispatchCommand(command.removeSuffix("&"))
             withTimeout(60_000) {
-                while (model.uiState.value.recentTasks.size == before) delay(20)
+                while (model.uiState.value.recentTasks.firstOrNull() === before) delay(20)
                 while (true) {
                     val task = model.uiState.value.recentTasks.first()
-                    if (task.status == TaskStage.AWAITING_CONFIRMATION && !model.uiState.value.isThinking) {
+                    if (model.uiState.value.isThinking) delay(20)
+                    else if (task.choices.isNotEmpty()) {
+                        println("OFFERS ${task.choices.map { it.label }}")
+                        model.chooseWindow(task.taskId, task.choices.first().window)
+                        while (model.uiState.value.recentTasks.first() === task) delay(20)
+                    } else if (task.status == TaskStage.AWAITING_CONFIRMATION && command.endsWith("&")) {
+                        println("WAITS v${task.planVersion} ${task.confirmationPrompt} ${task.note.orEmpty()}")
+                        break
+                    } else if (task.status == TaskStage.AWAITING_CONFIRMATION) {
                         println("ASKS $command -> ${task.confirmationPrompt}")
                         model.resolveConfirmation(task.taskId, true)
                         while (model.uiState.value.recentTasks.first().status == TaskStage.AWAITING_CONFIRMATION) delay(20)

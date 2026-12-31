@@ -168,14 +168,17 @@ class CommandViewModel(
                 isVoice = isVoice,
                 mode = mode
             )
-            val updatedFeed = (listOf(result) + _uiState.value.recentTasks).take(25)
+            // A correction comes back as the task it changed, which may be in the list already.
+            val others = _uiState.value.recentTasks.filter { it.taskId != result.taskId }
+            val updatedFeed = (listOf(result) + others).take(25)
             _uiState.value = _uiState.value.copy(
                 isThinking = false,
                 activeTask = result,
                 recentTasks = updatedFeed
             )
-            if (isVoice && result.summary.isNotBlank()) {
-                voiceManager?.speakCalmConfirmation(result.summary)
+            val reply = result.note ?: result.summary
+            if (isVoice && reply.isNotBlank()) {
+                voiceManager?.speakCalmConfirmation(reply)
             }
             refreshAuditAndSecurity()
             follow(result)
@@ -217,6 +220,39 @@ class CommandViewModel(
             )
             refreshAuditAndSecurity()
             follow(updated)
+        }
+    }
+
+    fun chooseWindow(taskId: String, window: String) =
+        update("That choice is no longer available. Ask again.") { repository.chooseWindow(taskId, window) }
+
+    fun checkTask(taskId: String) =
+        update("Couldn’t ask your PC. Try again.") { repository.checkTask(taskId) }
+
+    fun undoTask(taskId: String) =
+        update("Couldn’t put the windows back. Check your PC.") { repository.undoTask(taskId) }
+
+    private fun update(failed: String, action: suspend () -> TaskFeedItem?) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isThinking = true, statusBanner = null)
+            val result = action()
+            val state = _uiState.value
+            if (result == null) {
+                _uiState.value = state.copy(isThinking = false, statusBanner = failed)
+                return@launch
+            }
+            val known = state.recentTasks.any { it.taskId == result.taskId }
+            _uiState.value = state.copy(
+                isThinking = false,
+                activeTask = result,
+                recentTasks = if (known) {
+                    state.recentTasks.map { if (it.taskId == result.taskId) result else it }
+                } else {
+                    (listOf(result) + state.recentTasks).take(25)
+                }
+            )
+            refreshAuditAndSecurity()
+            follow(result)
         }
     }
 

@@ -9,18 +9,22 @@ import com.vayu.agent.domain.model.SecurityDashboardUi
 import com.vayu.agent.domain.model.TaskFeedItem
 import com.vayu.agent.domain.model.TaskStage
 import com.vayu.agent.domain.model.TaskStepUi
+import com.vayu.agent.domain.model.WindowChoiceUi
 import com.vayu.agent.domain.safety.LocalSafetyGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import okhttp3.ConnectionPool
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -249,6 +253,32 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         }.getOrNull()
     }
 
+    suspend fun chooseWindow(taskId: String, window: String): TaskFeedItem? =
+        send("tasks/$taskId/plan", patch = true) {
+            put("device", "android")
+            putJsonObject("parameters") { put("window", window) }
+        }
+
+    /** Asks the PC what happened. Never repeats the action. */
+    suspend fun checkTask(taskId: String): TaskFeedItem? = send("tasks/$taskId/verify")
+
+    suspend fun undoTask(taskId: String): TaskFeedItem? =
+        send("tasks/$taskId/undo") { put("device", "android") }
+
+    private suspend fun send(
+        path: String,
+        patch: Boolean = false,
+        fields: JsonObjectBuilder.() -> Unit = {}
+    ): TaskFeedItem? = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = buildJsonObject(fields).toString().toRequestBody(mediaJson)
+            val req = Request.Builder().url("$baseUrl/$path").method(if (patch) "PATCH" else "POST", body).build()
+            client.newCall(req).execute().use {
+                parseTaskSession(json.parseToJsonElement(it.body?.string().orEmpty()).jsonObject)
+            }
+        }.getOrNull()
+    }
+
     suspend fun fetchAuditLog(): List<AuditRecord> = withContext(Dispatchers.IO) {
         runCatching {
             val req = Request.Builder().url("$baseUrl/audit?limit=50").get().build()
@@ -400,6 +430,14 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
 
         val revIds = obj["reversible_entry_ids"]?.jsonArray
         val firstRev = revIds?.firstOrNull()?.jsonPrimitive?.content
+        val openTarget = (obj["layout"] as? JsonObject)?.get("targets")?.jsonArray
+            ?.firstOrNull { it.jsonObject["chosen"] !is JsonObject }
+        val choices = openTarget?.jsonObject?.get("choices")?.jsonArray?.map {
+            WindowChoiceUi(
+                window = it.jsonObject.getValue("window").jsonPrimitive.content,
+                label = it.jsonObject.getValue("label").jsonPrimitive.content
+            )
+        }.orEmpty()
 
         return TaskFeedItem(
             taskId = obj["task_id"]?.jsonPrimitive?.content ?: "",
@@ -408,14 +446,17 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             summary = obj["summary"]?.jsonPrimitive?.content ?: "",
             mode = mode,
             planVersion = obj["plan_version"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1,
-            approvalId = obj["approval_id"]?.jsonPrimitive?.content,
+            approvalId = obj["approval_id"]?.jsonPrimitive?.contentOrNull,
             approvalDigest = obj["approval_digest"]?.jsonPrimitive?.content,
             approvalExpiresAt = obj["approval_expires_at"]?.jsonPrimitive?.content,
             confirmationPrompt = obj["confirmation_prompt"]?.jsonPrimitive?.content,
             blockReason = obj["block_category"]?.jsonPrimitive?.content?.takeIf { it != "none" },
             reversibleEntryId = firstRev,
             originDevice = obj["origin_device"]?.jsonPrimitive?.content ?: "android",
-            steps = steps
+            steps = steps,
+            choices = choices.takeIf { stage == TaskStage.AWAITING_CONFIRMATION }.orEmpty(),
+            note = obj["note"]?.jsonPrimitive?.contentOrNull,
+            undoable = obj["undoable"]?.jsonPrimitive?.booleanOrNull ?: false
         )
     }
 }

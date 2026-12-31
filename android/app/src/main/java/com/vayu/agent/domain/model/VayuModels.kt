@@ -35,6 +35,9 @@ data class TaskStepUi(
 )
 
 @Serializable
+data class WindowChoiceUi(val window: String, val label: String)
+
+@Serializable
 data class TaskFeedItem(
     val taskId: String,
     val userInput: String,
@@ -50,7 +53,11 @@ data class TaskFeedItem(
     val reversibleEntryId: String? = null,
     val originDevice: String = "android",
     val timestampLabel: String = "Just now",
-    val steps: List<TaskStepUi> = emptyList()
+    val steps: List<TaskStepUi> = emptyList(),
+    /** Windows to pick from. Nothing can be approved until one is picked. */
+    val choices: List<WindowChoiceUi> = emptyList(),
+    val note: String? = null,
+    val undoable: Boolean = false
 )
 
 @Serializable
