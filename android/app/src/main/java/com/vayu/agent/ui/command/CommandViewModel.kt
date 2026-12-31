@@ -49,11 +49,15 @@ class CommandViewModel(
     private val repository: VayuRepository = VayuRepository(),
     private val voiceManager: VoiceInputManager? = null,
     savedLink: String? = null,
-    private val saveLink: (String?) -> Unit = {}
+    private val saveLink: (String?) -> Unit = {},
+    savedSessionToken: String? = null,
+    savedSessionId: String? = null,
+    private val saveSessionToken: (String?) -> Unit = {},
+    private val saveSessionId: (String?) -> Unit = {}
 ) : ViewModel() {
 
     private var generation = 0
-    private var sessionId = newSessionId()
+    private var sessionId = restoredSessionId(savedSessionToken, savedSessionId)
 
     private val _uiState = MutableStateFlow(
         VayuUiState(
@@ -72,15 +76,40 @@ class CommandViewModel(
 
     init {
         _uiState.value.engine?.let(repository::use)
+        restorePersistedSession(savedSessionToken)
     }
 
     private fun newSessionId() = java.util.UUID.randomUUID().toString().replace("-", "")
+
+    private fun restoredSessionId(token: String?, savedId: String?): String {
+        val id = savedId?.trim().orEmpty()
+        return if (!token.isNullOrBlank() && id.isNotEmpty()) id else newSessionId()
+    }
+
+    private fun restorePersistedSession(token: String?) {
+        if (token.isNullOrBlank()) return
+        repository.restoreSession(token)
+        if (!repository.paired()) return
+        _uiState.value = _uiState.value.copy(paired = true, activeSessionId = sessionId)
+        refreshDashboard()
+    }
+
+    private fun persistLiveSession() {
+        saveSessionToken(repository.sessionForStore())
+        saveSessionId(sessionId)
+    }
+
+    private fun persistClearedSession() {
+        saveSessionToken(null)
+        saveSessionId(null)
+    }
 
     private fun beginSession() {
         generation += 1
         sessionId = newSessionId()
         pendingCommandText = null
         pendingCommandKey = null
+        persistClearedSession()
     }
 
     private fun live(started: Int) = started == generation
@@ -165,8 +194,11 @@ class CommandViewModel(
                         if (challengeAccount != null) "Code not accepted. Create a new one on your PC."
                         else "Pairing key not accepted."
                 }
-            ).copy(paired = paired)
-            if (paired) refreshDashboard()
+            ).copy(paired = paired, activeSessionId = sessionId)
+            if (paired) {
+                persistLiveSession()
+                refreshDashboard()
+            }
         }
     }
 
@@ -289,6 +321,7 @@ class CommandViewModel(
             if (!repository.paired()) {
                 pendingCommandText = null
                 pendingCommandKey = null
+                persistClearedSession()
                 _uiState.value = signedOut(ClientRecovery.sessionExpiredMessage()).copy(
                     commandInput = text
                 )
@@ -512,6 +545,7 @@ class CommandViewModel(
         if (!live(started)) return
         if (!repository.paired()) {
             val draft = _uiState.value.commandInput
+            persistClearedSession()
             _uiState.value = signedOut(ClientRecovery.sessionExpiredMessage()).copy(commandInput = draft)
             return
         }

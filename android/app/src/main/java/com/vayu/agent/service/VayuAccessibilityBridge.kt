@@ -17,6 +17,10 @@ class VayuAccessibilityBridge : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            // Package identity only: used to hide the optional overlay on protected apps.
+            com.vayu.agent.domain.safety.OverlayForegroundTracker.note(pkg)
+        }
         if (LocalSafetyGuard.isPackageHardBlocked(pkg)) {
             // Hard boundary: drop event immediately without inspecting rootInActiveWindow.
             return

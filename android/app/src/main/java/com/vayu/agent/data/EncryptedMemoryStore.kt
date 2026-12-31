@@ -6,9 +6,10 @@ import androidx.security.crypto.MasterKey
 
 /**
  * Hardware-backed EncryptedSharedPreferences storage for local non-credential
- * preferences and session identifiers. Never stores passwords or payment tokens.
+ * preferences and a reconnectable session. Never stores the pairing key,
+ * one-time code, passwords, or payment tokens.
  */
-class EncryptedMemoryStore(context: Context) {
+class EncryptedMemoryStore(context: Context) : SessionVault {
 
     private val masterKey = MasterKey.Builder(context.applicationContext)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -22,20 +23,42 @@ class EncryptedMemoryStore(context: Context) {
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
     )
 
-    fun saveSessionId(sessionId: String) {
-        prefs.edit().putString("active_session_id", sessionId).apply()
+    override fun saveSessionId(sessionId: String?) {
+        write(SecureStoragePolicy.SESSION_ID, sessionId)
     }
 
-    fun getSessionId(): String =
-        prefs.getString("active_session_id", "primary_session") ?: "primary_session"
+    override fun getSessionId(): String? =
+        prefs.getString(SecureStoragePolicy.SESSION_ID, null)?.takeIf { it.isNotBlank() }
 
-    fun saveEngineLink(link: String?) {
-        prefs.edit().putString("engine_link", link).apply()
+    override fun saveEngineLink(link: String?) {
+        write(SecureStoragePolicy.ENGINE_LINK, link)
     }
 
-    fun getEngineLink(): String? = prefs.getString("engine_link", null)
+    override fun getEngineLink(): String? = prefs.getString(SecureStoragePolicy.ENGINE_LINK, null)
+
+    override fun saveSessionToken(token: String?) {
+        write(SecureStoragePolicy.SESSION_TOKEN, token)
+    }
+
+    override fun getSessionToken(): String? =
+        prefs.getString(SecureStoragePolicy.SESSION_TOKEN, null)?.takeIf { it.isNotBlank() }
+
+    override fun clearSession() {
+        prefs.edit()
+            .remove(SecureStoragePolicy.SESSION_TOKEN)
+            .remove(SecureStoragePolicy.SESSION_ID)
+            .commit()
+    }
 
     fun clearAll() {
-        prefs.edit().clear().apply()
+        prefs.edit().clear().commit()
+    }
+
+    private fun write(key: String, value: String?) {
+        require(SecureStoragePolicy.mayPersist(key)) { "Refusing to persist $key" }
+        require(!SecureStoragePolicy.isForbiddenSecret(key)) { "Refusing to persist a pairing secret" }
+        val editor = prefs.edit()
+        if (value.isNullOrBlank()) editor.remove(key) else editor.putString(key, value)
+        editor.commit()
     }
 }

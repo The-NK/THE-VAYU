@@ -61,6 +61,17 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
 
     fun paired() = sessionToken != null
 
+    /** Token kept only for encrypted reconnect storage. Never a pairing code. */
+    internal fun sessionForStore(): String? = sessionToken
+
+    /**
+     * Restores a previously paired session after process death. The pairing
+     * key is not involved. A later 401 still drops the token.
+     */
+    fun restoreSession(token: String?) {
+        sessionToken = token?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
     private fun current(started: Long) = started == epoch
 
     private fun clientFor(

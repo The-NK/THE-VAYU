@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.vayu.agent.data.EncryptedMemoryStore
 import com.vayu.agent.data.VayuRepository
+import com.vayu.agent.domain.recovery.PairingRestorePolicy
 import com.vayu.agent.ui.ConfirmEngineDialog
 import com.vayu.agent.ui.PairingDialog
 import com.vayu.agent.ui.VayuNavHost
@@ -45,12 +46,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openLink(intent: Intent) {
-        if (intent.action == Intent.ACTION_VIEW) intent.dataString?.let(viewModel::offerEngine)
+        if (
+            PairingRestorePolicy.shouldOfferLaunchLink(
+                paired = ::viewModel.isInitialized && viewModel.uiState.value.paired,
+                viewAction = intent.action == Intent.ACTION_VIEW,
+                data = intent.dataString
+            )
+        ) {
+            intent.dataString?.let(viewModel::offerEngine)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
 
         viewModel = ViewModelProvider(
             this,
@@ -59,15 +67,19 @@ class MainActivity : ComponentActivity() {
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     val store = runCatching { EncryptedMemoryStore(applicationContext) }.getOrNull()
                     return CommandViewModel(
-                        VayuRepository(),
-                        VoiceInputManager(applicationContext),
-                        store?.getEngineLink(),
-                        { store?.saveEngineLink(it) }
+                        repository = VayuRepository(),
+                        voiceManager = VoiceInputManager(applicationContext),
+                        savedLink = store?.getEngineLink(),
+                        saveLink = { store?.saveEngineLink(it) },
+                        savedSessionToken = store?.getSessionToken(),
+                        savedSessionId = store?.getSessionId(),
+                        saveSessionToken = { store?.saveSessionToken(it) },
+                        saveSessionId = { store?.saveSessionId(it) }
                     ) as T
                 }
             }
         )[CommandViewModel::class.java]
-        if (savedInstanceState == null) openLink(intent)
+        openLink(intent)
 
         setContent {
             val state = viewModel.uiState.collectAsState().value

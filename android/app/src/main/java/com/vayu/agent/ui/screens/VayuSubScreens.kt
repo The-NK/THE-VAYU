@@ -448,12 +448,10 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (canDraw) {
                         Button(onClick = {
-                            context.startService(android.content.Intent(context, com.vayu.agent.service.VayuFloatingOrbService::class.java))
+                            com.vayu.agent.service.VayuFloatingOrbService.startIfAllowed(context)
                         }) { Text("Show orb") }
                         TextButton(onClick = {
-                            context.startService(android.content.Intent(context, com.vayu.agent.service.VayuFloatingOrbService::class.java).apply {
-                                action = com.vayu.agent.service.VayuFloatingOrbService.ACTION_STOP
-                            })
+                            com.vayu.agent.service.VayuFloatingOrbService.stopFromApp(context)
                         }) { Text("Stop orb") }
                     } else {
                         TextButton(onClick = {
