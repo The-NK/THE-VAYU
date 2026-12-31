@@ -1,3 +1,18 @@
+# Composer checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. This was a browser layout.
+
+| Check | Current observation |
+|---|---|
+| R07.01 examples | The home screen showed Take a note and Plan an event |
+| R07.03 status | The composer area showed Ask, Plan, Agent and Research, plus Enter and Shift+Enter. Paired appeared on the page. The model name was not in the composer excerpt |
+| R07.05 shortcuts | The composer showed Enter, Shift+Enter newline, Ctrl/⌘K and Shift+P |
+| R07.07 ask | Ask mode showed Read-only answers. Sending `Open Notepad` left an ASK task with that text |
+| R07.08 draft | Aborting the command stream left `draft-should-remain` in the command field |
+| R07.09 storage | Neither that draft nor a synthetic password draft was stored in localStorage or sessionStorage |
+
+---
+
 # Onboarding and navigation checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. This was a browser layout.
