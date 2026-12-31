@@ -1,3 +1,23 @@
+# Keyboard, modes and speech comparison · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Current AX ledger: VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+| Check | Current observation |
+|---|---|
+| Focus return | After the keyboard Stop, focus returned to Command. The client returns focus after Stop, Approve and Cancel |
+| Dialog path | Tab from the command field reached Edit target on a Slack preview. Escape left focus on Edit target |
+| Essential controls | An 80-step Tab walk reached Assistant, Inspector, Activity, Memory, Permissions, Settings, Ask, Plan, Agent and Dictate |
+| Scaled review | At 390 by 844 and 200 percent root text, Cancel stayed 44 px tall. Edit and Edit target started below the viewport. Scrolling brought them into view |
+| Button count | Idle principal screens held 99 buttons. Agent contrast stayed 6.59 to 1 in light and 10.5 to 1 in dark |
+| Modes | Call correction normalized to Call Maya and the task failed as unsupported. A recipient edit changed the approval and the stale confirm returned 409. Ambiguous Maya stayed awaiting confirmation. Ask wrote no note. Plan organize stayed planned and wrote no file. A revoked sandbox permission failed the agent note. A waiting agent review stayed awaiting confirmation after an ask write |
+| Timeline | Open Notepad stayed executing with the step running after the claim. The names were executing and running |
+| Research draft | A quick comparison returned two evidence items. The plan phrase stayed an unsupported step. An agent note failed because the sandbox permission was off |
+| Path escape | The preview stayed unready and named path_escape. A direct note create still returned 200 after the sandbox permission was revoked |
+| Synthetic commands | File-mode word error was 9.1 percent English, 30.3 percent Hindi, 33.3 percent Telugu and 84.7 percent Hinglish. No old decoder was present |
+| Permissions | Owner permission reads returned 200. A secondary account received 403 on read and grant |
+
+---
+
 # Audio validation · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-025 stayed NOT_RUN.

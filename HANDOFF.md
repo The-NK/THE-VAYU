@@ -8,7 +8,7 @@ The product now has a dry-run boundary that classifies a fixture and a phrase wi
 
 ## What was checked
 
-Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 83, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 19.
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
 
 - A clean checkout of `92b51f1` passed 311 backend tests and built an installer. The installed app was not replaced.
 - The clean orb page rendered with external requests blocked.
@@ -30,7 +30,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 
 ## Known gaps
 
-- 19 AX gates are still unrun. 5 implemented gates still need a recheck.
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
 - A research comparison returned sources. The matching plan step did not create a draft.
 - A desktop task stayed executing until the PC reported. The timeline names were executing and completed.
 - Pressed and animation contrast stayed above 5.67 to 1 on the 43 buttons sampled. Keyboard Stop and scaled Telugu labels were not closed.
@@ -53,6 +53,9 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Dictate without microphone permission showed a notice and left text entry available.
 - At 320 by 720, scrolling brought the command field into view. A simulated 401 credential check returned auth_error and did not print the secret.
 - A non-WAV audio payload returned 422. A silent WAV validated and was not stored.
+- Keyboard Stop now returns focus to the command field. A keyboard walk reached the review controls, Stop and the principal screens. AX-11.2 is verified on that browser session.
+- A deferred Open Notepad task stayed executing with the step running. The timeline names were executing and running.
+- Synthetic command clips scored separately from the sealed holdout. No old decoder was available.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.
