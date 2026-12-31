@@ -286,6 +286,7 @@ class BudgetUpdateRequest(BaseModel):
     alert_threshold_pct: int | None = Field(default=None, ge=1, le=100)
     hard_stop: StrictBool | None = None
     preview_threshold_usd: float | None = Field(default=None, ge=0, le=1000)
+    search_call_limit: int | None = Field(default=None, ge=0, le=100000)
 
 
 class SpendPreviewRequest(BaseModel):
@@ -1163,19 +1164,25 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.get("/owner/usage")
     def owner_usage(request: Request) -> dict[str, Any]:
         app.state.require_owner(request, require_fresh_reauth=False)
-        return runtime.providers.usage_summary()
+        summary = runtime.providers.usage_summary()
+        summary["search"] = runtime.research.search_usage()
+        return summary
 
     @app.patch("/owner/budget")
     def owner_update_budget(req: BudgetUpdateRequest, request: Request) -> dict[str, Any]:
         app.state.require_owner(request, require_fresh_reauth=True)
         try:
-            return runtime.providers.update_budget(
+            summary = runtime.providers.update_budget(
                 monthly_limit_usd=req.monthly_limit_usd,
                 per_task_limit_usd=req.per_task_limit_usd,
                 alert_threshold_pct=req.alert_threshold_pct,
                 hard_stop=req.hard_stop,
                 preview_threshold_usd=req.preview_threshold_usd,
             )
+            if req.search_call_limit is not None:
+                runtime.research.set_search_call_limit(req.search_call_limit)
+            summary["search"] = runtime.research.search_usage()
+            return summary
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 

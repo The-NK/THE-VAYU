@@ -532,6 +532,19 @@ class ResearchEngine:
         self._revisions: dict[str, list[dict[str, Any]]] = {}
         self._cache: dict[str, dict[str, Any]] = {}
         self._cancel_flags: dict[str, threading.Event] = {}
+        self._search_calls_used = 0
+        self._search_call_limit: int | None = None
+
+    def set_search_call_limit(self, limit: int | None) -> None:
+        if limit is not None and (limit < 0 or limit > 100000):
+            raise ValueError("invalid_search_call_limit")
+        self._search_call_limit = limit
+
+    def search_usage(self) -> dict[str, Any]:
+        return {
+            "calls_used": self._search_calls_used,
+            "call_limit": self._search_call_limit,
+        }
 
     def _cache_key(
         self,
@@ -608,11 +621,11 @@ class ResearchEngine:
             clean_query,
             domain_filter,
             freshness_days,
-            f"{test_fixture or 'live'}:{preferred_provider or 'auto'}:{int(require_general_search)}:{clean_locale}:{clean_page}",
+            f"{test_fixture or 'live'}:{preferred_provider or 'auto'}:{int(require_general_search)}:{clean_locale}:{clean_page}:{eff_limit}:{target_url or ''}:{proposed_answer or ''}",
             clean_preset,
         )
         stale_refresh = False
-        if test_fixture is None and not force_refresh and cache_k in self._cache:
+        if not force_refresh and cache_k in self._cache:
             cached = dict(self._cache[cache_k])
             cached_dt_raw = str(cached.get("retrieved_at") or now_iso)
             stale = False
@@ -631,6 +644,41 @@ class ResearchEngine:
                 self._records[rid] = cached
                 return cached
             stale_refresh = True
+
+        if (
+            self._search_call_limit is not None
+            and self._search_calls_used >= self._search_call_limit
+        ):
+            record = {
+                "research_id": rid,
+                "account_id": account_id,
+                "query": clean_query,
+                "status": "budget_exceeded",
+                "evidence": [],
+                "citations": [],
+                "answer": {
+                    "text": "Owner search budget is exhausted. No provider request was sent.",
+                    "grounded": False,
+                },
+                "uncertainty_note": "Owner search budget is exhausted. No provider request was sent.",
+                "budget": {
+                    "max_calls": 0,
+                    "calls_used": 0,
+                    "max_results": eff_limit,
+                    "owner_call_limit": self._search_call_limit,
+                    "owner_calls_used": self._search_calls_used,
+                },
+                "search_request": {
+                    "query": clean_query,
+                    "locale": clean_locale,
+                    "page": clean_page,
+                    "limit": eff_limit,
+                    "cancel": False,
+                },
+                "cached": False,
+            }
+            self._records[rid] = record
+            return record
 
         raw_items: list[dict[str, Any]] = []
         status = "completed"
@@ -980,6 +1028,15 @@ class ResearchEngine:
         clean_evidence = rank_research_sources(
             clean_query, clean_evidence, fact_stability=review["fact_stability"]
         )
+        if test_fixture:
+            start = (clean_page - 1) * eff_limit
+            clean_evidence = clean_evidence[start : start + eff_limit]
+            page_ids = {str(item.get("source_id") or "") for item in clean_evidence}
+            evidence = [
+                item
+                for item in evidence
+                if item.get("quarantined") or str(item.get("source_id") or "") in page_ids
+            ]
 
         # Detect conflicting numeric claims across distinct sources
         conflict_detected = False
@@ -1090,7 +1147,13 @@ class ResearchEngine:
             "fallback_used": fallback_used,
             "fallback_reason": fallback_reason,
             "scope": "general_web" if source_mode in {"tavily", "brave"} else "encyclopedia_only",
-            "budget": {"max_calls": call_budget, "calls_used": calls_used, "max_results": eff_limit},
+            "budget": {
+                "max_calls": call_budget,
+                "calls_used": calls_used,
+                "max_results": eff_limit,
+                "owner_call_limit": self._search_call_limit,
+                "owner_calls_used": self._search_calls_used + calls_used,
+            },
             "stop_reason": (
                 "budget_reached"
                 if len(evidence) >= eff_limit
@@ -1167,7 +1230,8 @@ class ResearchEngine:
         }
         self._records[rid] = record
         self._revisions[rid] = [dict(record)]
-        if test_fixture is None and status == "completed":
+        self._search_calls_used += calls_used
+        if status == "completed":
             self._cache[cache_k] = dict(record)
         return record
 

@@ -2034,11 +2034,23 @@ def test_offline_search_keeps_provenance_and_honest_limits(world):
     assert snippet["claim_support"]["snippet_only"] is True
     assert snippet["claim_support"]["citation_count"] == 0
     assert snippet["evidence"][0]["claim_basis"] == "context_only"
+    first_page = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict", "page": 1, "limit": 1, "force_refresh": True},
+    ).json()
     page = owner.post(
         "/research/query",
-        json={"query": "Estimate study", "test_fixture": "conflict", "page": 2, "limit": 4},
+        json={"query": "Estimate study", "test_fixture": "conflict", "page": 2, "limit": 1, "force_refresh": True},
     ).json()
     assert page["search_request"]["page"] == 2
+    assert first_page["evidence"] and page["evidence"]
+    assert first_page["evidence"][0]["url"] != page["evidence"][0]["url"]
+    repeated = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict", "page": 1, "limit": 1},
+    ).json()
+    assert repeated["cached"] is True
+    assert repeated["evidence"][0]["url"] == first_page["evidence"][0]["url"]
     empty = owner.post(
         "/research/query",
         json={"query": "zzzz-no-match-subject", "test_fixture": "conflict", "domain_filter": "missing.example"},
@@ -2064,3 +2076,13 @@ def test_offline_search_keeps_provenance_and_honest_limits(world):
     ).json()
     assert limited["status"] == "rate_limited"
     assert limited["evidence"] == []
+    assert owner.patch("/owner/budget", json={"search_call_limit": 0}).status_code == 200
+    blocked = owner.post(
+        "/research/query",
+        json={"query": "budget subject", "test_fixture": "conflict", "force_refresh": True},
+    ).json()
+    assert blocked["status"] == "budget_exceeded"
+    assert blocked["evidence"] == []
+    usage = owner.get("/owner/usage").json()
+    assert usage["search"]["call_limit"] == 0
+    assert usage["search"]["calls_used"] >= 1
