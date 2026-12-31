@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `fae64bd437a46feb2701570ac2bb8bab3d805b36`
+- Tested source SHA: `8856e3a0f6ada6dd0db7405918c64314565b6185`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -745,6 +745,12 @@ Tested source SHA: f664866746570ce05f37b1be11c432eb2150565c. Verification: ruff 
 A credential write that could not be saved returned storage_unavailable and left the list unchanged. Rotation overlap stayed off unless the owner set overlap_seconds. A stale version was refused. A revoke during use marked the external effect uncertain and a later test did not repeat it.
 
 Tested source SHA: fae64bd437a46feb2701570ac2bb8bab3d805b36. Verification: ruff clean; pytest **480 passed**; contract check 1125/1125 and 280/280. Pytest digest 893ffbde57dff2468d06d2afebf2cae3e124c7b9e68e51cb814bf53cb28a9941. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1591, IMPLEMENTED_NOT_VERIFIED 757, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 94
+
+Wikipedia stayed labeled encyclopedia only. A required general search returned unavailable. A 403 fixture and a CAPTCHA fixture returned no invented content. An irrelevant fixture did not complete as a matching answer. Research records keep sanitized metadata and not a raw page body.
+
+Tested source SHA: 8856e3a0f6ada6dd0db7405918c64314565b6185. Verification: ruff clean; pytest **481 passed**; contract check 1125/1125 and 280/280. Pytest digest c020619d2ca06931f87d3bed2bef508367de61761692d0ea7cb264db7908bb0a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1585, IMPLEMENTED_NOT_VERIFIED 763, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
