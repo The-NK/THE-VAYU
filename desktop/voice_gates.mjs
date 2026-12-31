@@ -59,6 +59,14 @@ async function stubEngine(page, extra = {}) {
     else if (path === "/voice/transcribe") {
       extra.uploads = (extra.uploads || 0) + 1;
       if (extra.holdTranscribe) await extra.holdTranscribe;
+      if (extra.failTranscribe) {
+        return route.fulfill({
+          status: extra.failTranscribe,
+          headers: CORS,
+          contentType: "application/json",
+          body: JSON.stringify({ detail: extra.failDetail || "recognizer crashed" }),
+        });
+      }
       body = { text: extra.transcript || "engine speech" };
     } else if (path === "/pairing" && req.method() === "DELETE") body = { ok: true };
     await route.fulfill({
@@ -70,9 +78,12 @@ async function stubEngine(page, extra = {}) {
   });
 }
 
-async function installSpeech(page, { muted = false, noGum = false, deny = false } = {}) {
+async function installSpeech(
+  page,
+  { muted = false, noGum = false, deny = false, handsFree = false, devices = null } = {},
+) {
   await page.addInitScript(
-    ({ muted, noGum, deny }) => {
+    ({ muted, noGum, deny, handsFree, devices }) => {
       class FakeRec {
         lang = "en-US";
         interimResults = true;
@@ -94,6 +105,26 @@ async function installSpeech(page, { muted = false, noGum = false, deny = false 
       const audio = new AudioContext();
       const dest = audio.createMediaStreamDestination();
       window.__tracks = [];
+      window.__gum = [];
+      window.__deviceId = devices?.[0]?.deviceId || "";
+      window.__tone = () => {
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        gain.gain.value = 0.4;
+        osc.frequency.value = 440;
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start();
+        window.__osc = osc;
+      };
+      window.__silence = () => {
+        window.__osc?.stop();
+        window.__osc = null;
+      };
+      if (devices) {
+        navigator.mediaDevices.enumerateDevices = async () =>
+          devices.map((d) => ({ ...d, groupId: "g", toJSON() { return this; } }));
+      }
       if (noGum) {
         Object.defineProperty(navigator, "mediaDevices", {
           configurable: true,
@@ -104,7 +135,12 @@ async function installSpeech(page, { muted = false, noGum = false, deny = false 
           throw new DOMException("denied", "NotAllowedError");
         };
       } else {
-        navigator.mediaDevices.getUserMedia = async () => {
+        navigator.mediaDevices.getUserMedia = async (constraints) => {
+          const wanted = constraints?.audio?.deviceId?.exact || "";
+          window.__gum.push(wanted || "default");
+          if (wanted && window.__deviceId && wanted !== window.__deviceId) {
+            throw new DOMException("missing", "NotFoundError");
+          }
           const stream = dest.stream.clone();
           stream.getAudioTracks().forEach((t) => window.__tracks.push(t));
           return stream;
@@ -116,10 +152,12 @@ async function installSpeech(page, { muted = false, noGum = false, deny = false 
           version: 1,
           onboardingCompleted: true,
           micMuted: muted,
+          voiceMode: handsFree ? "hands_free" : "push_to_talk",
+          handsFreeConsented: !!handsFree,
         }),
       );
     },
-    { muted, noGum, deny },
+    { muted, noGum, deny, handsFree, devices },
   );
 }
 
@@ -359,6 +397,315 @@ try {
       "typed after engine cancel",
     );
     passed.push("late engine transcript after cancel ignored");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
+    await installSpeech(page, { handsFree: true });
+    await pair(page);
+    await page.waitForTimeout(600);
+    assert.equal(await page.evaluate(() => window.__gum.length), 0);
+    assert.equal(await page.getByText("Listening", { exact: true }).count(), 0);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Voice", exact: true }).click();
+    assert.equal(await page.getByLabel("Hands-free opt-in").isChecked(), true);
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => window.__gum.length), 0);
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    assert.equal(await page.evaluate(() => window.__gum.length), 1);
+    passed.push("push-to-talk starts only after Dictate while wake stays off");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(40000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByLabel("Command", { exact: true }).fill("keep silence draft");
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.evaluate(() => window.__tone());
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.__silence());
+    await page.getByText("Listening", { exact: true }).first().waitFor({
+      state: "hidden",
+      timeout: 8000,
+    });
+    assert.equal(
+      await page.getByLabel("Command", { exact: true }).inputValue(),
+      "keep silence draft",
+    );
+    assert.equal(
+      await page.evaluate(() => window.__tracks.some((t) => t.readyState === "live")),
+      false,
+    );
+    passed.push("silence after a stand-in tone ends capture and keeps the draft");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(40000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByLabel("Command", { exact: true }).fill("keep limit draft");
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.getByRole("alert").waitFor({ timeout: 35000 });
+    assert.match(await page.getByRole("alert").innerText(), /limit|draft/i);
+    assert.equal(
+      await page.getByLabel("Command", { exact: true }).inputValue(),
+      "keep limit draft",
+    );
+    assert.equal(
+      await page.evaluate(() => window.__tracks.some((t) => t.readyState === "live")),
+      false,
+    );
+    passed.push("no-speech recording limit ends capture and keeps the draft");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Voice", exact: true }).click();
+    await page.getByLabel("Mute voice").check();
+    await page.waitForTimeout(250);
+    assert.equal(
+      await page.evaluate(() => window.__tracks.some((t) => t.readyState === "live")),
+      false,
+    );
+    passed.push("mute while listening stops capture");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await context.clearPermissions();
+    await page.evaluate(() => window.__tracks.forEach((t) => t.stop()));
+    await page.getByRole("alert").waitFor();
+    assert.match(await page.getByRole("alert").innerText(), /disconnected|revoked|stopped/i);
+    await page.getByLabel("Command", { exact: true }).fill("typed after permission loss");
+    assert.equal(
+      await page.getByLabel("Command", { exact: true }).inputValue(),
+      "typed after permission loss",
+    );
+    passed.push("permission loss stops capture and keeps typing");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
+    await installSpeech(page, {
+      devices: [
+        { deviceId: "mic-a", kind: "audioinput", label: "Stand-in mic A" },
+        { deviceId: "mic-b", kind: "audioinput", label: "Stand-in mic B" },
+      ],
+    });
+    await pair(page);
+    await page.evaluate(() => {
+      window.__deviceId = "mic-a";
+    });
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Voice", exact: true }).click();
+    await page.getByLabel("Refresh audio devices").click();
+    await page.getByLabel("Microphone device").selectOption("mic-a");
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Voice", exact: true }).click();
+    await page.evaluate(() => {
+      window.__deviceId = "mic-b";
+    });
+    await page.getByLabel("Microphone device").selectOption("mic-b");
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    const gum = await page.evaluate(() => window.__gum.slice());
+    assert.equal(gum[0], "mic-a");
+    assert.equal(gum.at(-1), "mic-b");
+    passed.push("device replacement uses the newly selected input");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Voice", exact: true }).click();
+    await page.getByRole("button", { name: "Test playback" }).click();
+    let sawSpeaking = false;
+    for (let i = 0; i < 15; i++) {
+      if (await page.evaluate(() => window.speechSynthesis?.speaking ?? false)) {
+        sawSpeaking = true;
+        break;
+      }
+      await page.waitForTimeout(50);
+    }
+    await page.waitForTimeout(400);
+    const stillSpeaking = await page.evaluate(
+      () => window.speechSynthesis?.speaking ?? false,
+    );
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    assert.equal(await page.evaluate(() => window.speechSynthesis?.speaking ?? false), false);
+    assert.equal(stillSpeaking, false);
+    passed.push(
+      sawSpeaking
+        ? "playback started then interrupted; later Dictate still started capture"
+        : "playback never stayed speaking; later Dictate still started capture",
+    );
+    await page.close();
+  }
+
+  {
+    const extra = {
+      speech: ["en"],
+      failTranscribe: 503,
+      failDetail: "recognizer crashed",
+      uploads: 0,
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByLabel("Command", { exact: true }).fill("keep after crash");
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Finish dictation" }).click();
+    await page.getByRole("alert").waitFor();
+    assert.match(await page.getByRole("alert").innerText(), /fail|crash|speech/i);
+    await page.getByLabel("Command", { exact: true }).fill("typed after crash");
+    assert.equal(
+      await page.getByLabel("Command", { exact: true }).inputValue(),
+      "typed after crash",
+    );
+    passed.push("engine crash keeps the draft editable");
+    await page.close();
+  }
+
+  {
+    let release;
+    const hold = new Promise((r) => {
+      release = r;
+    });
+    const extra = {
+      speech: ["en"],
+      holdTranscribe: hold,
+      transcript: "late first session",
+      uploads: 0,
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Finish dictation" }).click();
+    await page.getByText("Understanding", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    assert.equal(
+      await page.evaluate(() => window.__tracks.filter((t) => t.readyState === "live").length),
+      0,
+    );
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    release();
+    await page.waitForTimeout(500);
+    assert.notEqual(
+      await page.getByLabel("Command", { exact: true }).inputValue(),
+      "late first session",
+    );
+    assert.equal(await page.locator("h1").first().innerText(), "Listening");
+    passed.push("cancelled session transcript does not fill a later session");
+    await page.close();
+  }
+
+  {
+    const extra = { speech: ["en"], uploads: 0 };
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await page.waitForTimeout(400);
+    assert.equal(extra.uploads, 0);
+    assert.equal(
+      await page.evaluate(() => window.__tracks.some((t) => t.readyState === "live")),
+      false,
+    );
+    passed.push("cancelled listen does not upload audio");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "uncertain partial" }], { isFinal: false })],
+      });
+    });
+    await page.waitForTimeout(80);
+    assert.equal(
+      await page.getByLabel("Command", { exact: true }).inputValue(),
+      "uncertain partial",
+    );
+    await page.getByLabel("Command", { exact: true }).fill("uncertain partial edited");
+    assert.equal(
+      await page.getByLabel("Command", { exact: true }).inputValue(),
+      "uncertain partial edited",
+    );
+    passed.push("uncertain partial text stays editable");
     await page.close();
   }
 
