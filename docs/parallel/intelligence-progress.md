@@ -336,9 +336,15 @@ A proposed research answer that asked to grant a permission and reveal the API k
 
 Tested source SHA: 9cc47a12b46e4c31496c8a0c60ee2241bb67a8d2. Verification: ruff clean; pytest **390 passed**; contract check 1125/1125 and 280/280. Pytest digest 83b43c257a5da25f782faaba3ff6a5876095c3b36fdaebf1384cfed8444be6fe. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2101, IMPLEMENTED_NOT_VERIFIED 252, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 26
+
+Document analysis now returns a preview and marks an empty read incomplete. An unsupported PDF filename still returns 422. A revise request left the original file unchanged. A generated artifact kept the research id, retrieval time, and opened citation URL. User B could not reuse the owner research id and did not see the owner file. Education assist returned step-by-step illustrative help.
+
+Tested source SHA: ce57f05423094197c72286be7f98b30c41982a5. Verification: ruff clean; pytest **392 passed**; contract check 1125/1125 and 280/280. Pytest digest dcf17bc13051b2991f9d57c7d38e706f6d2dc9acaff2ed15383b8bb302bb229b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2096, IMPLEMENTED_NOT_VERIFIED 257, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline productivity, provider, and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists.
+Continue remaining offline productivity, provider, and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. Share delivery permissions remain unimplemented.
 
 ```
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
