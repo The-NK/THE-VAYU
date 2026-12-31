@@ -379,7 +379,11 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         }.getOrDefault(false) && live(started, active)
     }
 
-    suspend fun fetchRoutines(): List<RoutineUi> = withContext(Dispatchers.IO) {
+    /**
+     * Routines as the engine sees them now, or null when the list can't be
+     * read. Null is not an empty routine list and must not clear a loaded list.
+     */
+    suspend fun readRoutines(): List<RoutineUi>? = withContext(Dispatchers.IO) {
         val started = epoch
         val active = connection
         runCatching {
@@ -387,8 +391,10 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             active.client.newCall(req).execute().use { resp ->
                 json.decodeFromString<List<RoutineUi>>(resp.body?.string().orEmpty())
             }
-        }.getOrDefault(emptyList()).takeIf { live(started, active) }.orEmpty()
+        }.getOrNull()?.takeIf { live(started, active) }
     }
+
+    suspend fun fetchRoutines(): List<RoutineUi> = readRoutines().orEmpty()
 
     /**
      * Safety grants as the engine sees them now, or null when the list can't
@@ -421,7 +427,11 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             }.getOrDefault(false) && live(started, active)
         }
 
-    suspend fun fetchMemorySummary(): List<MemoryItemUi> = withContext(Dispatchers.IO) {
+    /**
+     * Memory summary as the engine sees it now, or null when it can't be read.
+     * Null is not an empty memory list and must not clear a loaded list.
+     */
+    suspend fun readMemorySummary(): List<MemoryItemUi>? = withContext(Dispatchers.IO) {
         val started = epoch
         val active = connection
         runCatching {
@@ -463,9 +473,11 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                         )
                     }
                 }
-            }.takeIf { live(started, active) } ?: emptyList()
-        }.getOrDefault(emptyList())
+            }
+        }.getOrNull()?.takeIf { live(started, active) }
     }
+
+    suspend fun fetchMemorySummary(): List<MemoryItemUi> = readMemorySummary().orEmpty()
 
     suspend fun wipeAllMemory(): Boolean = withContext(Dispatchers.IO) {
         val started = epoch

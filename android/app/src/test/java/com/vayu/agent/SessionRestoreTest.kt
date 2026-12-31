@@ -267,4 +267,51 @@ class SessionRestoreTest {
         assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
         assertFalse(model.uiState.value.paired)
     }
+
+    @Test
+    fun failedRoutinesAndMemoryReadsKeepThePreviouslyLoadedLists() = runBlocking {
+        var routineReads = 0
+        var memoryReads = 0
+        val routine =
+            """[{"routine_id":"r1","name":"Morning plan","trigger":"manual","command_template":"plan the day"}]"""
+        val memory =
+            """{"preferences":[{"pref_id":"p1","key":"tone","value":"calm"}]}"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/routines" -> {
+                        routineReads += 1
+                        if (routineReads == 1) MockResponse().setBody(routine)
+                        else MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    path == "/memory" -> {
+                        memoryReads += 1
+                        if (memoryReads == 1) MockResponse().setBody(memory)
+                        else MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (model.uiState.value.routines.none { it.routineId == "r1" } ||
+                model.uiState.value.memoryItems.none { it.id == "p1" }
+            ) delay(20)
+        }
+        model.refreshDashboard()
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("r1", model.uiState.value.routines.single().routineId)
+        assertEquals("Morning plan", model.uiState.value.routines.single().name)
+        assertEquals("p1", model.uiState.value.memoryItems.single().id)
+        assertEquals("tone", model.uiState.value.memoryItems.single().title)
+        assertTrue(routineReads > 1)
+        assertTrue(memoryReads > 1)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
 }

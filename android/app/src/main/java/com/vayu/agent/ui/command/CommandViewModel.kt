@@ -616,8 +616,8 @@ class CommandViewModel(
                 dropExpiredSession(started)
                 return@launch
             }
-            val routines = repository.fetchRoutines()
-            val memory = repository.fetchMemorySummary()
+            val routines = repository.readRoutines()
+            val memory = repository.readMemorySummary()
             if (!live(started)) return@launch
             if (!repository.paired()) {
                 dropExpiredSession(started)
@@ -625,8 +625,8 @@ class CommandViewModel(
             }
             _uiState.update { state ->
                 state.copy(
-                    routines = routines,
-                    memoryItems = memory
+                    routines = routines ?: state.routines,
+                    memoryItems = memory ?: state.memoryItems
                 )
             }
             refreshAuditAndSecurity(started)
