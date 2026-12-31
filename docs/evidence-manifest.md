@@ -1,3 +1,15 @@
+# Data totals, quality flags and a workbook · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Grouped totals | north 15 and south 15 matched the source rows |
+| Missing and mixed cells | The mixed CSV counted one missing amount and marked amount as mixed. No invented total was added |
+| Workbook | Independent openpyxl read showed the requested rows and `=SUM(B2:B3)`. The formula result was not recomputed in that reader |
+
+---
+
 # Skills, research isolation and filters · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
