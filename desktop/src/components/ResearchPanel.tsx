@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ChevronDown,
@@ -13,7 +13,7 @@ import {
   Square,
   XCircle,
 } from "lucide-react";
-import { vayuApi } from "../api/client";
+import { sessionToken, vayuApi } from "../api/client";
 import type {
   FetchedUrlResult,
   ResearchProviderCapabilities,
@@ -21,6 +21,53 @@ import type {
 } from "../types";
 
 const FILTER_KEY = "vayu.research.filters.v1";
+const ENGINE = import.meta.env.VITE_VAYU_ENGINE_URL || "http://127.0.0.1:8420";
+
+function isAbort(err: unknown) {
+  return (
+    (err instanceof DOMException && err.name === "AbortError") ||
+    (err instanceof Error && err.name === "AbortError")
+  );
+}
+
+async function queryResearch(
+  payload: {
+    query: string;
+    preset: "quick" | "standard" | "deep";
+    domain_filter: string;
+    freshness_days?: number;
+    limit: number;
+  },
+  signal: AbortSignal,
+): Promise<ResearchResult> {
+  const url = new URL(ENGINE);
+  if (
+    url.protocol !== "https:" &&
+    !["localhost", "127.0.0.1"].includes(url.hostname)
+  )
+    throw new Error("HTTPS required for remote pairing.");
+  const response = await fetch(ENGINE + "/research/query", {
+    method: "POST",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + sessionToken(),
+      "X-Vayu-Client-Version": "0.4.0",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({}));
+    throw new Error(
+      response.status === 401
+        ? "Pair again with your engine key."
+        : String(detail.detail || "Engine unavailable").replaceAll("_", " "),
+    );
+  }
+  return (await response.json()) as ResearchResult;
+}
 
 interface Props {
   initialQuery?: string;
@@ -47,13 +94,21 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   const [loading, setLoading] = useState(false);
   const [caps, setCaps] = useState<ResearchProviderCapabilities | null>(null);
   const [result, setResult] = useState<ResearchResult | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
   const [excludedIds, setExcludedIds] = useState<string[]>([]);
   const [directUrl, setDirectUrl] = useState("");
   const [fetchedDoc, setFetchedDoc] = useState<FetchedUrlResult | null>(null);
   const [fetchingUrl, setFetchingUrl] = useState(false);
+  const searchGen = useRef(0);
+  const searchAbort = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      searchGen.current += 1;
+      searchAbort.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (initialQuery) setQuery(initialQuery);
@@ -75,17 +130,24 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
     e.preventDefault();
     const q = query.trim();
     if (!q || loading) return;
+    searchAbort.current?.abort();
+    const gen = ++searchGen.current;
+    const abort = new AbortController();
+    searchAbort.current = abort;
     setLoading(true);
     try {
-      const res = await vayuApi.researchQuery({
-        query: q,
-        preset,
-        domain_filter: domainFilter.trim(),
-        ...(freshnessDays ? { freshness_days: Number(freshnessDays) } : {}),
-        limit: preset === "quick" ? 2 : preset === "deep" ? 6 : 4,
-      });
+      const res = await queryResearch(
+        {
+          query: q,
+          preset,
+          domain_filter: domainFilter.trim(),
+          ...(freshnessDays ? { freshness_days: Number(freshnessDays) } : {}),
+          limit: preset === "quick" ? 2 : preset === "deep" ? 6 : 4,
+        },
+        abort.signal,
+      );
+      if (gen !== searchGen.current || abort.signal.aborted) return;
       setResult(res);
-      setActiveId(res.research_id);
       setPinnedIds(res.pinned_source_ids || []);
       setExcludedIds(res.excluded_source_ids || []);
       setDrawerOpen(true);
@@ -93,9 +155,10 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
         onNotice("Search provider unavailable. No fabricated answer generated.");
       }
     } catch (err) {
+      if (gen !== searchGen.current || abort.signal.aborted || isAbort(err)) return;
       onNotice(err instanceof Error ? err.message : "Research query failed.");
     } finally {
-      setLoading(false);
+      if (gen === searchGen.current) setLoading(false);
     }
   }
 
@@ -130,17 +193,15 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
     }
   }
 
-  async function cancelActive() {
-    if (!activeId) return;
-    try {
-      await vayuApi.cancelResearch(activeId);
-      setResult((prev) => (prev ? { ...prev, status: "cancelled" } : prev));
-      onNotice("Research query cancelled.");
-    } catch {
-      // ignore
-    } finally {
-      setLoading(false);
-    }
+  function cancelActive() {
+    // The engine stores a research record only after the provider returns, and
+    // this wait has no in-flight id. Abort the desktop request and ignore a late
+    // result. Server-side cancel during the provider wait is still Agent B.
+    searchGen.current += 1;
+    searchAbort.current?.abort();
+    searchAbort.current = null;
+    setLoading(false);
+    onNotice("Stopped waiting for this search. A late result will be ignored.");
   }
 
   return (
@@ -208,13 +269,12 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
             <option value="30">Last 30 days</option>
             <option value="365">Last year</option>
           </select>
-          {loading ? (
+          <button type="submit" className="primary" disabled={loading}>
+            Search
+          </button>
+          {loading && (
             <button type="button" onClick={cancelActive}>
               <Square aria-hidden="true" /> Cancel
-            </button>
-          ) : (
-            <button type="submit" className="primary">
-              Search
             </button>
           )}
         </div>

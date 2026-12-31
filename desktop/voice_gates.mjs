@@ -58,6 +58,7 @@ async function stubEngine(page, extra = {}) {
       };
     else if (path === "/voice/transcribe") {
       extra.uploads = (extra.uploads || 0) + 1;
+      extra.language = new URL(req.url()).searchParams.get("language");
       if (extra.holdTranscribe) await extra.holdTranscribe;
       if (extra.failTranscribe) {
         return route.fulfill({
@@ -69,6 +70,42 @@ async function stubEngine(page, extra = {}) {
       }
       body = { text: extra.transcript || "engine speech" };
     } else if (path === "/pairing" && req.method() === "DELETE") body = { ok: true };
+    else if (path === "/research/providers")
+      body = extra.researchCaps || {
+        general_web_search_enabled: false,
+        active_scope: "encyclopedia_only",
+        limitation_notice: null,
+        presets: {},
+        providers: [],
+      };
+    else if (path === "/research/query") {
+      extra.researchQueries = (extra.researchQueries || 0) + 1;
+      extra.researchAborted = false;
+      req.signal?.addEventListener?.("abort", () => {
+        extra.researchAborted = true;
+      });
+      if (extra.holdResearch) await extra.holdResearch;
+      body = extra.researchResult || {
+        research_id: "res_" + extra.researchQueries,
+        query: "stub",
+        source_mode: "live_wikipedia",
+        status: "completed",
+        filters: { domain: "", freshness_days: null },
+        answer: {
+          text: extra.researchAnswer || "stub research answer",
+          grounded: true,
+          claim_verification: { verified_numbers: [], unverified_numbers: [] },
+        },
+        evidence: [],
+        conflict_detected: false,
+        injection_quarantined_count: 0,
+        retrieved_at: "2026-12-31T00:00:00Z",
+        cached: false,
+      };
+    } else if (path.startsWith("/research/") && path.endsWith("/cancel")) {
+      extra.cancelPosts = (extra.cancelPosts || 0) + 1;
+      body = { research_id: path.split("/")[2], status: "cancelled" };
+    }
     await route.fulfill({
       status: 200,
       headers: CORS,
@@ -741,6 +778,275 @@ try {
       "uncertain partial edited",
     );
     passed.push("uncertain partial text stays editable");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "partial before stop" }], { isFinal: false })],
+      });
+    });
+    await page.waitForTimeout(80);
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await page.waitForTimeout(80);
+    await page.evaluate(() => {
+      window.__rec?.onresult({
+        results: [Object.assign([{ transcript: "late after stop" }], { isFinal: true })],
+      });
+    });
+    await page.waitForTimeout(80);
+    assert.equal(
+      await page.getByLabel("Command", { exact: true }).inputValue(),
+      "partial before stop",
+    );
+    passed.push("late stand-in result after Stop does not replace the draft");
+    await page.close();
+  }
+
+  {
+    const cases = [
+      ["en-US", "en-US", "open calendar"],
+      ["en-IN", "en-IN", "open the calendar"],
+      ["hi-IN", "hi-IN", "कैलेंडर खोलो"],
+      ["hinglish", "hi-IN", "mera calendar open karo"],
+      ["te-IN", "te-IN", "క్యాలెండర్ తెరువు"],
+    ];
+    for (const [value, locale, spoken] of cases) {
+      const page = await context.newPage();
+      page.setDefaultTimeout(15000);
+      page.on("dialog", (d) => d.accept());
+      await stubEngine(page);
+      await installSpeech(page);
+      await pair(page);
+      await page.getByLabel("Speech language").selectOption(value);
+      await page.getByLabel("Command", { exact: true }).fill("keep " + value + " draft");
+      await page.getByRole("button", { name: "Dictate", exact: true }).click();
+      await page.getByText("Listening", { exact: true }).first().waitFor();
+      assert.equal(await page.evaluate(() => window.__rec.lang), locale);
+      await page.evaluate((text) => {
+        window.__rec.onresult({
+          results: [Object.assign([{ transcript: text }], { isFinal: true })],
+        });
+      }, spoken);
+      await page.waitForTimeout(80);
+      assert.equal(await page.getByLabel("Command", { exact: true }).inputValue(), spoken);
+      await page.getByLabel("Command", { exact: true }).fill(spoken + " edited");
+      assert.equal(
+        await page.getByLabel("Command", { exact: true }).inputValue(),
+        spoken + " edited",
+      );
+      passed.push("stand-in " + value + " dictation stays an editable draft");
+      await page.close();
+    }
+  }
+
+  {
+    const engineCases = [
+      ["en-US", "en", "open calendar"],
+      ["en-IN", "en", "open the calendar"],
+      ["hi-IN", "hi", "कैलेंडर खोलो"],
+      ["hinglish", "hi", "मेरा calendar open करो"],
+      ["te-IN", "te", "క్యాలెండర్ తెరువు"],
+    ];
+    for (const [value, code, spoken] of engineCases) {
+      const extra = { speech: ["en", "hi", "te"], uploads: 0, transcript: spoken };
+      const page = await context.newPage();
+      page.setDefaultTimeout(20000);
+      page.on("dialog", (d) => d.accept());
+      await stubEngine(page, extra);
+      await installSpeech(page);
+      await pair(page);
+      await page.getByLabel("Speech language").selectOption(value);
+      await page.getByRole("button", { name: "Dictate", exact: true }).click();
+      await page.getByText("Listening", { exact: true }).first().waitFor();
+      await page.getByRole("button", { name: "Finish dictation" }).click();
+      await page.waitForFunction(
+        (expected) =>
+          document.querySelector('[aria-label="Command"]')?.value === expected,
+        spoken,
+      );
+      assert.equal(extra.language, code);
+      assert.equal(extra.uploads, 1);
+      assert.equal(await page.getByLabel("Command", { exact: true }).inputValue(), spoken);
+      passed.push("engine " + value + " dictation sends " + code + " and keeps a draft");
+      await page.close();
+    }
+  }
+
+  {
+    const missing = [
+      ["hi-IN", "keep hindi draft"],
+      ["hinglish", "keep hinglish draft"],
+      ["te-IN", "keep telugu draft"],
+    ];
+    for (const [value, draft] of missing) {
+      const extra = { speech: ["en"], uploads: 0 };
+      const page = await context.newPage();
+      page.setDefaultTimeout(15000);
+      page.on("dialog", (d) => d.accept());
+      await stubEngine(page, extra);
+      await installSpeech(page);
+      await pair(page);
+      await page.getByLabel("Speech language").selectOption(value);
+      await page.getByLabel("Command", { exact: true }).fill(draft);
+      await page.getByRole("button", { name: "Dictate", exact: true }).click();
+      await page.getByRole("alert").waitFor();
+      assert.match(
+        await page.getByRole("alert").innerText(),
+        /speech model for this language is not installed/i,
+      );
+      assert.equal(await page.getByLabel("Command", { exact: true }).inputValue(), draft);
+      assert.equal(await page.evaluate(() => window.__tracks.length), 0);
+      assert.equal(extra.uploads, 0);
+      passed.push("missing " + value + " model keeps the typed draft");
+      await page.close();
+    }
+  }
+
+  {
+    const extra = { speech: ["en", "hi", "te"], uploads: 0, transcript: "late hindi" };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByLabel("Speech language").selectOption("hi-IN");
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await page.waitForTimeout(400);
+    assert.equal(extra.uploads, 0);
+    assert.equal(
+      await page.evaluate(() => window.__tracks.some((t) => t.readyState === "live")),
+      false,
+    );
+    passed.push("cancelled Hindi listen does not upload audio");
+    await page.close();
+  }
+
+  {
+    let release;
+    const hold = new Promise((r) => {
+      release = r;
+    });
+    const extra = {
+      speech: ["en", "hi", "te"],
+      holdTranscribe: hold,
+      transcript: "late telugu transcript",
+      uploads: 0,
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByLabel("Speech language").selectOption("te-IN");
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Finish dictation" }).click();
+    await page.getByText("Understanding", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await page.getByLabel("Command", { exact: true }).fill("typed after telugu cancel");
+    release();
+    await page.waitForTimeout(400);
+    assert.equal(
+      await page.getByLabel("Command", { exact: true }).inputValue(),
+      "typed after telugu cancel",
+    );
+    passed.push("late Telugu engine transcript after cancel ignored");
+    await page.close();
+  }
+
+  {
+    let release;
+    const hold = new Promise((r) => {
+      release = r;
+    });
+    const extra = {
+      holdResearch: hold,
+      researchAnswer: "late research answer",
+      cancelPosts: 0,
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").fill("python language");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).waitFor({
+      state: "hidden",
+    });
+    release();
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByText("late research answer").count(), 0);
+    assert.equal(extra.cancelPosts, 0);
+    assert.match(
+      await page.getByRole("alert").innerText(),
+      /Stopped waiting|late result/i,
+    );
+    passed.push("client research cancel ignores a late result and does not claim server cancel");
+    await page.close();
+  }
+
+  {
+    const extra = { researchAnswer: "first research answer", cancelPosts: 0 };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").fill("first query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByText("first research answer").waitFor();
+    let release;
+    extra.holdResearch = new Promise((r) => {
+      release = r;
+    });
+    extra.researchAnswer = "second late research answer";
+    await page.getByLabel("Research query").fill("second query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).waitFor({
+      state: "hidden",
+    });
+    release();
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByText("first research answer").count(), 1);
+    assert.equal(await page.getByText("second late research answer").count(), 0);
+    assert.equal(extra.cancelPosts, 0);
+    passed.push("cancelled second research wait keeps the earlier result");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
+    await installSpeech(page, { handsFree: true });
+    await pair(page);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => window.__gum.length), 0);
+    passed.push("wake stays off after language and cancel repairs");
     await page.close();
   }
 

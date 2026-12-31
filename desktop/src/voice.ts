@@ -39,13 +39,33 @@ export const SPEECH_LANGUAGES: Array<[string, string]> = [
   ["quick", "Quick commands · EN"],
   ["en-US", "English (US)"],
   ["en-IN", "English (India)"],
-  ["hi-IN", "हिन्दी · Hinglish"],
+  ["hi-IN", "हिन्दी"],
+  ["hinglish", "Hinglish"],
   ["te-IN", "తెలుగు"],
   ["ta-IN", "தமிழ்"],
   ["es-ES", "Español"],
   ["fr-FR", "Français"],
   ["de-DE", "Deutsch"],
 ];
+
+/** Engine packs are two-letter codes. Hinglish uses the Hindi pack. */
+export function engineSpeechCode(lang: string) {
+  if (lang === "hinglish" || lang.toLowerCase().startsWith("hi")) return "hi";
+  if (lang.toLowerCase().startsWith("te")) return "te";
+  if (lang === "quick" || lang.toLowerCase().startsWith("en")) return "en";
+  return lang.split("-")[0];
+}
+
+/** Browser recognition locales. Hinglish is recognised as Hindi. */
+export function recognitionLang(lang: string) {
+  if (lang === "quick") return "en-US";
+  if (lang === "hinglish") return "hi-IN";
+  return lang;
+}
+
+function usesEnglishModel(lang: string) {
+  return lang === "quick" || lang === "en-US" || lang === "en-IN";
+}
 
 export interface VoiceOptions {
   engineLanguages?: string[];
@@ -76,6 +96,7 @@ export function useVoice(
   const cleanup = useRef(() => {});
   const end = useRef(() => {});
   const ttsGen = useRef(0);
+  const listenSeq = useRef(0);
 
   async function refreshDevices() {
     if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -118,6 +139,7 @@ export function useVoice(
 
   function stop() {
     ttsGen.current += 1;
+    listenSeq.current += 1;
     cleanup.current();
     window.speechSynthesis?.cancel();
     setLevel(0);
@@ -153,18 +175,17 @@ export function useVoice(
       return notice("No local playback voice available. Text remains readable.");
     }
     const localVoices = synth.getVoices().filter((v) => v.localService);
+    const locale = recognitionLang(quick ? "en-US" : lang);
     const chosen =
       (options.voiceUri && localVoices.find((v) => v.voiceURI === options.voiceUri)) ||
-      localVoices.find(
-        (v) => v.lang.split("-")[0] === (quick ? "en-US" : lang).split("-")[0],
-      );
+      localVoices.find((v) => v.lang.split("-")[0] === locale.split("-")[0]);
     if (!chosen) {
       setSpeechError("No local playback voice for this language.");
       return notice("No local playback voice for this language.");
     }
     const gen = ++ttsGen.current;
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = quick ? "en-US" : lang;
+    u.lang = locale;
     u.voice = chosen;
     u.rate = Math.min(1.5, Math.max(0.75, options.rate ?? 1));
     u.onstart = () => {
@@ -266,6 +287,8 @@ export function useVoice(
 
   async function listen() {
     stop();
+    const seq = listenSeq.current;
+    const live = () => seq === listenSeq.current;
     if (document.hidden) return;
     if (options.muted) {
       return notice("Microphone is muted in Voice settings.");
@@ -289,11 +312,16 @@ export function useVoice(
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
       void audio?.close();
-      rec?.abort();
+      if (rec) {
+        rec.onresult = () => {};
+        rec.onerror = () => {};
+        rec.onend = () => {};
+        rec.abort();
+      }
       setMicActive(false);
       setLevel(0);
       set("");
-      if (message) notice(message);
+      if (message && live()) notice(message);
     }
     cleanup.current = () => finish();
     set("Checking microphone");
@@ -304,7 +332,7 @@ export function useVoice(
     );
     try {
       const installed =
-        (quick || lang === "en-US") &&
+        usesEnglishModel(lang) &&
         (await fetch("/english.tar.gz", {
           method: "HEAD",
           signal: cancel.signal,
@@ -314,13 +342,13 @@ export function useVoice(
               r.ok && !r.headers.get("content-type")?.includes("text/html"),
           )
           .catch(() => false));
-      if (!active) return;
+      if (!active || !live()) return;
       if (quick && !installed)
         return finish(
           "Quick commands require the local English model. Select another language or type.",
         );
       if (installed) set("Loading local speech");
-      const language = lang.split("-")[0];
+      const language = engineSpeechCode(lang);
       const offered =
         options.readEngineLanguages?.() ?? options.engineLanguages ?? null;
       // A paired engine that already offers at least one language owns the
@@ -344,10 +372,10 @@ export function useVoice(
       const local =
         !!capture ||
         (await Provider?.available?.({
-          langs: [lang],
+          langs: [recognitionLang(lang)],
           processLocally: true,
         }).catch(() => "unavailable")) === "available";
-      if (!active) return;
+      if (!active || !live()) return;
       if (
         !local &&
         !confirm(
@@ -363,7 +391,7 @@ export function useVoice(
           autoGainControl: true,
         },
       });
-      if (!active) {
+      if (!active || !live()) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
@@ -392,7 +420,7 @@ export function useVoice(
       );
       audio = new AudioContext(capture ? { sampleRate: 16000 } : {});
       await audio.resume();
-      if (!active) return;
+      if (!active || !live()) return;
       const analyser = audio.createAnalyser();
       analyser.fftSize = 1024;
       const source = audio.createMediaStreamSource(stream);
@@ -403,7 +431,7 @@ export function useVoice(
         floor = 0.006;
       let finalize = () => rec?.stop();
       function result(text: string, final: boolean) {
-        if (!active) return;
+        if (!active || !live()) return;
         if (text) draft(text);
         if (final) {
           if (last)
@@ -421,9 +449,10 @@ export function useVoice(
       } else if (Provider) {
         rec = new Provider();
         if (local) rec.processLocally = true;
-        rec.lang = lang;
+        rec.lang = recognitionLang(lang);
         rec.interimResults = true;
         rec.onresult = (e) => {
+          if (!live()) return;
           const results = Array.from(e.results);
           result(
             results
@@ -433,13 +462,18 @@ export function useVoice(
             !!results.at(-1)?.isFinal,
           );
         };
-        rec.onerror = (e) =>
+        rec.onerror = (e) => {
+          if (!live()) return;
           finish("Recognition stopped · " + e.error + ". Type or try again.");
-        rec.onend = () => finish();
+        };
+        rec.onend = () => {
+          if (!live()) return;
+          finish();
+        };
         rec.start();
       }
       end.current = () => {
-        if (!active || ending) return;
+        if (!active || ending || !live()) return;
         ending = true;
         set("Understanding");
         finalize();
@@ -451,9 +485,9 @@ export function useVoice(
         );
       };
       function draw() {
-        if (!active) return;
+        if (!active || !live()) return;
         stopIfTrackEnded();
-        if (!active) return;
+        if (!active || !live()) return;
         analyser.getFloatTimeDomainData(samples);
         const rms = Math.sqrt(
           samples.reduce((a, x) => a + x * x, 0) / samples.length,
@@ -478,6 +512,7 @@ export function useVoice(
       }
       draw();
     } catch (e) {
+      if (!live()) return;
       finish(
         e instanceof DOMException && e.name === "NotAllowedError"
           ? "Microphone access denied. Check browser permissions."
