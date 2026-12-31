@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `9cdc795aaaabcbf73cca1b94362ebf5a711d26d6`
+- Tested source SHA: `6d2a7fc97dd137e0f2ecc1615a9dac3a7ab3786b`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -528,9 +528,15 @@ A five minute deck selected the short narrative. Titles stayed single purpose. T
 
 Tested source SHA: 74ad8c0e1a5bf5e10315a228d6a2754f2cedfa44. Verification: ruff clean; pytest **424 passed**; contract check 1125/1125 and 280/280. Pytest digest d9a4d24568ea9d2540887c09df278d5b2b0ec0825f5b2410e7b964c68f651a73. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1834, IMPLEMENTED_NOT_VERIFIED 518, VERIFIED 26, BLOCKED 2. R151.03 still needs a browser measurement of rendered overflow. Release stays **NOT READY**.
 
+## Repair wave 58
+
+Scoped code list and read stayed inside the project. A parent path returned 403 and another account did not see the project. Execute reset and force push returned 403. Explain marked the analysis static and left execution results empty. A proposed patch with a secret was redacted. The preview returned a rollback plan and stayed a draft with the file unchanged. List reported the project runtime and the declared httpx dependency. Synthetic examples were not executed because no isolated runner is present. R152.04 still needs an isolated runner for suggested tests. R152.08 stays open for the same reason.
+
+Tested source SHA: 6d2a7fc97dd137e0f2ecc1615a9dac3a7ab3786b. Verification: ruff clean; pytest **425 passed**; contract check 1125/1125 and 280/280. Pytest digest 5db7e262872a97985d044868dca462a2406faac1ff804d4cd902a30a3671b919. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1825, IMPLEMENTED_NOT_VERIFIED 527, VERIFIED 26, BLOCKED 2. R152.04 and R152.08 still need an isolated runner. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline coding rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline scheduling rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
