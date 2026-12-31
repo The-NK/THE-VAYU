@@ -1,3 +1,16 @@
+# Tabular data and scoped code inspection · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No microphone was used. The emulator stayed offline.
+
+| Check | Current observation |
+|---|---|
+| R87.01 / R87.02 | CSV analyze of a repeated ada row and a blank score returned duplicate row count 1 and missing score count 1 |
+| R89.01 | Inspect list on project `demo` returned `exists` true and file `main.py`. Read returned the file content containing `hello` |
+| R89 path | Read of `../secret.txt` returned 403 `Path escapes scoped project directory.` |
+| R88.01 | Markdown generate of `out/review.md` returned verified true |
+
+---
+
 # Research presets, skills and conflict answers · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No microphone was used. The emulator stayed offline. No paid inference was used.

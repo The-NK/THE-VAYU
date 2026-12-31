@@ -1,3 +1,27 @@
+# Tabular data and scoped code inspection · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. No product code changed in this record. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+No product code changed in this record.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- CSV analyze counted 1 duplicate row and 1 missing score.
+- Code inspect listed `main.py` in project `demo` and read the file content. A relative path outside the project returned 403.
+- Markdown generate of a review note returned verified true.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- A conflict answer still quoted only one source.
+- The emulator stayed offline. The installed app was not replaced.
+
+---
+
 # Research presets, skills and conflict answers · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. No product code changed in this record. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
