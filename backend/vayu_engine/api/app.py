@@ -29,6 +29,7 @@ from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.config import VayuConfig
 from vayu_engine.desktop.broker import DesktopJob
 from vayu_engine.desktop.layout import CHECK, LOOK, UNPLACE, Seen
+from vayu_engine.intent.dry_adapter import DryIntentError, classify
 from vayu_engine.models.checkpoints import CheckpointError, StateCheckpointStore
 from vayu_engine.models.memory import (
     CredentialStorageForbiddenError,
@@ -47,6 +48,7 @@ from vayu_engine.research.search import ResearchEngine, ResearchSecurityError, c
 from vayu_engine.safety.policy_engine import PolicyEngine
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
 from vayu_engine.skills.registry import SkillRegistry, SkillValidationError
+from vayu_engine.tools.boundaries import BoundaryError, calculate
 from vayu_engine.tools.calculator import CalculatorError, safe_calculate
 from vayu_engine.tools.code_inspector import inspect_scoped_project
 from vayu_engine.tools.data_analysis import analyze_csv, generate_svg_chart
@@ -386,6 +388,17 @@ class AttachmentInspectRequest(BaseModel):
     size_bytes: int = Field(ge=0)
     question: str = Field(default="", max_length=300)
     require_vision: StrictBool = False
+
+
+class DryIntentRequest(Input):
+    fixture: str = Field(min_length=1, max_length=400)
+    utterance: str = Field(min_length=1, max_length=200)
+
+
+class BoundaryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    group: str = Field(pattern="^D0[1-7]$")
+    args: list[Any] = Field(min_length=1, max_length=12)
 
 
 class AnswerAssistRequest(BaseModel):
@@ -1410,6 +1423,22 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "size_bytes": req.size_bytes,
             "processing_destination": "local_sandbox",
         }
+
+    @app.post("/intent/dry-run")
+    def api_dry_intent(req: DryIntentRequest) -> dict[str, Any]:
+        """Classify a fixture and a phrase. No tool is dispatched."""
+        try:
+            return classify(req.fixture, req.utterance)
+        except DryIntentError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/boundaries/calculate")
+    def api_boundary_calculate(req: BoundaryRequest) -> dict[str, Any]:
+        """Evaluate one documented boundary calculation from its arguments."""
+        try:
+            return {"group": req.group, "result": calculate(req.group, req.args)}
+        except (BoundaryError, TypeError, ValueError) as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.post("/answer/assist")
     def api_answer_assist(req: AnswerAssistRequest) -> dict[str, Any]:

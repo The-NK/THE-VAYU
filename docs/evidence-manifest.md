@@ -1,3 +1,19 @@
+# Phrase and calculation adapters · 30 December 2026
+
+Windows Server 2022 virtual machine. Unit, API and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 80. FAILED 0. NOT_RUN 22.
+
+| Check | Result |
+|---|---|
+| Backend pytest and ruff | 311 passed, ruff clean |
+| Phrases | Product dry-run matched 2000 of 2000. Dispatch stayed 0. Tasks unchanged |
+| Calculations | Product boundary matched 350 of 350 from the fixture arguments |
+| Two polls | One approved job was claimed once |
+| Keyboard | Focus reached Stop and Enter cancelled the task. Escape left focus on the page body |
+| Text size | Stop was below the fold at 390 px and 200 percent text, then visible after scrolling |
+| Plan restart | A stored plan stayed planned at version 1 after the engine was killed and paired again |
+
+---
+
 # Approval, isolation and speech replay · 30 December 2026
 
 Code under test `04718b1`. Windows Server 2022 virtual machine. Unit, API, file, speech and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 77. FAILED 2. NOT_RUN 23.

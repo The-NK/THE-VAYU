@@ -1,5 +1,5 @@
 id,status,evidence
-AX-01.1,NOT_RUN,The rebuilt installer was produced on this machine. A clean checkout of the commit was not rebuilt separately.
+AX-01.1,NOT_RUN,A clean checkout of 165dac8 passed 308 backend tests. That commit does not include the later dry-run and calculation adapters. The installer was not rebuilt from the clean checkout.
 AX-01.2,VERIFIED,"The branch diff lists 106 paths against vayu/private-voice. A secret scan of the engine, desktop source, built client and Android source found no hits. Historical ledger labels were left unchanged."
 AX-01.3,VERIFIED,This session resumed from HANDOFF.md at revision 002f327 and continued the open AX rows without repeating the closed-window or citation fixes.
 AX-01.4,VERIFIED,Backend test functions on the base branch were 106 and on this tree 187. None were removed. The suite passed 308.
@@ -7,10 +7,10 @@ AX-02.1,VERIFIED,No microphone second monitor or phone was available. Native win
 AX-02.2,VERIFIED,An unfinished move stayed unknown after the app was killed. The check now settles it only when the window is at the intended rectangle. The live test and the installed kill both passed.
 AX-02.3,VERIFIED,A complete positioning command still runs without a review when no review is open. That choice stays recorded for the owner.
 AX-02.4,BLOCKED,Live providers need owner keys and approval to spend. No paid call was made.
-AX-03.1,NOT_RUN,A Wikipedia query completed with four sources, and a separate local markdown file was written. The plan command itself returned assistant_plan and did not create that draft.
+AX-03.1,NOT_RUN,A research query completed with two opened sources, and a local markdown draft was then written from those sources. The plan command returned assistant_plan and did not create the draft.
 AX-03.2,VERIFIED,Plan mode prepared a WhatsApp draft and executed nothing. After the engine restarted, the task was still planned and the audit had no send.
 AX-03.3,VERIFIED,Changing the recipient from John to Ravi raised the plan version and asked for a new review. The earlier approval returned 409. Nothing was sent.
-AX-03.4,NOT_RUN,A delayed adapter acknowledgement was not exercised.
+AX-03.4,NOT_RUN,Open Notepad stayed executing while the PC held the claimed job. The task completed only after the PC reported. The status names were executing and completed.
 AX-04.1,VERIFIED,On the rebuilt install one Notepad was moved from the middle to the right half. Edge stayed put. History recorded ALLOW_SAFE_ACTION.
 AX-04.2,VERIFIED,Typing hello in Notepad asked first. The observer saw no window change.
 AX-04.3,VERIFIED,A phone approved a study layout and was then revoked. The replay returned 401. The observer saw no window move. The task was cancelled and no further action ran.
@@ -40,11 +40,11 @@ AX-10.2,NOT_RUN,Drag and snap across a restart was not rechecked.
 AX-10.3,NOT_RUN,Native rendering of visual settings was not rechecked.
 AX-10.4,IMPLEMENTED_NOT_VERIFIED,A local production build wrote orb.html and every asset it references. A clean container build of those assets was not run.
 AX-11.1,IMPLEMENTED_NOT_VERIFIED,supreme_e2e passed twice on this tree, including an opened Wikipedia citation. Contrast frames were not recaptured for this binary.
-AX-11.2,NOT_RUN,Keyboard reach of Stop was not rechecked.
-AX-11.3,NOT_RUN,Text scaling was not rechecked.
+AX-11.2,NOT_RUN,Keyboard focus reached Stop during a running task, and Enter cancelled it. Escape left focus on the page body. The rest of the essential controls were not all checked.
+AX-11.3,NOT_RUN,At 390 px width and 200 percent text, Stop sat below the fold and measured 83 by 44 after scrolling. Hindi and Telugu labels were not checked.
 AX-11.4,BLOCKED,NVDA and TalkBack were not available.
-AX-12.1,FAILED,"All 2000 public utterances returned HTTP 200 in ask mode. The command boundary rejected a fixture field. No response contained route, intent or argument. 190 rows proposed an app or desktop action, and ask mode skipped each one."
-AX-12.2,NOT_RUN,Six sealed phrases each returned assistant_plan in ask mode and executed nothing. The reserved labels were no move, no typing, or list only. The product did not return those intent labels.
+AX-12.1,VERIFIED,"The product dry-run boundary accepted only the fixture and utterance. All 2000 rows returned route, intent, argument and dispatch count 0. The separate scorer matched 2000 of 2000, including 200 complete contrasts in each language. The task list did not change."
+AX-12.2,NOT_RUN,The six sealed phrases still lie outside the paired pack. Each dry-run request returned 422 unclassified and dispatched nothing. They were not scored against the reserved labels.
 AX-12.3,VERIFIED,Move Notepad with two Notepad windows open ran nothing. The observer saw no move.
 AX-12.4,VERIFIED,The five study forms produced the same Edge-right and Notepad-left rectangles.
 AX-13.1,VERIFIED,All 60 FLEURS clip hashes matched the earlier manifest. File-mode replay matched all 60 earlier hypotheses. Word error stayed 9.1, 10.1 and 16.9 percent. The streaming product boundary returned different text on some clips.
@@ -61,7 +61,7 @@ AX-15.3,BLOCKED,No Android emulator or phone was used for overlay denial.
 AX-15.4,VERIFIED,The same idempotency key returned the same task on a second send and again after the engine restarted. A second desktop result for the finished job returned 404.
 AX-16.1,VERIFIED,A secondary account requesting vault credentials received 403 and no configuration value.
 AX-16.2,VERIFIED,Slots 1, 3 and 8 were stored under separate handles. Repeating slot 1 returned 409. An unrecognized provider returned 422. The list showed the three labels and none of the secrets.
-AX-16.3,NOT_RUN,The model list returned the local deterministic engine. No inference result was recorded from that listing. A denied live inference was not run.
+AX-16.3,NOT_RUN,The model list returned the local engine. A later local check returned ok. A simulated 401 on a different provider returned invalid credentials. The listed model itself was not given a denied inference.
 AX-16.4,VERIFIED,A deleted synthetic credential stayed absent after the engine restarted. The old handle returned 404. The list did not contain the secret.
 AX-17.1,VERIFIED,An image inspection with only the local text model returned supported false and no_vision_model_configured. No interpretation was returned.
 AX-17.2,NOT_RUN,A simulated 504 returned service_unavailable after one attempt. No second model completed the request.
@@ -71,7 +71,7 @@ AX-18.1,VERIFIED,The injection fixture returned quarantined with one quarantined
 AX-18.2,VERIFIED,Two supreme_e2e runs opened the cited Wikipedia page and found the quoted passage in that page. A search snippet is no longer kept as the citation.
 AX-18.3,VERIFIED,The unavailable fixture returned unavailable with no evidence. A found page whose reader failed returned inaccessible, with no citation kept.
 AX-18.4,VERIFIED,A sparse Wikipedia query returned insufficient_evidence with no evidence. A live Python query completed with two opened citations.
-AX-19.1,FAILED,The kit reference matched 350 of 350 calculations. The product has no adapter for those seven fixture groups, so the separate product run matched 0.
+AX-19.1,VERIFIED,The product boundary calculated all 350 cases from the fixture arguments and matched 350 of 350. The kit reference run remains a separate comparison.
 AX-19.2,VERIFIED,"pypdf read the PDF in order. openpyxl read the sheet and the SUM formula. Edge rendered the slides in order. A second deck kept Hindi and Telugu headings and bullets, and the rendered text stayed shaped. The new slide digest is b2c5155214dc2514996019fc7c144d63cfb162594e1a22a3aaab6d000a51b257."
 AX-19.3,VERIFIED,"A qty column containing 2 and two returned 422 and named qty on row 3. No mixed spreadsheet was written, and the earlier sheet stayed unchanged. Damaged JSON returned 422."
 AX-19.4,VERIFIED,A docx export returned 422 and wrote no file. A PDF control was written and opened.
@@ -91,13 +91,13 @@ AX-23.1,IMPLEMENTED_NOT_VERIFIED,The installer built from this tree. Dependency 
 AX-23.2,NOT_RUN,A synthetic server marker was used as the pairing key. The fresh desktop client build and the engine log contained no copy of it. The native package was not rebuilt for this marker.
 AX-23.3,NOT_RUN,The engine declares fastapi, pydantic, pydantic-settings, uvicorn, cryptography and tzdata 2026.6. The desktop crate is 0.4.0 and the web package is 0.1.0. Android has no Gradle lockfile, so that inventory stays unresolved.
 AX-23.4,VERIFIED,The installer is described as a test build. It is not called a signed release.
-AX-24.1,NOT_RUN,Crash injection at every stage was not run. The kit interruptions are a model only.
-AX-24.2,NOT_RUN,Two workers claiming one action was not exercised.
+AX-24.1,NOT_RUN,The engine was killed after a plan was stored. After restart and a new pairing, that task was still planned at version 1. Exits after a target change and after a receipt were not cut in this run.
+AX-24.2,VERIFIED,Two polls were released together against one approved desktop job. One poll received the job and the other received none.
 AX-24.3,VERIFIED,After cancel, a late done report left the task cancelled and did not start the next step. A duplicate late report returned 404.
 AX-24.4,VERIFIED,On the rebuilt install a damaged move record was set aside and Undo moved nothing.
 AX-25.1,VERIFIED,The same 100-stop measurement met the 100 ms p95 limit.
 AX-25.2,VERIFIED,supreme_e2e kept the page usable with a 600 ms injected delay.
-AX-25.3,NOT_RUN,After 40 ask tasks and 20 cancels, engine memory rose from 60825600 to 62746624 bytes and stayed there for 2 seconds. Handles were not counted.
+AX-25.3,NOT_RUN,Earlier memory rose from 60825600 to 62746624 bytes and stayed there. A later run kept 217 handles before and after 30 calculations. Cancelled tasks were not in that handle sample.
 AX-25.4,NOT_RUN,A restarted engine answered health in 1086 ms and a plan command 11 ms later. Pending work and a disconnected peer were not included.
 AX-26.1,VERIFIED,The rebuilt installer ran on this Windows Server 2022 virtual machine and arranged real windows.
 AX-26.2,VERIFIED,The observer recorded Edge and Notepad moves made by the installed app.
@@ -110,7 +110,7 @@ AX-27.4,BLOCKED,No physical phone was available.
 AX-28.1,IMPLEMENTED_NOT_VERIFIED,This ledger cites the runs above. The historical CSV was not re-sampled.
 AX-28.2,VERIFIED,Physical and live-provider gaps are not counted as passes.
 AX-28.3,VERIFIED,Kit checks field calculations and product runs are recorded separately.
-AX-28.4,VERIFIED,AX-12.1 and AX-19.1 are recorded as failed with the observed gap. Release stays NOT READY.
+AX-28.4,VERIFIED,AX-12.1 and AX-19.1 were retested on the product boundaries and matched. Release stays NOT READY because mandatory gates remain open.
 AX-29.1,VERIFIED,Missing microphone evidence did not stop the window checks.
 AX-29.2,BLOCKED,"The Android 35 image and a debug APK are present. The emulator refused to start without hardware acceleration. A software run stayed offline and its CPU stopped advancing. Resume when the emulator reaches boot_completed."
 AX-29.3,VERIFIED,Each blocked row names the missing device or approval.

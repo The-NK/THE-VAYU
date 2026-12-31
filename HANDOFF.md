@@ -1,3 +1,31 @@
+# Phrase and calculation adapters · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+The product now has a dry-run boundary that classifies a fixture and a phrase without dispatching a tool. A separate boundary calculates the seven documented groups from their arguments.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 80, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 22.
+
+- All 2000 paired phrases matched route, intent and argument. Dispatch stayed 0. The task list did not change.
+- All 350 calculation cases matched on the product boundary. The kit run stays a separate comparison.
+- Two polls released together claimed one desktop job. The other poll received none.
+- Keyboard focus reached Stop and Enter cancelled the running task. At narrow width and larger text, Stop was below the fold until it was scrolled into view.
+- A stored plan survived an engine kill. Other crash stages were not cut.
+- Backend tests on this tree passed 311.
+
+## Known gaps
+
+- 22 AX gates are still unrun. 5 implemented gates still need a recheck.
+- The sealed holdout phrases are outside the dry-run classifier.
+- The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+
+---
+
 # Approval, isolation and speech replay · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `04718b1`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
