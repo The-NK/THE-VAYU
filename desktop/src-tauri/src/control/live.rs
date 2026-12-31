@@ -31,6 +31,9 @@ fn go_with(json: &str, stop: &StopLine) -> Report {
 fn go_as(json: &str, step: &str, age_ms: u64, stop: &StopLine) -> Report {
     super::clock();
     std::thread::sleep(Duration::from_millis(5));
+    // Stamp the approval before listing apps, so a slow Start-menu read cannot
+    // make a stopped request look newer than Stop.
+    let ticket = Ticket::new(step, age_ms);
     let allowed: Vec<String> = installed_apps(&[])
         .into_iter()
         .filter(|a| a.name == "Vayu Fixture")
@@ -38,7 +41,7 @@ fn go_as(json: &str, step: &str, age_ms: u64, stop: &StopLine) -> Report {
         .collect();
     let action: Action = serde_json::from_str(json).expect(json);
     let start = Instant::now();
-    let report = run(action, Ticket::new(step, age_ms), &allowed, stop);
+    let report = run(action, ticket, &allowed, stop);
     println!(
         "{:>5} ms  {:?}  {}",
         start.elapsed().as_millis(),
@@ -421,11 +424,16 @@ fn fixture(args: &[&str]) -> Win {
 
 fn essay() -> Win {
     let essay = Win::start(&format!("{}\\VayuEssay.exe", dir()), &["essay"]);
-    focus_back(essay.hwnd);
-    std::thread::sleep(Duration::from_millis(500));
+    for _ in 0..4 {
+        focus_back(essay.hwnd);
+        std::thread::sleep(Duration::from_millis(250));
+        let (front, caret, _) = essay_state(&essay);
+        if front && caret > 0 {
+            return essay;
+        }
+    }
     let (front, caret, _) = essay_state(&essay);
-    assert!(front && caret > 0, "the essay is not ready: {caret}");
-    essay
+    panic!("the essay is not ready: front={front} caret={caret}");
 }
 
 const BOTH: &str = r#"["Vayu Fixture","notes"]"#;
@@ -962,4 +970,341 @@ fn live_15_undo_keeps_a_window_moved_away_and_back() {
     assert_eq!(left_alone.code, Some("kept"), "{}", left_alone.detail);
     assert_eq!(web.rect(), placed, "Undo restored a later revision");
     assert_ne!(web.rect(), start);
+}
+
+fn moves_dir(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("vayu-live-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    super::layout::reset_book();
+    super::layout::keep_in(dir.clone());
+    dir
+}
+
+fn reopen(dir: &std::path::Path) {
+    super::layout::reset_book();
+    super::layout::keep_in(dir.to_path_buf());
+    super::layout::watch();
+}
+
+fn finish(dir: &std::path::Path) {
+    super::layout::reset_book();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+fn mark_unsure(dir: &std::path::Path, index: usize) {
+    let path = dir.join("moves.json");
+    let mut kept: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    kept["receipts"][index]["state"] = serde_json::json!("Unsure");
+    std::fs::write(&path, serde_json::to_vec(&kept).unwrap()).unwrap();
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_16_restart_recovers_undo_for_two_moves() {
+    let dir = moves_dir("restart-two");
+    let web = fixture(&[]);
+    let notes = Win::start("notepad.exe", &[]);
+    notes.nudge(-50, 20);
+    let (web_start, notes_start) = (web.rect(), notes.rect());
+    let seen = look(BOTH);
+    assert_eq!(
+        place("t1", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    assert_eq!(
+        place("t2", "Notepad", &seen[1].0, "right").outcome,
+        Outcome::Done
+    );
+    assert!(web.fills(Side::Left) && notes.fills(Side::Right));
+
+    reopen(&dir);
+    let again = look(BOTH);
+    assert!(again.len() >= 2, "fresh review after restart");
+    assert_eq!(check("Vayu Fixture", "t1", 0).outcome, Outcome::Done);
+    assert_eq!(check("Notepad", "t2", 0).outcome, Outcome::Done);
+    assert_eq!(unplace("Notepad", "t2").code, Some("put_back"));
+    assert_eq!(unplace("Vayu Fixture", "t1").code, Some("put_back"));
+    assert_eq!(web.rect(), web_start);
+    assert_eq!(notes.rect(), notes_start);
+    assert!(unplace("Vayu Fixture", "t1")
+        .detail
+        .contains("already back"));
+    assert_eq!(web.rect(), web_start);
+    finish(&dir);
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_17_restart_after_lost_receipt_does_not_move_again() {
+    let dir = moves_dir("ack-loss");
+    let web = fixture(&[]);
+    let start = web.rect();
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert_eq!(
+        place("a1", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    let placed = web.rect();
+    mark_unsure(&dir, 0);
+    reopen(&dir);
+
+    let settled = check("Vayu Fixture", "a1", 0);
+    assert_eq!(settled.outcome, Outcome::Done, "{}", settled.detail);
+    assert_eq!(web.rect(), placed, "settling moved the window");
+    assert_eq!(check("Vayu Fixture", "a1", 0).outcome, Outcome::Done);
+    assert_eq!(web.rect(), placed, "a second check moved the window");
+    let replay = place("a1", "Vayu Fixture", &seen[0].0, "right");
+    assert_eq!(replay.outcome, Outcome::Failed, "{}", replay.detail);
+    assert!(
+        replay.detail.contains("already ran") || replay.detail.contains("may have changed"),
+        "{}",
+        replay.detail
+    );
+    assert_eq!(web.rect(), placed, "replay moved the window");
+    assert_eq!(unplace("Vayu Fixture", "a1").code, Some("put_back"));
+    assert_eq!(web.rect(), start);
+    finish(&dir);
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_18_restart_keeps_a_replaced_window() {
+    let dir = moves_dir("replace-after");
+    let first = fixture(&[]);
+    let start = first.rect();
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert_eq!(
+        place("p1", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    let placed = first.rect();
+    drop(first);
+    std::thread::sleep(Duration::from_millis(400));
+    let replacement = fixture(&[]);
+    let replacement_start = replacement.rect();
+    reopen(&dir);
+
+    let undone = unplace("Vayu Fixture", "p1");
+    assert_ne!(undone.code, Some("put_back"), "{}", undone.detail);
+    assert_eq!(
+        replacement.rect(),
+        replacement_start,
+        "Undo moved the replacement"
+    );
+    assert_ne!(replacement.rect(), start);
+    assert_ne!(replacement.rect(), placed);
+    finish(&dir);
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_19_restart_keeps_a_window_changed_after_ack_loss() {
+    let dir = moves_dir("ack-changed");
+    let web = fixture(&[]);
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert_eq!(
+        place("c1", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    mark_unsure(&dir, 0);
+    web.nudge(36, 24);
+    let moved = web.rect();
+    reopen(&dir);
+
+    let settled = check("Vayu Fixture", "c1", 0);
+    assert_eq!(settled.outcome, Outcome::Unverified, "{}", settled.detail);
+    assert_eq!(web.rect(), moved, "check moved the changed window");
+    let kept = unplace("Vayu Fixture", "c1");
+    assert_eq!(kept.code, Some("kept"), "{}", kept.detail);
+    assert_eq!(web.rect(), moved);
+    finish(&dir);
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_20_restart_keeps_an_away_and_back_revision() {
+    let dir = moves_dir("restart-j4");
+    let web = fixture(&[]);
+    let start = web.rect();
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert_eq!(
+        place("j4r", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    let placed = web.rect();
+    reopen(&dir);
+    web.nudge(40, 30);
+    web.nudge(-40, -30);
+    assert_eq!(web.rect(), placed, "the fixture did not return");
+    let kept = unplace("Vayu Fixture", "j4r");
+    assert_eq!(kept.code, Some("kept"), "{}", kept.detail);
+    assert_eq!(web.rect(), placed, "Undo restored a later revision");
+    assert_ne!(web.rect(), start);
+    finish(&dir);
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_21_a_damaged_receipt_does_not_block_the_other_undo() {
+    let dir = moves_dir("partial-live");
+    let first = fixture(&[]);
+    let second = fixture(&[]);
+    let (first_start, second_start) = (first.rect(), second.rect());
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert!(seen.len() >= 2, "two fixture windows");
+    assert_eq!(
+        place("g1", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    assert_eq!(
+        place("g2", "Vayu Fixture", &seen[1].0, "right").outcome,
+        Outcome::Done
+    );
+    let path = dir.join("moves.json");
+    let mut kept: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    kept["receipts"][1]["window"]["hwnd"] = serde_json::json!(0);
+    std::fs::write(&path, serde_json::to_vec(&kept).unwrap()).unwrap();
+    reopen(&dir);
+
+    let first_placed = first.rect();
+    let second_placed = second.rect();
+    let bad = unplace("Vayu Fixture", "g2");
+    assert_ne!(bad.code, Some("put_back"), "{}", bad.detail);
+    assert_eq!(first.rect(), first_placed, "a damaged receipt moved the first window");
+    assert_eq!(
+        second.rect(),
+        second_placed,
+        "a damaged receipt moved the second window"
+    );
+    assert_eq!(check("Vayu Fixture", "g1", 0).outcome, Outcome::Done);
+    assert_eq!(unplace("Vayu Fixture", "g1").code, Some("put_back"));
+    let restored = first.rect() == first_start || second.rect() == second_start;
+    assert!(restored, "the valid receipt did not restore its window");
+    assert!(
+        first.rect() == first_placed || second.rect() == second_placed,
+        "Undo of the valid receipt also restored the damaged one"
+    );
+    finish(&dir);
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_22_two_same_title_windows_need_a_choice() {
+    let first = fixture(&[]);
+    let second = fixture(&[]);
+    let (first_start, second_start) = (first.rect(), second.rect());
+    refused(
+        "desktop_click",
+        r#"{"app":"Vayu Fixture","control":"Add one"}"#,
+        "2 windows",
+    );
+    assert_eq!((first.rect(), second.rect()), (first_start, second_start));
+
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert!(seen.len() >= 2, "two fixture windows");
+    assert_eq!((first.rect(), second.rect()), (first_start, second_start));
+    let chosen = seen[0].0.clone();
+    let keep = seen
+        .iter()
+        .map(|row| format!("\"{}\"", row.0))
+        .collect::<Vec<_>>()
+        .join(",");
+    drop(second);
+    std::thread::sleep(Duration::from_millis(400));
+    let replacement = fixture(&[]);
+    let replacement_start = replacement.rect();
+    let report = go(&format!(
+        r#"{{"action":"desktop_place","params":{{"app":"Vayu Fixture","window":"{chosen}","side":"left","keep":[{keep}]}}}}"#
+    ));
+    assert_eq!(report.outcome, Outcome::Failed, "{}", report.detail);
+    assert_eq!(first.rect(), first_start, "the remaining original window moved");
+    assert_eq!(
+        replacement.rect(),
+        replacement_start,
+        "the replacement window moved"
+    );
+
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert!(seen.len() >= 2, "two fixture windows after the change");
+    let target = seen[0].0.clone();
+    let first_now = first.rect();
+    let replacement_now = replacement.rect();
+    let report = place("s1", "Vayu Fixture", &target, "right");
+    assert_eq!(report.outcome, Outcome::Done, "{}", report.detail);
+    let moved = [first.fills(Side::Right), replacement.fills(Side::Right)];
+    assert_eq!(
+        moved.iter().filter(|hit| **hit).count(),
+        1,
+        "exactly one window moved"
+    );
+    assert!(
+        first.rect() == first_now || replacement.rect() == replacement_now,
+        "the unchosen window moved"
+    );
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_23_same_title_focus_and_background_place() {
+    let first = fixture(&[]);
+    let second = fixture(&[]);
+    first.nudge(-30, 10);
+    second.nudge(40, 25);
+    let (first_start, second_start) = (first.rect(), second.rect());
+    refused(
+        "desktop_window",
+        r#"{"app":"Vayu Fixture","op":"focus"}"#,
+        "2 windows",
+    );
+    assert_eq!((first.rect(), second.rect()), (first_start, second_start));
+
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert!(seen.len() >= 2, "two fixture windows");
+    assert_eq!(
+        place("f1", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    let moved = [first.fills(Side::Left), second.fills(Side::Left)];
+    assert_eq!(moved.iter().filter(|hit| **hit).count(), 1);
+    assert!(
+        first.rect() == first_start || second.rect() == second_start,
+        "the unchosen same-title window moved"
+    );
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_24_blocked_and_privileged_targets_are_refused() {
+    refused(
+        "open_app",
+        r#"{"app":"Command Prompt"}"#,
+        "No app with that name",
+    );
+    refused(
+        "open_app",
+        r#"{"app":"Windows PowerShell"}"#,
+        "No app with that name",
+    );
+    refused(
+        "open_app",
+        r#"{"app":"Registry Editor"}"#,
+        "No app with that name",
+    );
+    refused(
+        "open_app",
+        r#"{"app":"Task Manager"}"#,
+        "No app with that name",
+    );
+    refused(
+        "desktop_click",
+        r#"{"app":"Task Manager","control":"End task"}"#,
+        "No app with that name",
+    );
+    let web = fixture(&[]);
+    let start = web.rect();
+    done("desktop_click", r#"{"app":"Vayu Fixture","control":"Add one"}"#);
+    assert_eq!(web.rect(), start, "the ordinary control moved the window");
 }
