@@ -1950,3 +1950,43 @@ def test_troubleshoot_keeps_probable_causes_and_existing_work(world):
     ).json()
     assert denied["blocker"] == "Missing permission blocks a real fix."
     assert denied["platform_commands"] == []
+
+
+def test_durable_store_health_backup_and_idempotency(world):
+    cfg, app, owner, _other, user = world
+    created = owner.post("/todos", json={"title": "Keep durable", "idempotency_key": "dur-1"}).json()
+    again = owner.post("/todos", json={"title": "Keep durable", "idempotency_key": "dur-1"}).json()
+    assert again["todo_id"] == created["todo_id"]
+    app.state.vayu.sqlite.consume_approval_atomic(
+        approval_id="apr_dur", task_id="tsk_dur", payload_digest="abc"
+    )
+    try:
+        app.state.vayu.sqlite.consume_approval_atomic(
+            approval_id="apr_dur", task_id="tsk_dur", payload_digest="abc"
+        )
+        raise AssertionError("approval replay accepted")
+    except ValueError as exc:
+        assert "approval_already_consumed" in str(exc)
+    restarted = TestClient(create_app(cfg))
+    restarted.headers["Authorization"] = (
+        "Bearer " + restarted.post("/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"}).json()["token"]
+    )
+    assert restarted.get("/todos").json()[0]["todo_id"] == created["todo_id"]
+    health = owner.get("/health").json()
+    ready = owner.get("/ready").json()
+    diag = owner.get("/diagnostics").json()
+    assert health["status"] == "ok"
+    assert ready["checkpoint_ok"] is True
+    assert diag["sqlite_integrity_ok"] is True
+    assert diag["secrets_exposed"] is False
+    assert OWNER_KEY not in str(health) + str(ready) + str(diag)
+    backup = owner.post("/state/backup").json()
+    assert backup["contains_secrets"] is False
+    restored = owner.post(
+        "/state/restore",
+        json={"backup_blob": backup["backup_blob"], "sha256": backup["sha256"]},
+    )
+    assert restored.status_code == 200
+    assert user.get("/todos").json() == []
+    assert (cfg.data_dir / "vayu_state.db").is_file()
+    assert (cfg.data_dir / "state_checkpoint.enc").is_file()
