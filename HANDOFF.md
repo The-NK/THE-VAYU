@@ -19,6 +19,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - A new server marker was absent from the rebuilt client, installer and engine log.
 - Historical AT rows were exercised in the browser and API and their stored labels were left unchanged.
 - An unknown desktop app stayed waiting for the PC instead of returning a missing-app result.
+- Reminder times kept their timezone, and a secondary account could not call owner routes.
 
 ## Known gaps
 

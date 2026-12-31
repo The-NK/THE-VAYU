@@ -1,3 +1,17 @@
+# Timezone, settings and owner isolation · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Timezone | 09:00 Asia/Kolkata stored as 03:30 UTC. The same clock time in UTC stayed 09:00 UTC. An unknown zone returned 422 |
+| Settings | A theme change was still stored after a browser reload |
+| Owner bootstrap | Anonymous registration returned 403 public_owner_bootstrap_forbidden |
+| Owner routes | A secondary account received 403 on credentials, catalog, usage and audit. A plain credential add also returned 403 |
+| Forged fields | Extra role fields on a credential add returned 422 |
+
+---
+
 # Current acceptance checks · 30 December 2026
 
 Windows Server 2022 virtual machine. These observations do not change historical ledger labels in `docs/strict-verification.csv`.
