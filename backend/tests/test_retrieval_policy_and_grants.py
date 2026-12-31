@@ -158,6 +158,54 @@ def test_research_query_plan_names_type_freshness_and_split_queries(world):
     assert general["query_plan"]["freshness_needed"] is False
     assert general["query_plan"]["jurisdiction"] == "unspecified"
     assert general["query_plan"]["independent_queries"] == ["Estimate study"]
+    assert general["query_plan"]["executed_queries"] == []
+
+
+def test_split_research_queries_are_searched_separately(world):
+    _cfg, app, owner, _other, user = world
+    secret = "tvly-synthetic-split-key-0001"
+    assert owner.post("/owner/reauth", json={"pairing_key": OWNER_KEY}).status_code == 200
+    created = owner.post(
+        "/owner/credentials",
+        json={"provider": "tavily", "label": "split", "secret_value": secret},
+    )
+    assert created.status_code == 200
+    seen: list[str] = []
+
+    class _Split:
+        def search(self, req, *, api_key):
+            assert api_key == secret
+            seen.append(req.query)
+            slug = "cricket" if "cricket" in req.query else "tennis"
+            return [
+                {
+                    "title": slug,
+                    "url": f"https://docs.example.test/{slug}",
+                    "domain": "docs.example.test",
+                    "snippet": f"{slug} result from the split query.",
+                    "published_at": "2026-12-01T00:00:00+00:00",
+                    "source_id": f"split:{slug}",
+                    "trust_tier": "general_web",
+                }
+            ]
+
+    app.state.vayu.research._tavily_adapter = _Split()
+    app.state.vayu.research.retriever = None
+    user.patch("/permissions/browser.research", json={"granted": True})
+    result = user.post(
+        "/research/query",
+        json={
+            "query": "current cricket score or latest tennis ranking",
+            "force_refresh": True,
+            "preset": "standard",
+        },
+    ).json()
+    assert seen == ["current cricket score", "latest tennis ranking"]
+    assert result["query_plan"]["executed_queries"] == seen
+    assert secret not in str(result)
+    urls = {item["url"] for item in result["evidence"]}
+    assert "https://docs.example.test/cricket" in urls
+    assert "https://docs.example.test/tennis" in urls
 
 
 def test_credential_like_research_query_is_refused(world):

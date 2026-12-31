@@ -367,6 +367,10 @@ class ResearchEngine:
         provider_used = source_mode
         fallback_used = False
         fallback_reason: str | None = None
+        executed_queries: list[str] = []
+        planned_queries = plan_research_query(clean_query, freshness_days=freshness_days)[
+            "independent_queries"
+        ]
 
         if test_fixture:
             source_mode = f"fixture:{test_fixture}"
@@ -498,19 +502,31 @@ class ResearchEngine:
                         configured_chain.append((pid, key_val, adapter))
 
             if configured_chain:
-                sreq = SearchRequest(
-                    query=clean_query,
-                    preset=clean_preset,
-                    domain_filter=domain_filter,
-                    freshness_days=freshness_days,
-                    limit=eff_limit,
-                )
                 errors: list[str] = []
                 for idx, (pid, key_val, adapter) in enumerate(configured_chain):
                     if idx >= 1:
                         calls_used += 1
                     try:
-                        raw_items = adapter.search(sreq, api_key=key_val)
+                        raw_items = []
+                        seen_urls: set[str] = set()
+                        for part_index, part in enumerate(planned_queries):
+                            if part_index:
+                                if calls_used >= call_budget:
+                                    break
+                                calls_used += 1
+                            part_req = SearchRequest(
+                                query=part,
+                                preset=clean_preset,
+                                domain_filter=domain_filter,
+                                freshness_days=freshness_days,
+                                limit=eff_limit,
+                            )
+                            for item in adapter.search(part_req, api_key=key_val):
+                                url = str(item.get("url") or "")
+                                if url and url not in seen_urls:
+                                    seen_urls.add(url)
+                                    raw_items.append(item)
+                            executed_queries.append(part)
                         source_mode = pid
                         provider_used = pid
                         general_web_search_used = True
@@ -539,7 +555,19 @@ class ResearchEngine:
                         provider_used = "wikipedia"
                         general_web_search_used = False
                         try:
-                            raw_items = self.live_provider.search(clean_query, limit=eff_limit)
+                            raw_items = []
+                            seen_urls = set()
+                            for part_index, part in enumerate(planned_queries):
+                                if part_index:
+                                    if calls_used >= call_budget:
+                                        break
+                                    calls_used += 1
+                                for item in self.live_provider.search(part, limit=eff_limit):
+                                    url = str(item.get("url") or "")
+                                    if url and url not in seen_urls:
+                                        seen_urls.add(url)
+                                        raw_items.append(item)
+                                executed_queries.append(part)
                             uncertainty_note = (
                                 f"General web search failed ({fallback_reason}); fell back to Wikipedia encyclopedia only. "
                                 "Wikipedia fallback is NOT general web search."
@@ -560,7 +588,19 @@ class ResearchEngine:
                 )
             else:
                 try:
-                    raw_items = self.live_provider.search(clean_query, limit=eff_limit)
+                    raw_items = []
+                    seen_urls = set()
+                    for part_index, part in enumerate(planned_queries):
+                        if part_index:
+                            if calls_used >= call_budget:
+                                break
+                            calls_used += 1
+                        for item in self.live_provider.search(part, limit=eff_limit):
+                            url = str(item.get("url") or "")
+                            if url and url not in seen_urls:
+                                seen_urls.add(url)
+                                raw_items.append(item)
+                        executed_queries.append(part)
                     provider_used = "wikipedia"
                 except (urllib.error.URLError, TimeoutError, OSError, RuntimeError, ValueError) as exc:
                     status = "unavailable"
@@ -671,7 +711,10 @@ class ResearchEngine:
             "revision_id": 1,
             "account_id": account_id,
             "query": clean_query,
-            "query_plan": plan_research_query(clean_query, freshness_days=freshness_days),
+            "query_plan": {
+                **plan_research_query(clean_query, freshness_days=freshness_days),
+                "executed_queries": executed_queries,
+            },
             "preset": clean_preset,
             "source_mode": source_mode,
             "provider_used": provider_used,
