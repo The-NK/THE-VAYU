@@ -790,7 +790,7 @@ Tested source SHA: 42a3def9e45a026671dce65a31e2a5b82bb04935. Verification: ruff 
 
 ## Repair wave 101
 
-Owner pause stopped a later command note write and schedule tick. The note written before pause stayed readable. Agent state listed the planned task and the active schedule. Resume required the recorded checkpoint id. R136.05 is recorded after stage hash checks. R136.06 stays open because no upgrade rebuild was run.
+Owner pause stopped a later command note write and schedule tick. The note written before pause stayed readable. Agent state listed the planned task and the active schedule. Resume required the recorded checkpoint id. R136.05 stays open because per-stage input hashes were not checked.
 
 Tested source SHA: 61fc2f4f5b9461cec98dc264d8ba05d99a33e48b. Verification: ruff clean; pytest **488 passed**; contract check 1125/1125 and 280/280. Pytest digest 1212df3fad433b50ded541b0129cf9d45767021255327e1c206e7313119b2b6a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1543, IMPLEMENTED_NOT_VERIFIED 805, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
@@ -832,7 +832,7 @@ Tested source SHA: 82a53334df4d6c79c8e06d65111c05a765d56ecd. Verification: ruff 
 
 ## Repair wave 108
 
-A planned note wrote nothing until execute. The first execute recorded an execution lease and wrote one note. A second execute returned duplicate_execution and the note count stayed one. The lease survived restart. R136.05 is recorded after stage hash checks. R136.06 stays open because no upgrade rebuild was run.
+A planned note wrote nothing until execute. The first execute recorded an execution lease and wrote one note. A second execute returned duplicate_execution and the note count stayed one. The lease survived restart. R136.05 stays open because per-stage input hashes were not checked.
 
 Tested source SHA: 6edfd95810ea31e3af66209a62c2ebff52b8c2a2. Verification: ruff clean; pytest **496 passed**; contract check 1125/1125 and 280/280. Pytest digest 7927a3061363b3b1336a30ceaf7ed0f287b3fd0fdff6e73c97671a7406e8cfcf. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1528, IMPLEMENTED_NOT_VERIFIED 820, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
