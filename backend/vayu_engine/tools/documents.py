@@ -35,6 +35,8 @@ def analyze_document(filename: str, content: str) -> dict[str, Any]:
         "words": len(words),
         "prompt_injection_detected": bool(injection_hits),
         "injection_flags": injection_hits,
+        "untrusted": True,
+        "treated_as_instructions": False,
     }
     if ext == ".md":
         meta["headings"] = [ln.strip() for ln in lines if ln.lstrip().startswith("#")][:20]

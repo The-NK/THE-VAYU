@@ -433,6 +433,8 @@ class PublicSourceRetriever:
                         out = dobj.decompress(raw, max_length=MAX_DECOMPRESSED_BYTES + 1)
                         if len(out) > MAX_DECOMPRESSED_BYTES:
                             raise RetrievalError("decompression_size_limit_exceeded")
+                        if len(out) > 4096 and len(out) / max(1, len(raw)) > MAX_DECOMPRESS_RATIO:
+                            raise RetrievalError("decompression_ratio_limit_exceeded")
                         raw = out
                     else:
                         raw = check_decompression_bounds(raw)

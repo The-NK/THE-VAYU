@@ -1345,6 +1345,17 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "auth_failures": list(app.state.auth_failures)[-50:],
         }
 
+    @app.get("/owner/dependencies")
+    def owner_dependencies(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        return {
+            "scan_status": "not_run",
+            "absolute_safety": False,
+            "findings": [],
+            "remediation_status": "open",
+            "note": "No advisory scan was run on this runner.",
+        }
+
     # -----------------------------------------------------------------------
     # Grounded Live Research, Document Analysis, Verified Artifacts & Code
     # -----------------------------------------------------------------------
