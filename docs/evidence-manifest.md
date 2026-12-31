@@ -1,3 +1,20 @@
+# Device bridge, browser session and pairing checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. The Android emulator stayed offline. Native window tests were not rerun because Notepad was open.
+
+| Check | Current observation |
+|---|---|
+| R31 permission | Before the desktop grant, `Open Notepad` failed because `desktop.control` was not granted |
+| R31 disconnected | After the grant, the same command failed with `Your PC isn’t connected` and said nothing ran. The task device field was `android` |
+| R31 poll | A desktop poll without a session returned 401 `pairing_required` |
+| R32 build config | The Android app uses Compose in `MainActivity`. Gradle sets minSdk 26 and targetSdk 35. No emulator install was run |
+| R33 capabilities | The desktop capability file lists window and PC commands. The native capability response sets arbitrary shell and unrestricted filesystem to false. CSP connects to the local engine on port 8420 |
+| R34 refresh | An earlier reload returned the pairing screen, so the browser session did not survive refresh |
+| R35 pairing | A wrong pairing key returned 401 `invalid_pairing_key`. A paired device list included last seen. The pair response included an expiry |
+| R36 session | Tasks without a session returned 401. A stale token returned 401. Origin `http://evil.example` returned 403. Origin `http://127.0.0.1:8080` returned 200. Health stayed public |
+
+---
+
 # Voice lifecycle, correction and intent checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. The voice lifecycle used Edge's synthetic microphone, not a physical device.
