@@ -348,9 +348,15 @@ A code diff preview stayed a suggestion, left the original file unchanged, and r
 
 Tested source SHA: 1e602e39e95af803dc8857e166de94fc3d738cd7. Verification: ruff clean; pytest **393 passed**; contract check 1125/1125 and 280/280. Pytest digest 4fee1b6fe980c52f33acbe5d1ff0c2a8555e4ad7d147886785bfc2f800e1fba. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2093, IMPLEMENTED_NOT_VERIFIED 260, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 28
+
+A preference was stored with purpose answer_detail. A blank purpose was refused and the previous purpose stayed in place. A project summary correction kept the previous summary, marked the summary corrected, and survived restart. User B could not correct the owner project summary.
+
+Tested source SHA: 4b2296f0fb266b78ea4c60534f1c625ee0afefc6. Verification: ruff clean; pytest **394 passed**; contract check 1125/1125 and 280/280. Pytest digest 143291c4545a024e1403ce4fb6bb81e2ef76d28d1b8bd65c023595a74821fbfa. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2091, IMPLEMENTED_NOT_VERIFIED 262, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline productivity, provider, and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline answer, provider, and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 ```
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
