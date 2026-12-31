@@ -245,7 +245,7 @@ class MemoryStore:
     ) -> UserPreference:
         assert_no_credentials(f"{key} {value}")
         slot = self._slot(account_id, key.strip().lower())
-        if not self.enabled_for(account_id) and slot not in self.preferences:
+        if not self.enabled_for(account_id):
             raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new preferences.")
         pref = UserPreference(account_id=account_id, key=key.strip(), value=value.strip(), is_sensitive=is_sensitive)
         self.preferences[slot] = pref
@@ -342,6 +342,8 @@ class MemoryStore:
         account_id: str = "owner",
     ) -> ProjectState:
         assert_no_credentials(f"{name} {status} {workspace_folder} {summary}")
+        if not self.enabled_for(account_id):
+            raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new projects.")
         proj = ProjectState(
             account_id=account_id,
             name=name.strip(),
@@ -371,6 +373,8 @@ class MemoryStore:
         account_id: str = "owner",
     ) -> Routine:
         assert_no_credentials(f"{name} {trigger} {command_template}")
+        if not self.enabled_for(account_id):
+            raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new routines.")
         routine = Routine(
             account_id=account_id,
             name=name.strip(),
@@ -411,7 +415,7 @@ class MemoryStore:
     # --- Proactive Pattern Detection ---
     def record_pattern(self, normalized_intent: str, account_id: str = "owner") -> RoutineSuggestion | None:
         key = self._slot(account_id, normalized_intent.strip().lower())
-        if not normalized_intent.strip():
+        if not normalized_intent.strip() or not self.enabled_for(account_id):
             return None
         count = self.pattern_counts.get(key, 0) + 1
         self.pattern_counts[key] = count

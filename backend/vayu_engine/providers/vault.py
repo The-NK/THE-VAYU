@@ -519,13 +519,35 @@ class OwnerCredentialVault:
             ok = False
             status = rec["status"]
         elif simulated_status is not None and simulated_status >= 400:
-            msg = f"Provider check returned HTTP {simulated_status} for {rec['provider']} (secret {raw_secret} rejected)."
             ok = False
-            status = "auth_error" if simulated_status in (401, 403) else f"http_{simulated_status}"
+            if simulated_status == 401:
+                status = "invalid_credentials"
+                msg = f"Provider authentication failed for {rec['provider']}."
+            elif simulated_status == 403:
+                status = "entitlement_denied"
+                msg = (
+                    f"Provider entitlement denied for {rec['provider']}. "
+                    "This is not a model failure or a routing success."
+                )
+            elif simulated_status == 404:
+                status = "unsupported_model"
+                msg = f"Provider reported an unsupported model for {rec['provider']}."
+            elif simulated_status == 429:
+                status = "rate_limited"
+                msg = f"Provider rate limited the check for {rec['provider']}."
+            elif simulated_status in (502, 503, 504):
+                status = "service_unavailable"
+                msg = f"Provider unavailable for {rec['provider']}."
+            elif simulated_status == 408:
+                status = "timeout"
+                msg = f"Provider check timed out for {rec['provider']}."
+            else:
+                status = f"http_{simulated_status}"
+                msg = f"Provider check returned HTTP {simulated_status} for {rec['provider']}."
         else:
             msg = f"Offline validation passed for {rec['provider']} ({rec['masked_hint']}); no paid API call executed."
-            ok = True
-            status = "ok_offline"
+            ok = False
+            status = "configured_unverified"
         scrubbed = redact_secrets(msg, [raw_secret])
         self._log_admin(
             actor_principal=actor_principal,

@@ -45,6 +45,7 @@ class AuditEntry(BaseModel):
     reversal_token: str | None = None
     reversed_at: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+    account_id: str = "owner"
 
 
 class AuditLogger:
@@ -70,6 +71,7 @@ class AuditLogger:
         reversible: bool = False,
         reversal_fn: Callable[[], str] | None = None,
         metadata: dict[str, Any] | None = None,
+        account_id: str = "owner",
     ) -> AuditEntry:
         reversal_token = None
         if reversible and reversal_fn is not None:
@@ -91,6 +93,7 @@ class AuditLogger:
             reversible=reversible and reversal_token is not None,
             reversal_token=reversal_token,
             metadata=self._redact_sensitive(metadata or {}),
+            account_id=account_id or "owner",
         )
         with self.log_path.open("a", encoding="utf-8") as fh:
             safe = entry.model_copy(
@@ -99,17 +102,20 @@ class AuditLogger:
                     "summary": action_type.replace("_", " "),
                     "reason": rule_id,
                     "metadata": {},
+                    "account_id": account_id or "owner",
                 }
             )
             fh.write(safe.model_dump_json() + "\n")
         return entry
 
-    def list_entries(self, limit: int = 100) -> list[AuditEntry]:
+    def list_entries(self, limit: int = 100, account_id: str | None = None) -> list[AuditEntry]:
         if not self.log_path.exists():
             return []
         entries: list[AuditEntry] = []
+        window = None if account_id is not None else limit
         with self.log_path.open("r", encoding="utf-8") as fh:
-            for line in deque(fh, maxlen=limit):
+            lines = fh if window is None else deque(fh, maxlen=window)
+            for line in lines:
                 line = line.strip()
                 if line:
                     entries.append(AuditEntry.model_validate_json(line))
@@ -129,7 +135,8 @@ class AuditLogger:
                 e.reversible = False
             if e.reversal_token not in self._reversers:
                 e.reversible = False
-        return list(reversed(entries[-limit:]))
+        visible = entries if account_id is None else [e for e in entries if e.account_id == account_id]
+        return list(reversed(visible[-limit:]))
 
     def reverse_action(self, entry_id: str) -> AuditEntry:
         entries = self.list_entries(limit=1000)
@@ -152,6 +159,7 @@ class AuditLogger:
         reversal_entry = AuditEntry(
             session_id=target.session_id,
             device=target.device,
+            account_id=target.account_id,
             action_type=f"reverse:{target.action_type}",
             summary="Reversed " + target.action_type,
             verdict=PolicyVerdict.ALLOW,

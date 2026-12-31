@@ -1467,7 +1467,22 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     "reason": "no_vision_model_configured",
                     "message": "No vision-capable model is enabled and configured. Upload text/CSV/PDF or enable a vision model in Owner AI Vault.",
                     "filename": req.filename,
+                    "modality": "image",
+                    "entitlement": "not_checked",
+                    "inference": "not_run",
                 }
+            return {
+                "supported": False,
+                "reason": "vision_entitlement_unverified",
+                "message": (
+                    "A vision-capable model is listed, but image entitlement and successful "
+                    "inference have not been verified. No image was sent and no description was generated."
+                ),
+                "filename": req.filename,
+                "modality": "image",
+                "entitlement": "not_checked",
+                "inference": "not_run",
+            }
         return {
             "supported": True,
             "filename": req.filename,
@@ -1639,6 +1654,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "latency_ms": res.latency_ms,
             "retry_after_seconds": res.retry_after_seconds,
             "attempts": res.attempts,
+            "configuration": res.configuration,
+            "authentication": res.authentication,
+            "entitlement": res.entitlement,
+            "inference": res.inference,
+            "task_quality": res.task_quality,
         }
 
     @app.post("/voice/validate")
@@ -1828,8 +1848,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 ws_subscribers.remove((q, acct))
 
     @app.get("/security/status")
-    def security_status() -> dict[str, Any]:
-        entries = runtime.audit.list_entries(limit=500)
+    def security_status(request: Request) -> dict[str, Any]:
+        entries = runtime.audit.list_entries(limit=500, account_id=req_account(request))
         blocked_count = sum(1 for e in entries if e.outcome == AuditOutcome.BLOCKED)
         granted_perms = sum(1 for p in runtime.memory.permissions.values() if p.granted)
         return {
@@ -2099,15 +2119,22 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return task
 
     @app.get("/audit", response_model=list[AuditEntry])
-    def list_audit(limit: int = Query(100, ge=1, le=200)) -> list[AuditEntry]:
-        return runtime.audit.list_entries(limit=limit)
+    def list_audit(request: Request, limit: int = Query(100, ge=1, le=200)) -> list[AuditEntry]:
+        return runtime.audit.list_entries(limit=limit, account_id=req_account(request))
 
     @app.post("/audit/{entry_id}/reverse", response_model=AuditEntry)
-    def reverse_audit_entry(entry_id: str) -> AuditEntry:
+    def reverse_audit_entry(entry_id: str, request: Request) -> AuditEntry:
         try:
             target = next(
-                (e for e in runtime.audit.list_entries(1000) if e.entry_id == entry_id), None
+                (
+                    e
+                    for e in runtime.audit.list_entries(1000, account_id=req_account(request))
+                    if e.entry_id == entry_id
+                ),
+                None,
             )
+            if target is None:
+                raise HTTPException(status_code=404, detail="audit_entry_not_found")
             if target:
                 scope = {
                     "create_note": "files.sandbox",
@@ -2180,6 +2207,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             ).model_dump()
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     @app.delete("/memory")
     def wipe_memory(request: Request) -> dict[str, str]:
@@ -2203,6 +2232,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             )
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     @app.patch("/routines/{routine_id}", response_model=Routine)
     def update_routine(routine_id: str, req: UpdateRoutineRequest, request: Request) -> Routine:

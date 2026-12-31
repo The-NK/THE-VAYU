@@ -19,7 +19,17 @@ def inventory(vault: OwnerCredentialVault) -> dict:
         conn.request("GET", "/v1/models", headers={"Authorization": f"Bearer {secret}"})
         response = conn.getresponse()
         if response.status != 200:
-            return {"status": f"http_{response.status}", "models": []}
+            status = {
+                401: "invalid_credentials",
+                403: "entitlement_denied",
+                404: "unsupported_model",
+                408: "timeout",
+                429: "rate_limited",
+                502: "service_unavailable",
+                503: "service_unavailable",
+                504: "service_unavailable",
+            }.get(response.status, f"http_{response.status}")
+            return {"status": status, "models": [], "inference": "not_run", "available": False}
         body = response.read(MAX_RESPONSE + 1)
         if len(body) > MAX_RESPONSE:
             raise ValueError

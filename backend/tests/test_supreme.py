@@ -186,8 +186,9 @@ def test_at109_at113_write_only_vault_and_sanitized_audit(tmp_path, monkeypatch)
         json={"simulated_status": 401},
     ).json()
     assert tested["ok"] is False
+    assert tested["status"] == "invalid_credentials"
     assert secret not in json.dumps(tested)
-    assert "[REDACTED]" in tested["message"]
+    assert "rejected" not in tested["message"]
 
     audit = client.get("/owner/audit", headers=owner_hdr).json()
     assert secret not in json.dumps(audit)

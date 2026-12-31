@@ -255,6 +255,38 @@ class AgentOrchestrator:
                 raw_input, contact_names=contact_names
             )
 
+        if re.search(
+            r"\b(describe|what(?:'s| is) in|analy[sz]e|look at)\b.*\b(image|photo|picture|png|jpe?g|webp)\b"
+            r"|\b(image|photo|picture)\b.*\b(describe|show|contents)\b",
+            normalized_input,
+            flags=re.IGNORECASE,
+        ):
+            summary = (
+                "Capability mismatch: this route is text-only. "
+                "Image entitlement and successful vision inference are not verified, "
+                "so no image was sent and no description was generated."
+            )
+            task = TaskSession(
+                session_id=session_id,
+                account_id=account_id,
+                mode=mode,
+                origin_device=device,
+                active_device=device,
+                raw_input=raw_input,
+                normalized_input=normalized_input,
+                status=TaskStatus.COMPLETED,
+                summary=summary,
+                context_snapshot={
+                    "modality": "image",
+                    "entitlement": "not_checked",
+                    "inference": "not_run",
+                    "reason": "vision_entitlement_unverified",
+                },
+                elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
+            )
+            self.tasks[task.task_id] = task
+            return task
+
         # Step 1-2 empty check
         if not normalized_input:
             task = TaskSession(
@@ -299,6 +331,7 @@ class AgentOrchestrator:
             entry = self.audit.record(
                 session_id=session_id,
                 device=device,
+                account_id=account_id,
                 action_type=blocked_step.proposal.action_type,
                 summary=blocked_step.proposal.summary,
                 verdict=PolicyVerdict.HARD_BLOCK,
@@ -345,6 +378,7 @@ class AgentOrchestrator:
             entry = self.audit.record(
                 session_id=session_id,
                 device=device,
+                account_id=account_id,
                 action_type="vault_admin_denied",
                 summary="Blocked chat attempt to access owner credential vault",
                 verdict=PolicyVerdict.HARD_BLOCK,
@@ -494,6 +528,7 @@ class AgentOrchestrator:
                 entry = self.audit.record(
                     session_id=session_id,
                     device=device,
+                    account_id=account_id,
                     action_type=cs.proposal.action_type,
                     summary=cs.proposal.summary,
                     verdict=PolicyVerdict.REQUIRE_CONFIRMATION,
@@ -710,6 +745,7 @@ class AgentOrchestrator:
         self.audit.record(
             session_id=task.session_id,
             device=device,
+            account_id=task.account_id,
             action_type="cancel_task",
             summary=f"Cancelled task {task.task_id}",
             verdict=PolicyVerdict.ALLOW,
@@ -819,6 +855,7 @@ class AgentOrchestrator:
                     self.audit.record(
                         session_id=task.session_id,
                         device=device,
+                        account_id=task.account_id,
                         action_type=step.proposal.action_type,
                         summary=step.proposal.summary,
                         verdict=step.decision.verdict,
@@ -890,6 +927,7 @@ class AgentOrchestrator:
                 entry: AuditEntry = self.audit.record(
                     session_id=task.session_id,
                     device=task.active_device,
+                    account_id=task.account_id,
                     action_type=step.proposal.action_type,
                     summary=exec_res.summary,
                     verdict=step.decision.verdict,
@@ -922,6 +960,7 @@ class AgentOrchestrator:
                 entry = self.audit.record(
                     session_id=task.session_id,
                     device=task.active_device,
+                    account_id=task.account_id,
                     action_type=step.proposal.action_type,
                     summary=step.proposal.summary,
                     verdict=PolicyVerdict.HARD_BLOCK
@@ -983,6 +1022,7 @@ class AgentOrchestrator:
         entry = self.audit.record(
             session_id=task.session_id,
             device="desktop",
+            account_id=task.account_id,
             action_type=step.proposal.action_type,
             summary=detail,
             verdict=step.decision.verdict,
@@ -1271,6 +1311,7 @@ class AgentOrchestrator:
         entry = self.audit.record(
             session_id=task.session_id,
             device="desktop",
+            account_id=task.account_id,
             action_type=layouts.CHECK,
             summary=detail,
             verdict=PolicyVerdict.ALLOW,

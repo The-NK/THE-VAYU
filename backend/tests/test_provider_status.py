@@ -1,0 +1,125 @@
+"""Provider status keeps configuration, entitlement and inference separate."""
+
+from __future__ import annotations
+
+import secrets
+from pathlib import Path
+
+import pytest
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+
+from vayu_engine.api.app import create_app
+from vayu_engine.config import VayuConfig
+from vayu_engine.providers.router import ProviderRouter
+
+
+@pytest.fixture
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    key = secrets.token_urlsafe(32)
+    monkeypatch.setenv("VAYU_PAIRING_KEY", key)
+    app = create_app(
+        VayuConfig(
+            data_dir=tmp_path,
+            encryption_key=Fernet.generate_key().decode("ascii"),
+        )
+    )
+    test_client = TestClient(app)
+    token = test_client.post("/pair", headers={"Authorization": f"Bearer {key}"}).json()["token"]
+    test_client.headers["Authorization"] = f"Bearer {token}"
+    return test_client
+
+
+def test_status_lists_implemented_providers_without_claiming_inference(client):
+    body = client.get("/providers/status").json()
+    by_id = {row["id"]: row for row in body["providers"]}
+    for provider_id in (
+        "deterministic_local",
+        "openai_compatible",
+        "gemini",
+        "anthropic",
+        "nvidia",
+        "openrouter",
+        "groq",
+        "xai",
+        "mistral",
+    ):
+        assert provider_id in by_id
+    local = by_id["deterministic_local"]
+    assert local["configuration"] == "configured"
+    assert local["inference"] == "local_rules"
+    gemini = by_id["gemini"]
+    assert gemini["configuration"] == "not_configured"
+    assert gemini["authentication"] == "not_checked"
+    assert gemini["entitlement"] == "not_checked"
+    assert gemini["inference"] == "not_run"
+    assert gemini["status"] == "not_configured"
+    assert by_id["anthropic"]["status"] == "not_configured"
+    assert by_id["nvidia"]["discoverability"] == "not_checked"
+    assert by_id["groq"]["status"] == "not_implemented"
+    assert "secret" not in str(body).lower()
+
+
+def test_unconfigured_check_is_not_reported_as_bad_credentials(client):
+    checked = client.post("/providers/check", json={"provider": "gemini"}).json()
+    assert checked["ok"] is False
+    assert checked["status"] == "not_configured"
+    assert checked["error_kind"] == "not_configured"
+    assert checked["configuration"] == "not_configured"
+    assert checked["inference"] == "not_run"
+    assert checked["model"] != "vayu-local-rules-v1"
+
+
+def test_forbidden_status_is_entitlement_not_model_failure():
+    router = ProviderRouter()
+    kind, _cooldown, message = router.classify_http_error(403, provider="gemini", model="gemini-2.5-flash")
+    assert kind.value == "entitlement_denied"
+    assert "entitlement" in message.lower()
+    unauthorized, _, _ = router.classify_http_error(401, provider="gemini", model="gemini-2.5-flash")
+    assert unauthorized.value == "invalid_credentials"
+
+
+def test_present_key_does_not_claim_live_inference():
+    router = ProviderRouter(active_provider="gemini", active_model="gemini-2.5-flash", api_key_configured=True)
+    router._configured_providers.add("gemini")
+    checked = router.check_connection(provider="gemini")
+    assert checked.ok is False
+    assert checked.status == "configured_unverified"
+    assert checked.inference == "not_run"
+    assert checked.authentication == "not_checked"
+    assert checked.entitlement == "not_checked"
+
+
+def test_unsupported_model_and_timeout_stay_distinct():
+    router = ProviderRouter()
+    missing, _, _ = router.classify_http_error(404, provider="gemini", model="missing-model")
+    timeout, _, _ = router.classify_http_error(408, provider="gemini", model="gemini-2.5-flash")
+    assert missing.value == "unsupported_model"
+    assert timeout.value == "timeout"
+
+
+def test_enabled_vision_catalog_does_not_accept_image_or_invent_a_description(client):
+    app = client.app
+    runtime = app.state.vayu
+    runtime.vault.discover_env_credentials({"GEMINI_API_KEY": "gm-syn-vision-key-abcdef"})
+    runtime.providers.sync_configured_from_vault(runtime.vault)
+    for spec in runtime.providers.catalog.values():
+        if spec.provider == "gemini":
+            spec.enabled = True
+    inspected = client.post(
+        "/attachments/inspect",
+        json={
+            "filename": "photo.png",
+            "content_type": "image/png",
+            "size_bytes": 12,
+            "require_vision": True,
+            "question": "What is in this image?",
+        },
+    ).json()
+    assert inspected["supported"] is False
+    assert inspected["reason"] == "vision_entitlement_unverified"
+    assert inspected["inference"] == "not_run"
+    asked = client.post("/commands", json={"text": "Describe photo.png", "mode": "ask"}).json()
+    assert "Capability mismatch" in asked["summary"]
+    assert "no description was generated" in asked["summary"]
+    assert "gm-syn-vision-key-abcdef" not in str(inspected) + asked["summary"]

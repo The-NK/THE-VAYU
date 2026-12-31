@@ -3,7 +3,7 @@
 Guarantees:
 - No credentials are ever logged, returned in responses, or bundled in clients.
 - Defaults to `deterministic_local` (zero external network egress).
-- Classifies 401/403, 429 (with Retry-After), shared project/model quota exhaustion,
+- Classifies 401, 403, 404, 429 (with Retry-After), shared project/model quota exhaustion,
   503 overload, timeouts, and malformed structured plans without retry storms.
 """
 
@@ -23,11 +23,13 @@ class ProviderErrorKind(str, Enum):
     NONE = "none"
     NOT_CONFIGURED = "not_configured"
     INVALID_CREDENTIALS = "invalid_credentials"
+    ENTITLEMENT_DENIED = "entitlement_denied"
     RATE_LIMITED = "rate_limited"
     QUOTA_EXHAUSTED = "quota_exhausted"
     SERVICE_UNAVAILABLE = "service_unavailable"
     TIMEOUT = "timeout"
     MALFORMED_RESPONSE = "malformed_response"
+    UNSUPPORTED_MODEL = "unsupported_model"
 
 
 class StructuredStepSchema(BaseModel):
@@ -54,6 +56,11 @@ class ProviderCheckResult:
     latency_ms: float
     retry_after_seconds: int | None = None
     attempts: int = 1
+    configuration: str = "not_checked"
+    authentication: str = "not_checked"
+    entitlement: str = "not_checked"
+    inference: str = "not_run"
+    task_quality: str = "not_run"
 
 
 @dataclass
@@ -183,6 +190,8 @@ class ProviderRouter:
             self.active_provider, self.api_key_configured
         )
         self.budget = BudgetConfig()
+        self._configured_providers: set[str] = {"deterministic_local"}
+        self._last_checks: dict[str, ProviderCheckResult] = {}
         self._estimated_spend_usd: float = 0.0
         self._estimated_tokens: int = 0
         self._usage_events: deque[dict[str, Any]] = deque(maxlen=200)
@@ -218,9 +227,13 @@ class ProviderRouter:
         b.error_count += 1
         now = time.monotonic()
 
-        if status_code in (401, 403):
+        if status_code == 401:
             kind = ProviderErrorKind.INVALID_CREDENTIALS
             msg = "Authentication failed. Verify server-side provider credentials."
+            cooldown = None
+        elif status_code == 403:
+            kind = ProviderErrorKind.ENTITLEMENT_DENIED
+            msg = "Provider entitlement denied. This is not a model failure or a routing success."
             cooldown = None
         elif status_code == 429 and quota_exhausted:
             kind = ProviderErrorKind.QUOTA_EXHAUSTED
@@ -258,6 +271,10 @@ class ProviderRouter:
             kind = ProviderErrorKind.TIMEOUT
             cooldown = None
             msg = "Provider request timed out. Review task history before retrying."
+        elif status_code == 404:
+            kind = ProviderErrorKind.UNSUPPORTED_MODEL
+            cooldown = None
+            msg = "Provider reported an unsupported model. This is not an authentication failure."
         else:
             kind = ProviderErrorKind.SERVICE_UNAVAILABLE
             cooldown = None
@@ -312,25 +329,34 @@ class ProviderRouter:
         """Perform a minimal, redacted connection check without logging secrets."""
         start = time.perf_counter()
         target = (provider or self.active_provider).strip().lower()
+        model = self._model_for_provider(target)
+        configured = self.provider_configured(target)
 
         if target == "deterministic_local" and simulated_status is None:
             latency = round((time.perf_counter() - start) * 1000, 2)
             self.record_latency(target, self.active_model, latency)
-            return ProviderCheckResult(
+            result = ProviderCheckResult(
                 provider=target,
-                model=self.active_model,
+                model=model,
                 ok=True,
                 status="ok",
                 error_kind=ProviderErrorKind.NONE,
                 message="Local deterministic engine is ready. Zero external API egress.",
                 latency_ms=latency,
+                configuration="configured",
+                authentication="not_applicable",
+                entitlement="not_applicable",
+                inference="local_rules",
+                task_quality="not_run",
             )
+            self._last_checks[target] = result
+            return result
 
         cooling, rem = self.is_in_cooldown(target, self.active_model)
         if cooling and simulated_status is None:
-            return ProviderCheckResult(
+            result = ProviderCheckResult(
                 provider=target,
-                model=self.active_model,
+                model=model,
                 ok=False,
                 status="cooldown",
                 error_kind=ProviderErrorKind.RATE_LIMITED,
@@ -338,7 +364,30 @@ class ProviderRouter:
                 latency_ms=round((time.perf_counter() - start) * 1000, 2),
                 retry_after_seconds=rem,
                 attempts=0,
+                configuration="configured" if configured else "not_configured",
+                authentication="not_checked",
+                entitlement="not_checked",
+                inference="not_run",
             )
+            self._last_checks[target] = result
+            return result
+
+        if target != "deterministic_local" and not configured and simulated_status is None:
+            result = ProviderCheckResult(
+                provider=target,
+                model=model,
+                ok=False,
+                status="not_configured",
+                error_kind=ProviderErrorKind.NOT_CONFIGURED,
+                message="No server-side API key configured for this provider.",
+                latency_ms=round((time.perf_counter() - start) * 1000, 2),
+                configuration="not_configured",
+                authentication="not_checked",
+                entitlement="not_checked",
+                inference="not_run",
+            )
+            self._last_checks[target] = result
+            return result
 
         if simulated_status is not None and simulated_status >= 400:
             kind, cooldown, msg = self.classify_http_error(
@@ -346,11 +395,13 @@ class ProviderRouter:
                 retry_after=retry_after,
                 quota_exhausted=quota_exhausted,
                 provider=target,
-                model=self.active_model,
+                model=model,
             )
-            return ProviderCheckResult(
+            authentication = "failed" if kind == ProviderErrorKind.INVALID_CREDENTIALS else "not_checked"
+            entitlement = "denied" if kind == ProviderErrorKind.ENTITLEMENT_DENIED else "not_checked"
+            result = ProviderCheckResult(
                 provider=target,
-                model=self.active_model,
+                model=model,
                 ok=False,
                 status=kind.value,
                 error_kind=kind,
@@ -358,30 +409,48 @@ class ProviderRouter:
                 latency_ms=round((time.perf_counter() - start) * 1000, 2),
                 retry_after_seconds=cooldown,
                 attempts=1,
+                configuration="configured" if configured else "not_configured",
+                authentication=authentication,
+                entitlement=entitlement,
+                inference="not_run",
             )
+            self._last_checks[target] = result
+            return result
 
-        if target != "deterministic_local" and not self.api_key_configured:
-            return ProviderCheckResult(
+        if target != "deterministic_local" and not configured:
+            result = ProviderCheckResult(
                 provider=target,
-                model=self.active_model,
+                model=model,
                 ok=False,
                 status="not_configured",
                 error_kind=ProviderErrorKind.NOT_CONFIGURED,
                 message="No server-side API key configured for this provider.",
                 latency_ms=round((time.perf_counter() - start) * 1000, 2),
+                configuration="not_configured",
+                authentication="not_checked",
+                entitlement="not_checked",
+                inference="not_run",
             )
+            self._last_checks[target] = result
+            return result
 
         latency = round((time.perf_counter() - start) * 1000, 2)
-        self.record_latency(target, self.active_model, latency)
-        return ProviderCheckResult(
+        self.record_latency(target, model, latency)
+        result = ProviderCheckResult(
             provider=target,
-            model=self.active_model,
-            ok=True,
-            status="ok",
+            model=model,
+            ok=False,
+            status="configured_unverified",
             error_kind=ProviderErrorKind.NONE,
-            message="Provider configuration verified (offline mode; no paid call executed).",
+            message="Provider key is present. No live inference was executed.",
             latency_ms=latency,
+            configuration="configured",
+            authentication="not_checked",
+            entitlement="not_checked",
+            inference="not_run",
         )
+        self._last_checks[target] = result
+        return result
 
     def validate_structured_plan(self, raw_payload: str) -> StructuredPlanSchema:
         """Strictly validate model-produced plan JSON and reject unknown tools."""
@@ -412,8 +481,85 @@ class ProviderRouter:
         p95 = ordered[min(n - 1, int(n * 0.95))]
         return {"samples": n, "p50_ms": p50, "p95_ms": p95, "calls": b.call_count}
 
+    def provider_configured(self, provider: str) -> bool:
+        target = provider.strip().lower()
+        if target == "deterministic_local":
+            return True
+        if target in {"openai", "openai_compatible"}:
+            return bool(
+                self._configured_providers.intersection({"openai", "openai_compatible"})
+                or (self.active_provider in {"openai", "openai_compatible"} and self.api_key_configured)
+            )
+        return target in self._configured_providers or (
+            self.active_provider == target and self.api_key_configured
+        )
+
+    def _model_for_provider(self, provider: str) -> str:
+        if provider == "deterministic_local":
+            return "vayu-local-rules-v1"
+        if self.active_provider == provider and self.active_model:
+            return self.active_model
+        for spec in self.catalog.values():
+            if spec.provider == provider:
+                return spec.model_id
+        return "not_set"
+
+    def _provider_row(self, provider_id: str, label: str, egress: str) -> dict[str, Any]:
+        configured = self.provider_configured(provider_id)
+        last = self._last_checks.get(provider_id)
+        local = provider_id == "deterministic_local"
+        if local:
+            status = "available"
+        elif not configured:
+            status = "not_configured"
+        elif last and last.status not in {"ok", "configured"}:
+            status = last.status
+        else:
+            status = "configured_unverified"
+        return {
+            "id": provider_id,
+            "label": label,
+            "model": self._model_for_provider(provider_id),
+            "status": status,
+            "egress": egress,
+            "configured": configured,
+            "configuration": "configured" if configured else "not_configured",
+            "discoverability": "local" if local else "not_checked",
+            "authentication": "not_applicable" if local else (last.authentication if last else "not_checked"),
+            "entitlement": "not_applicable" if local else (last.entitlement if last else "not_checked"),
+            "inference": "local_rules" if local else "not_run",
+            "modality": "text" if local else "not_checked",
+            "task_quality": "not_run",
+        }
+
     def status_snapshot(self) -> dict[str, Any]:
         cooling, rem = self.is_in_cooldown()
+        providers = [
+            self._provider_row("deterministic_local", "Local Deterministic Engine", "local_only"),
+            self._provider_row("openai_compatible", "OpenAI-Compatible API", "cloud"),
+            self._provider_row("gemini", "Google Gemini API", "cloud"),
+            self._provider_row("anthropic", "Anthropic API", "cloud"),
+            self._provider_row("nvidia", "NVIDIA API", "cloud"),
+            self._provider_row("openrouter", "OpenRouter API", "cloud"),
+        ]
+        for missing in ("groq", "xai", "mistral"):
+            providers.append(
+                {
+                    "id": missing,
+                    "label": missing,
+                    "model": "not_set",
+                    "status": "not_implemented",
+                    "egress": "cloud",
+                    "configured": False,
+                    "configuration": "not_implemented",
+                    "discoverability": "not_implemented",
+                    "authentication": "not_implemented",
+                    "entitlement": "not_implemented",
+                    "inference": "not_run",
+                    "modality": "not_implemented",
+                    "task_quality": "not_run",
+                }
+            )
         return {
             "active_provider": self.active_provider,
             "active_model": self.active_model,
@@ -422,35 +568,11 @@ class ProviderRouter:
             "cooldown_remaining_seconds": rem,
             "latency": self.latency_summary(),
             "error_counts": dict(self.error_counts),
-            "providers": [
-                {
-                    "id": "deterministic_local",
-                    "label": "Local Deterministic Engine",
-                    "model": "vayu-local-rules-v1",
-                    "status": "available",
-                    "egress": "local_only",
-                    "configured": True,
-                },
-                {
-                    "id": "openai_compatible",
-                    "label": "OpenAI-Compatible API",
-                    "model": self.active_model if self.active_provider == "openai_compatible" else "not_set",
-                    "status": "configured" if (self.active_provider == "openai_compatible" and self.api_key_configured) else "not_configured",
-                    "egress": "cloud",
-                    "configured": self.active_provider == "openai_compatible" and self.api_key_configured,
-                },
-                {
-                    "id": "gemini",
-                    "label": "Google Gemini API",
-                    "model": self.active_model if self.active_provider == "gemini" else "not_set",
-                    "status": "configured" if (self.active_provider == "gemini" and self.api_key_configured) else "not_configured",
-                    "egress": "cloud",
-                    "configured": self.active_provider == "gemini" and self.api_key_configured,
-                },
-            ],
+            "providers": providers,
         }
 
     def sync_configured_from_vault(self, vault: Any) -> None:
+        configured: set[str] = {"deterministic_local"}
         for spec in self.catalog.values():
             if spec.provider == "deterministic_local":
                 spec.configured = True
@@ -460,6 +582,14 @@ class ProviderRouter:
             if spec.provider == "openai_compatible":
                 vault_cfg = vault_cfg or vault.has_enabled_provider("openai")
             spec.configured = bool(env_cfg or vault_cfg)
+            if spec.configured:
+                configured.add(spec.provider)
+        for provider in ("openai", "openai_compatible", "gemini", "anthropic", "nvidia", "openrouter"):
+            if vault.has_enabled_provider(provider):
+                configured.add(provider)
+        if self.api_key_configured and self.active_provider != "deterministic_local":
+            configured.add(self.active_provider)
+        self._configured_providers = configured
 
     def _serialize_model(self, spec: ModelSpec, *, include_admin: bool = False) -> dict[str, Any]:
         item: dict[str, Any] = {

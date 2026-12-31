@@ -349,6 +349,11 @@ def test_provider_error_classification_and_malformed_plan(env_client):
     auth_err = client.post("/providers/check", json={"provider": "gemini", "simulated_status": 401}).json()
     assert auth_err["error_kind"] == "invalid_credentials"
 
+    denied = client.post("/providers/check", json={"provider": "gemini", "simulated_status": 403}).json()
+    assert denied["error_kind"] == "entitlement_denied"
+    assert denied["entitlement"] == "denied"
+    assert denied["inference"] == "not_run"
+
     rl = client.post(
         "/providers/check", json={"provider": "gemini", "simulated_status": 429, "retry_after": 60}
     ).json()

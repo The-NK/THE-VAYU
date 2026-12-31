@@ -50,6 +50,16 @@ def test_discovery_does_not_infer_capabilities(tmp_path, monkeypatch):
     monkeypatch.setattr(nvidia, "HTTPSConnection", Connection)
     result = nvidia.inventory(vault)
     assert result["models"][0]["available"] is False
-    for code in (302, 401, 429, 503):
+    expected = {
+        302: "http_302",
+        401: "invalid_credentials",
+        403: "entitlement_denied",
+        429: "rate_limited",
+        503: "service_unavailable",
+    }
+    for code, status in expected.items():
         Connection.status = code
-        assert nvidia.inventory(vault) == {"status": f"http_{code}", "models": []}
+        result = nvidia.inventory(vault)
+        assert result["status"] == status
+        assert result["models"] == []
+        assert result["inference"] == "not_run"

@@ -2,9 +2,9 @@ name: Vayu CI/CD
 
 on:
   push:
-    branches: [main]
+    branches: [main, cursor/intelligence-backend-3fc5]
   pull_request:
-    branches: [main, vayu/private-voice]
+    branches: [main, vayu/private-voice, cursor/native-desktop-control-31a3]
   workflow_dispatch:
 
 permissions:
