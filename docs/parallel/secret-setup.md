@@ -32,6 +32,14 @@ Production startup refuses to run when `VAYU_ENCRYPTION_KEY` or `VAYU_PAIRING_KE
 5. Replacing the Fernet key in place locks the old ciphertext. Recovery uses the matching key and the matching backup.
 6. Rotate `VAYU_PAIRING_KEY` separately when sessions must end. That rotation does not replace the encryption key.
 
+## Compromised provider credential
+
+1. Revoke the credential in the owner vault. Revocation clears the stored secret and marks the credential revoked.
+2. Confirm a later credential test reports revoked and does not return the secret.
+3. Replace the provider key at the provider, then store the new key through the owner vault. Do not paste the key into chat, diagnostics, or this guide.
+4. Review the owner audit for the revoke event. The audit names the credential id and omits the secret value.
+5. Revoke the paired device or rotate `VAYU_PAIRING_KEY` when the session itself may be compromised.
+
 ## Backup scope
 
 A disposable backup covers the encrypted data directory: memory, notes, owner vault, SQLite schedules, and the task checkpoint. Desktop jobs are memory-only and are not restored. Provider secret values are not written into this guide.

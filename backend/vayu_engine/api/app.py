@@ -784,6 +784,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     # Load durable checkpoint safely without overwriting valid files on error
     app.state.checkpoint_ok = True
+    app.state.backup_hold = False
     try:
         loaded = runtime.checkpoints.load()
         restored = {}
@@ -2611,6 +2612,12 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.post("/state/backup")
     def api_state_backup(request: Request) -> dict[str, Any]:
         app.state.require_owner(request, require_fresh_reauth=True)
+        if (
+            not app.state.checkpoint_ok
+            or not runtime.sqlite.verify_integrity()
+            or getattr(app.state, "backup_hold", False)
+        ):
+            raise HTTPException(409, "backup_held_for_review")
         try:
             return runtime.sqlite.export_encrypted_backup()
         except SQLiteIntegrityError as exc:
