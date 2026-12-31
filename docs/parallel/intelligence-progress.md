@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `3022b8a4a7f0a856c245e06d4902e0582e396b8f`
+- Tested source SHA: `869766050f804f99bd3bb573249eb6165a109652`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -643,6 +643,12 @@ Tested source SHA: fa4dcff08f2c37784bd1403ee25507572c0b180e. Verification: ruff 
 A long session omitted earlier turns and kept the awaiting confirmation task in the context window. The owner corrected a preference and a project summary, and the other account received 404. One send confirmation left permissions unchanged, and the next send still awaited confirmation. A session calculation stayed out of the memory export. A streamed follow-up on another session and the other account did not reuse the prior result. R102.08 stays open because a provider context window was not applied to a live model call. Working ledger counts after this wave are recorded below.
 
 Tested source SHA: 3022b8a4a7f0a856c245e06d4902e0582e396b8f. Verification: ruff clean; pytest **462 passed**; contract check 1125/1125 and 280/280. Pytest digest 4d319a74e36bdba0e1448819fa17427921c7d57856eeb6d64677e9bf576af32b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1680, IMPLEMENTED_NOT_VERIFIED 669, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
+
+## Repair wave 77
+
+Comparison kept list price, recurring charge and usage estimate distinct. Mixed currency and quote dates made the result conditional and left no ranking. A complete comparison named the lowest known option. The response stayed advice only and purchase executed false. R104.01 stays open because the comparison used supplied prices rather than retrieved source facts. R104.04 stays open because live price confirmation was not authorized. R104.08 stays open because the comparison did not cite an opened source.
+
+Tested source SHA: 869766050f804f99bd3bb573249eb6165a109652. Verification: ruff clean; pytest **463 passed**; contract check 1125/1125 and 280/280. Pytest digest e5c9f9b49be8711f7f9e8c874c92fd49362702a24e5704114dbc1e0ba27541a4. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1674, IMPLEMENTED_NOT_VERIFIED 675, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
 
 ## Next executable action
 
