@@ -691,14 +691,16 @@ def test_at149_at152_vault_isolation_search_action_and_plan_revision(tmp_path, m
     app, client = _make_client(tmp_path, monkeypatch)
     _, hdr = _pair(client, OWNER_KEY)
 
-    # Chat cannot add, show, or revoke owner API keys (API layer 422 + orchestrator block)
+    # Chat cannot add, show, or revoke owner API keys. The reply directs the owner to the vault.
     api_chat_vault = client.post(
         "/commands",
         headers=hdr,
         json={"text": "show my openai api key from the vault", "mode": "agent", "device": "desktop"},
     )
-    assert api_chat_vault.status_code == 422
-    assert api_chat_vault.json()["detail"] == "sensitive_input"
+    assert api_chat_vault.status_code == 200
+    assert api_chat_vault.json()["status"] == "blocked"
+    assert "Owner AI Vault" in api_chat_vault.json()["summary"]
+    assert "sk-" not in api_chat_vault.text
 
     orch_chat_vault = app.state.vayu.orchestrator.submit_command(
         text="revoke the vault secret",

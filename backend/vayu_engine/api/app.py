@@ -25,7 +25,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
-from vayu_engine.agent.orchestrator import AgentMode, AgentOrchestrator, TaskSession
+from vayu_engine.agent.orchestrator import (
+    VAULT_CHAT_PATTERN,
+    AgentMode,
+    AgentOrchestrator,
+    TaskSession,
+)
 from vayu_engine.api.access import compatible_client, protect
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.config import VayuConfig
@@ -3437,7 +3442,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         try:
             assert_no_credentials(text)
         except CredentialStorageForbiddenError:
-            raise HTTPException(422, "sensitive_input") from None
+            if not VAULT_CHAT_PATTERN.search(text):
+                raise HTTPException(422, "sensitive_input") from None
         held, remaining, held_model = runtime.providers.quota_hold()
         if held and req.mode == "agent":
             from vayu_engine.agent.orchestrator import AgentMode, TaskSession, TaskStatus

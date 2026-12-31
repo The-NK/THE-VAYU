@@ -263,6 +263,12 @@ class TaskSession(BaseModel):
         }
 
 
+VAULT_CHAT_PATTERN = re.compile(
+    r"\b(add|save|store|show|get|retrieve|print|reveal|export|list|rotate|revoke|delete|remove)\b.*\b(api[\s_-]?key|openai[\s_-]?key|gemini[\s_-]?key|anthropic[\s_-]?key|vault\s+secret|pairing[\s_-]?key|master[\s_-]?key)\b",
+    re.IGNORECASE,
+)
+
+
 def compute_approval_digest(task_id: str, plan_version: int, steps: list[PlannedStep]) -> str:
     """Bind approval deterministically to exact task, version, targets, recipients, and params."""
     canonical = {
@@ -617,11 +623,7 @@ class AgentOrchestrator:
             return task
 
         # Assistant privilege isolation: chat cannot add, read, export, rotate, or revoke keys
-        if re.search(
-            r"\b(add|save|store|show|get|print|reveal|export|list|rotate|revoke|delete|remove)\b.*\b(api[\s_-]?key|openai[\s_-]?key|gemini[\s_-]?key|anthropic[\s_-]?key|vault\s+secret|pairing[\s_-]?key|master[\s_-]?key)\b",
-            normalized_input,
-            flags=re.IGNORECASE,
-        ):
+        if VAULT_CHAT_PATTERN.search(normalized_input):
             msg = (
                 "Assistant privilege isolation: Vayu chat cannot read, add, rotate, export, or revoke "
                 "owner API keys or vault credentials. The owner must manage credentials directly inside "
