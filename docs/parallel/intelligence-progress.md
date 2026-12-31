@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `eaf5ab2a526e601b945685525b4943f730c9b66a`
+- Tested source SHA: `6edc37cdd794c2bc0c1bf4bd20e6fe60c070d407`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -154,12 +154,37 @@ On `a4451fc2910a0dd8257f4e4aa5d0bf2f8cbcdeda`, with no provider key and no live 
 - Quota exhaustion without a key stayed `not_configured`.
 - No entitlement, successful inference, or task-quality result was claimed. Live probes remain unauthorized.
 
+## Repair wave 5
+
+Reproduced on `5b1e0c9628a4b9ad8ee5f56873cffd0596d9e27f` before this repair:
+
+- `/providers/status` omitted Anthropic, NVIDIA and OpenRouter.
+- A simulated Gemini 403 returned `invalid_credentials`.
+- A vault credential test mapped both 401 and 403 to `auth_error`.
+- With memory disabled, an existing preference could still be overwritten and a new project or routine could still be stored. Those writes survived restart.
+- User B `GET /audit` returned the owner `create note` entry. User B reverse of that entry was not previously account-checked.
+- After a synthetic Gemini key was stored and the vision model enabled, `POST /attachments/inspect` returned `supported: true` with no entitlement or inference check. Ask `Describe photo.png` returned the generic read-only sentence.
+
+Repair:
+
+- Status rows now list implemented vault providers and mark Groq, xAI and Mistral `not_implemented`. Each row separates configuration, discoverability, authentication, entitlement, inference, modality and task quality.
+- A present key returns `configured_unverified` and `inference: not_run`. A missing key returns `not_configured`. 401 stays `invalid_credentials`. 403 is `entitlement_denied`. 404 is `unsupported_model`.
+- NVIDIA discovery classifies 401 and 403 separately and still grants no inference.
+- Memory opt-out blocks later preference, project, routine and pattern writes. Existing records stay until an explicit delete.
+- Audit entries store `account_id`. List, security blocked counts and reverse use the calling account. A foreign reverse returns the same 404 as a missing id.
+- Image inspect and image Ask report a capability mismatch. No image is sent and no description is generated.
+- `.github/workflows/ci.yml` on this branch runs on pushes to `cursor/intelligence-backend-3fc5` and on pull requests into `cursor/native-desktop-control-31a3`. Package publish stays limited to a push on `main`. Agent A's branch was not edited.
+
+Interface note for Agent A: cloud provider `status` is `not_configured`, `configured_unverified`, or a distinct error kind. `ok: true` on `/providers/check` is reserved for the local engine. Extra status fields are additive. Do not treat a configured catalog row as successful inference.
+
+Tested source SHA: `6edc37cdd794c2bc0c1bf4bd20e6fe60c070d407`. Verification on that commit: ruff clean; pytest **331 passed**; contract check retained 1125/1125 and 280/280; kit calculations 350/350; product adapter 350/350. Pytest log digest `4690f2e8215e0fb71d4e5ec746c600e0d6435fd028b790686556a13c1f41bc3d`. Evidence class INTEGRATION. Live provider probes remain unauthorized. Release stays **NOT READY**.
+
 ## Next executable action
 
-Separate provider configuration, authentication and entitlement in the status contract, then remaining B-lead productivity rows. Reminder UI stays with Agent A. Resume:
+Run the 500 original utterances through the dry intent adapter without expected labels, then score routes separately. Continue offline research fixtures. Live providers, reminder UI, AX-21.3 delayed reply and Agent C retest stay open.
 
 ```
-cd backend && python -m pytest -q tests/test_reminder_commands.py tests/test_account_isolation.py tests/test_notes_workflow.py
+cd backend && python -m pytest -q tests/test_provider_status.py tests/test_memory_opt_out_and_audit.py tests/test_diagnostic_redaction.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
