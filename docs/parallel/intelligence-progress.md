@@ -408,6 +408,12 @@ PDF XLSX HTML slides and Markdown exports returned real files with format size a
 
 Tested source SHA: d327b92decf38fd3da79ccc63c9f4f87ef783aab. Verification: ruff clean; pytest **404 passed**; contract check 1125/1125 and 280/280. Pytest digest 8f4bd5cfe3c427c9b0670e1e499ce715a7f365d089282d4be0b7931a4fea6fee. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2001, IMPLEMENTED_NOT_VERIFIED 352, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 38
+
+Explain read only the selected project file. Diagnosis used the supplied trace and the project README. A patch preview named the affected file and expected behavior and left the selected and unrelated files unchanged. The preview reported that no project tests were run. Shell merge and deploy actions were refused. POST shell returned 404. User B could not read the owner project file. R89.05 stays open because no isolated build or test runner is present. One earlier full run skipped a live documentation fetch; the recapture passed every test.
+
+Tested source SHA: 7862e570998367f2744f326346571b926aecc3bc. Verification: ruff clean; pytest **405 passed**; contract check 1125/1125 and 280/280. Pytest digest cca6a2b3f8ea1b8664273da4b0e933b6fb44cd1fd4a33f75ead65d34481f6cfc. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1993, IMPLEMENTED_NOT_VERIFIED 360, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
