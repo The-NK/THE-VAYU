@@ -342,9 +342,15 @@ Document analysis now returns a preview and marks an empty read incomplete. An u
 
 Tested source SHA: ce57f05423094197c72286be7f98b30c41982a5. Verification: ruff clean; pytest **392 passed**; contract check 1125/1125 and 280/280. Pytest digest dcf17bc13051b2991f9d57c7d38e706f6d2dc9acaff2ed15383b8bb302bb229b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2096, IMPLEMENTED_NOT_VERIFIED 257, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 27
+
+A code diff preview stayed a suggestion, left the original file unchanged, and reported that no tests were run. A code execute request returned 403.
+
+Tested source SHA: 1e602e39e95af803dc8857e166de94fc3d738cd7. Verification: ruff clean; pytest **393 passed**; contract check 1125/1125 and 280/280. Pytest digest 4fee1b6fe980c52f33acbe5d1ff0c2a8555e4ad7d147886785bfc2f800e1fba. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2093, IMPLEMENTED_NOT_VERIFIED 260, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline productivity, provider, and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. Share delivery permissions remain unimplemented.
+Continue remaining offline productivity, provider, and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 ```
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
