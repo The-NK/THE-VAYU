@@ -1,106 +1,90 @@
 # Agent A · Native product
 
-Private checkpoint on the isolated Agent A branch. The central AX ledger and historical ledgers were not changed. Release stays **NOT READY**.
+Private checkpoint on the isolated Agent A recovery branch. The central AX ledger and historical ledgers were not changed. No parallel row is `VERIFIED`. Release stays **NOT READY**.
 
 ## Snapshot
 
-- Branch: `cursor/native-product-agent-a-3c3f`
-- Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
-- Tested product revision: `96237e214068cb4c6ec0c55a8c4e58e420a79f12`
+- Branch: `cursor/native-product-agent-a-be14`
+- Parent Agent A branch: `cursor/native-product-agent-a-3c3f` at `4b458602cf602110efeb434aeb7ed0cbe46b52da`
+- Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736`
+- Tested product revision: `449f26795fbfc7e8568e06ffdd370d2e7886a034`
 - Documentation revision: this checkpoint commit, recorded after the product commit
-- Runner: Windows Server 2022 VM, one interactive desktop, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator attached
-- Toolchain observed this run: rustc 1.101.0, cargo 1.101.0, Node v22.24.0, Python 3.12.10, Edge used as the browser executable
-- Installed app: not replaced. Historical installed exe remains `BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413`. No installed Vayu executable was found on this VM during this checkpoint.
+- Runner: Windows Server 2022 VM, Cloud Hypervisor, one display `DISPLAY2` 1024x768, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator
+- Firmware virtualization: False. A no-repository Ubuntu worker also had no `/dev/kvm`, no `vmx`/`svm`, and no Docker. No self-hosted workers were connected.
+- Installed app: no previous Vayu install was present. This run installed the recovery NSIS candidate, observed it, uninstalled it, and reinstalled the final candidate. The installed copy is unsigned and was left installed and closed.
 - Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking and closing still ask first
-- Wake stays off. Earlier measurements remain 88% clean detection and 12% similar-phrase acceptance, below the 90% / 5% bar
-- Untouched: Agent B branch, `docs/ax-current.csv`, historical ledgers, installed binary, merge, deploy, publish
+- Wake stays off
+- Untouched: Agent B branch, `docs/ax-current.csv`, historical ledgers, merge, deploy, publish
 
-## First work · J01 and J04
+## Recovered heads
 
-Baseline reproduction on this candidate, before the repair: `live_15_undo_keeps_a_window_moved_away_and_back` failed because Undo reported `Put Vayu Fixture back where it was.` after the fixture was moved away and exactly back. `live_6_study_layout_keeps_typing_and_undoes_only_its_own_moves` failed at the same ownership check. Geometry alone could not see that later revision.
+- `origin/cursor/native-product-agent-a-3c3f` `4b458602cf602110efeb434aeb7ed0cbe46b52da`
+- `origin/cursor/native-a-windows-3c3f` `0839c110c52ec185b32663f84ed8fa931313e486`
+- `origin/cursor/native-a-android-3c3f` `0a30a7a0bb6e214ee4fb77b9d6060641e6ed7451`
+- `origin/cursor/native-a-a11y-3c3f` `5efbaca416b7265bf2b6b12bdf184c0449c50e37`
+- `origin/cursor/native-a-desktop-voice-3c3f` `3e9de9f1744dc4c8d51bd06e67247de9aa1f791c`
+- `origin/cursor/native-a-security-3c3f` `1dc336e70722d21a153acbf15e59caf4ffb91845`
+- `origin/cursor/voice-gates-model-3c3f` `cbee6ab0bbbfd0ca3925b5670a7befc75895b2eb`
+- Agent B `origin/cursor/intelligence-backend-3fc5` `1ebdc4695f01339c213848f70b693e3cc552f6ad`
+- `internal/agent-a-wave-checkpoint.md` was absent at recovery. Wave 15 was recovered from the Windows child checkpoint.
 
-Repair in `desktop/src-tauri/src/control/layout.rs`:
+Validated child product commits were integrated onto this recovery branch. Child evidence-only commits were not replayed. Child branches were left intact.
 
-- A dedicated WinEvent thread pumps messages so out-of-context move events are delivered without a host `watch()` call.
-- Only windows Vayu has placed are watched.
-- Undo waits briefly for late move events, then keeps a window whose later revision is recorded even if the visible rectangle matches the earlier receipt.
-- Own `SetWindowPos` events are ignored by generation time.
+## Repairs on this recovery
 
-Regression: `live_15` moves the fixture away and back without a manual `watch()` call. `live_14` covers a closed target and a same-title replacement.
+- Engine origin allowlist includes `https://tauri.localhost`. A disposable engine accepted that origin and denied `https://evil.example` with `origin_denied`.
+- Android overlay policy stops the floating service when `SYSTEM_ALERT_WINDOW` is revoked. Unit coverage passed. No device or emulator observed the service stop.
+- Desktop voice gates keep the stand-in recognizer and hide `english.tar.gz`.
+- Native restart no longer depends on pairing again. The pairing key is still not saved. The Windows host stores the session token with DPAPI in `session.dpapi`, resumes it after restart, and deletes it on Disconnect.
 
 ## Observed this run
 
-Working tree matched product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. These are harness, unit, browser and package observations. They do not close the installed Study space cases.
+These are unit, browser, harness, package, and installed-VM observations. They are not physical-device results.
 
 | Check | Result |
 | --- | --- |
-| `cargo test` unit | 18 passed, 16 ignored |
-| `desktop/src-tauri/live/live.ps1` | 16 passed, 0 failed |
-| `live_15` away-and-back | Undo kept the fixture: `You moved Vayu Fixture after Vayu did. It stays as it is.` |
-| `live_6` study layout | Notepad stayed after away-and-back. Vayu Fixture was put back. Typing stayed with the essay fixture. |
-| `live_14` replacement | Place failed. Remaining original and replacement stayed where they were. |
-| `live_9` stop fence | last letter n=100 p50=12 p95=59 max=132 ms. This is harness timing, not installed Stop certification. |
+| `cargo test` unit | 20 passed, 37 ignored |
+| Session-store unit | Ciphertext round trip passed. The saved file did not contain the plaintext token. |
+| `desktop/src-tauri/live/live.ps1` | First full suite this delivery: 36 passed, 1 failed. `live_9` p95 was 108 ms. Gate stays 100 ms. Quiet rerun: 37 passed, 0 failed. `live_9` last letter n=100 p50=14 p95=83 max=170 ms. Harness timing only. |
 | `npm run build` | typecheck and Vite build passed |
-| `desktop/session_state.mjs` with Edge | 17 cases passed, including current assistant states |
-| Orb labels in Edge on `orb.html` | Idle, Listening, Thinking, Waiting for approval, Applying, Interrupted, Stopped, Offline, Failed. Expanded header showed Stopped. |
-| Android `testDebugUnitTest` | 20 tests, 0 failures, 1 ignored (`EnginePairingTest.liveEngine`) |
-| Debug APK | SHA-256 `8C1329A7A38F305265D5A043D49AE7BCFF4F410B2338B659D2038B6DA173A9B7`, 17724590 bytes, Android Debug signer. `adb devices` listed no device. APK was not installed. |
+| `desktop/diamond_e2e.mjs` with Edge | Passed after one earlier 320px click timeout. The later reruns, including the rebuilt client, passed AT-014. |
+| `desktop/session_state.mjs` with Edge | 17 passed after the Tauri stand-in answered `session_load` with no saved token |
+| `desktop/voice_gates.mjs` with Edge | 22 stand-in cases passed. No microphone. |
+| Android `testDebugUnitTest` | 54 tests, 0 failures, 1 skipped (`EnginePairingTest.liveEngine`) |
+| Debug APK | SHA-256 `4D8B963A3063E9F3E30292EFF24A0E1FCACA51C225CB602FE2D942730033C894`, 17741033 bytes. `adb devices` listed no device. APK was not installed. |
+| Release exe | SHA-256 `C904953D0F90076BE57070FB21F0A81844B1B2BD64084742719C71BCDB149EEC`, 52826112 bytes, NotSigned |
+| MSI | SHA-256 `E87471774ACE21B408AB8778F2D5B11DCAA65BA631F73BD144079E69FDD86931`, 46112768 bytes, NotSigned |
+| NSIS | SHA-256 `C7CFC959B1882DE05BF62A28B0248293EE74864BB93EF917D5D35060466306CB`, 45368189 bytes, NotSigned |
+| Installed exe | SHA-256 `36EA90039DCB870C807713C76A936CAF26739DA15F6761A6B64329E62ACDCE09`, 52826112 bytes, NotSigned. The installer patches the copied executable, so this hash differs from the release exe. |
 
-## Checkpoint · AX-08.3 / J04
+## Installed Windows observations
 
-| Record | Observed value or stable reference |
-| --- | --- |
-| Exact canonical ID and duty | AX-08.3 lead A; J04 |
-| Initial symptom and working control | After away-and-back, Undo restored the fixture. Untouched Undo still put a window back in `live_6` and `live_10`. |
-| Source and test locations | `desktop/src-tauri/src/control/layout.rs`, `live_15`, `live_6` |
-| Affected interfaces and counterpart owner | Native receipt ownership. Agent B service policy unchanged. |
-| Steps and independent expected outcome | Place a disposable window, move it away and exactly back, request Undo. The later revision stays. |
-| Actual observation and effect counts | `live_15` kept the placed rectangle. `live_6` kept Notepad and restored only the untouched fixture. |
-| Evidence class and redacted artifact reference | LIVE harness on disposable windows. Not an installed-app observation. |
-| Candidate revision and configuration | `96237e214068cb4c6ec0c55a8c4e58e420a79f12`, interactive desktop, fixture `Vayu Fixture` |
-| Finding, severity and affected scope | Ownership miss on this candidate before repair. Installed binary was not retested. |
-| Repair revision and independent retest | Repaired in `96237e2`. Agent C has not independently observed this checkpoint. |
-| Unresolved dependency and next executable action | Repeat J04 on the installed candidate only after an authorized install. Do not replace the installed app from this branch. |
-| Safe pause and rollback boundary | Revert `96237e2` on this branch. Installed app unchanged. |
+NSIS silent install wrote `C:\Users\Docker\AppData\Local\Vayu\vayu-desktop.exe`. Silent uninstall removed that executable.
 
-## Checkpoint · AX-06.2 / J01 / BX-048
+On the pre-resume candidate, pairing from the installed window reached the workspace. Settings hid and restored the floating orb, and toggled always-on-top off and back on. After the orb was hidden, a process restart kept `orb_visible` false, kept position 944,624, and returned to the pairing screen. That restart then received `session_limit` because earlier disposable-engine sessions were still open. The engine was restarted to clear that disposable session table before the resume candidate was installed.
 
-| Record | Observed value or stable reference |
-| --- | --- |
-| Exact canonical ID and duty | AX-06.2 lead A; BX-048 lead A; J01 |
-| Initial symptom and working control | Historical installed check remains history until shown applicable. |
-| Source and test locations | `live_14_a_replaced_window_does_not_take_the_old_layout` |
-| Affected interfaces and counterpart owner | Native window identity. B owns planner schema. |
-| Steps and independent expected outcome | Close the chosen fixture after review, open a same-title replacement, apply the old token. Neither remaining original nor replacement moves. |
-| Actual observation and effect counts | Place failed with `The windows may have changed since you reviewed them. Ask again.` Both remaining rectangles were unchanged. |
-| Evidence class and redacted artifact reference | LIVE harness. Installed Telugu Study space case was not rerun. |
-| Candidate revision and configuration | `96237e214068cb4c6ec0c55a8c4e58e420a79f12` |
-| Finding, severity and affected scope | Harness refusal held. Installed case remains open. |
-| Repair revision and independent retest | No new product change was required for this harness case. C has not retested. |
-| Unresolved dependency and next executable action | Installed two-Notes Telugu reproduction on a clean profile, after authorization. |
-| Safe pause and rollback boundary | Installed app unchanged. |
+On `449f267`, the installed window paired, wrote a 302-byte DPAPI session file, and after a process restart opened the workspace without showing the pairing field. Disconnect removed the session file and returned to pairing. A later restart stayed on the pairing screen.
 
-## Other observed client work
+## Speech samples
 
-- Desktop orb states now use the text labels Idle, Waiting for approval, Applying, Interrupted, Stopped and Failed. A live uncertain result maps to Interrupted. Browser observation only.
-- Android `VoiceCaptureGate` ignores a cancelled capture generation. `CommandScreen` shows Listening, Thinking, Waiting for approval, Applying, Stopped, Failed, Interrupted, Offline and Idle. Unit tests passed. No device UI was observed.
-- BX-024 stays PARTIAL. This machine has no microphone. Installed hide, minimize, restore, stop, exit and sign-in were not rerun.
+Earlier on this recovery, the disposable engine listed `en`, `hi`, and `te`. English JFK transcription returned the documented sentence. Converted FLEURS samples of 20 Hindi clips and 20 Telugu clips returned non-empty transcripts. Those sample measurements are not the historical certification and are not microphone evidence. Eight MUCS Hinglish clips returned mixed-script text. Wake stayed off.
 
-## Reconciliation
+## Agent B interface
 
-Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`.
+Agent B still owns the request lock. On `1ebdc46`, authenticated requests other than `/voice/transcribe` still wait on that lock, and research cancel still requires a stored record. This branch did not edit Agent B. `/research/query` still does not give the desktop an in-flight id before the provider returns, and `ResearchPanel` still sets `activeId` only after the query returns.
 
-- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, BX-047, BX-048, BX-050, BX-066
-- BLOCKED: BX-024, AX-27.1
-- Central `docs/ax-current.csv` unchanged: VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18
-- Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and pairing checks remain open
-- Joint client/service runs with Agent B were not started
-- Release recommendation: **NOT READY**
+Needed from Agent B, not implemented here: expose the in-flight research id before the provider returns, store a cancellable record before that return, and keep cancel reachable while a provider request holds the lock.
+
+## Remaining blockers
+
+- Android runtime: no device, no emulator, firmware virtualization false, and the probed Ubuntu worker had no `/dev/kvm`
+- Docker is absent on this VM and on the probed Ubuntu worker
+- One display only. Multi-monitor layout change was not run.
+- No microphone, NVDA, TalkBack, or second user session
+- Real lock screen was not used. `live_7` used a desktop switch as a stand-in.
+- Installed Study space, installed Stop latency, publisher signing, and physical Android lifecycle remain open
+- Research cancel during a provider wait remains blocked on Agent B
 
 ## Next independent action
 
-Agent C can inspect `96237e214068cb4c6ec0c55a8c4e58e420a79f12` and this checkpoint. Agent A continues remaining native queue items that this VM can run, without replacing the installed app. Next blocked items need an authorized installed candidate, a microphone, a second monitor, a screen reader, or an Android runtime.
-
-## Interface proposal
-
-No shared service contract change. Native move receipts remain on the Windows client. Agent B keeps common authorization and planner schemas. A stale or replaced window still fails closed and asks for a new review.
+Agent C can inspect `449f26795fbfc7e8568e06ffdd370d2e7886a034` and this checkpoint. Release stays **NOT READY**.
