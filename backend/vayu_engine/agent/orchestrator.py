@@ -912,6 +912,8 @@ class AgentOrchestrator:
         step = next((s for s in task.steps if s.step_id == job.step_id), None) if task else None
         if task is None or step is None:
             return None
+        if outcome == "done" and code in ("put_back", "kept"):
+            detail = layouts.say(self._layout_language(task), code, app=job.params["app"])
         if job.action == layouts.CHECK:
             return self._record_check(task, step, outcome, detail, code)
         if step.status not in ("running", "stopping"):
@@ -1121,6 +1123,11 @@ class AgentOrchestrator:
         self.tasks[task.task_id] = task
         return self._execute_task_steps(task)
 
+    def _layout_language(self, task: TaskSession) -> str:
+        """An Undo answers in the language of the request it takes back."""
+        source = task if task.layout else self.tasks.get(task.undo_of or "")
+        return source.layout.language if source and source.layout else "en"
+
     def _settle_undo(self, task: TaskSession) -> TaskSession:
         """Offer Undo only for moves the PC confirmed, and withdraw it once they are back."""
         if task.layout and task.status not in (TaskStatus.EXECUTING, TaskStatus.UNCERTAIN):
@@ -1150,7 +1157,7 @@ class AgentOrchestrator:
             # engine restart the time is unknown, so it must not say so at all.
             authorised_at=-1e9 if task._authorised_at is None else task._authorised_at,
         )
-        language = task.layout.language if task.layout else "en"
+        language = self._layout_language(task)
         task.summary = layouts.say(language, "asking") if result.pending else result.summary
         task.updated_at = datetime.now(UTC).isoformat()
         return task

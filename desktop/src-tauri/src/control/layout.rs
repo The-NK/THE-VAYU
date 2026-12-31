@@ -558,6 +558,19 @@ fn put_back(hwnd: HWND, before: &Before) -> bool {
     }
 }
 
+fn coded(code: &'static str, detail: String) -> Report {
+    let mut report = Report::new(Outcome::Done, detail);
+    report.code = Some(code);
+    report
+}
+
+fn left_alone(app: &str) -> Report {
+    coded(
+        "kept",
+        format!("You moved {app} after Vayu did. It stays as it is."),
+    )
+}
+
 pub fn unplace(app: &str, step: &str, ticket: &Ticket, stop: &Stop) -> Step<Report> {
     if with_book(|b| b.closed.contains(&ticket.step)) {
         return fail("This action already ran once and won’t repeat.");
@@ -586,7 +599,7 @@ pub fn unplace(app: &str, step: &str, ticket: &Ticket, stop: &Stop) -> Step<Repo
         }
         if r.touched || !still_there(r) {
             r.touched = true;
-            return Next::Say(kept(&format!("You moved {app} after Vayu did.")));
+            return Next::Say(Ok(left_alone(app)));
         }
         let screen = unsafe { MonitorFromRect(&r.before.outer, MONITOR_DEFAULTTONULL) };
         if plain_before(&r.before) && screen.is_invalid() {
@@ -608,10 +621,7 @@ pub fn unplace(app: &str, step: &str, ticket: &Ticket, stop: &Stop) -> Step<Repo
     focus_back(front);
     if back {
         update(step, State::Restored, before.outer);
-        return Ok(Report::new(
-            Outcome::Done,
-            format!("Put {app} back where it was."),
-        ));
+        return Ok(coded("put_back", format!("Put {app} back where it was.")));
     }
     Ok(Report::new(
         Outcome::Unverified,
@@ -639,12 +649,9 @@ pub fn check(app: &str, step: &str, back: bool, ticket: &Ticket) -> Report {
             .map(|r| (r.state, r.touched));
         match found {
             Some((State::Restored, _)) if back => {
-                Report::new(Outcome::Done, format!("{app} is back where it was."))
+                coded("put_back", format!("{app} is back where it was."))
             }
-            Some((State::Moved, true)) if back => Report::new(
-                Outcome::Done,
-                format!("You moved {app} after Vayu did. It stays as it is."),
-            ),
+            Some((State::Moved, true)) if back => left_alone(app),
             Some((State::Moved, false)) if back => not_run(book),
             Some((State::Moved | State::Restored, _)) => {
                 Report::new(Outcome::Done, format!("{app} was moved."))

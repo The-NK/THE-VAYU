@@ -70,8 +70,9 @@ class FakePC:
         if self.where[name] in ("left", "right"):
             self.where[name] = self.start[name]
             self.restores[name] += 1
-            return {"outcome": "done", "detail": f"Put {params['app']} back."}
-        return {"outcome": "done", "detail": f"You moved {params['app']}, so it stays."}
+            return {"outcome": "done", "detail": f"Put {params['app']} back.", "code": "put_back"}
+        kept = f"You moved {params['app']}, so it stays."
+        return {"outcome": "done", "detail": kept, "code": "kept"}
 
     def reply(self, job, result):
         return self.client.post(f"/desktop/jobs/{job['job_id']}/result", json=result)
@@ -167,7 +168,11 @@ def test_telugu_request_corrected_approved_and_undone(world):
     assert [s["proposal"]["target_app"] for s in undo["steps"]] == ["Notepad", "Microsoft Edge"]
     pc.step()
     pc.step()
-    assert get(phone, undo)["status"] == "completed"
+    undone = get(phone, undo)
+    assert undone["status"] == "completed"
+    assert undone["summary"] == (
+        "తర్వాత మీరే Notepadను కదిపారు. అది అలాగే ఉంటుంది. Microsoft Edgeను మళ్లీ పాత చోట ఉంచాను."
+    )
     assert pc.where == {"edge": "middle", "notes": "minimized"}
     assert pc.restores == {"edge": 1, "notes": 0}
     assert not get(phone, done)["undoable"]

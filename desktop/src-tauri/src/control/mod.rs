@@ -189,7 +189,8 @@ pub struct Report {
     pub detail: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seen: Option<Seen>,
-    /// `not_run` when this PC is certain that nothing happened.
+    /// `not_run` when this PC is certain that nothing happened. After Undo, `put_back` or `kept`
+    /// (the person moved it), so the engine can say it in their language.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code: Option<&'static str>,
 }

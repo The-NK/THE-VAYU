@@ -503,8 +503,9 @@ fn live_6_study_layout_keeps_typing_and_undoes_only_its_own_moves() {
         "{}",
         left_alone.detail
     );
+    assert_eq!(left_alone.code, Some("kept"));
     assert_eq!(right_one.rect(), owned);
-    assert_eq!(unplace("Vayu Fixture", "w1").outcome, Outcome::Done);
+    assert_eq!(unplace("Vayu Fixture", "w1").code, Some("put_back"));
     assert_eq!(web.rect(), web_start);
     assert!(unplace("Vayu Fixture", "w1")
         .detail

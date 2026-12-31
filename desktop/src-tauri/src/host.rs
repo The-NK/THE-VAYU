@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, Webvi
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 const ORB: f64 = 72.0;
-const PANEL: (f64, f64) = (340.0, 350.0);
+const PANEL: (f64, f64) = (340.0, 372.0);
 const MARGIN: i32 = 8;
 const TICK: Duration = Duration::from_millis(1500);
 const OPEN_KEYS: &[&str] = &["Ctrl+Alt+V", "Ctrl+Shift+Space", "Ctrl+Alt+Space"];

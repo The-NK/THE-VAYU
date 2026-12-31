@@ -433,7 +433,7 @@ class DesktopResultRequest(BaseModel):
     outcome: str = Field(pattern="^(done|failed|stopped|unverified)$")
     detail: str = Field(min_length=1, max_length=240)
     seen: Seen | None = None
-    code: str | None = Field(default=None, pattern="^not_run$")
+    code: str | None = Field(default=None, pattern="^(not_run|put_back|kept)$")
 
 
 @dataclass
