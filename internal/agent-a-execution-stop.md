@@ -16,7 +16,7 @@ This record uses observed evidence only. Release stays **NOT READY**.
 - Branch: `cursor/native-product-agent-a-be14`
 - PR: https://github.com/The-NK/THE-VAYU/pull/10
 - Head at the start of this continuation: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Immediate resume action: continue from the latest recovery head on `cursor/native-product-agent-a-be14`. Stale settings temp cleanup is `5bdafa0`. Independently rerun and integrate any later Android, voice, UI, or security worker commits. Do not re-probe missing hardware. Keep the live_9 gate at 100 ms. See `docs/parallel/native-progress.md`.
+- Immediate resume action: continue from the latest recovery head on `cursor/native-product-agent-a-be14`. Latest integrated product commit is `0e3a8ac`. Next packages are the native orb Stop mapping, Android failed audit and security reads, voice research abort, remaining security fail-closed gaps, and Windows lock-hide geometry. Do not re-probe missing hardware. Keep the live_9 gate at 100 ms. See `docs/parallel/native-progress.md`.
 
 ## Later observed misses, not a stop
 
@@ -25,3 +25,5 @@ This continuation reran the Windows live suite. The first full run missed `live_
 Later browser misses, also not a stop: `session_state.mjs` again failed only the first case on the existing 5 second navigation timeout, and the rerun passed 17. A snap-persistence run failed to pair because the disposable engine returned `session_limit` 429. After that engine was restarted, pairing returned 200 and the persistence check passed. The run event log was read again and still contains only the pull-request creation event.
 
 This later module pass pushed recovery head `6be924f` and updated PR #10. Worker packages were then integrated only after independent reruns. Integrated `session_state.mjs` again failed only the first case on the existing 5 second navigation timeout; the rerun passed 18. A Hinglish check against `http://127.0.0.1:1421` showed `Engine unreachable` because that origin is outside the disposable engine CORS list. The same check passed on `http://127.0.0.1:1420`. These are recorded misses, not a session timeout or quota event. The run event log was read again during this pass and still contains only the pull-request creation event.
+
+A later integrated `session_state.mjs` run after the foreign task-list repair also failed only the first case on the same 5 second navigation timeout. The rerun passed 18. The timeout was not raised.

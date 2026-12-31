@@ -26,4 +26,6 @@ Later integrated repairs: presentation-mode private preview masking, research UR
 
 The next module pass integrated native settings temp recovery, orb keyboard placement and drag cancel, signed-out research fail-closed requests, serialized session-store writes, Android Safety-read and follow-revocation repair, Hinglish settings pack mapping, and collapsed native-orb Stop. Coordinator reruns after that integration: cargo 38 passed and 38 ignored, voice gates 50 passed, security-client 13 passed, security-native 5 passed, session-state 18 passed on rerun after a first-case 5 second navigation timeout, Android unit tests 87 with 1 skip, and the Hinglish settings check passed on the allowed 1420 client.
 
-A successful settings load now also drops a leftover `native.tmp`. Coordinator cargo after that integration: 39 passed, 0 failed, 38 ignored. Release stays **NOT READY**.
+A successful settings load now also drops a leftover `native.tmp`. Coordinator cargo after that integration: 39 passed, 0 failed, 38 ignored.
+
+Later integrated repairs: Android failed routines and memory reads keep the previous lists; a foreign task list is ignored; Settings catalog strings follow the display locale; a keyboard orb place survives restore. Coordinator reruns: Android 88 tests with 1 skip, security-client 14 passed, security-native 5 passed, session-state 18 passed on rerun, diamond passed on the matching 1420 client, voice gates 50 passed, cargo 42 passed and 38 ignored. Release stays **NOT READY**.

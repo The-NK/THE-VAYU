@@ -186,8 +186,18 @@ Agent B head is now `bee594b47e0b5dd65f8dc84c7d8a5e771138b2b9`. `cancel()` still
 
 - `5bdafa0`: a successful `native.json` load deletes a leftover `native.tmp`, so a later unreadable committed file cannot revive stale settings. Coordinator `cargo test --bin vayu-desktop`: 39 passed, 0 failed, 38 ignored. The live suite was not rerun. The 100 ms gate stays.
 
-Android, voice, UI, and security workers were assigned the next hardware-independent inspection from `7e5e144`. Those later commits are not integrated yet.
+Later worker commits were integrated only after independent reruns:
+
+- `08fd70b`: a failed Android routines or memory read keeps the previously loaded list. Worker-tree and integrated `testDebugUnitTest --offline --rerun-tasks`: 88 tests, 0 failures, 1 skipped. The 15 second follow-disconnect wait was not changed.
+- `0efc497`: a later task list that names a different account is ignored. Worker-tree and integrated `security_client.mjs`: 14 passed. Typecheck passed.
+- `88eb65b`: Settings, Reset appearance only, and Approve plan use the existing display catalog. Independent UI-worktree checks: typecheck passed, session-state 18 passed, diamond passed on `http://127.0.0.1:1420`. Integrated sources match that worktree. Integrated typecheck and session-state: 18 passed.
+- `1148044`: voice cancellation inspection recorded. No product change. Independent `voice_gates.mjs`: 50 passed. Wake stayed off.
+- `0e3a8ac`: a keyboard orb place is stored as `orb_free` and is not snapped on hide, lock recovery, or restart. Worker-tree and integrated `cargo test --bin vayu-desktop`: 42 passed, 0 failed, 38 ignored. The live suite was not rerun. The 100 ms gate stays.
+
+Integrated `session_state.mjs` first run after the account-list repair failed only the first case on the existing 5 second navigation timeout. The rerun passed 18. Integrated `security_native.mjs`: 5 passed.
+
+Source inspection, not a native-window observation: the collapsed native orb Stop is labeled Stop listening, and `App.tsx` maps orb `stop` while Listening to `voice.end`, which finishes capture, while the in-page orb Stop calls `voice.stop`. AT-306 remains unverified.
 
 ## Next independent action
 
-Verify and integrate any later worker commits only after independent reruns. Leave device certification, real presentation mode, and Agent C inspection open. Release stays **NOT READY**.
+Assign the native orb Stop mapping, Android failed audit and security reads, remaining voice research abort, remaining security fail-closed gaps, and the Windows lock-hide geometry inspection. Leave device certification, real presentation mode, and Agent C inspection open. Release stays **NOT READY**.

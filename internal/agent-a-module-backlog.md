@@ -23,18 +23,20 @@ Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT RE
 ## Continuation status
 
 - Presentation-mode private preview hiding is on this branch. The browser stand-in masked the task preview. This VM reported presentation mode false. Real presentation mode was not entered.
-- Android restore retry and single follow ownership are integrated. Later coordinator rerun after the Safety-read repair: 87 tests, 0 failures, 1 skipped.
+- Android restore retry and single follow ownership are integrated. Later coordinator rerun after the routines and memory failed-read repair: 88 tests, 0 failures, 1 skipped.
 - Voice URL abort, re-synthesize abort, and signed-out research fail-closed requests are integrated. Coordinator voice gates: 50 passed. Wake stayed off.
 - Late logout, mixed-account lists, orb snap persistence, native settings temp recovery, orb keyboard placement, drag cancel, Hinglish settings pack mapping, and serialized session-store writes are integrated after independent reruns.
+- Failed Android routines and memory reads, foreign task-list isolation, existing-catalog Settings strings, and keyboard orb place restore are integrated after independent reruns.
 - Device overlay behavior, real lock screen, second display, microphone, native orb window, and real presentation mode remain unobserved.
 
 ## Next executable package
 
-1. Inspect each module for the next genuine hardware-independent defect and fix it if found.
-2. Windows: stale `native.tmp` cleanup after a successful load is integrated in `5bdafa0`. Coordinator cargo: 39 passed, 38 ignored.
-3. Android: capture ends in `MainActivity.onStop()`, so AT-306 listening with the main window hidden cannot occur. Any change needs unit coverage and must not be treated as device evidence.
-4. P2 UI: remaining untranslated strings, without a full rewrite.
-5. Do not re-probe missing hardware. Do not implement Agent B research cancel on this branch.
+1. UI: collapsed native orb Stop while Listening maps to finish. The in-page orb Stop cancels. Fix the native mapping and add a regression. Do not treat this as a native-window observation.
+2. Android: a failed audit or security-status read still writes an empty default and can clear previously shown state. Confirm and fix with unit tests if the defect is real.
+3. Voice: attach the session abort to research fetch if the in-flight wait still ignores disconnect. Do not implement Agent B cancel.
+4. Security: inspect remaining fail-closed gaps in owned files. Presentation masking of the Inspector dump is App-owned.
+5. Windows: inspect lock-hide geometry if the panel is expanded, without triggering a real lock screen.
+6. Do not re-probe missing hardware. Do not implement Agent B research cancel on this branch.
 
 ## External blockers
 
