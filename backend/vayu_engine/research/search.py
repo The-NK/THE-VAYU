@@ -247,6 +247,84 @@ def support_research_claims(
         "geography_checked": geography_checked,
         "geography_supported": geography_supported,
         "cited_urls": sorted(cited_urls),
+        "claim_relation": _claim_relation(answer_text),
+        "unit_check": "deterministic",
+    }
+
+
+def _claim_relation(answer_text: str) -> str:
+    lowered = (answer_text or "").lower()
+    if any(word in lowered for word in ("caused", "because", "due to")):
+        return "causal"
+    if any(word in lowered for word in ("associated", "correlated", "linked with")):
+        return "correlation"
+    if any(word in lowered for word in ("projected", "forecast", "will be")):
+        return "projection"
+    if any(word in lowered for word in ("measured", "recorded", "observed")):
+        return "measurement"
+    return "inference"
+
+
+def rank_research_sources(
+    query: str, evidence: list[dict[str, Any]], *, fact_stability: str
+) -> list[dict[str, Any]]:
+    """Rank by relevance. A stable question does not prefer a newer date."""
+    tokens = [w for w in re.findall(r"[a-z0-9]{3,}", (query or "").lower())]
+
+    def score(item: dict[str, Any]) -> tuple[int, str]:
+        text = f"{item.get('title', '')} {item.get('snippet', '')}".lower()
+        overlap = sum(1 for token in tokens if token in text)
+        date_key = "" if fact_stability == "stable_background" else str(item.get("published_at") or "")
+        return (overlap, date_key)
+
+    return sorted(evidence, key=score, reverse=True)
+
+
+def build_research_brief(
+    *,
+    query: str,
+    answer_text: str,
+    evidence: list[dict[str, Any]],
+    conflict_detected: bool,
+    citations: list[dict[str, Any]],
+    preset: str,
+) -> dict[str, Any]:
+    groups: dict[str, list[str]] = {}
+    for item in evidence:
+        issue = str(item.get("title") or "untitled")
+        groups.setdefault(issue, [])
+        snippet = str(item.get("snippet") or "")
+        if snippet and snippet not in groups[issue]:
+            groups[issue].append(snippet[:240])
+    short = answer_text.split(". ")[0].strip()
+    if short and not short.endswith("."):
+        short += "."
+    limitations = []
+    if conflict_detected:
+        limitations.append("Sources disagree, so the conclusion depends on which source is authoritative.")
+    if not citations:
+        limitations.append("No opened citation supports the answer.")
+    brief = ""
+    if preset == "deep" and evidence:
+        brief = " ".join(
+            f"{item.get('title')}: {str(item.get('snippet') or '')[:180]}" for item in evidence
+        )
+    return {
+        "outline": [
+            "Question scope",
+            "Grouped source facts",
+            "Conflicts and limitations",
+        ],
+        "short_answer": short,
+        "brief": brief,
+        "fact_groups": [{"issue": issue, "facts": facts} for issue, facts in groups.items()],
+        "conflict_explanation": (
+            "Sources report different figures. The answer keeps both figures and does not pick one without evidence."
+            if conflict_detected
+            else ""
+        ),
+        "limitations": limitations,
+        "query": query,
     }
 
 
@@ -888,6 +966,9 @@ class ResearchEngine:
         )
         evidence = review["evidence"]
         clean_evidence = [e for e in evidence if not e["quarantined"]]
+        clean_evidence = rank_research_sources(
+            clean_query, clean_evidence, fact_stability=review["fact_stability"]
+        )
 
         # Detect conflicting numeric claims across distinct sources
         conflict_detected = False
@@ -1041,6 +1122,18 @@ class ResearchEngine:
                 "claim_verification": claim_check,
                 "definitive": review["definitive"] and not conflict_detected,
                 "fact_stability": review["fact_stability"],
+                **{
+                    key: value
+                    for key, value in build_research_brief(
+                        query=clean_query,
+                        answer_text=answer_text,
+                        evidence=clean_evidence,
+                        conflict_detected=conflict_detected,
+                        citations=citations,
+                        preset=clean_preset,
+                    ).items()
+                    if key != "query"
+                },
             },
             "source_review": {
                 "primary_source_checked": review["primary_source_checked"],

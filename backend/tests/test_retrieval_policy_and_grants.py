@@ -1227,3 +1227,71 @@ def test_retrieval_policy_presets_claims_and_cache(world, monkeypatch):
     ).json()
     assert forced["cached"] is False
     assert searches["count"] == 3
+
+
+def test_research_brief_groups_conflicts_and_stable_ranking(world):
+    _cfg, _app, owner, _other, _user = world
+    simple = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict"},
+    ).json()
+    assert simple["answer"]["short_answer"]
+    assert simple["answer"]["outline"]
+    assert simple["answer"]["fact_groups"]
+    assert "does not pick one" in simple["answer"]["conflict_explanation"]
+    assert simple["answer"]["limitations"]
+    assert simple["claim_support"]["unit_check"] == "deterministic"
+    deep = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict", "preset": "deep"},
+    ).json()
+    assert "Source A" in deep["answer"]["brief"]
+    assert "Source B" in deep["answer"]["brief"]
+    measured = owner.post(
+        "/research/query",
+        json={
+            "query": "Estimate study",
+            "test_fixture": "conflict",
+            "proposed_answer": "The study recorded 120 modules.",
+        },
+    ).json()
+    assert measured["claim_support"]["claim_relation"] == "measurement"
+    wrong = owner.post(
+        "/research/query",
+        json={
+            "query": "Quarterly report",
+            "test_fixture": "wrong_number",
+            "proposed_answer": "Reported latency was 999 ms.",
+        },
+    ).json()
+    assert wrong["claim_support"]["missing_units"] == ["999 ms"]
+    from vayu_engine.research.search import rank_research_sources
+
+    ranked = rank_research_sources(
+        "river treaty of 1812",
+        [
+            {
+                "title": "Recent sports",
+                "snippet": "A match yesterday",
+                "published_at": "2026-12-30T00:00:00+00:00",
+            },
+            {
+                "title": "River treaty",
+                "snippet": "The river treaty of 1812 set the boundary.",
+                "published_at": "2012-01-01T00:00:00+00:00",
+            },
+        ],
+        fact_stability="stable_background",
+    )
+    assert ranked[0]["title"] == "River treaty"
+    filtered = owner.post(
+        "/research/query",
+        json={
+            "query": "Estimate study",
+            "test_fixture": "conflict",
+            "domain_filter": "example.invalid",
+            "locale": "hi",
+        },
+    ).json()
+    assert filtered["search_request"]["locale"] == "hi"
+    assert filtered["evidence"] == []
