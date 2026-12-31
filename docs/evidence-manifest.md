@@ -1,3 +1,20 @@
+# Bounds, resume, search and mixed-language checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. The Hinglish clip is synthetic file audio, not a microphone recording.
+
+| Check | Current observation |
+|---|---|
+| AT-177 | Analyze accepted 12000 characters and rejected 12001 with 422 `invalid_input` |
+| AT-187 | After a hard-stop budget, `Write note buy coffee` still completed and saved a sandbox note |
+| AT-189 | A Slack plan stayed `awaiting_confirmation` after the engine restarted. It was not executed |
+| AT-280 | Mandatory gates remain open, so the release decision stays NOT READY |
+| AT-294 | The same Hinglish file returned `Mira Calendar Opencaro.` in English and `मेरा कैलेंडर open करो.` in Hindi. Language `auto` returned 422. No confidence value was returned. This clip is Hinglish, not English-Telugu |
+| AT-328 | At text scale 130, Cancel and Edit target stayed visible. Cancel measured 66 by 44. The document font size stayed 16 px |
+| AT-329 | Public search for official Python documentation returned Wikipedia pages for Python and Sphinx, not python.org |
+| AT-383 | The contract check retained 1125/1125 requirements and 280/280 scenarios, with no duplicate IDs |
+
+---
+
 # Browser copy, privacy and research controls · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Browser checks used Edge.
