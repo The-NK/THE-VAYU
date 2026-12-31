@@ -1,3 +1,14 @@
+# Fifty decodes and the debug APK · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Fifty decodes | Fifty local English transcriptions returned 200. Engine handles moved from 182 to 186. No tolerance was recorded for that change |
+| Debug APK | app-debug.apk is 17805669 bytes. SHA-256 3FB94D56F745026005B6C78A8236B18CE5760BF6844EE1D280C98CD93D50DAA7. Native libraries were present for arm64-v8a, armeabi-v7a, x86 and x86_64. apksigner named the Android Debug certificate. The APK was not installed |
+
+---
+
 # Corrupted speech pack · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
