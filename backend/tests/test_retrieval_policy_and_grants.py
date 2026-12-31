@@ -294,3 +294,117 @@ def test_grant_expiry_and_device_survive_restart_without_widening(world):
     expired = owner.post("/notes", json={"title": "Lab", "content": "expired"})
     assert expired.status_code == 403
     assert owner.get("/notes").json()[0]["content"] == "bound device"
+
+
+def test_secondary_sources_stay_context_and_conflicts_stay_uncertain(world):
+    _cfg, _app, owner, _other, _user = world
+    conflict = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict"},
+    ).json()
+    assert conflict["conflict_detected"] is True
+    assert conflict["answer"]["definitive"] is False
+    assert conflict["source_review"]["fact_stability"] == "stable_background"
+    assert conflict["source_review"]["primary_source_checked"] is False
+    for item in conflict["evidence"]:
+        assert item["source_role"] == "secondary"
+        assert item["claim_basis"] == "context_only"
+        assert item["evidence_kind"] == "search_snippet"
+
+
+def test_current_query_compares_publication_dates_and_keeps_live_facts_separate(world):
+    _cfg, _app, owner, _other, _user = world
+    current = owner.post(
+        "/research/query",
+        json={"query": "current documentation update", "test_fixture": "freshness_mix"},
+    ).json()
+    assert current["source_review"]["fact_stability"] == "live"
+    assert current["answer"]["fact_stability"] == "live"
+    assert current["answer"]["definitive"] is False
+    assert "No primary source was available" in (current["uncertainty_note"] or "")
+    statuses = {item["title"]: item["date_status"] for item in current["evidence"]}
+    assert statuses["Recent Update"] == "dated"
+    assert statuses["Old Archive"] == "stale_for_current_claim"
+    assert "Old Archive is older than 30 days." in current["source_review"]["date_notes"]
+    dated_event = owner.post(
+        "/research/query",
+        json={"query": "current estimate for 2024", "test_fixture": "freshness_mix"},
+    ).json()
+    assert dated_event["source_review"]["event_year"] == "2024"
+    assert any(
+        item["date_status"] == "publication_year_differs_from_event_year"
+        for item in dated_event["evidence"]
+    )
+
+
+def test_high_stakes_fixture_stays_non_definitive_without_a_primary_source(world):
+    _cfg, _app, owner, _other, _user = world
+    medical = owner.post(
+        "/research/query",
+        json={"query": "medical dosage estimate", "test_fixture": "conflict"},
+    ).json()
+    assert medical["source_review"]["high_stakes"] is True
+    assert medical["answer"]["definitive"] is False
+    assert "High-stakes question kept non-definitive" in (medical["uncertainty_note"] or "")
+
+
+def test_duplicate_research_url_is_opened_once(world):
+    _cfg, app, owner, _other, user = world
+    secret = "tvly-synthetic-dup-key-0001"
+    assert owner.post("/owner/reauth", json={"pairing_key": OWNER_KEY}).status_code == 200
+    assert owner.post(
+        "/owner/credentials",
+        json={"provider": "tavily", "label": "dup", "secret_value": secret},
+    ).status_code == 200
+    fetches: list[str] = []
+    passage = (
+        "Latency study passage with enough supporting words about latency and the study "
+        "so the opened document can be cited from the retrieved page."
+    )
+
+    class _DupSearch:
+        def search(self, req, *, api_key):
+            assert api_key == secret
+            return [
+                {
+                    "title": "Latency study",
+                    "url": "https://docs.example.test/latency",
+                    "domain": "docs.example.test",
+                    "snippet": "Search snippet about latency.",
+                    "published_at": "2026-12-01T00:00:00+00:00",
+                    "source_id": "dup:1",
+                    "trust_tier": "general_web",
+                },
+                {
+                    "title": "Latency study copy",
+                    "url": "https://docs.example.test/latency",
+                    "domain": "docs.example.test",
+                    "snippet": "Second snippet about latency.",
+                    "published_at": "2026-12-01T00:00:00+00:00",
+                    "source_id": "dup:2",
+                    "trust_tier": "general_web",
+                },
+            ]
+
+    class _Once:
+        def fetch(self, url, max_bytes_override=None):
+            fetches.append(url)
+            return {
+                "retrieval_status": "retrieved",
+                "main_text": passage,
+                "sections": [{"text": passage}],
+                "final_url": url,
+                "retrieved_at": "2026-12-01T00:00:00+00:00",
+            }
+
+    app.state.vayu.research._tavily_adapter = _DupSearch()
+    app.state.vayu.research.retriever = _Once()
+    user.patch("/permissions/browser.research", json={"granted": True})
+    result = user.post(
+        "/research/query",
+        json={"query": "latency study", "force_refresh": True, "limit": 5},
+    ).json()
+    assert fetches == ["https://docs.example.test/latency"]
+    assert len(result["evidence"]) == 1
+    assert result["evidence"][0]["claim_basis"] == "direct_observation"
+    assert secret not in str(result)

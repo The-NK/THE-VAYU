@@ -64,6 +64,9 @@ _JURISDICTIONS = (
 _CURRENT_MARKERS = ("today", "current", "latest", "now", "price", "this week", "this year")
 _OFFICIAL_MARKERS = ("law", "regulation", "official", "statute", "government")
 _TECHNICAL_MARKERS = ("api", "version", "protocol", "specification", "sdk")
+_HIGH_STAKES_MARKERS = ("medical", "diagnosis", "dosage", "legal", "lawsuit", "investment")
+_PRIMARY_TIERS = frozenset({"primary", "official", "documentation", "government"})
+_SECONDARY_TIERS = frozenset({"public_encyclopedia", "general_web", "fixture", "web", "untrusted"})
 
 
 def plan_research_query(query: str, *, freshness_days: int | None = None) -> dict[str, Any]:
@@ -88,6 +91,77 @@ def plan_research_query(query: str, *, freshness_days: int | None = None) -> dic
         "jurisdiction": jurisdiction,
         "terminology": terminology,
         "independent_queries": independent[:3],
+    }
+
+
+def review_research_evidence(
+    query: str,
+    evidence: list[dict[str, Any]],
+    *,
+    retrieved_at: str,
+    question_type: str,
+) -> dict[str, Any]:
+    """Label source role, claim basis, and date fitness without inventing sources."""
+    lowered = (query or "").lower()
+    high_stakes = any(marker in lowered for marker in _HIGH_STAKES_MARKERS)
+    event_year = None
+    year_match = re.search(r"\b(20\d{2})\b", query or "")
+    if year_match:
+        event_year = year_match.group(1)
+    reviewed: list[dict[str, Any]] = []
+    primary_present = False
+    date_notes: list[str] = []
+    for item in evidence:
+        row = dict(item)
+        tier = str(row.get("trust_tier") or "web")
+        if tier in _PRIMARY_TIERS:
+            role = "primary"
+            primary_present = True
+        elif tier in _SECONDARY_TIERS:
+            role = "secondary"
+        else:
+            role = "unclassified"
+        opened = row.get("retrieval_status") == "opened"
+        row["source_role"] = role
+        row["evidence_kind"] = "opened_passage" if opened else "search_snippet"
+        row["claim_basis"] = "direct_observation" if opened else "context_only"
+        published = str(row.get("published_at") or "")
+        date_status = "undated"
+        if published:
+            date_status = "dated"
+            if question_type == "current_fact":
+                try:
+                    pub_dt = datetime.fromisoformat(published)
+                    retrieved_dt = datetime.fromisoformat(retrieved_at)
+                    if pub_dt.tzinfo is None:
+                        pub_dt = pub_dt.replace(tzinfo=UTC)
+                    if retrieved_dt.tzinfo is None:
+                        retrieved_dt = retrieved_dt.replace(tzinfo=UTC)
+                    if pub_dt < retrieved_dt - timedelta(days=30):
+                        date_status = "stale_for_current_claim"
+                        date_notes.append(f"{row.get('title') or row.get('url')} is older than 30 days.")
+                except ValueError:
+                    date_status = "undated"
+            if event_year and event_year not in published:
+                date_status = "publication_year_differs_from_event_year"
+                date_notes.append(
+                    f"{row.get('title') or row.get('url')} publication year differs from event year {event_year}."
+                )
+        row["date_status"] = date_status
+        reviewed.append(row)
+    needs_primary = question_type in {"official", "technical", "current_fact"} or high_stakes
+    gap = None
+    if needs_primary and not primary_present:
+        gap = "No primary source was available. Secondary sources are context only."
+    return {
+        "evidence": reviewed,
+        "primary_source_checked": primary_present,
+        "primary_source_gap": gap,
+        "fact_stability": "live" if question_type == "current_fact" else "stable_background",
+        "high_stakes": high_stakes,
+        "definitive": bool(primary_present) and not high_stakes,
+        "date_notes": date_notes,
+        "event_year": event_year,
     }
 
 
@@ -660,6 +734,13 @@ class ResearchEngine:
         if self.retriever is not None and test_fixture is None:
             evidence, inaccessible = self._open_citations(clean_query, evidence)
 
+        review = review_research_evidence(
+            clean_query,
+            evidence,
+            retrieved_at=now_iso,
+            question_type=plan_research_query(clean_query, freshness_days=freshness_days)["question_type"],
+        )
+        evidence = review["evidence"]
         clean_evidence = [e for e in evidence if not e["quarantined"]]
 
         # Detect conflicting numeric claims across distinct sources
@@ -704,6 +785,19 @@ class ResearchEngine:
             uncertainty_note = (
                 (uncertainty_note + " " if uncertainty_note else "")
                 + f"Unverified numbers detected in answer: {', '.join(claim_check['unverified_numbers'])}."
+            )
+        if review["primary_source_gap"]:
+            uncertainty_note = (
+                (uncertainty_note + " " if uncertainty_note else "") + review["primary_source_gap"]
+            )
+        if review["date_notes"]:
+            uncertainty_note = (
+                (uncertainty_note + " " if uncertainty_note else "") + " ".join(review["date_notes"])
+            )
+        if review["high_stakes"] and not review["primary_source_checked"]:
+            uncertainty_note = (
+                (uncertainty_note + " " if uncertainty_note else "")
+                + "High-stakes question kept non-definitive because no primary source was checked."
             )
 
         record = {
@@ -753,6 +847,16 @@ class ResearchEngine:
                 "text": answer_text,
                 "grounded": bool(clean_evidence) and not claim_check["unverified_numbers"],
                 "claim_verification": claim_check,
+                "definitive": review["definitive"] and not conflict_detected,
+                "fact_stability": review["fact_stability"],
+            },
+            "source_review": {
+                "primary_source_checked": review["primary_source_checked"],
+                "primary_source_gap": review["primary_source_gap"],
+                "fact_stability": review["fact_stability"],
+                "high_stakes": review["high_stakes"],
+                "date_notes": review["date_notes"],
+                "event_year": review["event_year"],
             },
             "evidence": evidence,
             "inaccessible": inaccessible,
@@ -775,14 +879,20 @@ class ResearchEngine:
         """Replace each search snippet with a passage from the opened document."""
         opened_evidence: list[dict[str, Any]] = []
         inaccessible: list[dict[str, Any]] = []
+        opened_by_url: dict[str, dict[str, Any]] = {}
         for item in evidence:
             if item.get("quarantined"):
                 opened_evidence.append(item)
                 continue
-            try:
-                opened = self.retriever.fetch(item["url"], max_bytes_override=2_000_000)
-            except (ResearchSecurityError, ValueError, OSError) as exc:
-                opened = {"retrieval_status": "inaccessible", "error": type(exc).__name__}
+            cached_open = opened_by_url.get(item["url"])
+            if cached_open is not None:
+                opened = cached_open
+            else:
+                try:
+                    opened = self.retriever.fetch(item["url"], max_bytes_override=2_000_000)
+                except (ResearchSecurityError, ValueError, OSError) as exc:
+                    opened = {"retrieval_status": "inaccessible", "error": type(exc).__name__}
+                opened_by_url[item["url"]] = opened
             passage = supporting_passage(query, opened) if opened.get("retrieval_status") == "retrieved" else None
             if (
                 opened.get("retrieval_status") != "retrieved"
