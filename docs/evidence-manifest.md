@@ -1,3 +1,18 @@
+# Pause checkpoint · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No product code changed in this record. Work is paused. Nothing was merged and nothing was deployed.
+
+| Check | Current observation |
+|---|---|
+| Historical ledger | `docs/strict-verification.csv` still has 2997 data rows |
+| R96.01 presence | Historical ledger holds 855 rows R01 through R95 and 214 rows AT-001 through AT-214. R01.01, R95.09, AT-214 and R96.01 are present. Historical R96.01 remains UNREVIEWED |
+| Traceability label | `docs/traceability.md` still marks R96.01 VERIFIED. That label was not copied into the historical ledger |
+| Matrix strings | `docs/acceptance-matrix.md` contains AT-214 and does not contain R96.01. `docs/traceability.md` does not contain AT-214 |
+| AX ledger | VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18 |
+| CI on a711799 | Private browser, backend, desktop and both container builds succeeded. Android and the Windows installer were still in progress |
+
+---
+
 # Tabular data and scoped code inspection · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No microphone was used. The emulator stayed offline.

@@ -1,3 +1,41 @@
+# Pause checkpoint · NOT READY
+
+Work is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+Last certified ledger before this pause record: `a7117998804bc6bd7f6621668c255539923ab3eb` on `cursor/native-desktop-control-31a3`. Latest product code: `9c67833`. The pause commit that contains this section is the branch head after this record is pushed. Historical labels in `docs/strict-verification.csv` were not changed. That file still has 2997 data rows.
+
+## Preserved state
+
+Current AX ledger `docs/ax-current.csv`: VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18. AX-04.1, AX-04.2, AX-12.1 and AX-19.1 stay VERIFIED. The permission policy was not changed: routine allowed window positioning may proceed within an enabled policy; typing, clicking and closing ask first.
+
+Evidence remains in `docs/evidence-manifest.md`. Installed hashes still apply only to the earlier installed binary: installer `25BF2543F8F698D34E6EF5F5020A4427DA7D1AB8B9E8C619ACA97600C36D4430`, release exe `BFAAC7502830887609C3D11FA6653D50941425CE00BD096EA57F69AC1CE7BAE3`, installed exe `BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413`. The installed app was not replaced.
+
+One unfinished count from before the pause is recorded here and does not change a historical label. The historical ledger holds 855 rows `R01` through `R95` and 214 rows `AT-001` through `AT-214`. `R01.01`, `R95.09`, `AT-214` and `R96.01` are present. Historical `R96.01` remains UNREVIEWED. `docs/traceability.md` still marks `R96.01` VERIFIED. That label was not copied into the historical ledger. `docs/acceptance-matrix.md` contains `AT-214` and does not contain the string `R96.01`. `docs/traceability.md` does not contain the string `AT-214`.
+
+## Pending checks at pause
+
+On `a711799`, private browser integration, backend, desktop, and both container builds had succeeded. Android unit tests and the Windows installer were still in progress. Later commits still need their own check results.
+
+## Remaining tasks
+
+- Recheck IMPLEMENTED_NOT_VERIFIED: AX-10.4, AX-11.1, AX-22.4, AX-23.1, AX-28.1.
+- Execute NOT_RUN gates this machine can still run: AX-01.1, AX-03.1, AX-03.4, AX-09.3, AX-10.1, AX-10.2, AX-10.3, AX-11.3, AX-13.2, AX-14.4, AX-16.3, AX-17.2, AX-17.3, AX-23.3, AX-24.1, AX-25.3, AX-27.1, AX-27.3.
+- BLOCKED until the named environment exists: AX-02.4, AX-06.3, AX-06.4, AX-09.4, AX-11.4, AX-13.4, AX-14.1, AX-14.2, AX-14.3, AX-15.3, AX-27.2, AX-27.4, AX-29.2.
+- Continue unnamed original master rows. Last recorded unnamed substring counts: R 1318 of 1440, WQ 500 of 528, BX 146 of 162, CE 138 of 140, EXEC 339 of 342, AT unnamed 0.
+- Recorded product gaps stay open, including the ungated direct note route, education templates, a hard-stop budget of 0 that left a local note write allowed, repeated note writes, uncleared secret-scan findings, follow-up arithmetic that did not use the prior result, and the other gaps already listed in earlier sections of this file.
+- Finish reading CI for this pause commit and for `a711799` if Android or the Windows installer has not reported.
+
+## Resume instructions
+
+1. Stay on `cursor/native-desktop-control-31a3`. Do not merge, deploy, force-push, or replace the installed app.
+2. Read this section, `docs/ax-current.csv` and `docs/evidence-manifest.md`. Do not restart verified AX gates. Do not promote historical PARTIAL or UNREVIEWED labels from `docs/traceability.md` or `docs/acceptance-matrix.md`.
+3. Keep the permission policy. Do not change routine-move behavior unless evidence shows the agreed policy requires it.
+4. Continue from the next unfinished master requirement after the recorded `R96.01` presence count. Then continue remaining AX gates and unnamed rows. Update the ledger after each wave, commit, and push.
+5. Do not run `C:\work\e2e\stage.ps1`. Do not close Notepad or `VayuEssay` unless they are confirmed leftover fixtures. Do not kill the offline emulator unless a later test requires it. Do not commit helper scripts, screenshots, pairing material, speech copies, marker files, or `desktop/dist`.
+6. Separate simulator, unit, browser, native, physical and comparison evidence. Never present mock or synthetic data as observed native results. Release stays NOT READY while mandatory gates remain open.
+
+---
+
 # Tabular data and scoped code inspection · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. No product code changed in this record. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
