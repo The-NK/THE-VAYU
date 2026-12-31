@@ -1,3 +1,20 @@
+# Export, research budget and scenario retention checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Public Wikipedia and a public W3C dummy PDF were used.
+
+| Check | Current observation |
+|---|---|
+| AT-170 | The conflict fixture set `conflict_detected` true. The answer text quoted only Source A |
+| AT-171 | A deep research query completed with budget `max_calls` 4, `calls_used` 1 and stop reason `budget_reached` |
+| AT-172 | Fetching the public dummy PDF returned retrieved, 13264 bytes. Page-level citation text was not extracted in this check |
+| AT-194 | Export wrote `exports/study.pdf`. pypdf opened 1 page and found `Alpha marker` |
+| AT-195 | Export wrote `totals.xlsx`. openpyxl opened it and found a formula. The formula was not recomputed in this check |
+| AT-196 | Format `pptx` returned 422 and said no fake files were generated |
+| AT-197 | The same pptx request left no presentation file in the sandbox |
+| AT-213 | Master and the historical CSV both still contain AT-001 through AT-163 |
+
+---
+
 # Credential discovery, scan and plan revision checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Synthetic credential values were not written into this ledger.
