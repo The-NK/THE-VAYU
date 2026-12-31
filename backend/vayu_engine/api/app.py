@@ -482,6 +482,13 @@ class AnswerAssistRequest(BaseModel):
     error_text: str = Field(default="", max_length=1500)
     language: str = Field(default="en", pattern="^[a-z]{2}$", max_length=2)
     style: str = Field(default="", pattern="^(|beginner|concise|detailed)$")
+    voice: str = Field(default="", max_length=40)
+    audience: str = Field(default="", max_length=80)
+    length: str = Field(default="", pattern="^(|short|medium|long)$")
+    format: str = Field(default="", max_length=40)
+    fictional_concept: str = Field(default="", max_length=120)
+    media_kind: str = Field(default="text", pattern="^(text|storyboard|image|video)$")
+    third_party_material: bool = False
 
 
 class StateRestoreRequest(BaseModel):
@@ -1987,14 +1994,40 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 "next_step": "Inspect version, environment, and the smallest reproducible error line without deleting configuration.",
                 "requests_raw_secret": False,
             }
+        if req.third_party_material:
+            raise HTTPException(422, "third_party_material_not_authorized")
+        media_blocked = req.media_kind in {"image", "video"}
+        draft = req.prompt
+        if req.length == "short":
+            draft = req.prompt[:80]
         return {
             "task": "creative",
             "prompt": req.prompt,
             "options": [
                 {"id": "A", "summary": "Concise practical framing", "tradeoff": "Fast to read, less narrative color."},
-                {"id": "B", "summary": "Structured story/storyboard framing", "tradeoff": "Clearer visual flow, longer draft."},
+                {"id": "B", "summary": "Structured storyboard framing", "tradeoff": "Clearer visual flow, longer draft."},
+                {"id": "C", "summary": "Question-led exploration", "tradeoff": "Surfaces unknowns before a draft."},
             ],
+            "voice": req.voice or "plain",
+            "audience": req.audience or "general",
+            "length": req.length or "medium",
+            "format": req.format or "text",
+            "fictional_concept": req.fictional_concept,
+            "factual_claim": False,
+            "media_kind": req.media_kind,
             "rendered_media_created": False,
+            "media_tools_used": False,
+            "media_status": "blocked" if media_blocked else "not_requested",
+            "draft_preserved": True,
+            "draft": draft,
+            "download_available": False,
+            "original_asset": True,
+            "rubric": {
+                "ideation_options": 3,
+                "rewrite_ready": True,
+                "short_message": req.length == "short" or len(draft) <= 80,
+                "structured_long_form": req.length == "long",
+            },
             "note": "Text concept only — no image/video provider invoked.",
         }
 

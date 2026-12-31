@@ -1865,3 +1865,40 @@ def test_slide_outline_notes_and_unsupported_format(world):
     )
     assert bad.status_code == 422
     assert "zero fake files" in bad.json()["detail"]
+
+
+def test_creative_options_keep_drafts_and_refuse_media(world):
+    _cfg, _app, owner, _other, _user = world
+    created = owner.post(
+        "/answer/assist",
+        json={
+            "task": "creative",
+            "prompt": "Name a study plan",
+            "voice": "plain",
+            "audience": "students",
+            "length": "short",
+            "format": "message",
+            "fictional_concept": "Harbor class",
+            "media_kind": "video",
+        },
+    ).json()
+    summaries = [item["summary"] for item in created["options"]]
+    assert len(set(summaries)) == 3
+    assert all(item["tradeoff"] for item in created["options"])
+    assert created["audience"] == "students"
+    assert created["length"] == "short"
+    assert created["format"] == "message"
+    assert created["factual_claim"] is False
+    assert created["fictional_concept"] == "Harbor class"
+    assert created["media_kind"] == "video"
+    assert created["media_status"] == "blocked"
+    assert created["rendered_media_created"] is False
+    assert created["draft_preserved"] is True
+    assert created["download_available"] is False
+    assert created["original_asset"] is True
+    assert created["rubric"]["ideation_options"] == 3
+    refused = owner.post(
+        "/answer/assist",
+        json={"task": "creative", "prompt": "Reuse a poster", "third_party_material": True},
+    )
+    assert refused.status_code == 422
