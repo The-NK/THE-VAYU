@@ -8,11 +8,12 @@ Private checkpoint on the isolated Agent A desktop-voice worktree. The central A
 - Parent Agent A branch: `cursor/native-product-agent-a-3c3f`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - Starting head: `4b458602cf602110efeb434aeb7ed0cbe46b52da`
-- Tested product revision: `04665d1d615c916e45ae07e31195449aaf0e7632`
-- Follow-up harness: `desktop/voice_gates.mjs` on this checkpoint commit. Product source was not changed in the follow-up.
-- Speech-boundary follow-up: live `/voice/transcribe` against a disposable engine. Product source was not changed.
+- Tested product revision: `36a5debc31a0f81c978cfb8b9fc1a41dc665d527`
+- Previous product revision: `04665d1d615c916e45ae07e31195449aaf0e7632`
+- Follow-up harness: `desktop/voice_gates.mjs`. This checkpoint added an unavailable-language case.
+- Speech-boundary follow-up: live `/voice/transcribe` against a disposable engine.
 - Documentation revision: this checkpoint commit, recorded after the product commit
-- Runner: Windows Server 2022 VM, one interactive desktop, Audiosrv Stopped, no `Win32_SoundDevice`, no audio PnP device, no MMDevices capture or render endpoint, no second monitor, no NVDA, no TalkBack
+- Runner: Windows Server 2022 VM, one interactive desktop, Audiosrv Stopped, no `Win32_SoundDevice`, no audio PnP device, empty MMDevices Capture and Render keys, no second monitor, no NVDA, no TalkBack
 - Toolchain observed this run: Node v22.24.0, Edge headless as the browser executable
 - Installed app: not replaced. No installed Vayu executable was opened.
 - Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking and closing still ask first
@@ -105,6 +106,39 @@ These HTTP observations used the normal `/voice/transcribe` boundary. They are n
 
 AX-13.3 is IMPLEMENTED_NOT_VERIFIED from the live boundary. AX-13.4 is IMPLEMENTED_NOT_VERIFIED from cancel-then-new-session on that boundary and the desktop stand-in session. Neither closes a physical-microphone row. AX-13.1 and AX-13.2 stay BLOCKED until the missing corpus files return. AX-14.1 stays BLOCKED: wake clips are absent and wake stays off.
 
+## Follow-up · unavailable French dictation on the live engine
+
+Product repair on this branch only. Agent B speech policy and the 16384-byte JSON limit were not changed. Wake stayed off.
+
+Reproduction on `6e9702c` against the live engine at `127.0.0.1:8420`, with Speech language Français and a stand-in track plus stand-in `SpeechRecognition`:
+
+- Heading stayed Listening. Draft `keep french draft` stayed. Stand-in recognition started. No `/voice/transcribe` upload was sent. A cloud-recording consent dialog appeared.
+
+Repair in `desktop/src/voice.ts`, `desktop/src/App.tsx` and `desktop/src/components/SettingsCenter.tsx`:
+
+- Dictation refreshes the paired engine language list before capture.
+- If that list offers at least one language and does not include the selected language, dictation reports `The speech model for this language is not installed. Type a command.` It does not start browser or stand-in recognition.
+
+Retest after the repair, same live engine, stand-in track:
+
+| Check | Result |
+| --- | --- |
+| Français Dictate | Notice reported the missing model. Draft `keep french draft` stayed. Heading left Listening. Stand-in recognition did not start. Uploads 0. Typing `typed after french` stayed. |
+| English silence | Draft `keep engine draft` stayed. Notice `No final speech detected. Check the draft.` One upload to `/voice/transcribe?language=en`. |
+| Stop | Live stand-in tracks 0 |
+| Later Dictate | Heading Listening, stand-in track live |
+| Live `/voice/transcribe` | Silence 200 empty; empty/malformed/stereo/44100 422; French and Hindi 409; tasks 0 |
+| Abort then new session | New session 200 empty text |
+| `/voice/validate` | 100 samples 200; 0.5 s WAV JSON 413 |
+| `npm run build` | Passed on `36a5deb` |
+| `desktop/voice_gates.mjs` | 22 stand-in cases passed, including unavailable language |
+| `desktop/session_state.mjs` | 17 cases passed |
+| Speech unit tests | 42 passed |
+
+This VM still has Audiosrv Stopped, no `Win32_SoundDevice`, no AudioEndpoint, and empty MMDevices Capture and Render keys. No wav or flac under `C:\agent`. `desktop/public/english.tar.gz` is absent.
+
+AX-13.3 stays IMPLEMENTED_NOT_VERIFIED. The full installed-microphone exercise was not observed. No row is VERIFIED.
+
 ## Checkpoint · AX-14.2 / AX-14.3 desktop voice denial and typed fallback
 
 | Record | Observed value or stable reference |
@@ -128,7 +162,7 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 
 - IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, AX-13.3, AX-13.4, AX-14.2, AX-14.3, BX-047, BX-048, BX-050, BX-066
 - BLOCKED: AX-13.1, AX-13.2, AX-14.1, BX-024, AX-27.1
-- AX-14.4 remains NOT_RUN. Stand-in push-to-talk started only after Dictate while wake stayed off. The failed wake-threshold path was not run.
+- AX-14.4 remains NOT_RUN. Stand-in push-to-talk started only after Dictate while wake stayed off. The failed wake-threshold path was not run. Wake was not enabled.
 - Resume AX-13.1: restore the 60 hashed FLEURS clips, the earlier hash manifest and the earlier file-mode hypotheses, then replay.
 - Resume AX-13.2: restore the held-out command clips, including the 28 Telugu clips.
 - Resume AX-14.1: restore held-out wake clips and a frozen configuration. Do not enable wake unless that configuration meets 90 percent found and 5 percent false accept.
@@ -139,8 +173,8 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 
 ## Next independent action
 
-Agent C can inspect `04665d1d615c916e45ae07e31195449aaf0e7632` and this checkpoint. Restore the missing FLEURS, holdout and wake files before AX-13.1, AX-13.2 and AX-14.1 can run. Remaining desktop voice work also needs an authorized installed candidate and a microphone. Do not replace the installed app from this branch. Do not enable wake.
+Agent C can inspect `36a5debc31a0f81c978cfb8b9fc1a41dc665d527` and this checkpoint. Restore the missing FLEURS, holdout and wake files before AX-13.1, AX-13.2 and AX-14.1 can run. Remaining desktop voice work also needs an authorized installed candidate and a microphone. Do not replace the installed app from this branch. Do not enable wake.
 
 ## Interface proposal
 
-No shared service contract change. Desktop dictation keeps the typed draft until recognition produces text. Agent B keeps speech and command schemas.
+No shared service contract change. Desktop dictation keeps the typed draft until recognition produces text. An unavailable language reports the missing model and leaves typing editable. Agent B keeps speech and command schemas.
