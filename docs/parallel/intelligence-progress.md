@@ -378,6 +378,12 @@ Research providers labeled Wikipedia encyclopedia only and left general search d
 
 Tested source SHA: 2a4df3b5c423c0b9c4e788ebfc4e2b0910ae78ae. Verification: ruff clean; pytest **399 passed**; contract check 1125/1125 and 280/280. Pytest digest 1433045c912199a4dd5e4569a16bdaac7c3f96a835346c2bfef9ebac99b70146. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2056, IMPLEMENTED_NOT_VERIFIED 297, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 33
+
+HTTP loopback and metadata fetches returned 403. A fourth redirect was refused. Fetch used the configured timeout and a decompression bomb was refused. A denied fetch returned blocked with no page text. An explicit public target was opened and cited. Quick mode capped results at two. Standard conflict research kept two sources. Deep mode returned an outline an event year and a stop reason. An official source was labeled primary. Claim links distinguished exact limited and approximation statements. A proposed answer citing an unknown source was rejected. A long quote was truncated. A stale cache entry was refreshed. R80.07 stays open because historical source ranking was not exercised. R80.08 stays open because regional filtering beyond locale echo was not exercised.
+
+Tested source SHA: 933f8e7b149ebf2ff80784fb1be189b5cf4beb8a. Verification: ruff clean; pytest **400 passed**; contract check 1125/1125 and 280/280. Pytest digest a40d6f3e5063c32b6a8762683fa6acb0dc7a7c36198be3f2705ebf1dc2485520. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2037, IMPLEMENTED_NOT_VERIFIED 316, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
