@@ -248,12 +248,18 @@ A disposable restore reloaded one synthetic note and one pending review. An inco
 
 Tested source SHA: `e0f24ece3931e46fa3e39b11cb5ecd452e059778`. Verification: ruff clean; pytest **352 passed**. Pytest digest `a4596c6738505ea3117d8790855bc6f1e93cde36ed8a4ba69195ea2f965aae5e`. Evidence class INTEGRATION. Release stays **NOT READY**.
 
+## Repair wave 12
+
+Unknown tool `launch_missiles` and a non-JSON structured plan were rejected before execution. A calculate plan was accepted. Command `teleport the moon` returned failed with `Unsupported command` and did not report success.
+
+These observations reuse tested source SHA `e0f24ece3931e46fa3e39b11cb5ecd452e059778` and pytest digest `a4596c6738505ea3117d8790855bc6f1e93cde36ed8a4ba69195ea2f965aae5e`. Evidence class INTEGRATION. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline research and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open.
 
 ```
-cd backend && python -m pytest -q tests/test_log_redaction.py tests/test_secret_setup_and_rollback.py tests/test_quota_capacity.py
+cd backend && python -m pytest -q tests/test_diamond_elite.py tests/test_log_redaction.py tests/test_quota_capacity.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
