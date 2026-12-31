@@ -115,7 +115,7 @@ AX-29.1,VERIFIED,Missing microphone evidence did not stop the window checks.
 AX-29.2,BLOCKED,No Android emulator was available so the APK was not installed.
 AX-29.3,VERIFIED,Each blocked row names the missing device or approval.
 AX-29.4,VERIFIED,Release stays NOT READY.
-AX-30.1,IMPLEMENTED_NOT_VERIFIED,The report will name the commit after this change is committed.
+AX-30.1,VERIFIED,HANDOFF.md and the evidence manifest name ba033b6 and the installed hashes.
 AX-30.2,IMPLEMENTED_NOT_VERIFIED,HANDOFF.md lists what was checked and what remains.
 AX-30.3,VERIFIED,Installer release exe and installed exe SHA-256 values were recorded after the rebuild.
 AX-30.4,VERIFIED,Mandatory physical microphone monitor and phone evidence is absent so the release stays NOT READY.

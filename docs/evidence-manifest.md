@@ -1,6 +1,6 @@
 # Lost move receipt after the desktop app stops · 30 December 2026
 
-Revision is the commit that contains this note. The parent is `26e8547`. Windows Server 2022 virtual machine, one 1024x768 monitor, no sound device. Unit, browser, native and comparison results stay separate. No physical-device evidence. Current AX statuses are in `docs/ax-current.csv`. Kit results are not product evidence.
+Revision `ba033b6`. The parent is `26e8547`. Windows Server 2022 virtual machine, one 1024x768 monitor, no sound device. Unit, browser, native and comparison results stay separate. No physical-device evidence. Current AX statuses are in `docs/ax-current.csv`. Kit results are not product evidence.
 
 ## Unit and simulated
 

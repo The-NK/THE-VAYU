@@ -1,6 +1,6 @@
 # Lost move receipt after the desktop app stops · NOT READY
 
-Tested revision: this commit, on `cursor/native-desktop-control-31a3`. The parent is `26e8547`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+Tested revision: `ba033b6`, on `cursor/native-desktop-control-31a3`. The parent is `26e8547`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
 
 ## What changed
 
