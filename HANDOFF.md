@@ -1,3 +1,29 @@
+# Research presets, skills and conflict answers · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. No product code changed in this record. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+No product code changed in this record.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- Math assist for `2 + 2` returned 4 and exact true.
+- Research providers reported general web search disabled and Wikipedia plus direct HTTPS retrieval active. Preset budgets were quick 2 results, standard 4 and deep 6.
+- Quick, standard and deep conflict fixtures each completed with 2 evidence items. Source records had source id, url, title and snippet. The answer quoted only Source A.
+- `GET /skills` without a session returned 401. A paired session listed 10 skills with unique ids, purpose, scopes and side-effect class. An incomplete skill manifest returned 422.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- A conflict answer still quoted only one source.
+- General web search stayed unconfigured. No paid provider was used.
+- The emulator stayed offline. The installed app was not replaced.
+
+---
+
 # Data, scan and denominator checks · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. No product code changed in this record. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

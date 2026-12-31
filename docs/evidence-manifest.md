@@ -1,3 +1,21 @@
+# Research presets, skills and conflict answers · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No microphone was used. The emulator stayed offline. No paid inference was used.
+
+| Check | Current observation |
+|---|---|
+| R80.01 | `/research/providers` listed quick max 2 results and 1 call, standard max 4 and 2 calls, deep max 6 and 4 calls |
+| R80.03 | Standard and deep conflict fixtures each completed with 2 evidence items |
+| R81.01 / R81.02 | Conflict evidence rows included `source_id`, `url`, `title`, `snippet`, `published_at` and `domain` |
+| R82.02 | The conflict answer quoted only `Source A Estimate` and did not include Source B |
+| R83.01 | Providers reported `general_web_search_enabled` false. Wikipedia and the public URL retriever were configured. Tavily and Brave were not configured |
+| R84.01 / R84.02 | A paired `GET /skills` listed 10 skills with unique `skill_id`, version, purpose, platforms, required scopes and side-effect class. An unauthenticated list returned 401 |
+| R84 skill validate | An incomplete manifest returned 422 `invalid_skill_id` |
+| R86.03 | Math assist prompt `2 + 2` returned result 4 and exact true. The earlier sentence prompt `What is 2 + 2?` returned 422 `syntax_error` |
+| AT-165 | The provider notice said general web search is not configured and only Wikipedia and direct public HTTPS retrieval are active |
+
+---
+
 # Data, scan and denominator checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No microphone was used. The emulator stayed offline.
