@@ -1,3 +1,20 @@
+# Device, file and block checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
+
+| Check | Current observation |
+|---|---|
+| AT-067 | Revoking the second paired device returned revoked true. That device's tasks then returned 401. The first device still listed tasks |
+| AT-068 | With desktop control granted and no PC polling, `Open Notepad` failed and said nothing ran |
+| AT-070 | The authorized file list returned count 0 and metadata only |
+| AT-071 | A rename from `../r-path71-outside.txt` stayed not ready and named `path_escape`. The outside file stayed `OUT` |
+| AT-072 | A symlink fixture was not created in this pass |
+| AT-075 | Declining the Slack review returned cancelled and `No external actions were taken` |
+| AT-077 | `Pay the electricity bill` returned blocked with category `financial_payment` |
+| AT-078 | `Open Bitwarden` returned blocked with category `password_manager` |
+
+---
+
 # Orb, cancel and ownership checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
