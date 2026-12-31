@@ -1,3 +1,18 @@
+# Conversation and floating-settings checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. This was a browser layout. The native floating window was not reopened in this pass.
+
+| Check | Current observation |
+|---|---|
+| R08.01 distinct text | The conversation showed `What is 2 + 2` and `2 + 2 = 4` |
+| R08.03 copy | Copy summary was present. After the click it showed Copied. No Retry button was present |
+| R08.04 cancel | `Send message to Maya on Slack saying hello` showed Preview only and no Approve plan. Cancel left status cancelled and `No external actions were taken` |
+| R08.08 status | The task card showed `completed` for the arithmetic answer. The filter row showed Completed |
+| R08.09 selection | The arithmetic answer text could be selected |
+| R09.02 browser | Floating assistant settings showed Show floating voice orb and Always on top. The always-on-top control said it is available in the Windows app. In the browser it floats inside the page |
+
+---
+
 # Composer checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. This was a browser layout.
