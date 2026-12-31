@@ -7,17 +7,17 @@ AX-02.1,VERIFIED,No microphone second monitor or phone was available. Native win
 AX-02.2,VERIFIED,An unfinished move stayed unknown after the app was killed. The check now settles it only when the window is at the intended rectangle. The live test and the installed kill both passed.
 AX-02.3,VERIFIED,A complete positioning command still runs without a review when no review is open. That choice stays recorded for the owner.
 AX-02.4,BLOCKED,Live providers need owner keys and approval to spend. No paid call was made.
-AX-03.1,NOT_RUN,A research-and-draft workflow was not run as a native task in this pass.
-AX-03.2,NOT_RUN,External send was not exercised.
-AX-03.3,NOT_RUN,A changed recipient or file was not exercised.
+AX-03.1,NOT_RUN,A Wikipedia query completed with four sources, and a separate local markdown file was written. The plan command itself returned assistant_plan and did not create that draft.
+AX-03.2,VERIFIED,Plan mode prepared a WhatsApp draft and executed nothing. After the engine restarted, the task was still planned and the audit had no send.
+AX-03.3,VERIFIED,Changing the recipient from John to Ravi raised the plan version and asked for a new review. The earlier approval returned 409. Nothing was sent.
 AX-03.4,NOT_RUN,A delayed adapter acknowledgement was not exercised.
 AX-04.1,VERIFIED,On the rebuilt install one Notepad was moved from the middle to the right half. Edge stayed put. History recorded ALLOW_SAFE_ACTION.
 AX-04.2,VERIFIED,Typing hello in Notepad asked first. The observer saw no window change.
 AX-04.3,VERIFIED,A phone approved a study layout and was then revoked. The replay returned 401. The observer saw no window move. The task was cancelled and no further action ran.
 AX-04.4,VERIFIED,files.sandbox was granted with scope storage.sandbox. After the engine restarted the same id, scope, granted flag and updated_at were read back. Messaging stayed off.
-AX-05.1,NOT_RUN,Approval replay from a second device was not repeated on this binary.
-AX-05.2,NOT_RUN,A plan edit after approval was not repeated on this binary.
-AX-05.3,NOT_RUN,Cancel of a queued plan was not repeated on this binary.
+AX-05.1,VERIFIED,After one device approved a typing request, a second device replayed the same approval and received 400. A second PC did not receive the job, and its forged result returned 404. The bound PC finished the job once. A second result returned 404.
+AX-05.2,VERIFIED,Editing the typed text raised the plan to version 2 and kept the review open. The earlier approval returned 409. No desktop job was queued.
+AX-05.3,VERIFIED,After the first step finished, cancel left that step completed and cancelled the next two. The PC received no second job.
 AX-05.4,VERIFIED,Killing the app after the first move left the reply missing. Verify did not repeat the move. Notepad stayed put.
 AX-06.1,VERIFIED,Two windows titled notes.txt were offered separately. The second moved and the first kept its rectangle.
 AX-06.2,VERIFIED,On the rebuilt install the chosen Notepad was closed and the same title opened again. The approval failed. The replacement, the other Notepad and Edge stayed where they were.
@@ -30,7 +30,7 @@ AX-07.4,VERIFIED,After the killed move Verify named only Edge. Undo put only Edg
 AX-08.1,VERIFIED,On the rebuilt install Undo after quit and reopen put Edge and Notepad back. The observer recorded both returns.
 AX-08.2,VERIFIED,On the rebuilt install the app was killed after Edge moved. Notepad never moved. Verify settled the Edge receipt once and Undo restored Edge.
 AX-08.3,VERIFIED,Notepad was moved away and back while Vayu stayed open. Undo left that Notepad and put Edge back.
-AX-08.4,IMPLEMENTED_NOT_VERIFIED,On the rebuilt install a damaged record was set aside and Undo moved nothing. The engine said the earlier PC was not connected. A second valid job beside one damaged receipt was checked only in the unit test.
+AX-08.4,VERIFIED,A native storage test damaged one receipt and kept a second receipt readable. The damaged receipt stayed unverified after reload. An earlier install check set a damaged record aside and Undo moved nothing.
 AX-09.1,VERIFIED,100 live stops: last letter p95 68 ms max 144 ms. The 95th percentile stayed within 100 ms.
 AX-09.2,VERIFIED,Stop after the first study move prevented the Notepad move.
 AX-09.3,NOT_RUN,Stop while waiting for a provider was not run. Paid providers were not used.
@@ -47,8 +47,8 @@ AX-12.1,FAILED,"All 2000 public utterances returned HTTP 200 in ask mode. The co
 AX-12.2,NOT_RUN,Six phrases outside the pack were sealed. Each returned assistant_plan. They were not scored by a separate evaluator against reserved expected labels.
 AX-12.3,VERIFIED,Move Notepad with two Notepad windows open ran nothing. The observer saw no move.
 AX-12.4,VERIFIED,The five study forms produced the same Edge-right and Notepad-left rectangles.
-AX-13.1,NOT_RUN,Speech corpus hashes were not replayed.
-AX-13.2,NOT_RUN,Held-out speech cases were not scored.
+AX-13.1,VERIFIED,All 60 FLEURS clip hashes matched the earlier manifest. File-mode replay matched all 60 earlier hypotheses. Word error stayed 9.1, 10.1 and 16.9 percent. The streaming product boundary returned different text on some clips.
+AX-13.2,NOT_RUN,Twenty-eight held-out Telugu command clips were scored in file mode. Word error was 64.5 percent and character error was 8.9 percent. English, Hindi, mixed clips, and an old decoder comparison were not run.
 AX-13.3,VERIFIED,Silence returned an empty draft. Malformed audio returned 422. A missing French model returned 409. The task list stayed empty.
 AX-13.4,BLOCKED,No microphone was available to end a capture.
 AX-14.1,BLOCKED,Wake word stayed off. Earlier measurements missed the 90 percent and 5 percent bar.
@@ -56,20 +56,20 @@ AX-14.2,BLOCKED,Mute and capture release need a microphone.
 AX-14.3,BLOCKED,No microphone device is present to show the unavailable state from hardware.
 AX-14.4,NOT_RUN,Push-to-talk with wake failure was not exercised.
 AX-15.1,VERIFIED,"A fresh pairing challenge created one device. Replay returned 409, the wrong account returned 403, and an expired challenge returned 410. The raw code was not recorded."
-AX-15.2,NOT_RUN,A revoked phone was not repeated.
+AX-15.2,VERIFIED,Revoking the phone cancelled its waiting review and cleared the approval. The old token then received 401. The PC received no job.
 AX-15.3,BLOCKED,No Android emulator or phone was used for overlay denial.
-AX-15.4,NOT_RUN,Duplicate commands after reconnect were not repeated.
+AX-15.4,VERIFIED,The same idempotency key returned the same task on a second send and again after the engine restarted. A second desktop result for the finished job returned 404.
 AX-16.1,VERIFIED,A secondary account requesting vault credentials received 403 and no configuration value.
-AX-16.2,NOT_RUN,Numbered credential gaps were not rechecked.
-AX-16.3,NOT_RUN,List-model without inference was not rechecked.
-AX-16.4,NOT_RUN,Credential deletion across restart was not rechecked.
-AX-17.1,NOT_RUN,An image task on a text model was not run.
-AX-17.2,NOT_RUN,Provider fallback was not run.
-AX-17.3,NOT_RUN,Shared capacity exhaustion was not run.
+AX-16.2,VERIFIED,Slots 1, 3 and 8 were stored under separate handles. Repeating slot 1 returned 409. An unrecognized provider returned 422. The list showed the three labels and none of the secrets.
+AX-16.3,NOT_RUN,The model list returned the local deterministic engine. No inference result was recorded from that listing. A denied live inference was not run.
+AX-16.4,VERIFIED,A deleted synthetic credential stayed absent after the engine restarted. The old handle returned 404. The list did not contain the secret.
+AX-17.1,VERIFIED,An image inspection with only the local text model returned supported false and no_vision_model_configured. No interpretation was returned.
+AX-17.2,NOT_RUN,A simulated 504 returned service_unavailable after one attempt. No second model completed the request.
+AX-17.3,NOT_RUN,Simulated quota exhaustion on two providers returned quota_exhausted and said the task was preserved. No unfinished task was left in a waiting state.
 AX-17.4,VERIFIED,No paid provider was called. Spending stayed unused.
 AX-18.1,VERIFIED,The injection fixture returned quarantined with one quarantined source. The task list did not change.
 AX-18.2,VERIFIED,Two supreme_e2e runs opened the cited Wikipedia page and found the quoted passage in that page. A search snippet is no longer kept as the citation.
-AX-18.3,NOT_RUN,The unavailable fixture returned unavailable with no evidence. A live discovery whose page then failed to open was not induced.
+AX-18.3,VERIFIED,The unavailable fixture returned unavailable with no evidence. A found page whose reader failed returned inaccessible, with no citation kept.
 AX-18.4,VERIFIED,A sparse Wikipedia query returned insufficient_evidence with no evidence. A live Python query completed with two opened citations.
 AX-19.1,FAILED,The kit reference matched 350 of 350 calculations. The product has no adapter for those seven fixture groups, so the separate product run matched 0.
 AX-19.2,IMPLEMENTED_NOT_VERIFIED,"pypdf read the PDF in order. openpyxl read the sheet and the SUM formula. The HTML kept slide order and had no script tag. Slides were not rendered, and script shaping was not checked."
@@ -80,12 +80,12 @@ AX-20.2,VERIFIED,A product file worker was stopped after the second destination 
 AX-20.3,VERIFIED,A path outside the grant and a symlink to a sentinel were refused. The sentinel text stayed SENTINEL.
 AX-20.4,VERIFIED,"After a rename, the destination was replaced. Rollback returned 409 and the replacement text stayed."
 AX-21.1,VERIFIED,"After the account filter, user B could not read, export, delete or wipe the owner preference. The owner preference remained. User B also could not list or grant permissions."
-AX-21.2,NOT_RUN,Disabling memory refused a new preference and the marker was not retained. The service was not restarted before a recall.
+AX-21.2,VERIFIED,After memory was turned off, a new preference was refused. After restart, memory stayed off, the refused marker was absent, and the earlier preference was still present.
 AX-21.3,VERIFIED,session_state kept an old result as history after sign-in and dropped a job that arrived after sign-out.
-AX-21.4,NOT_RUN,A diagnostic export was not inspected.
+AX-21.4,VERIFIED,A prompt marker, a preference marker and a vault secret were seeded. Diagnostics and the owner audit contained none of those markers. Diagnostics reported secrets_exposed false.
 AX-22.1,VERIFIED,A command with no text and a command with a numeric text both returned 422. A valid ask command returned 200.
-AX-22.2,NOT_RUN,Private-network fetch attempts were not replayed.
-AX-22.3,NOT_RUN,A forged job acknowledgement was not sent.
+AX-22.2,VERIFIED,HTTP and private HTTPS destinations returned 403. A redirect to 127.0.0.1 was rejected by the product redirect guard and was not added to the redirect chain.
+AX-22.3,VERIFIED,A second enrolled PC sent a completion for a job claimed by the first PC and received 404. The task stayed executing until the first PC reported once.
 AX-22.4,IMPLEMENTED_NOT_VERIFIED,The lost-receipt gap now has a live test. Other historical findings were not re-triaged.
 AX-23.1,IMPLEMENTED_NOT_VERIFIED,The installer built from this tree. Dependency versions were not compared with a clean machine.
 AX-23.2,NOT_RUN,A detect-secrets scan of the engine, desktop source, built client and Android source found no hits. A synthetic server-only marker was not introduced into a build.
@@ -93,7 +93,7 @@ AX-23.3,NOT_RUN,An SBOM was not produced.
 AX-23.4,VERIFIED,The installer is described as a test build. It is not called a signed release.
 AX-24.1,NOT_RUN,Crash injection at every stage was not run. The kit interruptions are a model only.
 AX-24.2,NOT_RUN,Two workers claiming one action was not exercised.
-AX-24.3,NOT_RUN,Late success after cancel was not exercised.
+AX-24.3,VERIFIED,After cancel, a late done report left the task cancelled and did not start the next step. A duplicate late report returned 404.
 AX-24.4,VERIFIED,On the rebuilt install a damaged move record was set aside and Undo moved nothing.
 AX-25.1,VERIFIED,The same 100-stop measurement met the 100 ms p95 limit.
 AX-25.2,VERIFIED,supreme_e2e kept the page usable with a 600 ms injected delay.
@@ -110,7 +110,7 @@ AX-27.4,BLOCKED,No physical phone was available.
 AX-28.1,IMPLEMENTED_NOT_VERIFIED,This ledger cites the runs above. The historical CSV was not re-sampled.
 AX-28.2,VERIFIED,Physical and live-provider gaps are not counted as passes.
 AX-28.3,VERIFIED,Kit checks field calculations and product runs are recorded separately.
-AX-28.4,VERIFIED,AX-12.1 and AX-19.1 are recorded as failed with the observed gap. The spreadsheet and account-isolation failures were fixed and rechecked. Release stays NOT READY.
+AX-28.4,VERIFIED,AX-12.1 and AX-19.1 are recorded as failed with the observed gap. Release stays NOT READY.
 AX-29.1,VERIFIED,Missing microphone evidence did not stop the window checks.
 AX-29.2,BLOCKED,"The Android 35 image and a debug APK are present. The emulator refused to start without hardware acceleration. A software run stayed offline and its CPU stopped advancing. Resume when the emulator reaches boot_completed."
 AX-29.3,VERIFIED,Each blocked row names the missing device or approval.

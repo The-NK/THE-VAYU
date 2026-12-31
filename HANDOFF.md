@@ -1,3 +1,30 @@
+# Approval, isolation and speech replay · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `04718b1`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 76, FAILED 2, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 6, NOT_RUN 23.
+
+- A second device could not replay an approval, and a second PC could not finish another PC's job.
+- A plan edit rejected the earlier approval. Cancel after the first step delivered no second job.
+- Revoking a phone cancelled its waiting review. The same idempotency key returned the same task after restart.
+- Vault slots 1, 3 and 8 stayed redacted. A duplicate returned 409. A deleted credential stayed gone after restart.
+- Memory stayed off after restart. Diagnostics omitted seeded markers.
+- Private fetches and a private redirect were rejected. A forged job result from another PC returned 404.
+- File-mode replay of 60 hashed FLEURS clips matched the earlier hypotheses. Word error stayed 9.1, 10.1 and 16.9 percent. The streaming product boundary returned different text on some clips.
+- Held-out Telugu command clips scored 64.5 percent word error. The other held-out languages were not run.
+
+## Known gaps
+
+- AX-12.1 failed because the product does not return route, intent, or argument for the 2000 phrases.
+- AX-19.1 failed because the product has no adapter for the seven calculation groups.
+- 23 AX gates are still unrun. 6 implemented gates still need a recheck.
+- The emulator did not boot. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+
+---
+
 # Spreadsheet rejection and account isolation · NOT READY
 
 Tested revision: `04718b1`, on `cursor/native-desktop-control-31a3`. The parent is `002f327`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

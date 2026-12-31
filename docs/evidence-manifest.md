@@ -1,3 +1,20 @@
+# Approval, isolation and speech replay · 30 December 2026
+
+Code under test `04718b1`. Windows Server 2022 virtual machine. Unit, API, file, speech and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 76. FAILED 2. NOT_RUN 23.
+
+| Check | Result |
+|---|---|
+| Approval replay | Second device replay returned 400. Second PC could not finish the job. Bound PC finished once |
+| Plan edit and cancel | Stale approval returned 409. Cancel after step one delivered no second job |
+| Revoke and reconnect | Revoked phone review cancelled. Same idempotency key returned the same task after restart |
+| Vault | Slots 1, 3 and 8 listed without secrets. Duplicate 409. Unknown provider 422 |
+| Speech file mode | 60 of 60 earlier hypotheses matched. WER 9.1, 10.1, 16.9 |
+| Speech streaming | Product boundary returned 200 for all 60 clips. Some transcripts differed from the file-mode benchmark |
+| Held-out Telugu | 28 clips, file-mode WER 64.5 percent. Other languages not run |
+| Phrases and calculations | AX-12.1 and AX-19.1 remain FAILED |
+
+---
+
 # Spreadsheet rejection and account isolation · 30 December 2026
 
 Revision `04718b1`. The parent is `002f327`. Windows Server 2022 virtual machine. Unit, API, file, and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 58. FAILED 2. NOT_RUN 40.
