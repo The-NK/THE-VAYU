@@ -1,3 +1,16 @@
+# Keyboard Stop and research evidence · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX-11.2 stayed NOT_RUN.
+
+| Check | Current observation |
+|---|---|
+| Keyboard Stop | After a keyboard grant and an Agent Open Notepad command, Tab reached Stop in 11 steps. Enter set the poll stop flag. The page said the stop was sent. Focus did not return to the command field |
+| Escape | Escape from the command field left focus on Command |
+| Notepad | The existing class-notes window stayed open. The claimed job was not executed |
+| Research | A quick Wikipedia query returned two evidence records with title, URL, retrieval time and source id. The provider label was encyclopedia_only. A loopback HTTP target returned 403 |
+
+---
+
 # Owner credentials and a second account · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. A synthetic secret was used and is not recorded here.
