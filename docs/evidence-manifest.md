@@ -1,3 +1,15 @@
+# Reduced motion and a 320 pixel layout · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-011 and AT-014 stayed NOT_RUN.
+
+| Check | Current observation |
+|---|---|
+| Reduced motion | Checking Reduced motion set data-reduced-motion true. A sample of page elements reported no running animation |
+| 320 px | Assistant, Settings and Activity each had horizontal overflow 0. On Assistant at 320 by 720, the command field started at y 804 |
+| Draft | A two-line Plan draft and Plan mode survived resize from 1280 to 390 and back. Going offline showed Offline and kept the same draft |
+
+---
+
 # Backend suite on 7ad9058 · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-001 stayed NOT_RUN.
