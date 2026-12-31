@@ -24,6 +24,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Private research fetches were refused. A PDF export opened and contained the requested sentence. DOCX stayed unsupported.
 - All 2997 historical IDs remain unique and present in the master. General web search stayed unconfigured and returned no evidence.
 - A bad skill manifest was rejected. Research records stayed isolated. Grouped CSV totals matched. A workbook opened with its total formula. Note search stayed inside the account. PPTX returned 422 with no file. Deploy stayed blocked.
+- Local model listing, a completed local command, and a simulated denial were recorded separately. A colliding file rename stayed unexecuted. The emulator stayed offline.
 
 ## Known gaps
 

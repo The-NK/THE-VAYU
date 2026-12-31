@@ -61,11 +61,11 @@ AX-15.3,BLOCKED,No Android emulator or phone was used for overlay denial.
 AX-15.4,VERIFIED,The same idempotency key returned the same task on a second send and again after the engine restarted. A second desktop result for the finished job returned 404.
 AX-16.1,VERIFIED,A secondary account requesting vault credentials received 403 and no configuration value.
 AX-16.2,VERIFIED,Slots 1, 3 and 8 were stored under separate handles. Repeating slot 1 returned 409. An unrecognized provider returned 422. The list showed the three labels and none of the secrets.
-AX-16.3,NOT_RUN,The model list returned vayu-local-rules-v1. A local connection check returned ok, and a local command completed. A simulated 401 on a different provider returned invalid credentials. The listed model itself was not given a denied inference.
+AX-16.3,NOT_RUN,"The model list returned vayu-local-rules-v1. A local connection check returned ok, and the command what is 2 + 2 completed as 2 + 2 = 4. A simulated 401 on that same listed model returned invalid_credentials. No live provider inference was attempted."
 AX-16.4,VERIFIED,A deleted synthetic credential stayed absent after the engine restarted. The old handle returned 404. The list did not contain the secret.
 AX-17.1,VERIFIED,An image inspection on this revision returned supported false and no_vision_model_configured. No interpretation was returned.
-AX-17.2,NOT_RUN,A simulated 504 returned service_unavailable after one attempt. No second model completed the request.
-AX-17.3,NOT_RUN,A simulated quota check on this revision returned quota_exhausted with a retry delay. No unfinished task was left in a waiting state.
+AX-17.2,NOT_RUN,A simulated 504 on the listed local model returned service_unavailable after one attempt. The catalog still listed only vayu-local-rules-v1, so no second model completed the request.
+AX-17.3,NOT_RUN,A simulated quota check returned quota_exhausted with a 120 second delay, and a second check returned quota_exhausted again. No unfinished task was created in a waiting state.
 AX-17.4,VERIFIED,No paid provider was called. Spending stayed unused.
 AX-18.1,VERIFIED,The injection fixture returned quarantined with one quarantined source. The task list did not change.
 AX-18.2,VERIFIED,Two supreme_e2e runs opened the cited Wikipedia page and found the quoted passage in that page. A search snippet is no longer kept as the citation.
@@ -89,7 +89,7 @@ AX-22.3,VERIFIED,A second enrolled PC sent a completion for a job claimed by the
 AX-22.4,IMPLEMENTED_NOT_VERIFIED,The lost-receipt gap now has a live test. Other historical findings were not re-triaged.
 AX-23.1,IMPLEMENTED_NOT_VERIFIED,"The clean checkout resolved React 18.3.1, Vite 6.4.6, Tauri 2.13.1, 437 Cargo packages and Kotlin stdlib 2.0.21. An expected inventory file was not compared, and the installed app was not replaced."
 AX-23.2,VERIFIED,"A new server marker was set, then the clean client and NSIS package were rebuilt. The client files, installer, release exe and engine log contained no copy of the marker."
-AX-23.3,NOT_RUN,"The engine declares fastapi, pydantic, pydantic-settings, uvicorn, cryptography and tzdata 2026.6. The clean checkout resolved React 18.3.1, Vite 6.4.6 and Tauri 2.13.1. Android resolved kotlin-stdlib 2.0.21 and still has no Gradle lockfile."
+AX-23.3,NOT_RUN,"Installed engine packages were fastapi 0.170.5, pydantic 2.14.4, pydantic-settings 2.16.4, uvicorn 0.58.0, cryptography 51.0.1 and tzdata 2026.6, with license metadata present. The desktop lockfile resolved React 18.3.1, Vite 6.4.6 and Tauri API 2.13.0. The product tree has no bundled font files. Android still has no Gradle dependency lockfile. Speech components live outside the candidate tree. Those omissions stay unresolved."
 AX-23.4,VERIFIED,The installer is described as a test build. It is not called a signed release.
 AX-24.1,NOT_RUN,"After a stored receipt, restart left the task completed. After a claim with no receipt, restart left the task uncertain and a late report returned 404. A window target-change cut was not run."
 AX-24.2,VERIFIED,Two polls were released together against one approved desktop job. One poll received the job and the other received none.
@@ -97,8 +97,8 @@ AX-24.3,VERIFIED,After cancel, a late done report left the task cancelled and di
 AX-24.4,VERIFIED,On the rebuilt install a damaged move record was set aside and Undo moved nothing.
 AX-25.1,VERIFIED,The same 100-stop measurement met the 100 ms p95 limit.
 AX-25.2,VERIFIED,supreme_e2e kept the page usable with a 600 ms injected delay.
-AX-25.3,NOT_RUN,Earlier memory rose from 60825600 to 62746624 bytes and stayed there. After eight cancelled open-Notepad tasks, the throwaway engine stayed at 58 handles. Memory was not remeasured in that run.
-AX-25.4,NOT_RUN,A restarted engine with a stored plan answered health in 1132 ms and returned that plan in 11 ms. A disconnected peer was not included.
+AX-25.3,NOT_RUN,On the listening engine process, working set moved from 61407232 bytes at idle to 62226432 after twelve completed ask tasks and stayed there. Handle count stayed 182. Cancelled tasks were not included in this sample.
+AX-25.4,NOT_RUN,After eight completed ask tasks and one pending plan, the restarted engine answered health in 1081 ms and returned that plan as planned in 2 ms. Nine tasks were listed. A disconnected peer was not restored.
 AX-26.1,VERIFIED,The rebuilt installer ran on this Windows Server 2022 virtual machine and arranged real windows.
 AX-26.2,VERIFIED,The observer recorded Edge and Notepad moves made by the installed app.
 AX-26.3,VERIFIED,Study space and the lost reply after a kill were repeated on the rebuilt install.

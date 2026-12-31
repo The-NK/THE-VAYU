@@ -1,3 +1,21 @@
+# Model checks, inventory, files and restart · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX statuses stayed open where the criterion was incomplete.
+
+| Check | Current observation |
+|---|---|
+| Local model | The list returned vayu-local-rules-v1. A local check returned ok. What is 2 + 2 completed as 2 + 2 = 4. A simulated 401 on that model returned invalid_credentials. A live provider was not called |
+| Timeout and quota | A simulated 504 returned service_unavailable after one attempt. A simulated quota returned quota_exhausted and a second check stayed exhausted. No second model and no waiting task were created |
+| Inventory | Engine package versions and licenses were read. No product font files were found. Android still has no Gradle dependency lockfile |
+| Files | The authorized list returned keep.txt only. A colliding rename preview was not ready and named destination_exists. The files stayed unchanged |
+| Formula export | The workbook stored `'=CMD()` as text |
+| Chart | The outlier chart response included the value 100 |
+| Restart | Health returned in 1081 ms and the pending plan returned as planned. A disconnected peer was not restored |
+| Memory | Working set moved from 61407232 to 62226432 bytes. Handles stayed 182. Cancelled tasks were not in that sample |
+| Emulator | emulator-5554 remained offline and its CPU stayed 0.046875 |
+
+---
+
 # Capabilities, missing project and a blocked deploy · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
