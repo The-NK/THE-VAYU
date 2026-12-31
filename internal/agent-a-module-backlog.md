@@ -22,20 +22,20 @@ Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT RE
 
 ## Continuation status
 
-- Android, voice, security, Windows, and UI slices are integrated after independent reruns.
-- The 320px Assistant intercept is fixed on this branch. A saved orb at `{x:16,y:16}` rendered at `{x:16,y:76}` and the Assistant click succeeded.
-- Windows live suite: full-suite `live_9` misses at p95 106 ms and 101 ms, quiet isolated pass at 86 ms, later full suite 38 passed with p95 63 ms. Gate stays 100 ms.
-- Device overlay behavior, real lock screen, second display, and microphone remain unobserved.
+- Presentation-mode private preview hiding is on this branch. The browser stand-in masked the task preview. This VM reported presentation mode false. Real presentation mode was not entered.
+- Android restore retry and single follow ownership are integrated. Coordinator rerun: 84 tests, 0 failures, 1 skipped.
+- Voice URL abort and re-synthesize abort are integrated. Coordinator voice gates: 47 passed. Wake stayed off.
+- Late logout, mixed-account lists, and orb snap persistence are integrated after independent reruns.
+- Device overlay behavior, real lock screen, second display, microphone, and real presentation mode remain unobserved.
 
 ## Next executable package
 
-1. P0 Windows: hide private orb previews in presentation mode (R138.09).
-2. P1 Android: retry task restore when the first `GET /tasks` fails.
-3. P1 UI: apply the stored `orbSnapEdge` to the in-page orb.
-4. P2 UI: settings section keyboard movement and remaining untranslated strings, without a full rewrite.
+1. Inspect each module for the next genuine hardware-independent defect and fix it if found.
+2. P2 UI: remaining untranslated strings, without a full rewrite.
+3. Do not re-probe missing hardware. Do not implement Agent B research cancel on this branch.
 
 ## External blockers
 
-- Android runtime, Docker, second display, microphone, NVDA, TalkBack, real lock screen
-- Agent B in-flight research cancel. Rechecked on `b041bd7`: cancel still requires a stored record, and the live query stores that record when it returns.
+- Android runtime, Docker, second display, microphone, NVDA, TalkBack, real lock screen, real presentation mode
+- Agent B in-flight research cancel. Rechecked on `5f62b44`: cancel still requires a stored record, and the live query stores that record when it returns.
 

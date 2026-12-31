@@ -16,8 +16,10 @@ This record uses observed evidence only. Release stays **NOT READY**.
 - Branch: `cursor/native-product-agent-a-be14`
 - PR: https://github.com/The-NK/THE-VAYU/pull/10
 - Head at the start of this continuation: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Immediate resume action: hide private orb previews in presentation mode, retry Android task restore after a failed `GET /tasks`, and snap the in-page orb to the stored edge. Do not re-probe missing hardware. Keep the live_9 gate at 100 ms.
+- Immediate resume action: continue the next hardware-independent defect in each module from the latest recovery head. Do not re-probe missing hardware. Keep the live_9 gate at 100 ms. Presentation mode, Android restore retry, and orb snap persistence were later integrated; see `docs/parallel/native-progress.md`.
 
 ## Later observed misses, not a stop
 
 This continuation reran the Windows live suite. The first full run missed `live_9` at p95 106 ms. A quiet isolated rerun passed at p95 86 ms. The second full run missed at p95 101 ms. The third full run passed 38 tests with p95 63 ms. The gate was not changed. Those misses are timing evidence, not a session timeout or quota event.
+
+Later browser misses, also not a stop: `session_state.mjs` again failed only the first case on the existing 5 second navigation timeout, and the rerun passed 17. A snap-persistence run failed to pair because the disposable engine returned `session_limit` 429. After that engine was restarted, pairing returned 200 and the persistence check passed. The run event log was read again and still contains only the pull-request creation event.

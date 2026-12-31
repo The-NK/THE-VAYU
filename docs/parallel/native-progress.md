@@ -124,8 +124,33 @@ The earlier coordinator full live run on the Windows worktree also missed `live_
 
 ## Agent B interface, rechecked
 
-Agent B head is now `b041bd71b5a5fc7f2028ad101a3efc9c426cc133`. `query` still creates a research id and cancel flag, then stores `_records` only when the query returns. `cancel()` still raises `research_not_found` when the record is absent. The request lock still wraps authenticated routes other than the recording path. The desktop can abort its own wait. That does not cancel the provider. Agent B was not edited.
+Agent B head is now `5f62b4450a99ac052b546a4565df558f579f47f8`. `query` still creates a research id and cancel flag, then stores `_records` only when the query returns. `cancel()` still raises `research_not_found` when the record is absent. The request lock still wraps authenticated routes other than the recording path. The desktop can abort its own wait. That does not cancel the provider. Agent B was not edited.
+
+## Later continuation after `5f1245a`
+
+Integrated only after coordinator reruns:
+
+- `ea8e70f`: presentation mode masks private task history and the native orb preview. The Windows query uses `SHQueryUserNotificationState` and treats only `QUNS_PRESENTATION_MODE` as presenting. This VM reported `presentation_mode=false`. Real presentation mode was not entered.
+- `9c5bd76`: Escape stops an in-flight research URL read and ignores a late preview.
+- `5958d8b` and `0e1358b`: task-list restore retries a failed `GET /tasks`, and one live follow owns each in-flight task. The restore-only commit `8865b28` failed the coordinator rerun: 83 tests, 1 failure, 1 skip. The isolated disconnect test failed again at the unchanged 15 second wait. After the follow-ownership fix, the coordinator rerun passed.
+- `859bcb9`: Escape and a new search abort an in-flight re-synthesize wait and ignore a late revision.
+- `55eae74`: a late logout cannot clear a newer sign-in, and a mixed-account task list is not shown.
+- `c042662` and `92bdf0d`: the in-page orb snaps to the chosen edge, and that edge stays in the settings object the app saves.
+
+| Check | Result |
+| --- | --- |
+| `cargo test --bin vayu-desktop` after presentation detection | 32 passed, 0 failed, 38 ignored. One earlier full run failed `a_stop_request_ends_the_step` while voice gates were running. The quiet rerun passed. |
+| `security_native.mjs` | 5 passed, including presentation masking. The stand-in now asks Vite to optimize the React client modules. |
+| `session_state.mjs` | First integrated run failed the first case on the existing 5 second navigation timeout. Rerun: 17 passed. Timeout was not raised. |
+| `voice_gates.mjs` | 47 stand-in cases passed. Wake stayed off. No microphone. |
+| Android `testDebugUnitTest --offline --rerun-tasks` | 84 tests, 0 failures, 1 skipped |
+| Diamond on rebuilt `http://127.0.0.1:8080` | Passed, including AT-014 |
+| `orb_snap_persist.mjs` on the rebuilt client | First attempt never reached Conversation because pairing returned `session_limit` 429. The disposable engine was restarted. Pairing then returned 200 and the persistence check passed. |
+| Windows live suite | Not rerun. Typing, click, Undo, and Stop paths were not changed. The 100 ms gate stays. |
+| Installed app | Not rebuilt for these native changes. |
+
+Agent B head is now `5f62b4450a99ac052b546a4565df558f579f47f8`. `cancel()` still looks up a stored record, and the live query stores that record when it returns. Agent B was not edited.
 
 ## Next independent action
 
-Hide private orb previews in presentation mode, retry Android task restore when `GET /tasks` first fails, and make the in-page orb honor the stored snap edge. Leave device certification open. Agent C can inspect this branch. Release stays **NOT READY**.
+Continue the next hardware-independent defect in each module. Leave device certification, real presentation mode, and Agent C inspection open. Release stays **NOT READY**.
