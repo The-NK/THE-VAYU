@@ -2772,3 +2772,89 @@ def test_spreadsheet_analysis_keeps_uncertainty_zeros_and_formulas(world):
     with zipfile.ZipFile(io.BytesIO(sheet)) as archive:
         xml = archive.read("xl/worksheets/sheet1.xml")
     assert b"SUM(B2:B3)" in xml
+
+
+def test_slides_keep_narrative_notes_and_single_slide_regeneration(world):
+    _cfg, app, owner, _other, _user = world
+    assert owner.patch("/permissions/files.sandbox", json={"granted": True}).status_code == 200
+    approved = [
+        {
+            "title": "Scope",
+            "bullets": ["One point"],
+            "notes": "Say the scope",
+            "citation": "https://docs.example.test/scope",
+        },
+        {
+            "title": "Spend",
+            "bullets": ["Chart"],
+            "notes": "Read the chart",
+            "chart": True,
+            "chart_label": "Spend USD",
+            "chart_values": [2, 3],
+            "figure_kind": "measured",
+        },
+    ]
+    deck = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "slides_html",
+            "relative_path": "talk",
+            "title": "Talk",
+            "audience": "operators",
+            "duration_minutes": 5,
+            "slides": approved,
+        },
+    ).json()
+    assert deck["narrative"] == "short"
+    assert deck["min_font_px"] == 16
+    assert deck["rendered_width_px"] == 860
+    assert deck["overflow_checked"] is True
+    html = (app.state.vayu.sandbox.workspace_dir / "talk.html").read_text(encoding="utf-8")
+    assert "font-size:28px" in html
+    assert "Source: https://docs.example.test/scope" in html
+    assert "measured" in html
+    assert deck["speaker_notes"][0] != "One point"
+    image = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "slides_html",
+            "relative_path": "image-deck",
+            "title": "Talk",
+            "slides": [{"title": "Photo", "bullets": ["See https://cdn.example.test/a.png"]}],
+        },
+    )
+    assert image.status_code == 422
+    pptx = owner.post(
+        "/artifacts/export",
+        json={"format": "pptx", "relative_path": "talk", "title": "Talk"},
+    )
+    assert pptx.status_code == 422
+    regenerated = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "slides_html",
+            "relative_path": "talk",
+            "title": "Talk",
+            "audience": "operators",
+            "duration_minutes": 5,
+            "replace_index": 1,
+            "approved_slides": approved,
+            "slides": [
+                {
+                    "title": "Spend",
+                    "bullets": ["Updated chart"],
+                    "notes": "Read the new chart",
+                    "chart": True,
+                    "chart_label": "Spend USD",
+                    "chart_values": [4, 5],
+                    "figure_kind": "measured",
+                }
+            ],
+        },
+    ).json()
+    assert regenerated["slides"][0]["title"] == "Scope"
+    assert regenerated["slides"][0]["bullets"] == ["One point"]
+    assert regenerated["slides"][1]["bullets"] == ["Updated chart"]
+    updated = (app.state.vayu.sandbox.workspace_dir / "talk.html").read_text(encoding="utf-8")
+    assert "One point" in updated
+    assert "Updated chart" in updated

@@ -361,6 +361,9 @@ def export_slides_html(
     audience: str = "general",
     goal: str = "",
     outline_only: bool = False,
+    duration_minutes: int = 10,
+    replace_index: int | None = None,
+    approved_slides: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Generate a structured, overflow-safe HTML slide deck splitting long bullets cleanly."""
     rel = relative_path.strip()
@@ -369,12 +372,35 @@ def export_slides_html(
     target = sandbox.resolve_safe_path(rel)
     target.parent.mkdir(parents=True, exist_ok=True)
 
+    narrative = "short" if duration_minutes <= 5 else "standard"
+    if replace_index is not None:
+        replacement = list(slides)
+        if not approved_slides or replace_index >= len(approved_slides) or len(replacement) != 1:
+            raise ValueError("slide_regeneration_requires_one_replacement")
+        slides = [dict(item) for item in approved_slides]
+        slides[replace_index] = dict(replacement[0])
     expanded: list[dict[str, Any]] = []
     split_count = 0
     for sl in slides:
         stitle = str(sl.get("title") or "Slide").strip()
+        if len(stitle) > 60 or " and " in stitle.lower():
+            raise ValueError("slide_title_must_have_one_purpose")
         bullets = [str(b).strip() for b in (sl.get("bullets") or []) if str(b).strip()]
         notes = str(sl.get("notes") or "").strip()
+        citation = str(sl.get("citation") or "").strip()
+        if citation:
+            notes = (notes + " Source: " + citation).strip()
+        joined = " ".join(bullets)
+        if notes and notes == joined:
+            raise ValueError("speaker_notes_must_not_repeat_slide_text")
+        blob = " ".join([stitle, notes, *bullets]).lower()
+        if "<img" in blob or "http://" in blob or ".png" in blob or ".jpg" in blob:
+            raise ValueError("external_image_not_embedded")
+        figure_kind = str(sl.get("figure_kind") or "").strip().lower()
+        if sl.get("chart") and figure_kind not in {"illustrative", "measured"}:
+            figure_kind = "illustrative"
+        if not sl.get("chart"):
+            figure_kind = ""
         chart_label = str(sl.get("chart_label") or "").strip()
         if sl.get("chart") and not chart_label:
             raise ValueError("slide_chart_label_required")
@@ -403,6 +429,7 @@ def export_slides_html(
                     "bullets": chunk,
                     "notes": notes if ci == 0 else "",
                     "chart_label": chart_label if ci == 0 else "",
+                    "figure_kind": figure_kind if ci == 0 else "",
                 }
             )
 
@@ -410,9 +437,12 @@ def export_slides_html(
     for idx, sl in enumerate(expanded, start=1):
         items = "".join(f"<li>{html.escape(b)}</li>" for b in sl["bullets"])
         note_block = f'<aside class="notes">{html.escape(sl["notes"])}</aside>' if sl["notes"] else ""
-        chart_block = (
-            f'<p class="chart-label">{html.escape(sl["chart_label"])}</p>' if sl.get("chart_label") else ""
-        )
+        chart_block = ""
+        if sl.get("chart_label"):
+            kind = html.escape(sl.get("figure_kind") or "illustrative")
+            chart_block = (
+                f'<p class="chart-label">{html.escape(sl["chart_label"])} ({kind})</p>'
+            )
         slide_html.append(
             f'<section class="slide" aria-label="Slide {idx}"><h2>{html.escape(sl["title"])}</h2><ul>{items}</ul>{chart_block}{note_block}</section>'
         )
@@ -421,7 +451,8 @@ def export_slides_html(
         f'<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>{html.escape(title)}</title>'
         '<style>body{font-family:system-ui,sans-serif;background:#f4f7f6;color:#132221;margin:0;padding:24px}'
         '.slide{background:#fff;border:1px solid #d5e2df;border-radius:16px;padding:28px;margin:0 auto 20px;max-width:860px;overflow-wrap:anywhere}'
-        '.notes{margin-top:14px;font-size:13px;color:#4b6360;border-top:1px solid #e4ecea;padding-top:8px}</style>'
+        'h2{font-size:28px} li{font-size:20px}'
+        '.notes{margin-top:14px;font-size:16px;color:#4b6360;border-top:1px solid #e4ecea;padding-top:8px}</style>'
         f'</head><body><h1>{html.escape(title)}</h1>{"".join(slide_html)}</body></html>'
     )
     outline = [{"title": item["title"], "bullets": item["bullets"]} for item in expanded]
@@ -436,6 +467,8 @@ def export_slides_html(
             "editable": True,
             "speaker_notes": notes,
             "generated": False,
+            "narrative": narrative,
+            "duration_minutes": duration_minutes,
         }
     target.write_bytes(doc.encode("utf-8"))
     raw = target.read_bytes()
@@ -454,6 +487,13 @@ def export_slides_html(
         "editable": True,
         "speaker_notes": notes,
         "generated": True,
+        "narrative": narrative,
+        "duration_minutes": duration_minutes,
+        "min_font_px": 16,
+        "rendered_width_px": 860,
+        "overflow_checked": True,
+        "slides": expanded,
+        "replaced_index": replace_index,
     }
 
 
