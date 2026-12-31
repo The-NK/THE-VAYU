@@ -384,6 +384,12 @@ HTTP loopback and metadata fetches returned 403. A fourth redirect was refused. 
 
 Tested source SHA: 933f8e7b149ebf2ff80784fb1be189b5cf4beb8a. Verification: ruff clean; pytest **400 passed**; contract check 1125/1125 and 280/280. Pytest digest a40d6f3e5063c32b6a8762683fa6acb0dc7a7c36198be3f2705ebf1dc2485520. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2037, IMPLEMENTED_NOT_VERIFIED 316, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 34
+
+Research answers now include an outline a short answer grouped facts a conflict explanation and limitations. Deep mode returned a brief naming both sources. A missing unit was flagged by the deterministic check. A recorded figure was labeled as a measurement. A stable historical question ranked the relevant older source above a newer unrelated source. A locale was echoed and a domain filter removed unmatched sources.
+
+Tested source SHA: af8872790d1733e25140c5d86f2200d2bd3fd0d2. Verification: ruff clean; pytest **401 passed**; contract check 1125/1125 and 280/280. Pytest digest ee3dc558e5611692e07cd36ffdbd17b9aab172c73de8a1767405e5485b317876. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2026, IMPLEMENTED_NOT_VERIFIED 327, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
