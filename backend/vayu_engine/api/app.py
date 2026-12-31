@@ -20,7 +20,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from vayu_engine.agent.orchestrator import AgentMode, AgentOrchestrator, TaskSession
@@ -43,7 +43,7 @@ from vayu_engine.providers.nvidia import inventory as nvidia_inventory
 from vayu_engine.providers.router import ProviderRouter
 from vayu_engine.providers.vault import OwnerCredentialVault, VaultConflictError, VaultError
 from vayu_engine.research.providers import provider_capabilities
-from vayu_engine.research.retrieval import PublicSourceRetriever
+from vayu_engine.research.retrieval import PublicSourceRetriever, extract_pdf_pages
 from vayu_engine.research.search import ResearchEngine, ResearchSecurityError, compare_options
 from vayu_engine.safety.policy_engine import PolicyEngine
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
@@ -410,6 +410,7 @@ class ExportArtifactRequest(BaseModel):
     audience: str = Field(default="general", max_length=80)
     goal: str = Field(default="", max_length=160)
     outline_only: bool = False
+    intent: str = Field(default="report", pattern="^(report|memo|checklist)$")
 
 
 class ReviseArtifactRequest(BaseModel):
@@ -1624,6 +1625,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     title=req.title,
                     sections=secs,
                     citations=req.citations,
+                    intent=req.intent,
                 )
             if fmt == "xlsx":
                 return export_xlsx(
@@ -1672,6 +1674,42 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(404, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+    def _artifact_bytes(request: Request, relative_path: str) -> tuple[str, bytes]:
+        sandbox = runtime.tools.sandbox_for_account(req_account(request))
+        try:
+            target = sandbox.resolve_safe_path(relative_path)
+        except SandboxViolationError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        if not target.is_file():
+            raise HTTPException(404, "artifact_not_found")
+        return relative_path, target.read_bytes()
+
+    @app.get("/artifacts/preview")
+    def api_preview_artifact(request: Request, path: str = Query(min_length=1, max_length=160)) -> dict[str, Any]:
+        rel, data = _artifact_bytes(request, path)
+        body: dict[str, Any] = {
+            "path": rel,
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "size_bytes": len(data),
+            "revision_bytes": len(data),
+        }
+        if data.startswith(b"%PDF-"):
+            parsed = extract_pdf_pages(data)
+            body["page_count"] = len(parsed["pages"])
+            body["text"] = "\n".join(page["text"] for page in parsed["pages"])
+        else:
+            body["text"] = data.decode("utf-8", errors="replace")
+        return body
+
+    @app.get("/artifacts/download")
+    def api_download_artifact(request: Request, path: str = Query(min_length=1, max_length=160)) -> Response:
+        _rel, data = _artifact_bytes(request, path)
+        return Response(
+            content=data,
+            media_type="application/octet-stream",
+            headers={"X-Vayu-SHA256": hashlib.sha256(data).hexdigest()},
+        )
 
     def require_notes_write(account_id: str, device_id: str | None = None) -> None:
         if not runtime.memory.permission_granted("files.sandbox", account_id, device_id):

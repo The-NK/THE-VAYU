@@ -2648,3 +2648,75 @@ def test_bulk_files_stay_authorized_hashed_and_reversible(world, monkeypatch):
     ).json()
     assert rolled["status"] == "rolled_back"
     assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
+
+
+def test_document_export_keeps_template_revision_and_limits(world):
+    _cfg, app, owner, _other, user = world
+    assert owner.patch("/permissions/files.sandbox", json={"granted": True}).status_code == 200
+    exported = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "pdf",
+            "relative_path": "quality",
+            "title": "Quality",
+            "intent": "checklist",
+            "sections": [
+                {"heading": "Measured", "body": "Pads cost 2", "kind": "source"},
+                {"heading": "Notes", "body": "Check the count", "kind": "narrative"},
+                {"heading": "Table", "body": "| Item | Cost |\n| Pads | 2 |", "kind": "source"},
+            ],
+        },
+    ).json()
+    assert exported["content_model"]["template"] == "checklist"
+    assert "Source-backed:" in exported["content_model"]["sections"][0]["body"]
+    assert "Generated narrative:" in exported["content_model"]["sections"][1]["body"]
+    assert exported["content_model"]["sections"][0]["body"].startswith("- ")
+    assert exported["content_model"]["sections"][2]["table"]
+    assert exported["page_width"] == 612
+    assert exported["page_height"] == 792
+    assert exported["font"] == "Courier"
+    assert exported["reading_order"] == ["Measured", "Notes", "Table"]
+    assert exported["clipped"] is False
+    assert exported["overflow"] is False
+    pdf_bytes = (app.state.vayu.sandbox.workspace_dir / "quality.pdf").read_bytes()
+    assert pdf_bytes.startswith(b"%PDF-1.4")
+    preview = owner.get("/artifacts/preview", params={"path": "quality.pdf"}).json()
+    download = owner.get("/artifacts/download", params={"path": "quality.pdf"})
+    assert preview["sha256"] == exported["sha256"]
+    assert download.headers["x-vayu-sha256"] == preview["sha256"]
+    assert download.content == pdf_bytes
+    assert "Source-backed:" in preview["text"]
+    assert "Generated narrative:" in preview["text"]
+    foreign = user.get("/artifacts/preview", params={"path": "quality.pdf"})
+    assert foreign.status_code == 404
+    bad_unicode = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "pdf",
+            "relative_path": "unicode",
+            "title": "Unicode",
+            "sections": [{"heading": "Name", "body": "\u4e2d"}],
+        },
+    )
+    assert bad_unicode.status_code == 422
+    docx = owner.post(
+        "/artifacts/export",
+        json={"format": "docx", "relative_path": "letter", "title": "Letter"},
+    )
+    assert docx.status_code == 422
+    assert "zero fake files" in docx.json()["detail"]
+    source = owner.post(
+        "/artifacts/export",
+        json={"format": "md", "relative_path": "history", "title": "History", "content": "Original"},
+    ).json()
+    revised = owner.post(
+        "/artifacts/revise",
+        json={
+            "source_path": "history.md",
+            "target_path": "history-copy.md",
+            "revised_content": "Original\nRevised",
+        },
+    ).json()
+    assert revised["revision"] == 2
+    assert revised["history"][0]["sha256"] == source["sha256"]
+    assert revised["original_unchanged"] is True

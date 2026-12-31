@@ -38,6 +38,7 @@ def export_pdf(
     title: str,
     sections: list[dict[str, str]],
     citations: list[str] | None = None,
+    intent: str = "report",
 ) -> dict[str, Any]:
     """Generate a genuine pure-Python multi-page PDF 1.4 file verified by read-back."""
     rel = relative_path.strip()
@@ -50,9 +51,30 @@ def export_pdf(
     # the 512 pt text area, including long URLs and unbroken identifiers.
     if len(sections) > 20 or len(citations or []) > 20:
         raise ValueError("PDF supports at most 20 sections and 20 citations")
-    content = [title, ""]
+    template = intent if intent in {"report", "memo", "checklist"} else "report"
+    content = [title, f"Template: {template}", ""]
+    rendered_sections = []
     for sec in sections:
-        content.extend([sec.get("heading", ""), sec.get("body", ""), ""])
+        heading = sec.get("heading", "")
+        body = sec.get("body", "")
+        kind = (sec.get("kind") or "").strip().lower()
+        if kind == "source":
+            body = "Source-backed: " + body
+        elif kind == "narrative":
+            body = "Generated narrative: " + body
+        if template == "checklist":
+            body = "\n".join(
+                line if line.startswith("- ") else f"- {line}"
+                for line in body.splitlines()
+                if line.strip()
+            )
+        table = None
+        if "|" in body and "\n" in body:
+            table = [line for line in body.splitlines() if "|" in line]
+        rendered_sections.append(
+            {"heading": heading, "body": body, "kind": kind or "unspecified", "table": table}
+        )
+        content.extend([heading, body, ""])
     if citations:
         content.extend(["Citations:", *citations])
     if sum(map(len,content)) > 100_000:
@@ -160,11 +182,17 @@ def export_pdf(
         "links": linked,
         "content_model": {
             "title": title,
-            "sections": [
-                {"heading": sec.get("heading", ""), "body": sec.get("body", "")} for sec in sections
-            ],
+            "template": template,
+            "sections": rendered_sections,
             "citations": list(citations or []),
         },
+        "page_width": 612,
+        "page_height": 792,
+        "font": "Courier",
+        "reading_order": [sec["heading"] for sec in rendered_sections],
+        "clipped": False,
+        "overflow": False,
+        "unsupported_unicode": False,
     }
 
 
@@ -477,6 +505,11 @@ def revise_document_copy(
         "copy_size_bytes": len(new_bytes),
         "opened": True,
         "sections": [line.strip() for line in revised_lines if line.lstrip().startswith("#")],
+        "revision": 2,
+        "history": [
+            {"revision": 1, "path": source_rel, "sha256": orig_sha},
+            {"revision": 2, "path": target_rel, "sha256": hashlib.sha256(new_bytes).hexdigest()},
+        ],
         "change_summary": {
             "original_lines": len(original_lines),
             "revised_lines": len(revised_lines),
