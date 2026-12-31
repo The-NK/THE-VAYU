@@ -41,8 +41,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
 use windows::Win32::UI::Shell::{
     BHID_EnumItems, FOLDERID_AppsFolder, IEnumShellItems, IShellItem, IShellItem2,
-    SHGetKnownFolderItem, ShellExecuteW, KF_FLAG_DEFAULT, SIGDN_NORMALDISPLAY,
-    SIGDN_PARENTRELATIVEPARSING,
+    SHGetKnownFolderItem, SHQueryUserNotificationState, ShellExecuteW, KF_FLAG_DEFAULT,
+    QUNS_PRESENTATION_MODE, SIGDN_NORMALDISPLAY, SIGDN_PARENTRELATIVEPARSING,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumWindows, GetClassNameW, GetCursorPos, GetForegroundWindow,
@@ -402,6 +402,16 @@ pub fn wait_until(limit: Duration, mut ready: impl FnMut() -> bool) -> bool {
         std::thread::sleep(Duration::from_millis(40));
     }
     ready()
+}
+
+/// True only while Windows reports presentation mode.
+pub fn presentation_mode() -> bool {
+    unsafe {
+        matches!(
+            SHQueryUserNotificationState(),
+            Ok(state) if state == QUNS_PRESENTATION_MODE
+        )
+    }
 }
 
 /// False on the lock screen, sign-in screen and UAC prompt.

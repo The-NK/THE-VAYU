@@ -426,7 +426,7 @@ pub fn control_blocked(label: &str) -> bool {
 #[cfg(windows)]
 pub use layout::{forget_offers, keep_in as keep_moves_in, watch};
 #[cfg(windows)]
-pub use win::{installed_apps, on_user_desktop, run};
+pub use win::{installed_apps, on_user_desktop, presentation_mode, run};
 
 #[cfg(not(windows))]
 pub fn installed_apps(_allowed: &[String]) -> Vec<App> {
@@ -441,6 +441,11 @@ pub fn run(_action: Action, _ticket: Ticket, _allowed: &[String], _line: &StopLi
 #[cfg(not(windows))]
 pub fn on_user_desktop() -> bool {
     true
+}
+
+#[cfg(not(windows))]
+pub fn presentation_mode() -> bool {
+    false
 }
 
 #[cfg(not(windows))]
@@ -554,5 +559,11 @@ mod tests {
         assert!(stop(&Ticket::new("c", 0)).is_ok());
         // Older than this run of Vayu, so nothing here can vouch for it.
         assert_eq!(stop(&Ticket::new("d", u64::MAX)), Err(Outcome::Stopped));
+    }
+
+    #[test]
+    fn presentation_mode_query_returns_without_changing_the_desktop() {
+        let presenting = presentation_mode();
+        println!("presentation_mode={presenting}");
     }
 }

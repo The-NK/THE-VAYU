@@ -153,6 +153,11 @@ pub fn overlay_allowed(on_user_desktop: bool) -> bool {
     on_user_desktop
 }
 
+/// Private transcript and task previews stay off the screen in presentation mode.
+pub fn private_preview_allowed(presenting: bool) -> bool {
+    !presenting
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -241,5 +246,11 @@ mod tests {
     fn overlay_stays_off_when_the_user_desktop_is_unavailable() {
         assert!(overlay_allowed(true));
         assert!(!overlay_allowed(false));
+    }
+
+    #[test]
+    fn private_previews_stay_hidden_in_presentation_mode() {
+        assert!(private_preview_allowed(false));
+        assert!(!private_preview_allowed(true));
     }
 }

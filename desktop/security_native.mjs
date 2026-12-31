@@ -19,7 +19,15 @@ function gate() {
 const server = await createServer({
   server: { host: "127.0.0.1", port: 0 },
   logLevel: "error",
-  optimizeDeps: { noDiscovery: true, include: [] },
+  optimizeDeps: {
+    include: [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-dev-runtime",
+      "react/jsx-runtime",
+    ],
+  },
 });
 await server.listen();
 const origin = server.resolvedUrls.local[0];
@@ -203,6 +211,22 @@ const cases = {
     await t.signIn("b");
     await t.page.getByRole("heading", { name: "b-only" }).waitFor();
     assert.doesNotMatch(await t.page.locator("body").innerText(), /a-only/);
+    await t.context.close();
+  },
+
+  async "presentation mode hides the private task preview"() {
+    const t = await open();
+    await t.signIn("a");
+    await t.page.getByRole("heading", { name: "a-only" }).waitFor();
+    await t.page.evaluate(() =>
+      window.fire("pc-status", { ...window.pcStatus, presentation_mode: true }),
+    );
+    await t.page.getByText("Presentation mode is on, so task history stays masked.").waitFor();
+    assert.equal(await t.page.getByRole("heading", { name: "a-only" }).count(), 0);
+    await t.page.evaluate(() =>
+      window.fire("pc-status", { ...window.pcStatus, presentation_mode: false }),
+    );
+    await t.page.getByRole("heading", { name: "a-only" }).waitFor();
     await t.context.close();
   },
 };

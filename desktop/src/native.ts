@@ -24,6 +24,7 @@ export interface PcStatus {
   open_keys: string[];
   stop_keys: string[];
   key_errors: string[];
+  presentation_mode?: boolean;
 }
 export interface PcApp {
   id: string;

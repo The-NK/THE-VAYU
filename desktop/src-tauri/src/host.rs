@@ -65,6 +65,8 @@ pub struct Host {
     dragging: AtomicBool,
     /// True when the orb was hidden because the user desktop is locked or showing a secure prompt.
     lock_hidden: AtomicBool,
+    /// Last announced presentation-mode state, so a change can refresh the client.
+    presenting: AtomicBool,
     moved_at: Mutex<Option<Instant>>,
     key_errors: Mutex<Vec<String>>,
     ticks: AtomicU64,
@@ -82,6 +84,7 @@ pub struct Status {
     open_keys: &'static [&'static str],
     stop_keys: &'static [&'static str],
     key_errors: Vec<String>,
+    presentation_mode: bool,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -126,6 +129,7 @@ impl Host {
             expanded: AtomicBool::new(false),
             dragging: AtomicBool::new(false),
             lock_hidden: AtomicBool::new(false),
+            presenting: AtomicBool::new(false),
             moved_at: Mutex::new(None),
             key_errors: Mutex::new(Vec::new()),
             ticks: AtomicU64::new(0),
@@ -160,6 +164,7 @@ impl Host {
             open_keys: OPEN_KEYS,
             stop_keys: STOP_KEYS,
             key_errors: lock(&self.key_errors).clone(),
+            presentation_mode: control::presentation_mode(),
         }
     }
 }
@@ -686,6 +691,10 @@ fn background(app: AppHandle) {
             hide_for_lock(&app);
         } else {
             reveal_after_lock(&app);
+        }
+        let presenting = control::presentation_mode();
+        if host.presenting.swap(presenting, Ordering::SeqCst) != presenting {
+            announce(&app);
         }
         control::watch();
         if last_tick.elapsed() < TICK {

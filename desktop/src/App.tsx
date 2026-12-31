@@ -196,9 +196,14 @@ export function App() {
   const focus = focusOf(history, Date.now());
   const showTasks = async () => {
     const mine = signIn.current;
-    const list = await vayuApi.listTasks();
-    if (mine !== signIn.current) return;
-    setHistory((old) => listed(old, list));
+    try {
+      const list = await vayuApi.listTasks();
+      if (mine !== signIn.current) return;
+      setHistory((old) => listed(old, list));
+    } catch (e) {
+      if (mine !== signIn.current) return;
+      throw e;
+    }
   };
   const lostSession = (e: unknown) => {
     if (!(e instanceof ApiError) || ![401, 426].includes(e.code)) return;
@@ -207,6 +212,8 @@ export function App() {
   };
   const refreshTasks = () => void showTasks().catch(lostSession);
   const pcControl = usePcControl(paired, refreshTasks, notice, lostSession);
+  const presenting = !!pcControl.status?.presentation_mode;
+  const maskPrivate = hidePrivate || presenting;
 
   // A step on the PC finishes later, and another device can answer a request, so watch until it settles.
   const unsettled =
@@ -554,6 +561,7 @@ export function App() {
         : {text, due: dueMs, key: crypto.randomUUID()};
       pendingReminder.current = pending;
       void run(async () => {
+        const mine = signIn.current;
         const item = await vayuApi.createReminder({
           title: reminder[3],
           due_at: new Date(pending.due).toISOString(),
@@ -561,7 +569,7 @@ export function App() {
           private: settings.privateNotifications,
           idempotency_key: pending.key,
         });
-        if (pendingReminder.current !== pending) return;
+        if (mine !== signIn.current || pendingReminder.current !== pending) return;
         pendingReminder.current = null;
         setReminders((prev) => [...prev.filter((r) => r.reminder_id !== item.reminder_id), item]);
         setInput((old) => old.trim() === text ? "" : old);
@@ -592,6 +600,7 @@ export function App() {
     }
     setHistory(acknowledged);
     void run(async () => {
+      const mine = signIn.current;
       const controller = new AbortController();
       work.current = controller;
       if (retry.current.text !== text) {
@@ -605,6 +614,7 @@ export function App() {
         status,
         mode,
       );
+      if (mine !== signIn.current) return;
       retry.current = { text: "", id: "" };
       setHistory((old) => answered(old, result.task));
       measure(
@@ -665,18 +675,20 @@ export function App() {
       state: orbState,
       busy,
       micActive: voice.micActive,
-      text: link
-        ? "Open Vayu to review this link."
-        : message ||
-          voice.phase ||
-          phase ||
-          input ||
-          focus.task?.summary ||
-          (focus.kind === "waiting"
-            ? "An earlier request is waiting. Open Vayu to review it."
-            : "What’s on your mind?"),
+      text: presenting
+        ? "Private preview hidden during presentation."
+        : link
+          ? "Open Vayu to review this link."
+          : message ||
+            voice.phase ||
+            phase ||
+            input ||
+            focus.task?.summary ||
+            (focus.kind === "waiting"
+              ? "An earlier request is waiting. Open Vayu to review it."
+              : "What’s on your mind?"),
       approval:
-        focus.kind === "review" && focus.task.approval_id
+        !presenting && focus.kind === "review" && focus.task.approval_id
           ? {
               id: focus.task.approval_id,
               prompt: focus.task.summary,
@@ -685,7 +697,7 @@ export function App() {
             }
           : null,
       choice:
-        focus.kind === "review" && openChoice
+        !presenting && focus.kind === "review" && openChoice
           ? { task: focus.task.task_id, prompt: focus.task.summary, options: openChoice.choices }
           : null,
       undo: focus.kind === "result" && focus.task.undoable ? focus.task.task_id : null,
@@ -911,7 +923,9 @@ export function App() {
           <article role="status" key={r.reminder_id}>
             <Bell aria-hidden="true" /> Due now · {r.private || settings.privateNotifications ? "Private reminder alert" : r.title}
             <button disabled={busy} onClick={() => change(async () => {
+              const mine = signIn.current;
               const updated = await vayuApi.updateReminder(r.reminder_id, {status: "completed"});
+              if (mine !== signIn.current) return;
               setReminders((old) => old.map((entry) => entry.reminder_id === updated.reminder_id ? updated : entry));
             })}>Dismiss</button>
           </article>
@@ -1181,11 +1195,12 @@ export function App() {
               </button>
               <button
                 type="button"
-                aria-pressed={hidePrivate}
+                aria-pressed={maskPrivate}
                 aria-label="Hide private previews"
+                disabled={presenting}
                 onClick={() => setHidePrivate((v) => !v)}
               >
-                {hidePrivate ? "Show private previews" : "Hide private previews"}
+                {maskPrivate ? "Show private previews" : "Hide private previews"}
               </button>
               <select
                 aria-label="Filter tasks by status"
@@ -1219,9 +1234,12 @@ export function App() {
               </button>
             </div>
             <small>{[voice.timing, metric].filter(Boolean).join(" · ")}</small>
-            {hidePrivate && (
+            {maskPrivate && (
               <div className="review-box" role="status">
-                <strong>Private previews hidden.</strong> Sensitive task history is masked on shared screens.
+                <strong>Private previews hidden.</strong>{" "}
+                {presenting
+                  ? "Presentation mode is on, so task history stays masked."
+                  : "Sensitive task history is masked on shared screens."}
               </div>
             )}
             {!tasks.length && (
@@ -1233,13 +1251,13 @@ export function App() {
                 </p>
               </div>
             )}
-            {tasks.length > 0 && visibleTasks.length === 0 && !hidePrivate && (
+            {tasks.length > 0 && visibleTasks.length === 0 && !maskPrivate && (
               <div className="empty" role="status">
                 <b>No matching commands</b>
                 <p>Clear the search or choose All tasks to see the rest of this history.</p>
               </div>
             )}
-            {!hidePrivate &&
+            {!maskPrivate &&
               visibleTasks.map((t) => (
                 <TaskCard
                   key={t.task_id}
@@ -1396,7 +1414,9 @@ export function App() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   change(async () => {
+                    const mine = signIn.current;
                     await vayuApi.preference(pref, value);
+                    if (mine !== signIn.current) return;
                     key("");
                     edit("");
                   });
