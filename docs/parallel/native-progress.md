@@ -8,7 +8,7 @@ Private checkpoint on the isolated Agent A branch. The central AX ledger and his
 - Worktree: `C:\agent\worktrees\native-security`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - Parent Agent A head: `4b458602cf602110efeb434aeb7ed0cbe46b52da` on `cursor/native-product-agent-a-3c3f`
-- Tested product revision: `c4fae9aab8a9b43eeb9054d5e4c20ed72a26aab9`
+- Tested product revision: `9cf7b39deb5f43ef30cd44a84b2c17ee200b0965`
 - Documentation revision: this checkpoint commit, recorded after the product commit
 - Runner: Windows Server 2022 VM, one interactive desktop, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator attached. `adb devices` listed no device.
 - Toolchain observed this run: rustc 1.101.0, cargo 1.101.0, Node v22.24.0, Python 3.12.10, OpenJDK 21.0.13, Edge used as the browser executable
@@ -122,6 +122,19 @@ Retest after the later repair:
 | Secret handling inspection | Android sources have no `Log.` calls; pairing key is not stored in desktop settings; `allowBackup=false` |
 | Overlay and microphone denial | source checks only. No Android runtime was available to deny those grants |
 
+A later check on `bb2f555` reran the desktop HTTPS probe: remote HTTP to `172.30.0.2` was refused before fetch, and a loopback redirect was not followed. A delayed desktop `/pair` aborted on `endSession()` and the late token was not used. Android pairing then returned `UPGRADE` for HTTP 426. After the PC was unreachable, a later pairing on a new mock engine succeeded.
+
+`EngineEndpoint.parse` accepted `vayu://pair?engine=192.168.1.20:8443&ca=…&account=owner&code=…`. Accepting that link would have saved the extra field with the engine address.
+
+Repair in `EngineEndpoint.kt` at `9cf7b39deb5f43ef30cd44a84b2c17ee200b0965`: a pairing link is accepted only when it carries exactly `engine`, `ca` and `account`.
+
+| Check | Result |
+| --- | --- |
+| Android `testDebugUnitTest --rerun-tasks` after `9cf7b39` | 30 passed, 1 skipped |
+| Pairing link with an extra code field | refused after the repair |
+| Pair again after unreachable PC | passed |
+| HTTP 426 pairing | `UPGRADE` |
+
 ## Other observed client work
 
 - Desktop orb states now use the text labels Idle, Waiting for approval, Applying, Interrupted, Stopped and Failed. A live uncertain result maps to Interrupted. Browser observation only.
@@ -141,7 +154,7 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 
 ## Next independent action
 
-Agent C can inspect `c4fae9aab8a9b43eeb9054d5e4c20ed72a26aab9` and this checkpoint. Remaining pairing, overlay-permission and revocation cases need an authorized Android runtime or paired Windows/Android devices. Installed desktop pairing was not rerun.
+Agent C can inspect `9cf7b39deb5f43ef30cd44a84b2c17ee200b0965` and this checkpoint. Remaining pairing, overlay-permission and revocation cases need an authorized Android runtime or paired Windows/Android devices. Installed desktop pairing was not rerun.
 
 ## Interface proposal
 
