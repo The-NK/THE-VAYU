@@ -1699,3 +1699,50 @@ def test_authorized_file_ops_preview_conflicts_and_rollback(world):
     assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
     assert user.get("/files/list").json()["items"] == []
     del cfg
+
+
+def test_document_revision_keeps_copy_quotes_and_labels_omissions(world):
+    _cfg, app, owner, _other, _user = world
+    assert owner.patch("/permissions/files.sandbox", json={"granted": True}).status_code == 200
+    original = (
+        "# Brief\n\n"
+        "Quoted line: \"Keep this sentence.\"\n"
+        "Figure 42 stays.\n"
+        "See [1] and note.[^a]\n"
+        "| Item | Cost |\n"
+        "| --- | --- |\n"
+        "| Pads | 2 |\n"
+        "![chart](chart.png)\n"
+        + ("Long paragraph. " * 40)
+    )
+    created = owner.post(
+        "/artifacts/export",
+        json={"format": "md", "relative_path": "source", "title": "Brief", "content": original},
+    )
+    assert created.status_code == 200
+    source_text = (app.state.vayu.sandbox.workspace_dir / "source.md").read_text(encoding="utf-8")
+    revised = owner.post(
+        "/artifacts/revise",
+        json={
+            "source_path": "source.md",
+            "target_path": "source-copy.md",
+            "revised_content": source_text + "\nAdded closing line.\n",
+        },
+    ).json()
+    assert revised["original_unchanged"] is True
+    assert revised["opened"] is True
+    assert "# Brief" in revised["sections"]
+    assert revised["change_summary"]["changed"] is True
+    assert any(item["text"] == '"Keep this sentence."' for item in revised["preserved"])
+    assert any(item["kind"] == "table" for item in revised["preserved"])
+    assert revised["omissions"] == []
+    assert (app.state.vayu.sandbox.workspace_dir / "source.md").read_text(encoding="utf-8") == source_text
+    dropped = owner.post(
+        "/artifacts/revise",
+        json={
+            "source_path": "source.md",
+            "target_path": "source-dropped.md",
+            "revised_content": "# Brief\n\nRewritten without the quote.\n",
+        },
+    ).json()
+    assert any(item["text"] == '"Keep this sentence."' for item in dropped["omissions"])

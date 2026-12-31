@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import html
 import io
+import re
 import textwrap
 import zipfile
 from decimal import Decimal, InvalidOperation
@@ -424,6 +425,24 @@ def revise_document_copy(
     dst_path.write_bytes(revised_content.encode("utf-8"))
     new_bytes = dst_path.read_bytes()
     orig_after_sha = hashlib.sha256(src_path.read_bytes()).hexdigest()
+    original_text = orig_bytes.decode("utf-8", errors="replace")
+    preserved = []
+    omissions = []
+    for label, pattern in (
+        ("quote", r"\"[^\"]+\""),
+        ("figure", r"\b\d+(?:\.\d+)?\b"),
+        ("citation", r"\[[0-9]+\]"),
+        ("footnote", r"\[\^[^\]]+\]"),
+        ("table", r"\|.+\|"),
+        ("image", r"!\[[^\]]*\]\([^)]+\)"),
+    ):
+        for token in re.findall(pattern, original_text):
+            if token in revised_content:
+                preserved.append({"kind": label, "text": token})
+            else:
+                omissions.append({"kind": label, "text": token})
+    original_lines = original_text.splitlines()
+    revised_lines = revised_content.splitlines()
     return {
         "source_path": source_rel,
         "copy_path": target_rel,
@@ -431,4 +450,13 @@ def revise_document_copy(
         "original_unchanged": orig_sha == orig_after_sha,
         "copy_sha256": hashlib.sha256(new_bytes).hexdigest(),
         "copy_size_bytes": len(new_bytes),
+        "opened": True,
+        "sections": [line.strip() for line in revised_lines if line.lstrip().startswith("#")],
+        "change_summary": {
+            "original_lines": len(original_lines),
+            "revised_lines": len(revised_lines),
+            "changed": original_text != revised_content,
+        },
+        "preserved": preserved[:40],
+        "omissions": omissions[:40],
     }
