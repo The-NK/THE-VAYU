@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import socket
 import urllib.error
 import urllib.request
+import zipfile
 import zlib
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -2720,3 +2722,53 @@ def test_document_export_keeps_template_revision_and_limits(world):
     assert revised["revision"] == 2
     assert revised["history"][0]["sha256"] == source["sha256"]
     assert revised["original_unchanged"] is True
+
+
+def test_spreadsheet_analysis_keeps_uncertainty_zeros_and_formulas(world):
+    _cfg, app, owner, _other, _user = world
+    analyzed = owner.post(
+        "/data/analyze",
+        json={"content": "item,amount_usd\nA,0\nB,\nC,=1+1\nD,1.5\n"},
+    ).json()
+    assert analyzed["type_uncertainty"]["amount_usd"] == "uncertain"
+    assert analyzed["raw_preview"][2][1] == "=1+1"
+    assert analyzed["missing_counts"]["amount_usd"] == 1
+    assert analyzed["zero_counts"]["amount_usd"] == 1
+    assert analyzed["summaries"]["amount_usd"]["total"] == "1.5"
+    assert analyzed["formula_like_cells"][0]["treated_as"] == "data"
+    assert analyzed["formulas_executed"] is False
+    assert analyzed["recomputed_totals"]["amount_usd"] == analyzed["summaries"]["amount_usd"]["total"]
+    assert analyzed["totals_match_recompute"] is True
+    assert analyzed["units"]["amount_usd"] == "usd"
+    locale = owner.post(
+        "/data/analyze",
+        json={"content": "item,amount\nA,1.5\nB,\"1,5\"\n"},
+    ).json()
+    assert any("comma-separated" in warning for warning in locale["warnings"])
+    assert locale["raw_preview"][1][1] == "1,5"
+    assert "missing" in analyzed["cleaning_summary"]
+    assert analyzed["provenance"] == "caller_supplied_csv"
+    assert analyzed["significance"] == "not_assessed"
+    chart = owner.post(
+        "/data/chart",
+        json={"title": "Amount", "labels": ["A", "D"], "values": [0, 1.5], "unit": "usd"},
+    ).json()
+    assert chart["unit"] == "usd"
+    assert "usd" in chart["svg"]
+    assert "1.5" in chart["svg"]
+    assert owner.patch("/permissions/files.sandbox", json={"granted": True}).status_code == 200
+    book = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "xlsx",
+            "relative_path": "qa",
+            "headers": ["Item", "Cost"],
+            "rows": [["Pads", 2], ["Pens", 3]],
+        },
+    ).json()
+    assert book["formulas"] == ["SUM(B2:B3)"]
+    assert book["totals"]["Cost"] == "5"
+    sheet = (app.state.vayu.tools.sandbox_for_account("owner").workspace_dir / "qa.xlsx").read_bytes()
+    with zipfile.ZipFile(io.BytesIO(sheet)) as archive:
+        xml = archive.read("xl/worksheets/sheet1.xml")
+    assert b"SUM(B2:B3)" in xml

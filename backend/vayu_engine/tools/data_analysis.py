@@ -196,6 +196,26 @@ def analyze_csv(
         elif len(currency_codes[header]) > 1:
             units[header] = "mixed"
     raw_preview = [list(row) for row in data_rows[:5]]
+    zero_counts = {h: 0 for h in headers}
+    formula_cells: list[dict[str, str]] = []
+    type_uncertainty: dict[str, str] = {}
+    for row in data_rows:
+        for idx, h in enumerate(headers):
+            cell = row[idx].strip() if idx < len(row) else ""
+            if cell == "0" or cell == "0.0":
+                zero_counts[h] += 1
+            if cell[:1] in _FORMULA_PREFIXES:
+                formula_cells.append({"column": h, "value": cell, "treated_as": "data"})
+    for h in headers:
+        if h in mixed_cols or h in ambiguous:
+            type_uncertainty[h] = "uncertain"
+        elif column_types[h] in {"numeric", "date", "text", "empty"}:
+            type_uncertainty[h] = "inferred"
+        else:
+            type_uncertainty[h] = "uncertain"
+    recomputed = {
+        h: _fmt_dec(sum(numeric_vals[h], Decimal(0))) for h in headers if numeric_vals[h]
+    }
 
     return {
         "row_count": len(data_rows),
@@ -224,6 +244,20 @@ def analyze_csv(
             "Sum numeric cells with Decimal arithmetic.",
             "Group totals and percentages only from numeric cells.",
         ],
+        "type_uncertainty": type_uncertainty,
+        "zero_counts": zero_counts,
+        "formula_like_cells": formula_cells,
+        "formulas_executed": False,
+        "recomputed_totals": recomputed,
+        "totals_match_recompute": all(
+            summaries[h]["total"] == recomputed[h] for h in recomputed
+        ),
+        "cleaning_summary": (
+            f"{sum(missing.values())} missing cells, {duplicate_rows} duplicate rows, "
+            f"{malformed_rows} malformed rows. No values were filled or rewritten."
+        ),
+        "provenance": "caller_supplied_csv",
+        "significance": "not_assessed",
     }
 
 
