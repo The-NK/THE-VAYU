@@ -8,7 +8,7 @@ Private checkpoint on the isolated Agent A Windows worktree branch. The central 
 - Worktree: `C:\agent\worktrees\native-windows`
 - Parent Agent A branch: `cursor/native-product-agent-a-3c3f` at `4b458602cf602110efeb434aeb7ed0cbe46b52da`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
-- Tested product revision: `02896927ec9e8e0d97e0b72ec528273999c6010e`
+- Tested product revision: `b974b34a1735f17a06aa947786763287978f9d78`
 - Documentation revision: this checkpoint commit, recorded after the product commit
 - Runner: Windows Server 2022 VM, one interactive desktop, one display `DISPLAY2` 1024x768, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator attached. `query user` listed only `docker` on the console.
 - Toolchain observed this run: rustc 1.101.0, cargo 1.101.0
@@ -39,8 +39,8 @@ These are harness and unit observations on disposable windows. They do not close
 
 | Check | Result |
 | --- | --- |
-| `cargo test` unit | 18 passed, 36 ignored |
-| `desktop/src-tauri/live/live.ps1` | 36 passed, 0 failed |
+| `cargo test` unit | 18 passed, 37 ignored |
+| `desktop/src-tauri/live/live.ps1` | 37 passed, 0 failed on the passing rerun. An earlier suite this run failed `live_9` at p95 120 ms. |
 | `live_14` replacement | Place failed. Remaining original and replacement stayed where they were. |
 | `live_15` away-and-back | Undo kept the fixture: `You moved Vayu Fixture after Vayu did. It stays as it is.` |
 | `live_16` two-move restart | After reopening the saved record, Undo put both windows back. A second Undo made no further move. |
@@ -54,7 +54,7 @@ These are harness and unit observations on disposable windows. They do not close
 | `live_24` blocked apps | Command Prompt, PowerShell, Registry Editor and Task Manager were refused. The ordinary fixture click still ran. |
 | `live_6` study layout | Passed in the full `live.ps1` suite. Isolated runs of essay-setup tests failed when this session left Program Manager in front. |
 | `live_7` Stop after review | Passed after the ticket-stamp fix: `Stopped before anything happened.` |
-| `live_9` stop fence | last letter after Stop n=100 p50=15 p95=77 max=175 ms. This is harness timing, not installed Stop certification. |
+| `live_9` stop fence | Passing suite: last letter after Stop n=100 p50=12 p95=100 max=140 ms. An earlier suite this run missed at p95 120 ms. Isolated rerun p95 63 ms. Harness timing only. |
 | `live_25` two Notepad identities | Two Untitled Notepad windows listed. The second preview identity moved left. The unchosen rectangle, text and selection stayed unchanged. |
 | `live_26` preview correction | After a second look, only the corrected Notepad moved right. The abandoned token was refused. |
 | `live_27` Stop between moves | First fixture stayed on the left half. The second place and a replay both returned `Stopped before anything happened.` |
@@ -65,9 +65,17 @@ These are harness and unit observations on disposable windows. They do not close
 | Other-user refusal | `query user` showed only `docker`. No other-user window was present. A second user was not created. |
 | `live_31` UIA tree | Fixture process tree listed Add one enabled, Twin twice, Locked disabled, and Count 0. |
 | `live_32` launch | Path request refused. `open_app` Notepad launched `notepad.exe` and one visible window. |
-| `live_33` five study forms | Five planner forms shared browser-right/notes-left. Native halves matched. Essay caret stayed. Isolated essay foreground failed; full suite observed front=true. |
-| `live_34` allowed place | Disallowed look refused. Allowed place moved the fixture once and did not type. |
-| Status correction AX-09.3 | Returned to `NOT_RUN`. `live_29` is supporting native-callback evidence only. |
+| `live_33` five study forms | live_33 placed fixture right and Notepad left for each form string. Halves matched. Essay caret stayed. Isolated essay foreground failed; full suite observed front=true. live_33 did not compare typed plan fields. |
+| Plan-field recheck | Local `layout.request` and engine review compared all five S01 forms. Each parsed to browser right, notes left. Languages observed: en, te, en, hi, en. |
+| `live_34` allowed place | Disallowed look refused. Allowed place moved the fixture once and did not type. No review request was opened. |
+| AX-04.2 local typing | After positioning Notepad left, a later type request stayed `awaiting_confirmation` and dispatched no type job. Installed policy UI was not opened. |
+| `live_35` pause before step two | First receipt survived. Stop then delivered the waiting place as `Stopped before anything happened.` The second fixture stayed unmoved. |
+| AX-03.4 delayed adapter | After the first place was claimed, the task stayed `executing` and move counts stayed 0 until the visible result. |
+| AX-09.3 provider wait | Cancel timed out while the delayed provider waited. The old query later completed with OLD JOB TEXT. The new job received NEW JOB TEXT only. |
+| AX-25.2 delayed provider | Note create timed out during the provider wait. `/health` stayed 200. Installed UI was not measured. |
+| Status correction AX-07.1 | Plan fields were compared separately from `live_33` rectangles. The row no longer says `live_33` parsed the forms. |
+| Status correction AX-04.2 | Returned to `NOT_RUN`. A fresh installed decision was not observed. |
+| Status correction AX-09.3 | Remains `NOT_RUN`. The delayed provider Stop case did not keep the old job stopped. |
 | Status correction AX-06.4 | `BLOCKED`. Desktop switch is not a locked or protected UI observation. |
 | AX-09.4 capture | Audiosrv Stopped; no audio endpoint listed. |
 
@@ -128,20 +136,21 @@ Isolated `live_6`, `live_7`, `live_8`, and the first essay-setup attempts failed
 
 Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`.
 
-- IMPLEMENTED_NOT_VERIFIED: AX-04.1, AX-04.2, AX-06.1, AX-06.2, AX-07.1, AX-07.2, AX-07.3, AX-07.4, AX-08.1, AX-08.2, AX-08.3, AX-08.4, AX-09.1, AX-09.2, AX-24.1, BX-044, BX-045, BX-047, BX-048, BX-049, BX-050, BX-051, BX-052, BX-053, BX-054, BX-055, BX-056, BX-057, BX-059, BX-060, BX-061, BX-062, BX-064, BX-066
+- IMPLEMENTED_NOT_VERIFIED: AX-03.4, AX-04.1, AX-05.3, AX-06.1, AX-06.2, AX-07.1, AX-07.2, AX-07.3, AX-07.4, AX-08.1, AX-08.2, AX-08.3, AX-08.4, AX-09.1, AX-09.2, AX-24.1, BX-044, BX-045, BX-047, BX-048, BX-049, BX-050, BX-051, BX-052, BX-053, BX-054, BX-055, BX-056, BX-057, BX-059, BX-060, BX-061, BX-062, BX-064, BX-066, BX-076
 - BLOCKED: AX-06.3, AX-06.4, AX-09.4, BX-024, BX-063, AX-27.1
-- AX-09.3 returned to `NOT_RUN`
+- AX-04.2 returned to `NOT_RUN`
+- AX-09.3 remains `NOT_RUN`
+- AX-25.2 remains `NOT_RUN`
 - Central `docs/ax-current.csv` unchanged
 - Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and other-user checks remain open
 - AX-25.1 installed Stop latency remains `NOT_RUN`. `live_9` is harness timing only
-- AX-09.3 provider test double remains open
 - Joint client/service runs with Agent B were not started
-- Full live suite this run: 36 passed, 0 failed. `live_14` and `live_15` passed
+- Full live suite passing rerun: 37 passed, 0 failed. `live_14` and `live_15` passed
 - Release recommendation: **NOT READY**
 
 ## Next independent action
 
-Agent C can inspect `02896927ec9e8e0d97e0b72ec528273999c6010e` and this checkpoint. Remaining native work needs an authorized installed candidate, a provider-delay Stop case, an other-user session that already exists, a real lock screen, a microphone, a second monitor, a screen reader, or an Android runtime.
+Agent C can inspect `b974b34a1735f17a06aa947786763287978f9d78` and this checkpoint. Remaining native work needs an authorized installed candidate, a Stop path that can run while a provider request is waiting, an other-user session that already exists, a real lock screen, a microphone, a second monitor, a screen reader, or an Android runtime.
 
 ## Interface proposal
 
