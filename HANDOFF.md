@@ -1,3 +1,31 @@
+# Approval, research scope and comparison checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `ce8f586`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+No product code changed in this record.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- A declined Slack review did not authorize a later Slack review. Reusing the earlier approval returned 409.
+- Excluding one research source raised the revision. Both source ids stayed in the evidence list.
+- A missing price and mixed currencies stayed conditional comparisons.
+- Two conversations were created. A stream switch between them was not exercised.
+- No task-pin control was found in the desktop source.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- Source exclusion leaves both source ids in the evidence list.
+- Education and quiz assist still return templates.
+- The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+
+---
+
 # Code, notes and palette checks · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `ce8f586`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

@@ -1,3 +1,18 @@
+# Approval, research scope and comparison checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY.
+
+| Check | Current observation |
+|---|---|
+| AT-216 pin | The desktop source has no task-pin control. Research sources can be pinned |
+| AT-221 conversations | Two conversations were created with distinct ids. A stream switch between them was not exercised |
+| AT-223 approval | A sandbox note completed without a review after the sandbox permission was granted. A Slack review awaited confirmation and was declined. A later Slack review received a new approval. Reusing the first approval returned 409 `approval_mismatch` |
+| AT-227 sources | Excluding one conflict source raised the revision from 1 to 2. Both source ids stayed in the evidence list. The new answer used Source B |
+| AT-228 prices | Plan A totalled 12. Plan B had no price and no total. The recommendation stayed conditional |
+| AT-229 region | Mixed INR and USD, and mixed IN and US regions, stayed a conditional comparison |
+
+---
+
 # Code, notes and palette checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY.
