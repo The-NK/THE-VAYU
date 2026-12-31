@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `82a53334df4d6c79c8e06d65111c05a765d56ecd`
+- Tested source SHA: `6edfd95810ea31e3af66209a62c2ebff52b8c2a2`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -829,6 +829,12 @@ Tested source SHA: 9a7dc17c2835cf85165bc71c6e16cb4e59689f79. Verification: ruff 
 Session context kept recent turns and dropped older turns. The local model documented 16384 context tokens. A lowered documented limit dropped older turns and kept the latest turn. Another session and the other account stayed separate. Cloud token limits remain catalog metadata. R58.02 stays open.
 
 Tested source SHA: 82a53334df4d6c79c8e06d65111c05a765d56ecd. Verification: ruff clean; pytest **495 passed**; contract check 1125/1125 and 280/280. Pytest digest 8ebefcba3ebf88586eadc9a8bf3614c0f843cb805a349af382696cd974f72fd2. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1529, IMPLEMENTED_NOT_VERIFIED 819, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 108
+
+A planned note wrote nothing until execute. The first execute recorded an execution lease and wrote one note. A second execute returned duplicate_execution and the note count stayed one. The lease survived restart. R136.05 stays open because per-stage input hashes were not checked.
+
+Tested source SHA: 6edfd95810ea31e3af66209a62c2ebff52b8c2a2. Verification: ruff clean; pytest **496 passed**; contract check 1125/1125 and 280/280. Pytest digest 7927a3061363b3b1336a30ceaf7ed0f287b3fd0fdff6e73c97671a7406e8cfcf. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1528, IMPLEMENTED_NOT_VERIFIED 820, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
