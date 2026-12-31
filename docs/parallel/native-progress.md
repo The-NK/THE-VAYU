@@ -179,7 +179,7 @@ No measured approval, dismissal, or emergency control stayed clipped or outside 
 
 ### AX-10.4 package observation
 
-These are local observations on product revision `09142c6fde5cccbab7b7572a4133c37e998d5442`. They do not close AX-10.4. The parallel ledger row stays `NOT_RUN`. A dist listing alone is not a container package result.
+These are local observations on product revision `09142c6fde5cccbab7b7572a4133c37e998d5442`. They are supporting evidence only. The parallel ledger row is `BLOCKED` because Docker is absent and the clean container build cannot be created on this VM.
 
 `desktop/dist` and `desktop/node_modules/.vite` were removed. `npm run build` then passed from that empty frontend cache. The rebuilt `desktop/dist` contained:
 
@@ -205,7 +205,7 @@ The worktree had no `@tauri-apps/cli`, and `desktop/package-lock.json` does not 
 
 That custom-protocol build wrote 11 brotli files under `tauri-codegen-assets`. Nine decoded files matched the rebuilt dist hashes for the scripts, styles, `capture.js`, and `favicon.svg`. The two HTML files were rewritten by Tauri and still referenced the same `/assets/` paths and `/favicon.svg`. All 11 compressed files were present inside the exe. The decoded packaged `orb.html` had no developer filesystem path. The exe still contained the config string `http://localhost:1420/../dist`.
 
-Docker is not installed on this Windows VM. The desktop container image was not built, and files inside a finished container were not enumerated. AX-10.4 stays open for that container build.
+Docker is not installed on this Windows VM. The desktop container image was not built, and files inside a finished container were not enumerated. AX-10.4 is `BLOCKED` for that missing container build.
 
 ### R98.02 adjacent controls
 
@@ -223,7 +223,7 @@ Adjacent dashboard controls were checked at 390×844 and 130% text. Twenty neigh
 ### Still not run
 
 - AX-10.1, AX-10.2, and AX-10.3 need the installed Windows app or a display change. The installed app was not replaced. A second monitor was not available.
-- AX-10.4 stays `NOT_RUN`. Docker is absent, so the clean container build and finished-image enumeration did not run. The local dist, offline `orb.html` load, and isolated Tauri exe observations above do not close that row.
+- AX-10.4 is `BLOCKED`. Docker is absent, so the clean container build and finished-image enumeration did not run. The local dist, offline `orb.html` load, and isolated Tauri exe observations above are supporting evidence only.
 - AX-11.4 needs NVDA or TalkBack. NVDA was not installed.
 - AX-11.1 through AX-11.4 stay `NOT_RUN`. Browser bounds do not close AX-11.3.
 - `desktop/session_state.mjs` with Edge: 17 cases passed.
@@ -270,10 +270,10 @@ Adjacent dashboard controls were checked at 390×844 and 130% text. Twenty neigh
 
 ## Reconciliation
 
-Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`. AX-11.1 through AX-11.4 stay `NOT_RUN` because this slice recorded browser evidence only.
+Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`. AX-11.1 through AX-11.4 stay `NOT_RUN` because this slice recorded browser evidence only. AX-10.1, AX-10.2, and AX-10.3 stay `NOT_RUN` for their own installed-app or display blockers.
 
 - IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, BX-047, BX-048, BX-050, BX-066
-- BLOCKED: BX-024, AX-27.1
+- BLOCKED: BX-024, AX-10.4, AX-27.1
 - Central `docs/ax-current.csv` unchanged: VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18
 - Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and pairing checks remain open
 - Joint client/service runs with Agent B were not started
