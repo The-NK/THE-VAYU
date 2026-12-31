@@ -5,6 +5,7 @@ Release stays **NOT READY**. This file is the Agent A security worker record. Hi
 - Branch: `cursor/native-security-permissions-be14`
 - Worktree: `C:\agent\worktrees\a-security-be14`
 - Base commit: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
+- Product commit: `78d463c7f9be9c73b359fe6dfc6b91a124527a29`
 - Ownership: `desktop/src/api/**`, `desktop/src/native.ts`, `desktop/src/session.ts`, `desktop/pairing_lifecycle.mjs`, `desktop/boundaries.mjs`, new desktop security tests, and this checkpoint
 - Untouched: `desktop/src-tauri`, android, backend, `App.tsx`, `ResearchPanel.tsx`, `voice.ts`, `docs/ax-current.csv`, historical ledgers, Agent B
 - Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking, and closing still ask first
@@ -64,6 +65,10 @@ Keys were not read from the engine process and were not printed.
 - Port 8080 is the coordinator production-style serve of an older build. Rebuild and serve this worktree only when an owner asks; this run did not restart or reconfigure it.
 - Android device evidence, installed Stop certification, and Agent B research cancel remain outside this module.
 
+## Commits
+
+- `78d463c7f9be9c73b359fe6dfc6b91a124527a29` — Reject stale desktop sessions, isolate accounts, and redact client secrets.
+
 ## Resume action
 
-Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14`. Re-run `npm run typecheck`, `node desktop/security_client.mjs`, `node desktop/security_native.mjs`, and `node desktop/session_state.mjs` with `CHROME` set to Edge. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided for the disposable engine, run `desktop/pairing_lifecycle.mjs` and `desktop/boundaries.mjs` against a worktree client, not by restarting the current 8420/8080 processes. Do not push, merge, or deploy.
+Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at product commit `78d463c7f9be9c73b359fe6dfc6b91a124527a29`. Re-run `npm run typecheck`, `node desktop/security_client.mjs`, `node desktop/security_native.mjs`, and `node desktop/session_state.mjs` with `CHROME` set to Edge. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided for the disposable engine, run `desktop/pairing_lifecycle.mjs` and `desktop/boundaries.mjs` against a worktree client, not by restarting the current 8420/8080 processes. Do not push, merge, or deploy.
