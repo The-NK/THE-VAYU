@@ -1,3 +1,22 @@
+# Catalog, budget and research checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Public Wikipedia search was used. No paid provider was called.
+
+| Check | Current observation |
+|---|---|
+| AT-121 | `/models` listed only `vayu-local-rules-v1`. The owner catalog also listed disabled `gpt-4o-mini` and `gemini-2.5-flash`, both unavailable and marked vision-capable |
+| AT-122 | Ask `Describe this image` completed as a read-only answer. It did not say that vision is unavailable |
+| AT-129 | A second account changing the budget returned 403 `owner_required`. Owner usage was unchanged |
+| AT-130 | Owner usage did not contain the private prompt. The second account reading usage returned 403 `owner_required` |
+| AT-131 | Research for speed of light completed with Wikipedia URLs for Speed of light and Faster-than-light |
+| AT-133 | The unavailable fixture returned status unavailable and said no fabricated answer was generated |
+| AT-134 | The irrelevant fixture still completed with 1 evidence item |
+| AT-136 | The conflict fixture completed with `conflict_detected` true |
+| AT-137 | The blocked fixture returned status blocked and `insufficient_evidence` |
+| AT-138 | Fetching `http://127.0.0.1` returned 403 because only HTTPS research URLs are allowed |
+
+---
+
 # Owner bootstrap and credential checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Synthetic credential values were not written into this ledger.
