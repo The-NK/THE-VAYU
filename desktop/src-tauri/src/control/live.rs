@@ -1,11 +1,15 @@
 //! Tests against real windows. Run them with `live/live.ps1`.
 
 use super::layout::forget_offers;
-use super::win::{focus_back, half, visible_frame};
+use super::win::{focus_back, half, visible_frame, Com};
 use super::{installed_apps, run, Action, Outcome, Report, Side, StopLine, Ticket};
 use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 use windows::core::{w, BOOL};
+use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
+use windows::Win32::UI::Accessibility::{
+    CUIAutomation8, IUIAutomation, TreeScope_Subtree, UIA_CONTROLTYPE_ID,
+};
 use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::System::StationsAndDesktops::{
     CloseDesktop, CreateDesktopW, OpenDesktopW, SwitchDesktop, DESKTOP_CONTROL_FLAGS,
@@ -29,17 +33,30 @@ fn go_with(json: &str, stop: &StopLine) -> Report {
     go_as(json, &format!("step_{step}"), 0, stop)
 }
 
+fn fixture_allowed() -> Vec<String> {
+    installed_apps(&[])
+        .into_iter()
+        .filter(|a| a.name == "Vayu Fixture")
+        .map(|a| a.id)
+        .collect()
+}
+
 fn go_as(json: &str, step: &str, age_ms: u64, stop: &StopLine) -> Report {
+    go_allowed(json, step, age_ms, stop, &fixture_allowed())
+}
+
+fn go_allowed(
+    json: &str,
+    step: &str,
+    age_ms: u64,
+    stop: &StopLine,
+    allowed: &[String],
+) -> Report {
     super::clock();
     std::thread::sleep(Duration::from_millis(5));
     // Stamp the approval before listing apps, so a slow Start-menu read cannot
     // make a stopped request look newer than Stop.
     let ticket = Ticket::new(step, age_ms);
-    let allowed: Vec<String> = installed_apps(&[])
-        .into_iter()
-        .filter(|a| a.name == "Vayu Fixture")
-        .map(|a| a.id)
-        .collect();
     let action: Action = serde_json::from_str(json).expect(json);
     let start = Instant::now();
     let report = run(action, ticket, &allowed, stop);
@@ -1703,4 +1720,233 @@ fn live_30_elevated_notepad_is_refused() {
         "elevated look: {} / arrange: {}",
         look_report.detail, arrange.detail
     );
+}
+
+fn uia_snapshot(hwnd: HWND) -> Vec<(String, i32, bool)> {
+    let _com = Com::new(false);
+    let ui: IUIAutomation =
+        unsafe { CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER) }.unwrap();
+    let root = unsafe { ui.ElementFromHandle(hwnd) }.unwrap();
+    let all = unsafe {
+        ui.CreateTrueCondition()
+            .and_then(|c| root.FindAll(TreeScope_Subtree, &c))
+    }
+    .unwrap();
+    let mut out = Vec::new();
+    let n = unsafe { all.Length() }.unwrap_or(0);
+    for i in 0..n {
+        let Ok(el) = (unsafe { all.GetElement(i) }) else {
+            continue;
+        };
+        let name = unsafe { el.CurrentName() }
+            .map(|n| n.to_string())
+            .unwrap_or_default();
+        let kind = unsafe { el.CurrentControlType() }
+            .unwrap_or(UIA_CONTROLTYPE_ID(0))
+            .0;
+        let enabled = unsafe { el.CurrentIsEnabled() }
+            .map(|v| v.as_bool())
+            .unwrap_or(false);
+        if !name.is_empty() {
+            out.push((name, kind, enabled));
+        }
+    }
+    out
+}
+
+fn notepad_windows() -> Vec<(u32, HWND)> {
+    struct Find(Vec<(u32, HWND)>);
+    unsafe extern "system" fn each(hwnd: HWND, out: LPARAM) -> BOOL {
+        let find = &mut *(out.0 as *mut Find);
+        if !IsWindowVisible(hwnd).as_bool() {
+            return true.into();
+        }
+        let mut pid = 0;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        let mut buf = [0u16; 64];
+        let n = GetWindowTextW(hwnd, &mut buf) as usize;
+        let title = String::from_utf16_lossy(&buf[..n]);
+        if title.contains("Notepad") {
+            find.0.push((pid, hwnd));
+        }
+        true.into()
+    }
+    let mut find = Find(Vec::new());
+    let _ = unsafe { EnumWindows(Some(each), LPARAM(&mut find as *mut _ as isize)) };
+    find.0
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_31_uia_tree_reads_fixture_controls() {
+    let web = fixture(&[]);
+    let mut pid = 0;
+    unsafe { GetWindowThreadProcessId(web.hwnd, Some(&mut pid)) };
+    assert_eq!(pid, web.child.id());
+    let tree = uia_snapshot(web.hwnd);
+    println!("uia snapshot: {tree:?}");
+    let named = |label: &str| tree.iter().filter(|c| c.0 == label).collect::<Vec<_>>();
+    assert_eq!(named("Add one").len(), 1);
+    assert!(named("Add one")[0].2, "Add one was disabled");
+    assert_eq!(named("Twin").len(), 2);
+    assert_eq!(named("Locked").len(), 1);
+    assert!(!named("Locked")[0].2, "Locked was enabled");
+    assert!(
+        tree.iter().any(|c| c.0.starts_with("Count ")),
+        "count label missing: {tree:?}"
+    );
+    assert!(
+        tree.iter().all(|c| !c.0.to_lowercase().contains("password")),
+        "snapshot exposed a password label"
+    );
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_32_launch_notepad_by_trusted_name() {
+    assert!(notepad_windows().is_empty(), "Notepad was already open");
+    refused(
+        "open_app",
+        r#"{"app":"C:\\\\Windows\\\\System32\\\\notepad.exe"}"#,
+        "No app with that name",
+    );
+    assert!(notepad_windows().is_empty(), "a path request launched Notepad");
+    done("open_app", r#"{"app":"Notepad"}"#);
+    let opened = notepad_windows();
+    assert_eq!(opened.len(), 1, "launch opened {:?}", opened.len());
+    let (pid, hwnd) = opened[0];
+    let proc = unsafe {
+        windows::Win32::System::Threading::OpenProcess(
+            windows::Win32::System::Threading::PROCESS_QUERY_LIMITED_INFORMATION,
+            false,
+            pid,
+        )
+    }
+    .unwrap();
+    let mut buf = [0u16; 260];
+    let mut len = buf.len() as u32;
+    unsafe {
+        windows::Win32::System::Threading::QueryFullProcessImageNameW(
+            proc,
+            windows::Win32::System::Threading::PROCESS_NAME_WIN32,
+            windows::core::PWSTR(buf.as_mut_ptr()),
+            &mut len,
+        )
+    }
+    .unwrap();
+    let path = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+    let _ = unsafe { windows::Win32::Foundation::CloseHandle(proc) };
+    assert!(
+        path.ends_with("\\notepad.exe"),
+        "launched unexpected program {path}"
+    );
+    assert!(unsafe { IsWindowVisible(hwnd) }.as_bool());
+    let closed = act("desktop_close", r#"{"app":"Notepad"}"#);
+    if !notepad_windows().is_empty() {
+        let _ = act(
+            "desktop_click",
+            r#"{"app":"Notepad","control":"Don't Save"}"#,
+        );
+    }
+    assert!(
+        notepad_windows().is_empty(),
+        "Notepad stayed open after close: {}",
+        closed.detail
+    );
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_33_five_study_forms_share_one_native_layout() {
+    let forms = [
+        "Set up my study space",
+        "చదువుకోవడానికి విండోస్ సర్దు",
+        "Study kosam windows sardhu",
+        "पढ़ाई के लिए विंडो सजाओ",
+        "Padhai ke liye windows lagao",
+    ];
+    let mut layouts = Vec::new();
+    for (i, form) in forms.iter().enumerate() {
+        let web = fixture(&[]);
+        let notes = Win::start("notepad.exe", &[]);
+        web.nudge(-20, 10);
+        notes.nudge(18, 16);
+        let essay = Win::start(&format!("{}\\VayuEssay.exe", dir()), &["essay"]);
+        focus_back(essay.hwnd);
+        std::thread::sleep(Duration::from_millis(250));
+        let typing = essay_state(&essay);
+        println!("form {form} essay front={} caret={}", typing.0, typing.1);
+        let seen = look(BOTH);
+        let fixture_token = seen
+            .iter()
+            .find(|w| w.2 == "Vayu Fixture")
+            .map(|w| w.0.clone())
+            .expect("fixture on look");
+        assert_eq!(seen.iter().filter(|w| w.2 == "Notepad").count(), 1);
+        let web_step = format!("s-web-{i}");
+        let notes_step = format!("s-notes-{i}");
+        assert_eq!(
+            place(&web_step, "Vayu Fixture", &fixture_token, "right").outcome,
+            Outcome::Done
+        );
+        let note = seen.iter().find(|w| w.2 == "Notepad").unwrap();
+        assert_eq!(
+            place(&notes_step, "Notepad", &note.0, "left").outcome,
+            Outcome::Done
+        );
+        assert!(web.fills(Side::Right) && notes.fills(Side::Left));
+        assert_eq!(essay_state(&essay), typing, "form {form} disturbed typing");
+        layouts.push((web.rect(), notes.rect(), essay.rect()));
+        println!("form {form}: {:?}", layouts.last());
+        assert_eq!(unplace("Notepad", &notes_step).code, Some("put_back"));
+        assert_eq!(unplace("Vayu Fixture", &web_step).code, Some("put_back"));
+        drop(essay);
+        drop(notes);
+        drop(web);
+        // The next form must start from a clean desktop.
+        std::thread::sleep(Duration::from_millis(300));
+    }
+    assert_eq!(layouts.len(), 5);
+    for pair in layouts.windows(2) {
+        assert_eq!(pair[0].0, pair[1].0, "fixture halves differed across forms");
+        assert_eq!(pair[0].1, pair[1].1, "Notepad halves differed across forms");
+    }
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_34_allowed_place_does_not_grant_typing() {
+    let web = fixture(&[]);
+    let notes = Win::start("notepad.exe", &[]);
+    notes.nudge(-30, 12);
+    set_notepad(&notes, "keep me", 0, 2);
+    let (web_start, notes_start, notes_text) = (web.rect(), notes.rect(), notepad_text(&notes));
+
+    let denied = go_allowed(
+        r#"{"action":"desktop_look","params":{"targets":["Vayu Fixture"]}}"#,
+        "deny",
+        0,
+        &StopLine::new(),
+        &[],
+    );
+    assert_eq!(denied.outcome, Outcome::Failed, "{}", denied.detail);
+    assert!(denied.detail.contains("isn’t allowed"), "{}", denied.detail);
+    assert_eq!(web.rect(), web_start);
+
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert_eq!(
+        place("p1", "Vayu Fixture", &seen[0].0, "left").outcome,
+        Outcome::Done
+    );
+    assert!(web.fills(Side::Left));
+    assert_eq!(notes.rect(), notes_start, "the other window moved");
+    assert_eq!(notepad_text(&notes), notes_text, "positioning typed");
+    refused(
+        "desktop_type",
+        r#"{"app":"Vayu Fixture","text":"typed"}"#,
+        "no text field",
+    );
+    assert_eq!(notepad_text(&notes), notes_text);
+    assert_eq!(unplace("Vayu Fixture", "p1").code, Some("put_back"));
+    assert_eq!(web.rect(), web_start);
 }
