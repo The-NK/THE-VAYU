@@ -289,6 +289,23 @@ def test_at172_at194_at195_at196_at197_real_exporters(tmp_path, monkeypatch):
     assert bad.status_code == 422
     assert not (app.state.vayu.sandbox.workspace_dir / "out/video.mp4").exists()
 
+    kept = app.state.vayu.sandbox.workspace_dir / "out/totals.xlsx"
+    before = kept.read_bytes()
+    mixed = client.post(
+        "/artifacts/export",
+        headers=hdr,
+        json={
+            "format": "xlsx",
+            "relative_path": "out/mixed",
+            "headers": ["Item", "Cost"],
+            "rows": [["Pads", 2], ["Pens", "two"]],
+        },
+    )
+    assert mixed.status_code == 422
+    assert "Cost" in mixed.json()["detail"] and "row 3" in mixed.json()["detail"]
+    assert not (app.state.vayu.sandbox.workspace_dir / "out/mixed.xlsx").exists()
+    assert kept.read_bytes() == before
+
 
 def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
@@ -302,7 +319,22 @@ def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     created_id = created.json()["note_id"]
     assert len(client.get("/notes?q=alpha", headers=b_hdr).json()) == 1
     assert len(client.get("/notes?q=alpha", headers=c_hdr).json()) == 0
-    assert client.patch(f"/notes/{created_id}", headers=c_hdr, json={"title": "Hack"}).status_code == 403
+    foreign = client.patch(f"/notes/{created_id}", headers=c_hdr, json={"title": "Hack"})
+    missing = client.patch("/notes/note_missing", headers=c_hdr, json={"title": "Hack"})
+    assert foreign.status_code == 404
+    assert missing.status_code == 404
+    assert foreign.json()["detail"] == missing.json()["detail"]
+    assert client.get("/notes?q=alpha", headers=b_hdr).json()[0]["title"] == "Private B"
+
+    topic = client.post("/conversations", headers=b_hdr, json={"title": "Private thread"})
+    assert topic.status_code == 200
+    topic_id = topic.json()["conversation_id"]
+    foreign_topic = client.patch(f"/conversations/{topic_id}", headers=c_hdr, json={"title": "Hack"})
+    missing_topic = client.patch("/conversations/conv_missing", headers=c_hdr, json={"title": "Hack"})
+    assert foreign_topic.status_code == 404
+    assert missing_topic.status_code == 404
+    assert foreign_topic.json()["detail"] == missing_topic.json()["detail"]
+    assert client.get("/conversations", headers=b_hdr).json()[0]["title"] == "Private thread"
 
     img = client.post(
         "/attachments/inspect",

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { captureForEngine } from "./engineSpeech";
 
 interface Recognition {
   lang: string;
@@ -34,7 +35,20 @@ export interface AudioDeviceOption {
   kind: MediaDeviceKind;
 }
 
+export const SPEECH_LANGUAGES: Array<[string, string]> = [
+  ["quick", "Quick commands · EN"],
+  ["en-US", "English (US)"],
+  ["en-IN", "English (India)"],
+  ["hi-IN", "हिन्दी · Hinglish"],
+  ["te-IN", "తెలుగు"],
+  ["ta-IN", "தமிழ்"],
+  ["es-ES", "Español"],
+  ["fr-FR", "Français"],
+  ["de-DE", "Deutsch"],
+];
+
 export interface VoiceOptions {
+  engineLanguages?: string[];
   inputDeviceId?: string;
   rate?: number;
   voiceUri?: string;
@@ -297,9 +311,12 @@ export function useVoice(
           "Quick commands require the local English model. Select another language or type.",
         );
       if (installed) set("Loading local speech");
+      const language = lang.split("-")[0];
       const capture = installed
         ? await (await import("./local")).prepare(cancel.signal, quick)
-        : null;
+        : options.engineLanguages?.includes(language)
+          ? captureForEngine(language, cancel.signal)
+          : null;
       if (!Provider && !capture)
         return finish("Speech unavailable here. Type a command.");
       const local =
@@ -339,8 +356,11 @@ export function useVoice(
       set("Listening");
       clearTimeout(timer);
       timer = window.setTimeout(
-        () => finish("Recording limit reached. Review the draft."),
-        30000,
+        () =>
+          installed || !capture
+            ? finish("Recording limit reached. Review the draft.")
+            : end.current(),
+        28000,
       );
       audio = new AudioContext(capture ? { sampleRate: 16000 } : {});
       await audio.resume();
@@ -368,8 +388,8 @@ export function useVoice(
         }
       }
       if (capture) {
-        finalize = await capture(audio, source, result, () =>
-          finish("Local recognition failed."),
+        finalize = await capture(audio, source, result, (reason?: string) =>
+          finish(reason || "Local recognition failed."),
         );
       } else if (Provider) {
         rec = new Provider();
@@ -400,7 +420,7 @@ export function useVoice(
         clearTimeout(timer);
         timer = window.setTimeout(
           () => finish("No final transcript. Check the draft."),
-          capture ? 20000 : 4000,
+          installed ? 20000 : capture ? 50000 : 4000,
         );
       };
       function draw() {

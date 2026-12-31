@@ -85,8 +85,9 @@ try {
   await page.getByText("No matching commands.").waitFor();
   console.log("  OK AT-220 non-owner palette exposes zero API key actions");
 
-  await page.getByLabel("Filter commands").fill("Launch local");
-  const nativeBtn = page.getByRole("option", { name: /Launch local OS app/i });
+  await page.getByLabel("Filter commands").fill("Open an app");
+  const nativeBtn = page.getByRole("option", { name: /Open an app on your PC/i });
+  await nativeBtn.getByText("Open Vayu on the PC and turn on PC control.").waitFor();
   assert.equal(await nativeBtn.isDisabled(), true);
   console.log("  OK AT-218 unavailable native command disabled with reason");
 

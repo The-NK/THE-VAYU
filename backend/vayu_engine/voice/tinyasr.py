@@ -11,6 +11,7 @@ import wave
 from array import array
 from collections.abc import Callable
 from pathlib import Path
+from typing import BinaryIO
 
 from .pins import PACKS
 
@@ -83,6 +84,19 @@ def frames(audio):
         left -= n
 
 
+def text(segments) -> str:
+    """Join words as the model marked them and drop a stray closing quote it can append."""
+    joined = "".join(("" if s.get("join") else " ") + s["text"] for s in segments).strip()
+    for quote in "'\"":
+        if joined.endswith(quote) and joined.count(quote) == 1 and joined[-2:-1] in tuple(".!?।"):
+            joined = joined[:-1]
+    return joined
+
+
+def _open(recording):
+    return wave.open(recording if hasattr(recording, "read") else str(recording), "rb")
+
+
 def _stream(lib, model, language, recording, on_preview, cancelled):
     """Only committed segments leave the session. Partial text is display-only."""
     err = c.create_string_buffer(512)
@@ -105,7 +119,7 @@ def _stream(lib, model, language, recording, on_preview, cancelled):
                 committed[:] = event["words"]
 
     try:
-        with wave.open(str(recording), "rb") as audio:
+        with _open(recording) as audio:
             for chunk in frames(audio):
                 if cancelled():
                     return []
@@ -124,7 +138,7 @@ def transcribe(
     folder: Path,
     pack: str,
     language: str,
-    recording: Path,
+    recording: Path | BinaryIO,
     *,
     on_preview: Callable[[str], None] | None = None,
     cancelled: Callable[[], bool] = lambda: False,
@@ -160,7 +174,7 @@ def transcribe(
                 while result := lib.tinyasr_file_next(session):
                     segments.extend(json.loads(result))
 
-            with wave.open(str(recording), "rb") as audio:
+            with _open(recording) as audio:
                 for chunk in frames(audio):
                     if cancelled():
                         return {"languages": languages, "segments": []}
@@ -183,5 +197,16 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("pack", choices=sorted(set(PACKS) - {VAD}))
     parser.add_argument("language")
-    parser.add_argument("recording", type=Path)
-    print(json.dumps(transcribe(**vars(parser.parse_args())), ensure_ascii=False))
+    parser.add_argument("recording", type=Path, help="A WAV file, or - for standard input")
+    parser.add_argument(
+        "--text", action="store_true", help="Streaming recognition, printed as one line of text"
+    )
+    options = vars(parser.parse_args())
+    as_text = options.pop("text")
+    if str(options["recording"]) == "-":
+        options["recording"] = io.BytesIO(sys.stdin.buffer.read())
+    if as_text:
+        result = {"text": text(transcribe(**options, on_preview=lambda _: None)["segments"])}
+    else:
+        result = transcribe(**options)
+    print(json.dumps(result, ensure_ascii=False))

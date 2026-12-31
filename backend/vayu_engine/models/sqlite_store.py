@@ -29,14 +29,34 @@ class SQLiteDurableStore:
     def __init__(self, db_path: Path, fernet: Fernet) -> None:
         self.db_path = db_path
         self._fernet = fernet
+        self.recovered_from_damage = False
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._init_schema()
+        try:
+            self._init_schema()
+        except sqlite3.DatabaseError:
+            self._quarantine_damaged()
+            self.recovered_from_damage = True
+            self._init_schema()
+
+    def _quarantine_damaged(self) -> None:
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        for path in (
+            self.db_path,
+            Path(str(self.db_path) + "-wal"),
+            Path(str(self.db_path) + "-shm"),
+        ):
+            if path.exists():
+                path.replace(path.with_name(f"{path.name}.damaged-{stamp}"))
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=5.0)
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA foreign_keys=ON;")
+        try:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA foreign_keys=ON;")
+        except sqlite3.Error:
+            conn.close()
+            raise
         return conn
 
     def _init_schema(self) -> None:
@@ -136,10 +156,8 @@ class SQLiteDurableStore:
     def get_schedule(self, schedule_id: str, *, account_id: str) -> dict[str, Any]:
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM schedules WHERE schedule_id = ?", (schedule_id,)).fetchone()
-        if not row:
+        if not row or row["account_id"] != account_id:
             raise KeyError("schedule_not_found")
-        if row["account_id"] != account_id:
-            raise PermissionError("forbidden")
         return dict(row)
 
     def list_schedules(self, *, account_id: str) -> list[dict[str, Any]]:

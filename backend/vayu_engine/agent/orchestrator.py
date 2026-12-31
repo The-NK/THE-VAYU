@@ -26,9 +26,12 @@ from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
+from vayu_engine.desktop import actions as desktop
+from vayu_engine.desktop import layout as layouts
+from vayu_engine.desktop.broker import DesktopJob
 from vayu_engine.models.memory import MemoryStore, RoutineSuggestion
 from vayu_engine.safety.policy_engine import (
     ActionProposal,
@@ -73,6 +76,8 @@ class PlannedStep(BaseModel):
     status: str = "pending"
     result_summary: str | None = None
     audit_entry_id: str | None = None
+    # The running copy of Vayu this step was handed to. Only that copy knows what became of it.
+    pc_id: str | None = None
 
 
 class TaskSession(BaseModel):
@@ -102,6 +107,18 @@ class TaskSession(BaseModel):
     context_snapshot: dict[str, Any] = Field(default_factory=dict)
     created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    # Two windows side by side: the windows found, the open choice and the reply language.
+    layout: layouts.Layout | None = None
+    # The answer to a question about the plan. It never changes the plan or its approval.
+    note: str | None = None
+    follow_ups: list[str] = Field(default_factory=list)
+    undoable: bool = False
+    undo_of: str | None = None
+    # The PC was asked about a move with no reply and hasn't answered yet.
+    checking: bool = False
+    # Devices that asked for or approved this. Revoking one of them ends unfinished work.
+    devices: list[str] = Field(default_factory=list)
+    _authorised_at: float | None = PrivateAttr(default=None)
 
 
 def compute_approval_digest(task_id: str, plan_version: int, steps: list[PlannedStep]) -> str:
@@ -157,10 +174,44 @@ class AgentOrchestrator:
         mode: AgentMode = AgentMode.AGENT,
         account_id: str = "owner",
         progress=None,
+        device_id: str | None = None,
+    ) -> TaskSession:
+        """Run one command and remember which paired device it came from."""
+        task = self._follow_up(
+            text or "", device=device, mode=mode, account_id=account_id, session_id=session_id
+        )
+        if task is None:
+            task = self._submit(
+                text=text,
+                audio_bytes=audio_bytes,
+                session_id=session_id,
+                device=device,
+                mode=mode,
+                account_id=account_id,
+                progress=progress,
+            )
+        self._from_device(task, device_id)
+        return task
+
+    @staticmethod
+    def _from_device(task: TaskSession, device_id: str | None) -> None:
+        if device_id and device_id not in task.devices:
+            task.devices.append(device_id)
+
+    def _submit(
+        self,
+        *,
+        text: str | None = None,
+        audio_bytes: bytes | None = None,
+        session_id: str = "default",
+        device: str = "android",
+        mode: AgentMode = AgentMode.AGENT,
+        account_id: str = "owner",
+        progress=None,
     ) -> TaskSession:
         """Execute steps 1-12 for a voice or text command respecting Ask/Plan/Agent modes."""
         started = time.perf_counter()
-        contact_names = [c.name for c in self.memory.contacts.values()]
+        contact_names = [c.name for c in self.memory.contacts.values() if c.account_id == account_id]
 
         # Step 1 & 2: Receive and transcribe/normalize
         if audio_bytes is not None:
@@ -199,6 +250,7 @@ class AgentOrchestrator:
             normalized_input=normalized_input,
             raw_input=raw_input,
             prior_ctx=prior_ctx,
+            account_id=account_id,
         )
 
         # Step 4: Policy evaluation on every planned step
@@ -456,6 +508,8 @@ class AgentOrchestrator:
             steps=planned_steps,
             context_snapshot=updated_ctx,
         )
+        if planned_steps and planned_steps[0].proposal.action_type == layouts.LOOK:
+            self._begin_layout(task)
         self.tasks[task.task_id] = task
         result = self._execute_task_steps(task, progress)
         result.elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
@@ -477,6 +531,7 @@ class AgentOrchestrator:
         summary: str | None = None,
         parameters: dict[str, Any] | None = None,
         device: str = "desktop",
+        device_id: str | None = None,
     ) -> TaskSession:
         """Edit a planned or awaiting-confirmation step; invalidates any prior approval."""
         task = self.tasks.get(task_id)
@@ -486,8 +541,22 @@ class AgentOrchestrator:
             raise ValueError("Only planned or awaiting-confirmation tasks can be edited.")
         if step_index < 0 or step_index >= len(task.steps):
             raise IndexError("Invalid step index.")
+        self._from_device(task, device_id)
+
+        if task.layout is not None:
+            if recipient is not None or summary is not None:
+                raise ValueError("Change the side or choose a window.")
+            return self._edit_layout(task, step_index, parameters or {}, device)
 
         step = task.steps[step_index]
+        if desktop.is_desktop(step.proposal.action_type):
+            # The summary is derived from the fields, so it can't be edited on its own.
+            step.proposal = desktop.build(
+                step.proposal.action_type,
+                {**step.proposal.parameters, **(parameters or {})},
+                step.proposal.raw_utterance,
+            )
+            recipient = summary = parameters = None
         if recipient is not None:
             step.proposal.recipient = recipient.strip()
             if step.proposal.action_type == "send_message":
@@ -530,13 +599,16 @@ class AgentOrchestrator:
             task.summary = f"Plan updated (v{task.plan_version}). Still unexecuted."
         return task
 
-    def execute_plan(self, *, task_id: str, device: str = "desktop") -> TaskSession:
+    def execute_plan(
+        self, *, task_id: str, device: str = "desktop", device_id: str | None = None
+    ) -> TaskSession:
         """Promote a PLANNED task into Agent execution with full policy & confirmation gates."""
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task '{task_id}' not found.")
         if task.status != TaskStatus.PLANNED:
             raise ValueError(f"Task '{task_id}' is not in planned state.")
+        self._from_device(task, device_id)
         task.mode = AgentMode.AGENT
         task.active_device = device
         task.updated_at = datetime.now(UTC).isoformat()
@@ -561,6 +633,8 @@ class AgentOrchestrator:
             self._issue_approval(task)
             return task
         task.status = TaskStatus.EXECUTING
+        if task.steps and task.steps[0].proposal.action_type == layouts.LOOK:
+            self._begin_layout(task)
         return self._execute_task_steps(task)
 
     def cancel_task(self, *, task_id: str, device: str = "desktop") -> TaskSession:
@@ -568,18 +642,40 @@ class AgentOrchestrator:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task '{task_id}' not found.")
-        if task.status in (TaskStatus.COMPLETED, TaskStatus.CANCELLED, TaskStatus.BLOCKED):
+        # Nothing is left to stop in an uncertain task, and cancelling would hide the doubt.
+        if task.status in (
+            TaskStatus.COMPLETED,
+            TaskStatus.CANCELLED,
+            TaskStatus.BLOCKED,
+            TaskStatus.UNCERTAIN,
+        ):
             return task
         task.active_device = device
         task.updated_at = datetime.now(UTC).isoformat()
+        started_on_pc = self.tools.desktop.cancel(task_id)
         for step in task.steps:
-            if step.status in ("pending", "planned", "awaiting_confirmation"):
+            if step.status == "running":
+                step.status = "stopping" if started_on_pc else "cancelled"
+                step.result_summary = (
+                    "Stop sent to your PC." if started_on_pc else "Cancelled before your PC started."
+                )
+            elif step.status in ("pending", "planned", "awaiting_confirmation"):
                 step.status = "cancelled"
         task.status = TaskStatus.CANCELLED
         task.approval_id = None
         task.approval_digest = None
         task.approval_expires_at = None
-        task.summary = "Cancelled at safe boundary. No further actions were executed."
+        finished = [
+            s.result_summary
+            for s in task.steps
+            if s.status == "completed" and s.result_summary and s.proposal.action_type != layouts.LOOK
+        ]
+        ending = (
+            "Stop sent to your PC. The current action may have partly run."
+            if started_on_pc
+            else "Cancelled at safe boundary. No further actions were executed."
+        )
+        task.summary = " ".join([*finished, ending])
         self.audit.record(
             session_id=task.session_id,
             device=device,
@@ -591,7 +687,7 @@ class AgentOrchestrator:
             outcome=AuditOutcome.CANCELLED,
             reason="User cancelled task.",
         )
-        return task
+        return self._settle_undo(task)
 
     def verify_task(self, *, task_id: str) -> TaskSession:
         """Verify current sandbox state for an uncertain task without re-running writes."""
@@ -600,6 +696,11 @@ class AgentOrchestrator:
             raise KeyError(f"Task '{task_id}' not found.")
         if task.status != TaskStatus.UNCERTAIN:
             return task
+        if any(
+            s.status == "uncertain" and s.proposal.action_type in (layouts.PLACE, layouts.UNPLACE)
+            for s in task.steps
+        ):
+            return self._ask_what_happened(task)
         checked: list[str] = []
         for step in task.steps:
             if step.proposal.action_type == "create_note" and step.proposal.target_path:
@@ -622,6 +723,7 @@ class AgentOrchestrator:
         approval_id: str | None = None,
         plan_version: int | None = None,
         approval_digest: str | None = None,
+        device_id: str | None = None,
     ) -> TaskSession:
         """Resume or cancel a paused task from any linked device with binding & expiry checks."""
         task = self.tasks.get(task_id)
@@ -629,6 +731,14 @@ class AgentOrchestrator:
             raise KeyError(f"Task '{task_id}' not found.")
         if task.status != TaskStatus.AWAITING_CONFIRMATION:
             raise ValueError(f"Task '{task_id}' is not awaiting confirmation.")
+
+        # Input on a PC always needs the exact approval that was shown.
+        if (
+            approved
+            and (approval_id is None or approval_digest is None)
+            and any(s.proposal.action_type in desktop.INPUT_ACTIONS for s in task.steps)
+        ):
+            raise PermissionError("approval_mismatch")
 
         # Enforce approval binding when supplied by client
         if approval_id is not None and approval_id != task.approval_id:
@@ -641,7 +751,7 @@ class AgentOrchestrator:
         # Enforce approval expiry
         if approved and task.approval_expires_at:
             exp = datetime.fromisoformat(task.approval_expires_at)
-            if datetime.now(UTC) > exp:
+            if datetime.now(UTC) >= exp:
                 task.status = TaskStatus.CANCELLED
                 task.summary = "Approval expired before execution. Submit a fresh request."
                 task.approval_id = None
@@ -653,8 +763,15 @@ class AgentOrchestrator:
         if approved and any(s.proposal.parameters.get("ambiguous_contacts") for s in task.steps):
             raise ValueError("Specify the exact recipient by editing the plan before approving.")
 
+        # A plan that is still waiting for a choice was never offered for approval.
+        if approved and task.approval_id is None:
+            raise PermissionError("approval_mismatch")
+
+        self._from_device(task, device_id)
         task.active_device = device
         task.updated_at = datetime.now(UTC).isoformat()
+        task.note = None
+        task._authorised_at = None
         # Single-use consumption
         task.approval_id = None
         task.approval_digest = None
@@ -694,11 +811,20 @@ class AgentOrchestrator:
         return self._execute_task_steps(task)
 
     def _execute_task_steps(self, task: TaskSession, progress=None) -> TaskSession:
-        summaries: list[str] = []
-        reversible_ids: list[str] = []
+        # A task resumes here after each result from the PC, so keep what already ran.
+        if task._authorised_at is None:
+            task._authorised_at = self.tools.desktop.now()
+        summaries = [
+            s.result_summary or ""
+            for s in task.steps
+            if s.status == "completed" and s.proposal.action_type != layouts.LOOK
+        ]
+        reversible_ids: list[str] = list(task.reversible_entry_ids)
         had_failure = False
 
         for step in task.steps:
+            if step.status == "completed":
+                continue
             if had_failure:
                 step.status = "skipped"
                 continue
@@ -709,8 +835,20 @@ class AgentOrchestrator:
                     task.reversible_entry_ids = reversible_ids
                     task.summary = " ".join([*summaries, "Remaining steps cancelled."])
                     return task
-                exec_res = self._dispatch_step(step.proposal)
+                exec_res = self._dispatch_step(step.proposal, task, step)
+                if exec_res.pending:
+                    step.status = "running"
+                    step.pc_id = exec_res.pc_id
+                    step.result_summary = exec_res.summary
+                    task.status = TaskStatus.EXECUTING
+                    task.summary = " ".join([*summaries, exec_res.summary])
+                    task.reversible_entry_ids = reversible_ids
+                    task.updated_at = datetime.now(UTC).isoformat()
+                    return task
                 outcome = AuditOutcome.EXECUTED if exec_res.success else AuditOutcome.FAILED
+                if exec_res.stopped:
+                    outcome = AuditOutcome.CANCELLED
+                    exec_res.summary = layouts.say(self._layout_language(task), "stopped")
                 if not exec_res.success:
                     had_failure = True
 
@@ -729,6 +867,8 @@ class AgentOrchestrator:
                     metadata=exec_res.artifacts,
                 )
                 step.status = "completed" if exec_res.success else "failed"
+                if exec_res.stopped:
+                    step.status = "cancelled"
                 step.result_summary = exec_res.summary
                 step.audit_entry_id = entry.entry_id
                 summaries.append(exec_res.summary)
@@ -764,12 +904,14 @@ class AgentOrchestrator:
 
         # Step 10: Pattern detection for proactive routine suggestion
         suggestion = (
-            self.memory.record_pattern(task.normalized_input)
+            self.memory.record_pattern(task.normalized_input, account_id=task.account_id)
             if not had_failure and self.memory.permissions["memory.patterns"].granted
             else None
         )
 
         task.status = TaskStatus.FAILED if had_failure else TaskStatus.COMPLETED
+        if any(s.status == "cancelled" for s in task.steps):
+            task.status = TaskStatus.CANCELLED
         task.summary = " ".join(summaries)
         task.reversible_entry_ids = reversible_ids
         task.routine_suggestion = suggestion
@@ -777,7 +919,404 @@ class AgentOrchestrator:
         task.updated_at = datetime.now(UTC).isoformat()
         return task
 
-    def _dispatch_step(self, proposal: ActionProposal) -> ToolExecutionResult:
+    def finish_desktop_job(
+        self,
+        job: DesktopJob,
+        outcome: str,
+        detail: str,
+        seen: layouts.Seen | None = None,
+        code: str | None = None,
+    ) -> TaskSession | None:
+        """Record what the PC reported for one step, then continue or stop the task.
+
+        `outcome` is done, failed, stopped or unverified. Only `done` means the
+        PC checked the effect of the action itself.
+        """
+        task = self.tasks.get(job.task_id)
+        step = next((s for s in task.steps if s.step_id == job.step_id), None) if task else None
+        if task is None or step is None:
+            return None
+        if outcome == "done" and code in ("put_back", "kept"):
+            detail = layouts.say(self._layout_language(task), code, app=job.params["app"])
+        if job.action == layouts.CHECK:
+            return self._record_check(task, step, outcome, detail, code)
+        if step.status not in ("running", "stopping"):
+            return None
+        if outcome == "done" and job.action == layouts.PLACE:
+            detail = self._moved(task, step)
+        was_cancelled = task.status == TaskStatus.CANCELLED
+        entry = self.audit.record(
+            session_id=task.session_id,
+            device="desktop",
+            action_type=step.proposal.action_type,
+            summary=detail,
+            verdict=step.decision.verdict,
+            risk_level=step.decision.risk_level,
+            rule_id=step.decision.rule_id,
+            outcome={"done": AuditOutcome.EXECUTED, "stopped": AuditOutcome.CANCELLED}.get(
+                outcome, AuditOutcome.FAILED
+            ),
+            reason=step.decision.reason,
+        )
+        step.audit_entry_id = entry.entry_id
+        step.result_summary = detail
+        step.status = {"done": "completed", "stopped": "cancelled", "unverified": "uncertain"}.get(
+            outcome, "failed"
+        )
+        task.updated_at = datetime.now(UTC).isoformat()
+        if outcome == "done" and not was_cancelled:
+            if job.action == layouts.LOOK:
+                return self._review_layout(task, seen)
+            return self._settle_undo(self._execute_task_steps(task))
+        for later in task.steps:
+            if later.status in ("pending", "planned", "awaiting_confirmation"):
+                later.status = "skipped"
+        if outcome == "unverified":
+            task.status = TaskStatus.UNCERTAIN
+        elif was_cancelled or outcome == "stopped":
+            task.status = TaskStatus.CANCELLED
+        else:
+            task.status = TaskStatus.FAILED
+        task.summary = " ".join(
+            s.result_summary
+            for s in task.steps
+            if s.result_summary
+            and s.status in ("completed", "failed", "uncertain", "cancelled")
+            and not (s.status == "completed" and s.proposal.action_type == layouts.LOOK)
+        )
+        task.tts_confirmation = self.voice.prepare_confirmation_speech(task.summary)
+        return self._settle_undo(task)
+
+    # -----------------------------------------------------------------------
+    # Two windows side by side
+    # -----------------------------------------------------------------------
+    def _pending_layout(self, account_id: str) -> TaskSession | None:
+        return next(
+            (
+                t
+                for t in reversed(self.tasks.values())
+                if t.account_id == account_id
+                and t.layout
+                and t.status == TaskStatus.AWAITING_CONFIRMATION
+                and datetime.now(UTC) < datetime.fromisoformat(t.approval_expires_at or t.created_at)
+            ),
+            None,
+        )
+
+    def _follow_up(
+        self, text: str, *, device: str, mode: AgentMode, account_id: str, session_id: str
+    ) -> TaskSession | None:
+        """Apply a correction, choice or question to the layout under review.
+
+        None means the words are a new command. Agreeing out loud is not handled here:
+        an approval always names the exact plan that was on screen.
+        """
+        text = text.strip()
+        if layouts.is_undo(text):
+            if mode != AgentMode.AGENT:
+                return None
+            open_review = self._pending_layout(account_id)
+            if open_review and open_review.layout:
+                open_review.note = layouts.say(layouts.language_of(text), "nothing_yet")
+                open_review.updated_at = datetime.now(UTC).isoformat()
+                return open_review
+            done = next(
+                (t for t in reversed(self.tasks.values()) if t.account_id == account_id and t.undoable),
+                None,
+            )
+            return self.undo_layout(
+                task_id=done.task_id, device=device, raw=text, session_id=session_id
+            ) if done else None
+        task = self._pending_layout(account_id)
+        if task is None or task.layout is None:
+            return None
+        if layouts.is_question(text):
+            task.layout.language = layouts.language_of(text)
+            task.note = layouts.answer(task.layout)
+            task.follow_ups.append(text)
+            task.updated_at = datetime.now(UTC).isoformat()
+            return task
+        if mode in (AgentMode.ASK, AgentMode.RESEARCH):
+            return None
+        pointed, choice = layouts.pick_in(text, task.layout)
+        side = None if pointed else layouts.sides_in(text, task.layout)
+        if not pointed and side is None:
+            return None
+        task.layout.language = layouts.language_of(text)
+        task.follow_ups.append(text)
+        if pointed and choice is None:
+            task.note = layouts.say(task.layout.language, "unclear")
+            task.updated_at = datetime.now(UTC).isoformat()
+            return task
+        return self._edit_layout(
+            task, 0, {"window": choice.window} if choice else {"side": side}, device
+        )
+
+    def _begin_layout(self, task: TaskSession) -> None:
+        """Start by looking. An older layout still under review can no longer be approved."""
+        older = self._pending_layout(task.account_id)
+        if older and older.layout:
+            self.cancel_task(task_id=older.task_id, device=task.active_device)
+            older.summary = layouts.say(older.layout.language, "replaced")
+        task.layout = layouts.request(task.normalized_input)
+
+    def _edit_layout(
+        self, task: TaskSession, step_index: int, change: dict[str, Any], device: str
+    ) -> TaskSession:
+        assert task.layout is not None
+        if task.status != TaskStatus.AWAITING_CONFIRMATION or len(change) != 1:
+            raise ValueError("Change the side or choose a window.")
+        missing = None
+        if "window" in change:
+            missing = layouts.choose(task.layout, str(change["window"]))
+        elif change.get("side") in layouts.SIDES:
+            # Step 0 is the look. The two moves follow in the order of the targets.
+            index = max(step_index - 1, 0)
+            if task.layout.targets[index].side != change["side"]:
+                task.layout.swap()
+        else:
+            raise ValueError("Change the side or choose a window.")
+        task.plan_version += 1
+        task.active_device = device
+        return self._offer_layout(task, missing)
+
+    def _review_layout(self, task: TaskSession, seen: layouts.Seen | None) -> TaskSession:
+        assert task.layout is not None
+        if seen is None:
+            raise ValueError("missing_windows")
+        return self._offer_layout(task, layouts.fill(task.layout, seen))
+
+    def _offer_layout(self, task: TaskSession, missing: str | None) -> TaskSession:
+        """Show the choice or the finished plan. Only a finished plan gets an approval."""
+        assert task.layout is not None
+        task.note = None
+        task.updated_at = datetime.now(UTC).isoformat()
+        task.approval_id = task.approval_digest = task.approval_expires_at = None
+        task.steps = task.steps[:1]
+        if missing:
+            task.status = TaskStatus.FAILED
+            task.summary = layouts.say(task.layout.language, "missing", what=missing)
+            return task
+        task.status = TaskStatus.AWAITING_CONFIRMATION
+        if task.layout.open_question is None:
+            keep = [t.chosen.window for t in task.layout.targets if t.chosen]
+            for target in task.layout.targets:
+                proposal = layouts.place_proposal(target, task.raw_input, keep)
+                decision = self.policy.evaluate(proposal)
+                step = PlannedStep(
+                    proposal=proposal, decision=decision, status="awaiting_confirmation"
+                )
+                task.steps.append(step)
+                if decision.verdict == PolicyVerdict.HARD_BLOCK:
+                    step.status = "blocked"
+                    task.status = TaskStatus.BLOCKED
+                    task.block_category = decision.block_category
+                    task.summary = decision.reason
+                    return task
+            self._issue_approval(task)
+        else:
+            task.approval_expires_at = (
+                datetime.now(UTC) + timedelta(seconds=self.approval_ttl_seconds)
+            ).isoformat()
+        task.summary = task.confirmation_prompt = layouts.prompt(task.layout)
+        task.tts_confirmation = self.voice.prepare_confirmation_speech(task.summary)
+        return task
+
+    def undo_layout(
+        self,
+        *,
+        task_id: str,
+        device: str = "desktop",
+        raw: str = "Undo",
+        session_id: str = "",
+        device_id: str | None = None,
+    ) -> TaskSession:
+        """Put back the windows this task moved, last first. The PC skips any moved since."""
+        original = self.tasks.get(task_id)
+        if original is None:
+            raise KeyError(f"Task '{task_id}' not found.")
+        if not original.undoable or original.layout is None:
+            raise ValueError("There is nothing to undo.")
+        steps = []
+        for moved in reversed(original.steps):
+            if moved.proposal.action_type == layouts.PLACE and moved.status == "completed":
+                proposal = layouts.unplace_proposal(
+                    str(moved.proposal.target_app), moved.step_id, raw
+                )
+                steps.append(
+                    PlannedStep(proposal=proposal, decision=self.policy.evaluate(proposal))
+                )
+        task = TaskSession(
+            session_id=session_id or original.session_id,
+            account_id=original.account_id,
+            origin_device=device,
+            active_device=device,
+            raw_input=raw,
+            normalized_input=raw,
+            status=TaskStatus.EXECUTING,
+            summary=layouts.say(original.layout.language, "undoing"),
+            steps=steps,
+            undo_of=original.task_id,
+        )
+        self._from_device(task, device_id)
+        self.tasks[task.task_id] = task
+        return self._execute_task_steps(task)
+
+    def _layout_pc(self, task: TaskSession) -> str | None:
+        """The PC whose windows were reviewed or moved. No other PC can act on them or answer."""
+        source = self.tasks.get(task.undo_of or "") or task
+        return next((s.pc_id for s in source.steps if s.pc_id), None)
+
+    def _layout_language(self, task: TaskSession) -> str:
+        """An Undo answers in the language of the request it takes back."""
+        source = task if task.layout else self.tasks.get(task.undo_of or "")
+        return source.layout.language if source and source.layout else "en"
+
+    def _moved(self, task: TaskSession, step: PlannedStep) -> str:
+        language, params = self._layout_language(task), step.proposal.parameters
+        side = layouts.TEXT[language][params["side"]]
+        return layouts.say(language, "moved", app=params["app"], side=side)
+
+    def _not_moved(self, task: TaskSession, step: PlannedStep) -> str:
+        app = step.proposal.parameters["app"]
+        return layouts.say(self._layout_language(task), "not_moved", app=app)
+
+    def _no_answer(self, task: TaskSession, step: PlannedStep) -> str:
+        app = step.proposal.parameters["app"]
+        return layouts.say(self._layout_language(task), "no_answer", app=app)
+
+    def _settle_undo(self, task: TaskSession) -> TaskSession:
+        """Offer Undo only for moves the PC confirmed, and withdraw it once they are back."""
+        if task.layout and task.status not in (TaskStatus.EXECUTING, TaskStatus.UNCERTAIN):
+            task.undoable = any(
+                s.proposal.action_type == layouts.PLACE and s.status == "completed"
+                for s in task.steps
+            )
+        original = self.tasks.get(task.undo_of or "")
+        if original and task.status == TaskStatus.COMPLETED:
+            original.undoable = False
+        return task
+
+    def _ask_what_happened(self, task: TaskSession) -> TaskSession:
+        """Ask the PC about the one move with no reply. The move itself is never sent again."""
+        step = next(s for s in task.steps if s.status == "uncertain")
+        result = self.tools.run_on_desktop(
+            account_id=task.account_id,
+            task_id=task.task_id,
+            step_id=step.step_id,
+            action=layouts.CHECK,
+            params={
+                "app": str(step.proposal.target_app),
+                "step": step.proposal.parameters.get("step", step.step_id),
+                "back": step.proposal.action_type == layouts.UNPLACE,
+            },
+            # The PC says "never ran" only if its own record goes back this far. After an
+            # engine restart the time is unknown, so it must not say so at all.
+            authorised_at=-1e9 if task._authorised_at is None else task._authorised_at,
+            only=self._layout_pc(task),
+        )
+        # A check that can't be delivered must never read as "nothing ran": the move may have.
+        task.checking = result.pending
+        task.summary = (
+            layouts.say(self._layout_language(task), "asking")
+            if result.pending
+            else self._no_answer(task, step)
+        )
+        task.updated_at = datetime.now(UTC).isoformat()
+        return task
+
+    def _record_check(
+        self, task: TaskSession, step: PlannedStep, outcome: str, detail: str, code: str | None
+    ) -> TaskSession | None:
+        task.checking = False
+        if step.status != "uncertain":
+            return None
+        if outcome in ("failed", "stopped") and code != "not_run":
+            detail = self._no_answer(task, step)
+        entry = self.audit.record(
+            session_id=task.session_id,
+            device="desktop",
+            action_type=layouts.CHECK,
+            summary=detail,
+            verdict=PolicyVerdict.ALLOW,
+            risk_level=RiskLevel.LOW,
+            rule_id="CHECK_LOST_RESULT",
+            outcome=AuditOutcome.EXECUTED if outcome == "done" else AuditOutcome.FAILED,
+            reason="Checked a move whose result never arrived.",
+        )
+        step.audit_entry_id = entry.entry_id
+        step.result_summary = detail
+        if step.proposal.action_type == layouts.PLACE:
+            if outcome == "done":
+                step.result_summary = self._moved(task, step)
+            elif code == "not_run":
+                step.result_summary = self._not_moved(task, step)
+        # A PC that is locked, busy or offline can't answer, so the move stays uncertain.
+        if outcome == "done" or code == "not_run":
+            step.status = "completed" if outcome == "done" else "failed"
+            left = {s.status for s in task.steps} - {"completed"}
+            # What was skipped stays skipped. Finding out is not permission to go on.
+            task.status = (
+                TaskStatus.FAILED
+                if left - {"cancelled"}
+                else TaskStatus.CANCELLED
+                if left
+                else TaskStatus.COMPLETED
+            )
+        task.summary = " ".join(
+            s.result_summary or self._not_moved(task, s)
+            for s in task.steps
+            if s.proposal.action_type != layouts.LOOK
+        )
+        task.updated_at = datetime.now(UTC).isoformat()
+        return self._settle_undo(task)
+
+    def device_removed(self, device_id: str) -> list[TaskSession]:
+        """End everything a device asked for or approved that has not finished."""
+        open_states = (
+            TaskStatus.PLANNED,
+            TaskStatus.AWAITING_CONFIRMATION,
+            TaskStatus.EXECUTING,
+        )
+        return [
+            self.cancel_task(task_id=t.task_id)
+            for t in list(self.tasks.values())
+            if device_id in t.devices and t.status in open_states
+        ]
+
+    def expire_desktop_jobs(self) -> list[TaskSession]:
+        changed = []
+        for job in self.tools.desktop.expired():
+            task = (
+                self.finish_desktop_job(job, "failed", "Your PC didn’t pick this up. Nothing ran.")
+                if job.claimed_at is None
+                else self.finish_desktop_job(
+                    job, "unverified", "Your PC started this but didn’t report back. Check the PC."
+                )
+            )
+            if task:
+                changed.append(task)
+        return changed
+
+    def recover_interrupted(self) -> None:
+        """After a restart, no job survives, so an unfinished task has an unknown result."""
+        for task in self.tasks.values():
+            task.checking = False
+            # A task cancelled just before the restart may still have a step the PC was stopping.
+            if task.status == TaskStatus.EXECUTING or any(
+                s.status == "stopping" for s in task.steps
+            ):
+                for step in task.steps:
+                    if step.status in ("running", "stopping"):
+                        step.status = "uncertain"
+                    elif step.status in ("pending", "planned", "awaiting_confirmation"):
+                        step.status = "skipped"
+                task.status = TaskStatus.UNCERTAIN
+                task.summary = "Vayu restarted during this task. Check the result before retrying."
+
+    def _dispatch_step(
+        self, proposal: ActionProposal, task: TaskSession, step: PlannedStep
+    ) -> ToolExecutionResult:
         action = proposal.action_type.lower()
         params = proposal.parameters
 
@@ -794,10 +1333,15 @@ class AgentOrchestrator:
             return self.tools.list_sandbox_files(str(params.get("dir", ".")))
         if action == "read_file":
             return self.tools.read_sandbox_file(relative_path=str(params.get("path", "")))
-        if action == "open_app":
-            return self.tools.open_app(
-                app_name=proposal.target_app or "App",
-                target_package=proposal.target_package,
+        if desktop.is_desktop(action) or action in layouts.ACTIONS:
+            return self.tools.run_on_desktop(
+                account_id=task.account_id,
+                task_id=task.task_id,
+                step_id=step.step_id,
+                action=action,
+                params=params,
+                authorised_at=task._authorised_at,
+                only=self._layout_pc(task) if action in layouts.ACTIONS else None,
             )
         if action == "send_message":
             return self.tools.send_message(
@@ -845,7 +1389,10 @@ class AgentOrchestrator:
 
         return ToolExecutionResult(
             success=False,
-            summary="Unsupported command. Try “Write note buy coffee” or “List events”.",
+            summary=str(
+                params.get("hint")
+                or "Unsupported command. Try “Write note buy coffee” or “List events”."
+            ),
         )
 
     # -----------------------------------------------------------------------
@@ -857,19 +1404,35 @@ class AgentOrchestrator:
         normalized_input: str,
         raw_input: str,
         prior_ctx: dict[str, Any],
+        account_id: str = "owner",
     ) -> tuple[list[ActionProposal], dict[str, Any]]:
         text = normalized_input.strip()
         lower = text.lower()
         ctx = dict(prior_ctx)
 
-        parts = re.split(r"\s+(?:and\s+)?then\s+", text, flags=re.IGNORECASE)
+        # Text inside quotes is content, not another step.
+        parts = re.split(
+            r"\s+(?:and\s+)?then\s+(?=[^\"“”]*(?:[\"“][^\"“”]*[\"”][^\"“”]*)*$)",
+            text,
+            flags=re.IGNORECASE,
+        )
         if 1 < len(parts) <= 5:
             plan = []
             for part in parts:
                 actions, ctx = self._plan_actions(
-                    normalized_input=part, raw_input=part, prior_ctx=ctx
+                    normalized_input=part, raw_input=part, prior_ctx=ctx, account_id=account_id
                 )
                 plan.extend(actions)
+            # A layout pauses for a review of what the PC finds, so it can't be one step of many.
+            if any(a.action_type == layouts.LOOK for a in plan):
+                return [
+                    ActionProposal(
+                        action_type="assistant_plan",
+                        summary=text,
+                        raw_utterance=raw_input,
+                        parameters={"hint": "Ask for the window layout on its own. Nothing ran."},
+                    )
+                ], prior_ctx
             if all(a.action_type != "assistant_plan" for a in plan):
                 return plan, ctx
             return [
@@ -895,7 +1458,7 @@ class AgentOrchestrator:
         if sta_match:
             q_part, del_part = sta_match.group(1).strip(), sta_match.group(2).strip()
             del_actions, ctx = self._plan_actions(
-                normalized_input=del_part, raw_input=del_part, prior_ctx=ctx
+                normalized_input=del_part, raw_input=del_part, prior_ctx=ctx, account_id=account_id
             )
             return [
                 ActionProposal(
@@ -906,6 +1469,22 @@ class AgentOrchestrator:
                     parameters={"url": "https://en.wikipedia.org", "query": q_part},
                 ),
                 *del_actions,
+            ], ctx
+
+        percent_match = re.fullmatch(
+            r"(?:(?:calculate|compute|calc|what\s+is)\s+)?([0-9]+(?:\.[0-9]+)?)\s*(?:%|percent)\s+of\s+([0-9]+(?:\.[0-9]+)?)",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if percent_match:
+            expr = f"{percent_match.group(1)}% of {percent_match.group(2)}"
+            return [
+                ActionProposal(
+                    action_type="calculate",
+                    summary=f"Calculate {expr}",
+                    raw_utterance=raw_input,
+                    parameters={"expression": expr},
+                )
             ], ctx
 
         calc_match = re.fullmatch(
@@ -989,6 +1568,24 @@ class AgentOrchestrator:
                 )
             ], ctx
 
+        try:
+            layout = layouts.request(text)
+        except ValueError as exc:
+            return [
+                ActionProposal(
+                    action_type="assistant_plan",
+                    summary=text,
+                    raw_utterance=raw_input,
+                    parameters={"hint": str(exc)},
+                )
+            ], ctx
+        if layout is not None:
+            return [layouts.look_proposal(layout, raw_input)], ctx
+
+        desktop_action = desktop.parse(text, ctx, raw_input)
+        if desktop_action is not None:
+            return [desktop_action], ctx
+
         # 2. Follow-up channel/body override on an active messaging context
         #    e.g., "use Slack instead" or "make the message say running 10 mins late"
         if ctx.get("last_intent") == "send_message" and (
@@ -1027,7 +1624,7 @@ class AgentOrchestrator:
         )
         if msg_match:
             recipient = msg_match.group(1).strip()
-            matches = self.memory.find_contacts(recipient)
+            matches = self.memory.find_contacts(recipient, account_id=account_id)
             contact = matches[0] if matches else None
             channel = msg_match.group(2) or (
                 contact.preferred_channel.title() if contact else "WhatsApp"
@@ -1134,19 +1731,6 @@ class AgentOrchestrator:
                     summary=f"Research {url}",
                     raw_utterance=raw_input,
                     parameters={"url": url},
-                )
-            ], ctx
-
-        # 8. Open app intent
-        open_match = re.search(r"^open\s+(.+)$", text, flags=re.IGNORECASE)
-        if open_match:
-            app_name = open_match.group(1).strip()
-            return [
-                ActionProposal(
-                    action_type="open_app",
-                    target_app=app_name,
-                    summary=f"Open {app_name}",
-                    raw_utterance=raw_input,
                 )
             ], ctx
 

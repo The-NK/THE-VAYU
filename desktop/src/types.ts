@@ -54,6 +54,27 @@ export interface TaskSession {
   reversible_entry_ids: string[];
   created_at: string;
   updated_at?: string;
+  layout?: WindowLayout | null;
+  /** The answer to a question about the plan. It never changes the plan. */
+  note?: string | null;
+  undoable?: boolean;
+  /** The PC was asked about a move with no reply and hasn't answered yet. */
+  checking?: boolean;
+}
+
+export interface WindowChoice {
+  window: string;
+  app: string;
+  label: string;
+}
+
+export interface WindowLayout {
+  targets: Array<{
+    name: string;
+    side: "left" | "right";
+    chosen?: WindowChoice | null;
+    choices: WindowChoice[];
+  }>;
 }
 
 export interface AuditEntry {
@@ -180,6 +201,7 @@ export interface CapabilityTable {
     granted?: boolean;
     reason?: string;
   }>;
+  speech_languages?: string[];
   hard_blocks: string[];
 }
 
@@ -281,6 +303,8 @@ export interface ResearchEvidence {
   domain: string;
   snippet: string;
   published_at: string;
+  retrieved_at?: string;
+  retrieval_status?: string;
   source_id: string;
   trust_tier: string;
   quarantined: boolean;

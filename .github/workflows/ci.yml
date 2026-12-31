@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, vayu/private-voice]
   workflow_dispatch:
 
 permissions:
@@ -87,6 +87,7 @@ jobs:
           npm ci
           npm run build
           export CHROME="$(command -v google-chrome)"
+          node session_state.mjs
           export VAYU_PAIRING_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe())')"
           export VAYU_DATA_DIR="$(mktemp -d)"
           export CLIENT=http://127.0.0.1:8080

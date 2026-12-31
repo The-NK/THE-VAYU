@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import zlib
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,7 @@ def test_at227_source_pin_exclude_and_revision_history(tmp_path, monkeypatch):
     ).json()
     assert rev2["revision_id"] == 2
     assert "Source B" in rev2["answer"]["text"]
+    assert [item["source_id"] for item in rev2["evidence"]] == [src_b]
     # Prior revision retained intact
     revs = app.state.vayu.research.revisions(rid, account_id="user_b")
     assert len(revs) == 2 and revs[0]["revision_id"] == 1
@@ -96,6 +98,30 @@ def test_at230_mixed_script_preservation(tmp_path, monkeypatch):
     assert "మరియు" in fetched[0]["content"]
 
 
+def test_at374_damaged_sqlite_restarts_with_a_valid_schema(tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    data.mkdir()
+    damaged = data / "vayu_state.db"
+    damaged.write_bytes(b"not a sqlite database")
+    app, client = _make_client(tmp_path, monkeypatch)
+    assert client.get("/health").status_code == 200
+    assert app.state.vayu.sqlite.verify_integrity() is True
+    assert app.state.vayu.sqlite.recovered_from_damage is True
+    assert damaged.exists()
+    assert any(path.name.startswith("vayu_state.db.damaged-") for path in data.iterdir())
+
+
+def test_at360_unsupported_inspect_action_is_rejected_before_missing_project(tmp_path, monkeypatch):
+    _, client = _make_client(tmp_path, monkeypatch)
+    hdr = _pair(client, USER_B_KEY)
+    missing = client.post(
+        "/code/inspect",
+        headers=hdr,
+        json={"project_name": "demo", "action": "run"},
+    )
+    assert missing.status_code == 422
+
+
 def test_at232_at236_quiz_plan_conflict_and_troubleshooting(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
     hdr = _pair(client, USER_B_KEY)
@@ -125,6 +151,14 @@ def test_at232_at236_quiz_plan_conflict_and_troubleshooting(tmp_path, monkeypatc
     assert ts["probable_cause"] == "credential_or_authorization_error"
     assert ts["requests_raw_secret"] is False
 
+    denied = client.post(
+        "/answer/assist",
+        headers=hdr,
+        json={"task": "troubleshoot", "prompt": "open failed", "error_text": "HTTP 403 permission denied by the OS"},
+    ).json()
+    assert denied["probable_cause"] == "permission_boundary"
+    assert denied["requests_raw_secret"] is False
+
 
 def test_at240_at241_at244_at245_safe_copy_pdf_image_formula_and_outlier(tmp_path, monkeypatch):
     app, client = _make_client(tmp_path, monkeypatch)
@@ -144,6 +178,29 @@ def test_at240_at241_at244_at245_safe_copy_pdf_image_formula_and_outlier(tmp_pat
     img_pdf = b"%PDF-1.4\n1 0 obj\n<< /Subtype /Image >>\nstream\n\x00\x01\x02\nendstream\nendobj\n%%EOF"
     parsed = extract_pdf_pages(img_pdf)
     assert parsed["unreadable_pages"] == [1] and parsed["pages"] == []
+
+    content = zlib.compress(b"BT /F1 12 Tf <0102> Tj ET")
+    cmap = zlib.compress(
+        b"begincmap\n1 beginbfchar\n<01> <0044>\n<02> <0075>\nendbfchar\nendcmap\n"
+    )
+    hex_pdf = (
+        b"%PDF-1.4\n"
+        b"1 0 obj\n<< /Type /Page >>\nendobj\n"
+        b"2 0 obj\n<< /Length "
+        + str(len(content)).encode()
+        + b" /Filter /FlateDecode >>\nstream\n"
+        + content
+        + b"\nendstream\nendobj\n"
+        b"3 0 obj\n<< /Length "
+        + str(len(cmap)).encode()
+        + b" /Filter /FlateDecode >>\nstream\n"
+        + cmap
+        + b"\nendstream\nendobj\n%%EOF"
+    )
+    hex_parsed = extract_pdf_pages(hex_pdf)
+    assert hex_parsed["pages"][0]["text"] == "Du"
+    assert hex_parsed["pages"][0]["locator"] == "page_1"
+    assert hex_parsed["page_count"] == 1
 
     # Formula injection neutralization
     assert sanitize_spreadsheet_cell("=HYPERLINK(\"https://evil\")").startswith("'")
@@ -185,6 +242,13 @@ def test_at258_at261_schedules_and_coalesced_notifications(tmp_path, monkeypatch
     client.patch(f"/schedules/{sid}", headers=hdr, json={"status": "cancelled"})
     t3 = client.post("/schedules/tick", headers=hdr, json={"now_utc": "2026-12-30T05:05:00+00:00"}).json()
     assert t3["count"] == 0
+    owner_hdr = _pair(client, OWNER_KEY)
+    foreign = client.patch(f"/schedules/{sid}", headers=owner_hdr, json={"status": "paused"})
+    missing = client.patch("/schedules/sch_missing", headers=owner_hdr, json={"status": "paused"})
+    assert foreign.status_code == 404
+    assert missing.status_code == 404
+    assert foreign.json()["detail"] == missing.json()["detail"]
+    assert client.get("/schedules", headers=hdr).json()[0]["status"] == "cancelled"
 
     # Notification coalescing (AT-261)
     n1 = client.post(

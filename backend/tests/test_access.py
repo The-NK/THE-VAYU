@@ -151,6 +151,27 @@ def test_private_data_and_rate_limit(owner):
     assert response.status_code == 429
 
 
+def test_second_account_cannot_read_or_change_owner_memory(tmp_path, monkeypatch):
+    owner_key = secrets.token_urlsafe()
+    other_key = secrets.token_urlsafe()
+    monkeypatch.setenv("VAYU_PAIRING_KEY", owner_key)
+    monkeypatch.setenv("VAYU_SECONDARY_KEYS", "user_b:" + other_key)
+    client = TestClient(create_app(VayuConfig(data_dir=tmp_path)))
+    owner = {"Authorization": "Bearer " + client.post("/pair", headers={"Authorization": "Bearer " + owner_key}).json()["token"]}
+    other = {"Authorization": "Bearer " + client.post("/pair", headers={"Authorization": "Bearer " + other_key}).json()["token"]}
+    assert client.post("/memory/preferences", headers=owner, json={"key": "theme", "value": "MARKER_A"}).status_code == 200
+    seen = client.get("/memory", headers=other).json()
+    assert "MARKER_A" not in str(seen)
+    assert client.delete("/memory/preferences/theme", headers=other).status_code == 404
+    assert "MARKER_A" in str(client.get("/memory", headers=owner).json())
+    assert client.delete("/memory", headers=other).status_code == 200
+    assert "MARKER_A" in str(client.get("/memory", headers=owner).json())
+    assert client.patch("/permissions/files.sandbox", headers=other, json={"granted": True}).status_code == 403
+    assert client.get("/permissions", headers=other).status_code == 403
+    client.patch("/memory/settings", headers=other, json={"enabled": False})
+    assert client.get("/memory", headers=owner).json()["memory_enabled"] is True
+
+
 def test_fail_closed(tmp_path, monkeypatch):
     monkeypatch.delenv("VAYU_PAIRING_KEY", raising=False)
     with pytest.raises(RuntimeError):

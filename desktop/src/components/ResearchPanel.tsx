@@ -323,6 +323,7 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
                         <strong>{ev.title}</strong>
                         <span className="grow" />
                         <span className="badge">{ev.domain}</span>
+                        {ev.retrieval_status === "opened" && <span className="badge">opened</span>}
                         {isPinned && <span className="badge">pinned</span>}
                         {isExcluded && <span className="badge">excluded</span>}
                         {ev.quarantined && <span className="badge">quarantined</span>}
@@ -330,6 +331,9 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
                       <p className="vayu-muted">{ev.snippet}</p>
                       <div className="row" style={{ fontSize: 12 }}>
                         <span>Published: {new Date(ev.published_at).toLocaleDateString()}</span>
+                        {ev.retrieved_at && (
+                          <span>Opened: {new Date(ev.retrieved_at).toLocaleString()}</span>
+                        )}
                         <button
                           type="button"
                           onClick={() => {

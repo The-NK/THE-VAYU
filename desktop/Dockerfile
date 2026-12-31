@@ -9,7 +9,7 @@ COPY package.json package-lock.json ./
 RUN --mount=type=secret,id=ca,target=/run/secrets/ca.pem \
     if [ -f /run/secrets/ca.pem ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca.pem; fi && npm ci
 
-COPY index.html tsconfig.json vite.config.ts ./
+COPY index.html orb.html tsconfig.json vite.config.ts ./
 COPY src ./src
 COPY public ./public
 

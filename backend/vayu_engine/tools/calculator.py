@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 MAX_EXPR_LEN = 200
@@ -90,6 +91,14 @@ def safe_calculate(expression: str) -> dict[str, str]:
     expr = (expression or "").strip()
     if not expr or len(expr) > MAX_EXPR_LEN:
         raise CalculatorError("invalid_expression_length")
+    percent = re.fullmatch(
+        r"([0-9]+(?:\.[0-9]+)?)\s*(?:%|percent)\s+of\s+([0-9]+(?:\.[0-9]+)?)",
+        expr,
+        flags=re.IGNORECASE,
+    )
+    shown = expr
+    if percent:
+        expr = f"({percent.group(1)}/100)*{percent.group(2)}"
     try:
         tree = ast.parse(expr, mode="eval")
     except SyntaxError as exc:
@@ -98,4 +107,4 @@ def safe_calculate(expression: str) -> dict[str, str]:
     normalized = format(result.normalize(), "f") if result != 0 else "0"
     if "." in normalized:
         normalized = normalized.rstrip("0").rstrip(".")
-    return {"expression": expr, "result": normalized, "engine": "ast_decimal"}
+    return {"expression": shown, "result": normalized, "engine": "ast_decimal"}

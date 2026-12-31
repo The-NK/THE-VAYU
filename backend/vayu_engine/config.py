@@ -22,6 +22,8 @@ class VayuConfig:
     port: int = 8420
     data_dir: Path = field(default_factory=lambda: Path("./.vayu_data").resolve())
     encryption_key: str | None = None
+    # A trusted TinyASR library and its language packs. Unset means no local speech.
+    speech_dir: Path | None = None
     allowed_hosts: tuple[str, ...] = (
         "en.wikipedia.org",
         "docs.python.org",
@@ -34,6 +36,7 @@ class VayuConfig:
         "http://localhost:8080",
         "http://127.0.0.1:8080",
         "tauri://localhost",
+        "http://tauri.localhost",
     )
     batch_confirmation_threshold: int = 5
     voice_latency_budget_ms: int = 450
@@ -72,11 +75,12 @@ class VayuConfig:
 
         raw_cors = os.getenv(
             "VAYU_CORS_ORIGINS",
-            "http://localhost:1420,http://127.0.0.1:1420,http://localhost:8080,http://127.0.0.1:8080,tauri://localhost",
+            "http://localhost:1420,http://127.0.0.1:1420,http://localhost:8080,http://127.0.0.1:8080,tauri://localhost,http://tauri.localhost",
         )
         cors_origins = tuple(o.strip() for o in raw_cors.split(",") if o.strip())
 
         raw_key = os.getenv("VAYU_ENCRYPTION_KEY", "").strip() or None
+        raw_speech = os.getenv("VAYU_SPEECH_DIR", "").strip()
 
         return cls(
             env=os.getenv("VAYU_ENV", "development"),
@@ -84,6 +88,7 @@ class VayuConfig:
             port=int(os.getenv("VAYU_PORT", "8420")),
             data_dir=data_dir,
             encryption_key=raw_key,
+            speech_dir=Path(raw_speech).expanduser().resolve() if raw_speech else None,
             allowed_hosts=allowed_hosts,
             cors_origins=cors_origins,
             batch_confirmation_threshold=int(

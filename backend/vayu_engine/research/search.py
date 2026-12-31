@@ -168,7 +168,11 @@ class WikipediaLiveSearchProvider:
             payload = json.loads(resp.read(131072).decode("utf-8", errors="replace"))
 
         results: list[dict[str, Any]] = []
-        search_hits = payload.get("query", {}).get("search", []) or []
+        # MediaWiki reports its own failures with HTTP 200, which must not read as "no results".
+        found = payload.get("query") if isinstance(payload, dict) else None
+        if not isinstance(found, dict) or "error" in payload or "search" not in found:
+            raise RuntimeError("upstream_search_error")
+        search_hits = found["search"] or []
         for hit in search_hits:
             title = sanitize_html_text(str(hit.get("title") or ""))
             snippet = sanitize_html_text(str(hit.get("snippet") or ""))
@@ -200,9 +204,11 @@ class ResearchEngine:
         vault: Any = None,
         tavily_adapter: Any = None,
         brave_adapter: Any = None,
+        retriever: Any = None,
     ) -> None:
         self.live_provider = live_provider or WikipediaLiveSearchProvider()
         self.vault = vault
+        self.retriever = retriever
         self._tavily_adapter = tavily_adapter
         self._brave_adapter = brave_adapter
         self._records: dict[str, dict[str, Any]] = {}
@@ -540,6 +546,10 @@ class ResearchEngine:
                 }
             )
 
+        inaccessible: list[dict[str, Any]] = []
+        if self.retriever is not None and test_fixture is None:
+            evidence, inaccessible = self._open_citations(clean_query, evidence)
+
         clean_evidence = [e for e in evidence if not e["quarantined"]]
 
         # Detect conflicting numeric claims across distinct sources
@@ -555,6 +565,12 @@ class ResearchEngine:
             if injection_count > 0:
                 status = "quarantined"
                 uncertainty_note = "All retrieved sources contained untrusted prompt-injection instructions and were quarantined."
+            elif inaccessible:
+                status = "inaccessible"
+                uncertainty_note = (
+                    "Search found pages, but the cited documents could not be opened "
+                    "with a supporting passage. No citation was kept from a search snippet alone."
+                )
             else:
                 status = "insufficient_evidence"
                 uncertainty_note = uncertainty_note or "No verified evidence matched your query and filters."
@@ -626,6 +642,7 @@ class ResearchEngine:
                 "claim_verification": claim_check,
             },
             "evidence": evidence,
+            "inaccessible": inaccessible,
             "conflict_detected": conflict_detected,
             "injection_quarantined_count": injection_count,
             "uncertainty_note": uncertainty_note,
@@ -639,6 +656,48 @@ class ResearchEngine:
             self._cache[cache_k] = dict(record)
         return record
 
+    def _open_citations(
+        self, query: str, evidence: list[dict[str, Any]]
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Replace each search snippet with a passage from the opened document."""
+        opened_evidence: list[dict[str, Any]] = []
+        inaccessible: list[dict[str, Any]] = []
+        for item in evidence:
+            if item.get("quarantined"):
+                opened_evidence.append(item)
+                continue
+            try:
+                opened = self.retriever.fetch(item["url"], max_bytes_override=2_000_000)
+            except (ResearchSecurityError, ValueError, OSError) as exc:
+                opened = {"retrieval_status": "inaccessible", "error": type(exc).__name__}
+            passage = supporting_passage(query, opened) if opened.get("retrieval_status") == "retrieved" else None
+            if (
+                opened.get("retrieval_status") != "retrieved"
+                or opened.get("quarantined")
+                or not passage
+            ):
+                inaccessible.append(
+                    {
+                        "url": item["url"],
+                        "title": item["title"],
+                        "retrieval_status": opened.get("retrieval_status") or "inaccessible",
+                        "error": opened.get("error")
+                        or "The opened document had no passage that supports the query.",
+                    }
+                )
+                continue
+            cited = dict(item)
+            cited["discovery_snippet"] = item["snippet"]
+            cited["snippet"] = passage
+            cited["retrieval_status"] = "opened"
+            cited["retrieved_at"] = opened.get("retrieved_at")
+            cited["final_url"] = opened.get("final_url") or item["url"]
+            page_date = opened.get("modified_at") or opened.get("published_at")
+            if page_date:
+                cited["published_at"] = page_date
+            opened_evidence.append(cited)
+        return opened_evidence, inaccessible
+
     def update_sources(
         self,
         research_id: str,
@@ -649,10 +708,8 @@ class ResearchEngine:
     ) -> dict[str, Any]:
         """Pin/exclude sources and re-synthesize into a new revision without overwriting history."""
         rec = self._records.get(research_id)
-        if not rec:
+        if not rec or rec["account_id"] != account_id:
             raise KeyError("research_not_found")
-        if rec["account_id"] != account_id:
-            raise PermissionError("forbidden")
         pinned = list(dict.fromkeys(pin_ids if pin_ids is not None else rec.get("pinned_source_ids", [])))
         excluded = set(exclude_ids if exclude_ids is not None else rec.get("excluded_source_ids", []))
         scoped_ev = [
@@ -673,6 +730,7 @@ class ResearchEngine:
             "revision_id": next_rev,
             "pinned_source_ids": pinned,
             "excluded_source_ids": sorted(excluded),
+            "evidence": scoped_ev,
             "answer": {
                 "text": answer_text,
                 "grounded": bool(scoped_ev),
@@ -688,32 +746,52 @@ class ResearchEngine:
 
     def revisions(self, research_id: str, *, account_id: str) -> list[dict[str, Any]]:
         rec = self._records.get(research_id)
-        if not rec:
+        if not rec or rec["account_id"] != account_id:
             raise KeyError("research_not_found")
-        if rec["account_id"] != account_id:
-            raise PermissionError("forbidden")
         return list(self._revisions.get(research_id, [rec]))
 
     def get(self, research_id: str, *, account_id: str) -> dict[str, Any]:
         rec = self._records.get(research_id)
-        if not rec:
+        if not rec or rec["account_id"] != account_id:
             raise KeyError("research_not_found")
-        if rec["account_id"] != account_id:
-            raise PermissionError("forbidden")
         return rec
 
     def cancel(self, research_id: str, *, account_id: str) -> dict[str, Any]:
+        rec = self._records.get(research_id)
+        if not rec or rec["account_id"] != account_id:
+            raise KeyError("research_not_found")
         ev = self._cancel_flags.get(research_id)
         if ev:
             ev.set()
-        rec = self._records.get(research_id)
-        if rec:
-            if rec["account_id"] != account_id:
-                raise PermissionError("forbidden")
-            rec["status"] = "cancelled"
-            rec["uncertainty_note"] = "Research query cancelled."
-            return rec
-        return {"research_id": research_id, "status": "cancelled", "account_id": account_id}
+        rec["status"] = "cancelled"
+        rec["uncertainty_note"] = "Research query cancelled."
+        return rec
+
+
+def supporting_passage(query: str, opened: dict[str, Any]) -> str | None:
+    """Pick a paragraph from an opened document that shares terms with the query."""
+    tokens = [w for w in re.findall(r"[a-z0-9]{3,}", (query or "").lower())]
+    candidates = [
+        str(section.get("text") or "").strip()
+        for section in opened.get("sections") or []
+        if len(str(section.get("text") or "").strip()) >= 80
+    ]
+    if not candidates:
+        text = str(opened.get("main_text") or "").strip()
+        if len(text) >= 80:
+            candidates = [text]
+    best = None
+    best_hits = 0
+    for text in candidates:
+        low = text.lower()
+        hits = sum(1 for token in tokens if token in low)
+        if hits > best_hits:
+            best, best_hits = text, hits
+    if not candidates:
+        return None
+    if tokens and best_hits == 0:
+        return None
+    return (best or candidates[0])[:500]
 
 
 def check_citation_support(claim: str, evidence_item: dict[str, Any]) -> dict[str, Any]:

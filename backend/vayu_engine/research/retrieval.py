@@ -40,7 +40,7 @@ ALLOWED_CONTENT_TYPES = frozenset(
         "application/pdf",
     }
 )
-DEFAULT_MAX_BYTES = 524_288  # 512 KiB
+DEFAULT_MAX_BYTES = 2_000_000  # public pages such as Wikipedia exceed 512 KiB
 DEFAULT_MAX_REDIRECTS = 3
 MAX_DECOMPRESSED_BYTES = 2 * 1024 * 1024  # 2 MiB
 MAX_DECOMPRESS_RATIO = 20.0
@@ -219,13 +219,15 @@ def parse_html_document(raw_html: str, base_url: str = "https://example.org") ->
     parser.close()
     title = sanitize_html_text(" ".join(parser.title_parts)) or "Untitled page"
     text_blocks = [s["text"] for s in parser.sections if s["text"]]
-    main_text = " ".join(text_blocks)[:4000]
+    # Short lines are usually navigation. A citation needs a paragraph from the page.
+    prose = [text for text in text_blocks if len(text) >= 80]
+    main_text = " ".join(prose or text_blocks)[:4000]
     inj = detect_prompt_injection(f"{title} {main_text}")
     return {
         "title": title,
         "published_at": parser.published_at,
         "modified_at": parser.modified_at,
-        "sections": parser.sections[:40],
+        "sections": [s for s in parser.sections if s.get("text")][:80],
         "main_text": main_text,
         "links": parser.links,
         "quarantined": bool(inj),
@@ -233,8 +235,12 @@ def parse_html_document(raw_html: str, base_url: str = "https://example.org") ->
     }
 
 
-_PDF_STREAM_RE = re.compile(rb"stream\r?\n(.*?)\r?\nendstream", re.DOTALL)
+_PDF_STREAM_RE = re.compile(rb"(<<.*?>>)\s*stream\r?\n", re.DOTALL)
 _PDF_TEXT_LITERAL_RE = re.compile(rb"\(([^()\\]*(?:\\.[^()\\]*)*)\)")
+_PDF_HEX_TJ_RE = re.compile(rb"<([0-9A-Fa-f]+)>\s*Tj")
+_PDF_BFCHAR_RE = re.compile(rb"beginbfchar(.*?)endbfchar", re.DOTALL)
+_PDF_BF_PAIR_RE = re.compile(rb"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>")
+_PDF_PAGE_RE = re.compile(rb"/Type\s*/Page(?!s)")
 
 
 def _decode_pdf_literal(raw: bytes) -> str:
@@ -248,8 +254,47 @@ def _decode_pdf_literal(raw: bytes) -> str:
     return unescaped.decode("latin-1", errors="replace")
 
 
+def _pdf_stream_bytes(raw_bytes: bytes, dictionary: bytes, start: int) -> bytes:
+    length = re.search(rb"/Length\s+(\d+)(?!\s+\d+\s+R)", dictionary)
+    if length:
+        size = int(length.group(1))
+        return raw_bytes[start : start + size]
+    end = raw_bytes.find(b"endstream", start)
+    if end < 0:
+        return b""
+    return raw_bytes[start:end].rstrip(b"\r\n")
+
+
+def _pdf_tounicode_map(decoded: bytes) -> dict[int, str]:
+    mapping: dict[int, str] = {}
+    for block in _PDF_BFCHAR_RE.findall(decoded):
+        for src, dst in _PDF_BF_PAIR_RE.findall(block):
+            try:
+                mapping[int(src, 16)] = bytes.fromhex(dst.decode("ascii")).decode("utf-16-be")
+            except (ValueError, UnicodeDecodeError):
+                continue
+    return mapping
+
+
+def _decode_pdf_hex(raw: bytes, mapping: dict[int, str]) -> str | None:
+    if len(raw) % 2:
+        return None
+    chars: list[str] = []
+    for index in range(0, len(raw), 2):
+        code = int(raw[index : index + 2], 16)
+        letter = mapping.get(code)
+        if letter is None:
+            return None
+        chars.append(letter)
+    return "".join(chars)
+
+
+def _readable_pdf_text(text: str) -> bool:
+    return bool(text) and any(ch.isalnum() for ch in text) and all(ch.isprintable() or ch.isspace() for ch in text)
+
+
 def extract_pdf_pages(raw_bytes: bytes, *, max_bytes: int = MAX_DECOMPRESSED_BYTES) -> dict[str, Any]:
-    """Extract text from simple PDF streams with `page_N` locators and honest unreadable flags."""
+    """Extract text from PDF content streams with `page_N` locators and honest unreadable flags."""
     if not raw_bytes or not raw_bytes.startswith(b"%PDF-"):
         raise RetrievalError("invalid_pdf_header")
     if len(raw_bytes) > max_bytes:
@@ -266,28 +311,50 @@ def extract_pdf_pages(raw_bytes: bytes, *, max_bytes: int = MAX_DECOMPRESSED_BYT
             "note": "No readable text streams found in PDF.",
         }
 
-    for idx, match in enumerate(streams, start=1):
-        stream_data = match.group(1)
-        header_window = raw_bytes[max(0, match.start() - 240) : match.start()]
-        decoded = stream_data
-        if b"/FlateDecode" in header_window:
+    decoded_streams: list[tuple[bytes, bytes]] = []
+    mapping: dict[int, str] = {}
+    for match in streams:
+        dictionary = match.group(1)
+        payload = _pdf_stream_bytes(raw_bytes, dictionary, match.end())
+        decoded = payload
+        if b"/FlateDecode" in dictionary:
             try:
-                decoded = check_decompression_bounds(stream_data)
+                decoded = check_decompression_bounds(payload)
             except RetrievalError:
-                unreadable_pages.append(idx)
+                decoded_streams.append((dictionary, b""))
                 continue
-        if b"/Subtype /Image" in header_window or b"/Subtype/Image" in header_window:
-            unreadable_pages.append(idx)
-            continue
-        literals = [_decode_pdf_literal(m.group(1)) for m in _PDF_TEXT_LITERAL_RE.finditer(decoded)]
-        text = re.sub(r"\s+", " ", " ".join(literals)).strip()
-        if text:
-            pages.append({"locator": f"page_{idx}", "page": idx, "text": text[:2000]})
-        else:
-            unreadable_pages.append(idx)
+        decoded_streams.append((dictionary, decoded))
+        if b"begincmap" in decoded:
+            mapping.update(_pdf_tounicode_map(decoded))
 
+    content_index = 0
+    for dictionary, decoded in decoded_streams:
+        if b"/Length1" in dictionary or b"/FontFile" in dictionary or b"begincmap" in decoded:
+            continue
+        content_index += 1
+        if b"/Subtype /Image" in dictionary or b"/Subtype/Image" in dictionary or not decoded:
+            unreadable_pages.append(content_index)
+            continue
+        pieces: list[tuple[int, str]] = []
+        hex_failed = False
+        for item in _PDF_TEXT_LITERAL_RE.finditer(decoded):
+            pieces.append((item.start(), _decode_pdf_literal(item.group(1))))
+        for item in _PDF_HEX_TJ_RE.finditer(decoded):
+            decoded_hex = _decode_pdf_hex(item.group(1), mapping)
+            if decoded_hex is None:
+                hex_failed = True
+                break
+            pieces.append((item.start(), decoded_hex))
+        pieces.sort(key=lambda item: item[0])
+        text = re.sub(r"\s+", " ", "".join(part for _, part in pieces)).strip()
+        if hex_failed or not _readable_pdf_text(text):
+            unreadable_pages.append(content_index)
+            continue
+        pages.append({"locator": f"page_{content_index}", "page": content_index, "text": text[:2000]})
+
+    page_objects = len(_PDF_PAGE_RE.findall(raw_bytes))
     return {
-        "page_count": len(streams),
+        "page_count": page_objects or content_index,
         "pages": pages,
         "unreadable_pages": unreadable_pages,
         "note": (

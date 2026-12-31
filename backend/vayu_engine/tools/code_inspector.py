@@ -29,6 +29,8 @@ def inspect_scoped_project(
         raise PermissionError(
             f"Unauthorized repository action '{act}' blocked; explicit owner approval required."
         )
+    if act not in {"list", "read", "diff_preview"}:
+        raise ValueError(f"Unsupported inspect action '{act}'.")
 
     project_root = sandbox.resolve_safe_path(f"projects/{proj}")
     if not project_root.exists():
@@ -47,7 +49,7 @@ def inspect_scoped_project(
                 if project_root not in resolved.parents:
                     continue
                 if item.is_file() and not item.is_symlink():
-                    files.append(str(resolved.relative_to(project_root)))
+                    files.append(resolved.relative_to(project_root).as_posix())
             except OSError:
                 continue
         return {
@@ -72,7 +74,7 @@ def inspect_scoped_project(
             "project": proj,
             "exists": True,
             "action": "read",
-            "file": str(target.relative_to(project_root)),
+            "file": target.relative_to(project_root).as_posix(),
             "content": raw_text,
             "bytes": len(raw_text.encode("utf-8")),
         }

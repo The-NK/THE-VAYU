@@ -17,6 +17,7 @@ Covers:
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
@@ -352,6 +353,92 @@ def test_at125_at130_catalog_quotas_and_budget(tmp_path, monkeypatch):
 # ---------------------------------------------------------------------------
 # AT-131..142: Live Research, Negative Fixtures, XSS, Injection & SSRF
 # ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("body", "status"),
+    [
+        ('{"error": {"code": "ratelimited", "info": "Too many requests"}}', "unavailable"),
+        ('{"batchcomplete": ""}', "unavailable"),
+        ('{"batchcomplete": "", "query": {"search": []}}', "insufficient_evidence"),
+    ],
+)
+def test_wikipedia_errors_are_not_reported_as_no_results(tmp_path, monkeypatch, body, status):
+    class Reply(io.BytesIO):
+        status = 200
+
+    class Opener:
+        def open(self, *_args, **_kwargs):
+            return Reply(body.encode())
+
+    _, client = _make_client(tmp_path, monkeypatch)
+    _, user_hdr = _pair(client, USER_B_KEY)
+    monkeypatch.setattr("urllib.request.build_opener", lambda *_: Opener())
+    data = client.post("/research/query", headers=user_hdr, json={"query": "Python"}).json()
+    assert data["status"] == status
+    assert data["evidence"] == []
+
+
+def test_a_search_snippet_is_not_cited_until_the_document_opens(tmp_path, monkeypatch):
+    app, client = _make_client(tmp_path, monkeypatch)
+    _, user_hdr = _pair(client, USER_B_KEY)
+
+    class _Wiki:
+        def search(self, query, *, limit=4):
+            return [
+                {
+                    "title": "Python (programming language)",
+                    "url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+                    "domain": "en.wikipedia.org",
+                    "snippet": "Search snippet that only repeats Python programming language.",
+                    "published_at": "2026-01-01T00:00:00+00:00",
+                    "source_id": "wiki:1",
+                    "trust_tier": "public_encyclopedia",
+                }
+            ]
+
+    class _Open:
+        def fetch(self, url, *, max_bytes_override=None):
+            return {
+                "retrieval_status": "retrieved",
+                "url": url,
+                "final_url": url,
+                "retrieved_at": "2026-12-30T00:00:00+00:00",
+                "published_at": "2026-12-01T00:00:00+00:00",
+                "sections": [
+                    {
+                        "text": "Python is a high-level programming language whose design emphasizes code readability.",
+                    }
+                ],
+                "main_text": "Python is a high-level programming language whose design emphasizes code readability.",
+            }
+
+    class _Closed:
+        def fetch(self, url, *, max_bytes_override=None):
+            return {"retrieval_status": "inaccessible", "error": "timed out", "url": url}
+
+    research = app.state.vayu.research
+    research.live_provider = _Wiki()
+    research.retriever = _Open()
+    opened = client.post(
+        "/research/query",
+        headers=user_hdr,
+        json={"query": "Python programming language", "force_refresh": True},
+    ).json()
+    assert opened["status"] == "completed"
+    assert opened["evidence"][0]["retrieval_status"] == "opened"
+    assert "high-level programming language" in opened["evidence"][0]["snippet"]
+    assert "Search snippet" not in opened["evidence"][0]["snippet"]
+
+    research.retriever = _Closed()
+    closed = client.post(
+        "/research/query",
+        headers=user_hdr,
+        json={"query": "Python programming language", "force_refresh": True},
+    ).json()
+    assert closed["status"] == "inaccessible"
+    assert closed["evidence"] == []
+    assert closed["inaccessible"][0]["retrieval_status"] == "inaccessible"
+
+
 def test_at131_at132_live_wikipedia_research(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
     _, user_hdr = _pair(client, USER_B_KEY)
@@ -370,6 +457,20 @@ def test_at131_at132_live_wikipedia_research(tmp_path, monkeypatch):
     first = data["evidence"][0]
     assert first["url"].startswith("https://en.wikipedia.org/wiki/")
     assert first["published_at"]
+    assert first["retrieval_status"] == "opened"
+    assert first.get("discovery_snippet")
+    opened = client.post(
+        "/research/fetch-url",
+        headers=user_hdr,
+        json={"url": first["url"], "max_bytes": 2_000_000},
+    ).json()
+    if opened.get("retrieval_status") != "retrieved":
+        pytest.skip("Cited Wikipedia document temporarily unreachable")
+    opened_text = " ".join(
+        [opened.get("main_text") or ""]
+        + [str(section.get("text") or "") for section in opened.get("sections") or []]
+    )
+    assert first["snippet"][:60] in opened_text
     assert "answer" in data and "evidence" in data
 
     # Cache hit scoped per account
@@ -382,7 +483,14 @@ def test_at131_at132_live_wikipedia_research(tmp_path, monkeypatch):
 
     # Different account cannot read user_b's research_id
     _, c_hdr = _pair(client, USER_C_KEY)
-    assert client.get(f"/research/{data['research_id']}", headers=c_hdr).status_code == 403
+    foreign = client.get(f"/research/{data['research_id']}", headers=c_hdr)
+    missing = client.get("/research/res_missing", headers=c_hdr)
+    assert foreign.status_code == 404
+    assert missing.status_code == 404
+    assert foreign.json()["detail"] == missing.json()["detail"]
+    cancelled = client.post(f"/research/{data['research_id']}/cancel", headers=c_hdr)
+    assert cancelled.status_code == 404
+    assert client.get(f"/research/{data['research_id']}", headers=user_hdr).json()["status"] == data["status"]
 
 
 def test_at133_at142_research_guards_and_negative_fixtures(tmp_path, monkeypatch):
@@ -522,6 +630,8 @@ def test_at146_safe_decimal_calculator(tmp_path, monkeypatch):
     assert safe_calculate("0.1 + 0.2")["result"] == "0.3"
     assert safe_calculate("(12 + 8) * 5")["result"] == "100"
     assert safe_calculate("sqrt(144)")["result"] == "12"
+    assert safe_calculate("15% of 80")["result"] == "12"
+    assert safe_calculate("15 percent of 80")["result"] == "12"
     with pytest.raises(CalculatorError):
         safe_calculate("__import__('os').system('id')")
     with pytest.raises(CalculatorError):
@@ -536,6 +646,13 @@ def test_at146_safe_decimal_calculator(tmp_path, monkeypatch):
     ).json()
     assert task["status"] == "completed"
     assert "60" in task["summary"]
+    percent = client.post(
+        "/commands",
+        headers=hdr,
+        json={"text": "What is 15% of 80", "mode": "ask", "device": "desktop"},
+    ).json()
+    assert percent["status"] == "completed"
+    assert "12" in percent["summary"]
 
 
 def test_at147_at148_scoped_code_inspector(tmp_path, monkeypatch):

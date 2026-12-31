@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from vayu_engine.desktop.broker import DesktopBroker, DesktopStopped, DesktopUnavailable
 from vayu_engine.models.memory import MemoryStore
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxResult
 
@@ -22,6 +23,11 @@ class ToolExecutionResult:
     reversible: bool = False
     reversal_fn: Callable[[], str] | None = None
     artifacts: dict[str, Any] = field(default_factory=dict)
+    # The step was handed to a PC. Its real result arrives later.
+    pending: bool = False
+    pc_id: str | None = None
+    # The person stopped it on the PC before it ran.
+    stopped: bool = False
 
 
 class ToolRegistry:
@@ -32,7 +38,7 @@ class ToolRegistry:
         self.memory = memory
         self.calendar_events: dict[str, dict[str, Any]] = {}
         self.sent_messages: list[dict[str, Any]] = []
-        self.opened_apps: list[dict[str, Any]] = []
+        self.desktop = DesktopBroker()
 
     def _require_permission(self, permission_id: str) -> None:
         grant = self.memory.permissions.get(permission_id)
@@ -41,8 +47,31 @@ class ToolRegistry:
                 f"Permission '{permission_id}' is not granted. Enable it in Settings & Permissions."
             )
 
-    def open_app(self, app_name: str, target_package: str | None = None) -> ToolExecutionResult:
-        return ToolExecutionResult(False, "Native launching is unavailable. No app opened.")
+    def run_on_desktop(
+        self,
+        *,
+        account_id: str,
+        task_id: str,
+        step_id: str,
+        action: str,
+        params: dict[str, Any],
+        authorised_at: float | None = None,
+        only: str | None = None,
+    ) -> ToolExecutionResult:
+        self._require_permission("desktop.control")
+        try:
+            job = self.desktop.enqueue(
+                account_id=account_id,
+                task_id=task_id,
+                step_id=step_id,
+                action=action,
+                params=params,
+                authorised_at=authorised_at,
+                only=only,
+            )
+        except DesktopUnavailable as exc:
+            return ToolExecutionResult(False, str(exc), stopped=isinstance(exc, DesktopStopped))
+        return ToolExecutionResult(True, "Waiting for your PC.", pending=True, pc_id=job.pc_id)
 
     def send_message(
         self,

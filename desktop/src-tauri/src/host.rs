@@ -1,0 +1,661 @@
+//! Native shell around the web interface: floating control, tray, shortcuts and
+//! the switch that lets approved actions run on this PC.
+
+use crate::control::{self, Action, App as PcApp, Outcome, Report, StopLine, Ticket};
+use crate::window::{relocate_if_offscreen, snap_to_edge, OrbPosition, WorkArea};
+use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::TrayIconBuilder;
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+
+const ORB: f64 = 72.0;
+const PANEL: (f64, f64) = (340.0, 372.0);
+const MARGIN: i32 = 8;
+const TICK: Duration = Duration::from_millis(1500);
+const OPEN_KEYS: &[&str] = &["Ctrl+Alt+V", "Ctrl+Shift+Space", "Ctrl+Alt+Space"];
+const STOP_KEYS: &[&str] = &["Ctrl+Alt+X", "Ctrl+Alt+Backspace", "Ctrl+Shift+F12"];
+
+/// Read by the action thread. Kept outside managed state so every stop path,
+/// including the tray and shortcuts, reaches it without a lock.
+static STOP: StopLine = StopLine::new();
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+struct Saved {
+    allowed_apps: Vec<String>,
+    orb: Option<OrbPosition>,
+    orb_visible: bool,
+    orb_on_top: bool,
+    open_key: String,
+    stop_key: String,
+}
+
+impl Default for Saved {
+    fn default() -> Self {
+        Self {
+            allowed_apps: Vec::new(),
+            orb: None,
+            orb_visible: true,
+            orb_on_top: true,
+            open_key: OPEN_KEYS[0].into(),
+            stop_key: STOP_KEYS[0].into(),
+        }
+    }
+}
+
+pub struct Host {
+    file: PathBuf,
+    saved: Mutex<Saved>,
+    /// Off at every start. Never saved.
+    enabled: AtomicBool,
+    running: Mutex<()>,
+    finished: Mutex<VecDeque<String>>,
+    expanded: AtomicBool,
+    dragging: AtomicBool,
+    moved_at: Mutex<Option<Instant>>,
+    key_errors: Mutex<Vec<String>>,
+    ticks: AtomicU64,
+}
+
+#[derive(Serialize, Clone)]
+pub struct Status {
+    pc_id: &'static str,
+    enabled: bool,
+    supported: bool,
+    orb_visible: bool,
+    orb_on_top: bool,
+    open_key: String,
+    stop_key: String,
+    open_keys: &'static [&'static str],
+    stop_keys: &'static [&'static str],
+    key_errors: Vec<String>,
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+impl Host {
+    fn load(app: &AppHandle) -> Self {
+        let file = app
+            .path()
+            .app_config_dir()
+            .unwrap_or_else(|_| std::env::temp_dir().join("vayu"))
+            .join("native.json");
+        let mut saved: Saved = std::fs::read(&file)
+            .ok()
+            .and_then(|raw| serde_json::from_slice(&raw).ok())
+            .unwrap_or_default();
+        if !OPEN_KEYS.contains(&saved.open_key.as_str()) {
+            saved.open_key = OPEN_KEYS[0].into();
+        }
+        if !STOP_KEYS.contains(&saved.stop_key.as_str()) {
+            saved.stop_key = STOP_KEYS[0].into();
+        }
+        Self {
+            file,
+            saved: Mutex::new(saved),
+            enabled: AtomicBool::new(false),
+            running: Mutex::new(()),
+            finished: Mutex::new(VecDeque::new()),
+            expanded: AtomicBool::new(false),
+            dragging: AtomicBool::new(false),
+            moved_at: Mutex::new(None),
+            key_errors: Mutex::new(Vec::new()),
+            ticks: AtomicU64::new(0),
+        }
+    }
+
+    fn update(&self, change: impl FnOnce(&mut Saved)) -> Result<(), String> {
+        let mut saved = lock(&self.saved);
+        change(&mut saved);
+        let raw = serde_json::to_vec_pretty(&*saved).map_err(|e| e.to_string())?;
+        let write = || -> std::io::Result<()> {
+            if let Some(dir) = self.file.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            let next = self.file.with_extension("tmp");
+            std::fs::write(&next, &raw)?;
+            std::fs::rename(&next, &self.file)
+        };
+        write().map_err(|_| "This PC couldn’t save the setting.".to_string())
+    }
+
+    fn status(&self) -> Status {
+        let saved = lock(&self.saved).clone();
+        Status {
+            pc_id: control::run_id(),
+            enabled: self.enabled.load(Ordering::SeqCst),
+            supported: cfg!(windows),
+            orb_visible: saved.orb_visible,
+            orb_on_top: saved.orb_on_top,
+            open_key: saved.open_key,
+            stop_key: saved.stop_key,
+            open_keys: OPEN_KEYS,
+            stop_keys: STOP_KEYS,
+            key_errors: lock(&self.key_errors).clone(),
+        }
+    }
+}
+
+fn announce(app: &AppHandle) {
+    let _ = app.emit("pc-status", app.state::<Host>().status());
+}
+
+fn set_enabled(app: &AppHandle, enabled: bool) {
+    // Turning it on draws the line too: nothing approved while it was off may run.
+    STOP.stop();
+    control::forget_offers();
+    app.state::<Host>().enabled.store(enabled, Ordering::SeqCst);
+    announce(app);
+}
+
+fn show_main(app: &AppHandle) {
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.unminimize();
+        let _ = main.show();
+        let _ = main.set_focus();
+    }
+}
+
+#[tauri::command]
+pub fn main_show(app: AppHandle) {
+    show_main(&app);
+}
+
+#[tauri::command]
+pub fn pc_status(host: State<'_, Host>) -> Status {
+    host.status()
+}
+
+#[tauri::command]
+pub fn pc_enable(app: AppHandle, enabled: bool) -> Status {
+    set_enabled(&app, enabled && cfg!(windows));
+    app.state::<Host>().status()
+}
+
+#[tauri::command]
+pub fn pc_stop() {
+    STOP.stop();
+}
+
+#[tauri::command]
+pub async fn pc_apps(host: State<'_, Host>) -> Result<Vec<PcApp>, String> {
+    let allowed = lock(&host.saved).allowed_apps.clone();
+    tauri::async_runtime::spawn_blocking(move || control::installed_apps(&allowed))
+        .await
+        .map_err(|_| "Windows didn’t return its app list.".into())
+}
+
+#[tauri::command]
+pub async fn pc_allow(host: State<'_, Host>, id: String, allowed: bool) -> Result<(), String> {
+    let known = tauri::async_runtime::spawn_blocking(|| control::installed_apps(&[]))
+        .await
+        .unwrap_or_default();
+    if allowed && !known.iter().any(|a| a.id == id) {
+        return Err("That app can’t be allowed.".into());
+    }
+    host.update(|s| {
+        s.allowed_apps.retain(|a| *a != id);
+        if allowed {
+            s.allowed_apps.push(id);
+        }
+    })
+}
+
+/// Runs one job. A job id is accepted once, whatever the engine sends.
+#[tauri::command]
+pub async fn pc_run(
+    app: AppHandle,
+    job_id: String,
+    step_id: String,
+    age_ms: u64,
+    job: Action,
+) -> Result<Report, String> {
+    let ticket = Ticket::new(step_id, age_ms);
+    let worker = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let host = worker.state::<Host>();
+        let refuse = |why: &str| Report::new(Outcome::Failed, why);
+        let Ok(_turn) = host.running.try_lock() else {
+            return refuse("This PC is still busy with another action.");
+        };
+        if !host.enabled.load(Ordering::SeqCst) {
+            return refuse("PC control is off on this PC. Nothing ran.");
+        }
+        {
+            let mut finished = lock(&host.finished);
+            if finished.contains(&job_id) {
+                return refuse("This action already ran once and won’t repeat.");
+            }
+            finished.push_back(job_id);
+            if finished.len() > 512 {
+                finished.pop_front();
+            }
+        }
+        let allowed = lock(&host.saved).allowed_apps.clone();
+        // Escape belongs to other apps except while Vayu is acting.
+        let keys = worker.global_shortcut();
+        let escape = keys.register("Escape").is_ok();
+        let report = std::panic::catch_unwind(|| control::run(job, ticket, &allowed, &STOP))
+            .unwrap_or_else(|_| {
+                Report::new(
+                    Outcome::Unverified,
+                    "The action ended unexpectedly. Check the PC.",
+                )
+            });
+        if escape {
+            let _ = keys.unregister("Escape");
+        }
+        report
+    })
+    .await
+    .map_err(|_| "The action ended unexpectedly. Check the PC.".into())
+}
+
+#[tauri::command]
+pub fn pc_keys(app: AppHandle, open_key: String, stop_key: String) -> Result<Status, String> {
+    if !OPEN_KEYS.contains(&open_key.as_str()) || !STOP_KEYS.contains(&stop_key.as_str()) {
+        return Err("Choose one of the listed shortcuts.".into());
+    }
+    let host = app.state::<Host>();
+    host.update(|s| {
+        s.open_key = open_key;
+        s.stop_key = stop_key;
+    })?;
+    register_keys(&app);
+    Ok(host.status())
+}
+
+fn register_keys(app: &AppHandle) {
+    let host = app.state::<Host>();
+    let (open, stop) = {
+        let saved = lock(&host.saved);
+        (saved.open_key.clone(), saved.stop_key.clone())
+    };
+    let keys = app.global_shortcut();
+    let _ = keys.unregister_all();
+    let mut errors = Vec::new();
+    for key in [open, stop] {
+        if keys.register(key.as_str()).is_err() {
+            errors.push(format!(
+                "{key} is used by another app. Choose a different shortcut."
+            ));
+        }
+    }
+    *lock(&host.key_errors) = errors;
+}
+
+fn on_key(app: &AppHandle, pressed: &tauri_plugin_global_shortcut::Shortcut, state: ShortcutState) {
+    if state != ShortcutState::Pressed {
+        return;
+    }
+    let host = app.state::<Host>();
+    let (open, stop) = {
+        let saved = lock(&host.saved);
+        (saved.open_key.clone(), saved.stop_key.clone())
+    };
+    let is = |key: &str| {
+        key.parse::<tauri_plugin_global_shortcut::Shortcut>()
+            .is_ok_and(|k| k.id() == pressed.id())
+    };
+    if is("Escape") {
+        STOP.stop();
+    } else if is(&stop) {
+        set_enabled(app, false);
+    } else if is(&open) {
+        let _ = set_orb_visible(app, true);
+        if let Some(orb) = app.get_webview_window("orb") {
+            let _ = orb.emit("orb-open", ());
+            let _ = orb.set_focus();
+        }
+    }
+}
+
+// --- floating control -----------------------------------------------------
+
+fn work_areas(orb: &WebviewWindow) -> Vec<WorkArea> {
+    let mut monitors = orb.available_monitors().unwrap_or_default();
+    let primary = orb.primary_monitor().ok().flatten().map(|m| *m.position());
+    monitors.sort_by_key(|m| Some(*m.position()) != primary);
+    monitors
+        .iter()
+        .map(|m| {
+            let area = m.work_area();
+            WorkArea {
+                x: area.position.x,
+                y: area.position.y,
+                width: area.size.width as i32,
+                height: area.size.height as i32,
+            }
+        })
+        .collect()
+}
+
+fn containing(areas: &[WorkArea], x: i32, y: i32) -> Option<WorkArea> {
+    areas
+        .iter()
+        .copied()
+        .find(|a| x >= a.x && x < a.x + a.width && y >= a.y && y < a.y + a.height)
+        .or(areas.first().copied())
+}
+
+fn orb_px(orb: &WebviewWindow) -> i32 {
+    (ORB * orb.scale_factor().unwrap_or(1.0)).round() as i32
+}
+
+/// Snap to the nearest edge, stay on a screen that exists, and remember it.
+fn settle(app: &AppHandle) {
+    let host = app.state::<Host>();
+    let Some(orb) = app.get_webview_window("orb") else {
+        return;
+    };
+    if host.expanded.load(Ordering::SeqCst)
+        || host.dragging.load(Ordering::SeqCst)
+        || !orb.is_visible().unwrap_or(false)
+    {
+        return;
+    }
+    let Ok(now) = orb.outer_position() else {
+        return;
+    };
+    let (areas, size) = (work_areas(&orb), orb_px(&orb));
+    let Some(area) = containing(&areas, now.x + size / 2, now.y + size / 2) else {
+        return;
+    };
+    let place = snap_to_edge(OrbPosition { x: now.x, y: now.y }, size, MARGIN, area);
+    if (place.x, place.y) != (now.x, now.y) {
+        let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
+    }
+    if lock(&host.saved).orb != Some(place) {
+        let _ = host.update(|s| s.orb = Some(place));
+    }
+}
+
+fn restore_place(app: &AppHandle, orb: &WebviewWindow) {
+    let (areas, size) = (work_areas(orb), orb_px(orb));
+    let saved = lock(&app.state::<Host>().saved).orb;
+    let place = match (saved, areas.first()) {
+        (Some(place), _) => relocate_if_offscreen(place, size, MARGIN, &areas),
+        (None, Some(a)) => OrbPosition {
+            x: a.x + a.width - size - MARGIN,
+            y: a.y + a.height - size - MARGIN * 4,
+        },
+        (None, None) => return,
+    };
+    let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
+}
+
+fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
+    let host = app.state::<Host>();
+    if let Some(orb) = app.get_webview_window("orb") {
+        if visible {
+            if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
+                restore_place(app, &orb);
+            }
+            let _ = orb.show();
+        } else {
+            let _ = orb.hide();
+        }
+    }
+    host.update(|s| s.orb_visible = visible)?;
+    announce(app);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn orb_visible(app: AppHandle, visible: bool) -> Result<(), String> {
+    set_orb_visible(&app, visible)
+}
+
+#[tauri::command]
+pub fn orb_on_top(app: AppHandle, on_top: bool) -> Result<(), String> {
+    if let Some(orb) = app.get_webview_window("orb") {
+        orb.set_always_on_top(on_top).map_err(|e| e.to_string())?;
+    }
+    app.state::<Host>().update(|s| s.orb_on_top = on_top)?;
+    announce(&app);
+    Ok(())
+}
+
+/// Back to the starting corner, for a control that is hard to reach.
+#[tauri::command]
+pub fn orb_reset(app: AppHandle) -> Result<(), String> {
+    let host = app.state::<Host>();
+    let orb = app.get_webview_window("orb").ok_or("no_orb")?;
+    if host.expanded.load(Ordering::SeqCst) {
+        return Err("Close the floating panel first.".into());
+    }
+    host.update(|s| s.orb = None)?;
+    restore_place(&app, &orb);
+    Ok(())
+}
+
+#[derive(Serialize)]
+pub struct Growth {
+    left: bool,
+    up: bool,
+}
+
+/// Follows the pointer, held at (`x`, `y`) inside the window, and snaps when `done`.
+/// Windows' own move loop never ends if the button is already up when it starts,
+/// which a quick flick causes, and it then ignores every later drag.
+#[tauri::command]
+pub fn orb_drag(app: AppHandle, x: i32, y: i32, done: bool) -> Result<(), String> {
+    let host = app.state::<Host>();
+    host.dragging.store(!done, Ordering::SeqCst);
+    if host.expanded.load(Ordering::SeqCst) {
+        return Ok(());
+    }
+    let orb = app.get_webview_window("orb").ok_or("no_orb")?;
+    let at = app.cursor_position().map_err(|e| e.to_string())?;
+    orb.set_position(tauri::PhysicalPosition::new(
+        at.x as i32 - x,
+        at.y as i32 - y,
+    ))
+    .map_err(|e| e.to_string())?;
+    if done {
+        settle(&app);
+    }
+    Ok(())
+}
+
+/// Grow away from the nearest screen edges so the round button never moves.
+#[tauri::command]
+pub fn orb_expand(app: AppHandle, expanded: bool) -> Result<Growth, String> {
+    let host = app.state::<Host>();
+    let orb = app.get_webview_window("orb").ok_or("no_orb")?;
+    let scale = orb.scale_factor().unwrap_or(1.0);
+    let size = orb_px(&orb);
+    let areas = work_areas(&orb);
+    let anchor = if host.expanded.load(Ordering::SeqCst) {
+        lock(&host.saved).orb
+    } else {
+        orb.outer_position()
+            .ok()
+            .map(|p| OrbPosition { x: p.x, y: p.y })
+    }
+    .ok_or("no_position")?;
+    let area = containing(&areas, anchor.x + size / 2, anchor.y + size / 2).ok_or("no_screen")?;
+    let growth = Growth {
+        left: anchor.x + size / 2 > area.x + area.width / 2,
+        up: anchor.y + size / 2 > area.y + area.height / 2,
+    };
+    let (w, h) = if expanded { PANEL } else { (ORB, ORB) };
+    let (w, h) = ((w * scale).round() as i32, (h * scale).round() as i32);
+    if expanded && lock(&host.saved).orb != Some(anchor) {
+        host.update(|s| s.orb = Some(anchor))?;
+    }
+    host.expanded.store(expanded, Ordering::SeqCst);
+    let x = if growth.left {
+        anchor.x + size - w
+    } else {
+        anchor.x
+    };
+    let y = if growth.up {
+        anchor.y + size - h
+    } else {
+        anchor.y
+    };
+    orb.set_size(tauri::PhysicalSize::new(w as u32, h as u32))
+        .map_err(|e| e.to_string())?;
+    orb.set_position(tauri::PhysicalPosition::new(x, y))
+        .map_err(|e| e.to_string())?;
+    if expanded {
+        let _ = orb.set_focus();
+    }
+    Ok(growth)
+}
+
+fn build_orb(app: &AppHandle) -> tauri::Result<()> {
+    // Read first: building the window fires a move event that takes this lock too.
+    let on_top = lock(&app.state::<Host>().saved).orb_on_top;
+    let orb = WebviewWindowBuilder::new(app, "orb", WebviewUrl::App("orb.html".into()))
+        .title("Vayu floating control")
+        .inner_size(ORB, ORB)
+        .min_inner_size(ORB, ORB)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .always_on_top(on_top)
+        .skip_taskbar(true)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .focused(false)
+        .visible(false)
+        .build()?;
+    let _ = orb.set_size(tauri::LogicalSize::new(ORB, ORB));
+    // Even while hidden: an approval can expand it, which remembers where it is.
+    restore_place(app, &orb);
+    if lock(&app.state::<Host>().saved).orb_visible {
+        orb.show()?;
+    }
+    Ok(())
+}
+
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
+    let menu = Menu::with_items(
+        app,
+        &[
+            &item("open", "Open Vayu")?,
+            &item("orb", "Show or hide floating control")?,
+            &item("stop", "Stop and turn off PC control")?,
+            &item("quit", "Quit Vayu")?,
+        ],
+    )?;
+    let mut tray = TrayIconBuilder::with_id("vayu")
+        .tooltip("Vayu")
+        .menu(&menu)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "open" => show_main(app),
+            "orb" => {
+                let visible = lock(&app.state::<Host>().saved).orb_visible;
+                let _ = set_orb_visible(app, !visible);
+            }
+            "stop" => set_enabled(app, false),
+            "quit" => {
+                STOP.stop();
+                app.exit(0);
+            }
+            _ => {}
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
+}
+
+fn background(app: AppHandle) {
+    let mut last_tick = Instant::now();
+    loop {
+        std::thread::sleep(Duration::from_millis(250));
+        let host = app.state::<Host>();
+        let dropped = lock(&host.moved_at)
+            .take_if(|at| at.elapsed() > Duration::from_millis(350))
+            .is_some();
+        if dropped {
+            settle(&app);
+        }
+        // Locking the PC or a security prompt ends the work and the review behind it.
+        if host.enabled.load(Ordering::SeqCst) && !control::on_user_desktop() {
+            STOP.stop();
+            control::forget_offers();
+        }
+        control::watch();
+        if last_tick.elapsed() < TICK {
+            continue;
+        }
+        last_tick = Instant::now();
+        // Timers in a hidden page are throttled, so the page polls on this instead.
+        if host.enabled.load(Ordering::SeqCst) {
+            let _ = app.emit_to("main", "pc-tick", ());
+        }
+        // A screen may have been unplugged since the control was placed.
+        if host.ticks.fetch_add(1, Ordering::Relaxed) % 2 == 0 {
+            settle(&app);
+        }
+    }
+}
+
+pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    builder
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            show_main(app)
+        }))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, key, event| on_key(app, key, event.state()))
+                .build(),
+        )
+        .on_window_event(|window, event| {
+            let app = window.app_handle();
+            match (window.label(), event) {
+                ("main", tauri::WindowEvent::CloseRequested { api, .. }) => {
+                    let host = app.state::<Host>();
+                    let keep = host.enabled.load(Ordering::SeqCst) || lock(&host.saved).orb_visible;
+                    if keep {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    } else {
+                        app.exit(0);
+                    }
+                }
+                ("orb", tauri::WindowEvent::CloseRequested { api, .. }) => {
+                    api.prevent_close();
+                    let _ = set_orb_visible(app, false);
+                }
+                ("orb", tauri::WindowEvent::Moved(_)) => {
+                    let host = app.state::<Host>();
+                    if !host.expanded.load(Ordering::SeqCst) {
+                        *lock(&host.moved_at) = Some(Instant::now());
+                    }
+                }
+                _ => {}
+            }
+        })
+}
+
+pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    control::clock();
+    let handle = app.handle().clone();
+    // Undo needs the record of earlier moves, which lives beside the saved settings.
+    #[cfg(windows)]
+    if let Ok(dir) = handle.path().app_config_dir() {
+        control::keep_moves_in(dir);
+    }
+    app.manage(Host::load(&handle));
+    register_keys(&handle);
+    build_tray(&handle)?;
+    build_orb(&handle)?;
+    std::thread::spawn(move || background(handle));
+    Ok(())
+}

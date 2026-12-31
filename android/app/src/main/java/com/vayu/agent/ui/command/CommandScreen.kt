@@ -330,6 +330,9 @@ fun CommandScreen(
                         onDecline = { viewModel.resolveConfirmation(task.taskId, false) },
                         onExecutePlan = { viewModel.executePlan(task.taskId) },
                         onCancel = { viewModel.cancelTask(task.taskId) },
+                        onChooseWindow = { window -> viewModel.chooseWindow(task.taskId, window) },
+                        onCheck = { viewModel.checkTask(task.taskId) },
+                        onUndoTask = { viewModel.undoTask(task.taskId) },
                         onUndo = { revId -> viewModel.reverseAuditAction(revId) },
                         onInspect = { onOpenTaskDetail(task.taskId) }
                     )
@@ -483,6 +486,9 @@ private fun TaskActivityCard(
     onDecline: () -> Unit,
     onExecutePlan: () -> Unit,
     onCancel: () -> Unit,
+    onChooseWindow: (String) -> Unit,
+    onCheck: () -> Unit,
+    onUndoTask: () -> Unit,
     onUndo: (String) -> Unit,
     onInspect: () -> Unit
 ) {
@@ -539,6 +545,52 @@ private fun TaskActivityCard(
                 color = VayuTextSecondary
             )
 
+            task.note?.let {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(text = it, style = MaterialTheme.typography.bodyMedium, color = VayuTextMuted)
+            }
+
+            task.choices.forEach { choice ->
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { onChooseWindow(choice.window) },
+                    border = BorderStroke(1.dp, VayuBorder),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(choice.label)
+                }
+            }
+
+            if (task.status == TaskStage.UNCERTAIN) {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onCheck,
+                    border = BorderStroke(1.dp, VayuBorder),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Check what happened")
+                }
+            }
+
+            if (task.undoable) {
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = onUndoTask) {
+                    Text("Put windows back", color = VayuMistAccent)
+                }
+            }
+
+            if (task.status == TaskStage.EXECUTING) {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onCancel,
+                    border = BorderStroke(1.dp, VayuBorder),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Stop", color = VayuTextSecondary)
+                }
+            }
+
             if (task.status == TaskStage.PLANNED) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -565,15 +617,17 @@ private fun TaskActivityCard(
             if (task.status == TaskStage.AWAITING_CONFIRMATION) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = onApprove,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = VayuTealSafe,
-                            contentColor = VayuObsidian
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("Approve & Execute")
+                    if (task.choices.isEmpty()) {
+                        Button(
+                            onClick = onApprove,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = VayuTealSafe,
+                                contentColor = VayuObsidian
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Approve & Execute")
+                        }
                     }
                     OutlinedButton(
                         onClick = onDecline,

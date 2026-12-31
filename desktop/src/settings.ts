@@ -21,7 +21,6 @@ export interface VayuSettings {
   reducedMotion: boolean;
   // Floating assistant
   orbEnabled: boolean;
-  orbAlwaysOnTop: boolean;
   orbPosition: { x: number; y: number } | null;
   orbSnapEdge: "left" | "right";
   // Voice
@@ -73,7 +72,6 @@ export function defaultSettings(): VayuSettings {
     defaultMode: "agent",
     ...DEFAULT_APPEARANCE,
     orbEnabled: true,
-    orbAlwaysOnTop: false,
     orbPosition: null,
     orbSnapEdge: "right",
     ...DEFAULT_VOICE,

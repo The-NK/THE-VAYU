@@ -305,6 +305,43 @@ CONFIRM_SHARED_EXTERNAL_ACTIONS: frozenset[str] = frozenset(
     }
 )
 
+# Input that can change data, send something, or lose unsaved work on the PC.
+CONFIRM_DESKTOP_ACTIONS: frozenset[str] = frozenset(
+    {"desktop_click", "desktop_type", "desktop_close", "desktop_place"}
+)
+DESKTOP_ACTIONS: frozenset[str] = CONFIRM_DESKTOP_ACTIONS | {
+    "open_app",
+    "desktop_window",
+    "desktop_scroll",
+    "desktop_look",
+    "desktop_unplace",
+    "desktop_check",
+}
+# Driving any of these would amount to running arbitrary commands or changing security settings.
+DESKTOP_BLOCKED_APPS: frozenset[str] = frozenset(
+    {
+        "bash",
+        "cmd",
+        "command prompt",
+        "computer management",
+        "control panel",
+        "git bash",
+        "group policy editor",
+        "powershell",
+        "regedit",
+        "registry editor",
+        "run",
+        "services",
+        "task manager",
+        "task scheduler",
+        "terminal",
+        "windows powershell",
+        "windows security",
+        "windows terminal",
+        "wsl",
+    }
+)
+
 FINANCIAL_ACTION_TYPES: frozenset[str] = frozenset(
     {
         "send_payment",
@@ -385,6 +422,20 @@ class PolicyEngine:
                 rule_id="HARD_BLOCK_AUTHENTICATOR",
             )
 
+        app = (proposal.target_app or "").strip().lower()
+        if action in DESKTOP_ACTIONS and (
+            app in DESKTOP_BLOCKED_APPS
+            or app.startswith(("powershell", "windows powershell"))
+            or (app in {"settings", "windows settings"} and action in CONFIRM_DESKTOP_ACTIONS)
+        ):
+            return PolicyDecision(
+                verdict=PolicyVerdict.HARD_BLOCK,
+                risk_level=RiskLevel.CRITICAL,
+                block_category=BlockCategory.SYSTEM_SECURITY,
+                reason="Vayu does not control command shells or system administration tools.",
+                rule_id="HARD_BLOCK_SYSTEM_TOOL",
+            )
+
         # --- 1D. Hard Block: System Security Settings without extraordinary confirmation ---
         if (
             action in SYSTEM_SECURITY_ACTION_TYPES
@@ -431,6 +482,16 @@ class PolicyEngine:
                 ),
                 requires_reversibility=False,
                 rule_id="CONFIRM_OUTBOUND_MESSAGE",
+            )
+
+        if action in CONFIRM_DESKTOP_ACTIONS:
+            return PolicyDecision(
+                verdict=PolicyVerdict.REQUIRE_CONFIRMATION,
+                risk_level=RiskLevel.HIGH,
+                reason="Clicking, typing, closing and arranging windows on your PC need your approval.",
+                confirmation_prompt=f"{proposal.summary}?",
+                requires_reversibility=False,
+                rule_id="CONFIRM_DESKTOP_INPUT",
             )
 
         # --- 2B. Confirmation Gate: Deleting or overwriting user data ---

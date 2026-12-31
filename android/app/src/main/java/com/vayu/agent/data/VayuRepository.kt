@@ -9,24 +9,31 @@ import com.vayu.agent.domain.model.SecurityDashboardUi
 import com.vayu.agent.domain.model.TaskFeedItem
 import com.vayu.agent.domain.model.TaskStage
 import com.vayu.agent.domain.model.TaskStepUi
+import com.vayu.agent.domain.model.WindowChoiceUi
 import com.vayu.agent.domain.safety.LocalSafetyGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import okhttp3.ConnectionPool
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLException
 
 /**
  * Unified repository mediating commands, confirmations, audit logs, memory,
@@ -35,13 +42,17 @@ import java.util.concurrent.TimeUnit
  * Includes graceful offline degradation when the local/remote engine is unreachable,
  * while still enforcing LocalSafetyGuard invariants on-device.
  */
-class VayuRepository(
-    private val baseUrl: String = BuildConfig.VAYU_ENGINE_BASE_URL
-) {
-    @Volatile var upgradeRequired = false
-        private set
+class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BASE_URL) {
+    enum class PairResult { PAIRED, UPGRADE, REJECTED, UNTRUSTED, UNREACHABLE }
+
+    private class RejectedException(val code: Int) : java.io.IOException("Engine rejected request")
+
+    private class Connection(val url: String, val client: OkHttpClient)
+
+    /** True when this build already names an HTTPS engine, so no pairing link is needed. */
+    val hasBuiltInEngine = builtInUrl.startsWith("https://")
     @Volatile private var sessionToken: String? = null
-    private val client = OkHttpClient.Builder()
+    private val defaultClient = OkHttpClient.Builder()
         .retryOnConnectionFailure(false)
         .followRedirects(false)
         .addInterceptor { chain ->
@@ -54,25 +65,40 @@ class VayuRepository(
             }
             val response = chain.proceed(authorized)
             if (!response.isSuccessful) {
-                if (response.code == 426) upgradeRequired = true
                 if (response.code == 401 || response.code == 426) sessionToken = null
                 response.close()
-                throw java.io.IOException("Engine rejected request")
+                throw RejectedException(response.code)
             }
             response
         }
         .connectTimeout(4, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
         .build()
+    @Volatile private var connection = Connection(builtInUrl, defaultClient)
+    private val baseUrl get() = connection.url
+    private val client get() = connection.client
 
     private val json = Json { ignoreUnknownKeys = true }
     private val mediaJson = "application/json; charset=utf-8".toMediaType()
 
     fun paired() = sessionToken != null
 
-    suspend fun pair(secret: String, challengeAccount: String? = null): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            upgradeRequired = false
+    /** Switches engines and drops the old session, which would mean nothing to the new one. */
+    fun use(endpoint: EngineEndpoint?) {
+        sessionToken = null
+        connection = if (endpoint == null) Connection(builtInUrl, defaultClient) else {
+            val trust = PairedCaTrustManager(endpoint.caSha256)
+            val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
+            Connection(
+                endpoint.url,
+                defaultClient.newBuilder().connectionPool(ConnectionPool())
+                    .sslSocketFactory(tls.socketFactory, trust).build()
+            )
+        }
+    }
+
+    suspend fun pair(secret: String, challengeAccount: String? = null): PairResult = withContext(Dispatchers.IO) {
+        try {
             val request = if (challengeAccount != null) {
                 val body = buildJsonObject {
                     put("code", secret)
@@ -90,9 +116,24 @@ class VayuRepository(
             client.newCall(request).execute().use { response ->
                 val obj = json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
                 sessionToken = obj.getValue("token").jsonPrimitive.content
-                true
+                PairResult.PAIRED
             }
-        }.getOrDefault(false)
+        } catch (e: RejectedException) {
+            if (e.code == 426) PairResult.UPGRADE else PairResult.REJECTED
+        } catch (_: SSLException) {
+            PairResult.UNTRUSTED
+        } catch (_: Exception) {
+            PairResult.UNREACHABLE
+        }
+    }
+
+    /** The task as the engine sees it now, or null when that can't be read. */
+    suspend fun fetchTask(taskId: String): TaskFeedItem? = withContext(Dispatchers.IO) {
+        runCatching {
+            client.newCall(Request.Builder().url("$baseUrl/tasks/$taskId").get().build()).execute().use {
+                parseTaskSession(json.parseToJsonElement(it.body?.string().orEmpty()).jsonObject)
+            }
+        }.getOrNull()
     }
 
     suspend fun submitCommand(
@@ -200,14 +241,42 @@ class VayuRepository(
         }
     }
 
-    suspend fun cancelTask(taskId: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun cancelTask(taskId: String): TaskFeedItem? = withContext(Dispatchers.IO) {
         runCatching {
             val req = Request.Builder()
                 .url("$baseUrl/tasks/$taskId/cancel")
                 .post("{}".toRequestBody(mediaJson))
                 .build()
-            client.newCall(req).execute().use { it.isSuccessful }
-        }.getOrDefault(false)
+            client.newCall(req).execute().use {
+                parseTaskSession(json.parseToJsonElement(it.body?.string().orEmpty()).jsonObject)
+            }
+        }.getOrNull()
+    }
+
+    suspend fun chooseWindow(taskId: String, window: String): TaskFeedItem? =
+        send("tasks/$taskId/plan", patch = true) {
+            put("device", "android")
+            putJsonObject("parameters") { put("window", window) }
+        }
+
+    /** Asks the PC what happened. Never repeats the action. */
+    suspend fun checkTask(taskId: String): TaskFeedItem? = send("tasks/$taskId/verify")
+
+    suspend fun undoTask(taskId: String): TaskFeedItem? =
+        send("tasks/$taskId/undo") { put("device", "android") }
+
+    private suspend fun send(
+        path: String,
+        patch: Boolean = false,
+        fields: JsonObjectBuilder.() -> Unit = {}
+    ): TaskFeedItem? = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = buildJsonObject(fields).toString().toRequestBody(mediaJson)
+            val req = Request.Builder().url("$baseUrl/$path").method(if (patch) "PATCH" else "POST", body).build()
+            client.newCall(req).execute().use {
+                parseTaskSession(json.parseToJsonElement(it.body?.string().orEmpty()).jsonObject)
+            }
+        }.getOrNull()
     }
 
     suspend fun fetchAuditLog(): List<AuditRecord> = withContext(Dispatchers.IO) {
@@ -361,6 +430,14 @@ class VayuRepository(
 
         val revIds = obj["reversible_entry_ids"]?.jsonArray
         val firstRev = revIds?.firstOrNull()?.jsonPrimitive?.content
+        val openTarget = (obj["layout"] as? JsonObject)?.get("targets")?.jsonArray
+            ?.firstOrNull { it.jsonObject["chosen"] !is JsonObject }
+        val choices = openTarget?.jsonObject?.get("choices")?.jsonArray?.map {
+            WindowChoiceUi(
+                window = it.jsonObject.getValue("window").jsonPrimitive.content,
+                label = it.jsonObject.getValue("label").jsonPrimitive.content
+            )
+        }.orEmpty()
 
         return TaskFeedItem(
             taskId = obj["task_id"]?.jsonPrimitive?.content ?: "",
@@ -369,14 +446,18 @@ class VayuRepository(
             summary = obj["summary"]?.jsonPrimitive?.content ?: "",
             mode = mode,
             planVersion = obj["plan_version"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1,
-            approvalId = obj["approval_id"]?.jsonPrimitive?.content,
+            approvalId = obj["approval_id"]?.jsonPrimitive?.contentOrNull,
             approvalDigest = obj["approval_digest"]?.jsonPrimitive?.content,
             approvalExpiresAt = obj["approval_expires_at"]?.jsonPrimitive?.content,
             confirmationPrompt = obj["confirmation_prompt"]?.jsonPrimitive?.content,
             blockReason = obj["block_category"]?.jsonPrimitive?.content?.takeIf { it != "none" },
             reversibleEntryId = firstRev,
             originDevice = obj["origin_device"]?.jsonPrimitive?.content ?: "android",
-            steps = steps
+            steps = steps,
+            choices = choices.takeIf { stage == TaskStage.AWAITING_CONFIRMATION }.orEmpty(),
+            note = obj["note"]?.jsonPrimitive?.contentOrNull,
+            undoable = obj["undoable"]?.jsonPrimitive?.booleanOrNull ?: false,
+            checking = obj["checking"]?.jsonPrimitive?.booleanOrNull ?: false
         )
     }
 }

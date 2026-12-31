@@ -27,6 +27,7 @@ const BASE_URL =
   import.meta.env.VITE_VAYU_ENGINE_URL || "http://127.0.0.1:8420";
 
 let bearer = "";
+let signedIn = new AbortController();
 let conversation = crypto.randomUUID();
 export class ApiError extends Error {
   constructor(
@@ -36,6 +37,16 @@ export class ApiError extends Error {
     super(message);
   }
 }
+/** Drops the token and every unfinished request, so a late answer can't reach the next sign-in. */
+export function endSession() {
+  bearer = "";
+  signedIn.abort();
+  signedIn = new AbortController();
+}
+const explain = (code: string) =>
+  code === "sensitive_input"
+    ? "That looks like a password, code or other secret, so Vayu didn’t use or save it."
+    : code.replaceAll("_", " ");
 async function send(path: string, init: RequestInit = {}, credential = bearer) {
   const url = new URL(BASE_URL);
   if (
@@ -47,7 +58,7 @@ async function send(path: string, init: RequestInit = {}, credential = bearer) {
     ...init,
     redirect: "error",
     cache: "no-store",
-    signal: init.signal ?? AbortSignal.timeout(10000),
+    signal: AbortSignal.any([init.signal ?? AbortSignal.timeout(10000), signedIn.signal]),
     headers: {
       "Content-Type": "application/json",
       Authorization: "Bearer " + credential,
@@ -63,11 +74,27 @@ async function send(path: string, init: RequestInit = {}, credential = bearer) {
       response.status,
       response.status === 401
         ? "Pair again with your engine key."
-        : String(detail.detail || "Engine unavailable").replaceAll("_", " "),
+        : explain(String(detail.detail || "Engine unavailable")),
     );
   }
   return response;
 }
+export interface PcJob {
+  job_id: string;
+  step_id: string;
+  action: string;
+  params: Record<string, unknown>;
+  /** Time since a person last asked for or approved this work. */
+  age_ms: number;
+}
+
+export interface PcReport {
+  outcome: "done" | "failed" | "stopped" | "unverified";
+  detail: string;
+  seen?: unknown;
+  code?: string;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     return await (await send(path, init)).json();
@@ -77,6 +104,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 }
 export async function pair(key: string) {
+  endSession();
   const response = await send("/pair", { method: "POST" }, key);
   bearer = (await response.json()).token;
   conversation = crypto.randomUUID();
@@ -112,7 +140,7 @@ export async function stream(
     buffer = lines.pop()!;
     for (const line of lines) {
       const item = JSON.parse(line);
-      if (item.error) throw new Error(item.error.replaceAll("_", " "));
+      if (item.error) throw new Error(explain(item.error));
       if (item.phase) phase(item.phase);
       if (item.task)
         return {
@@ -128,7 +156,7 @@ export const vayuApi = {
     try {
       await request("/pairing", { method: "DELETE" });
     } finally {
-      bearer = "";
+      endSession();
     }
   },
   clear: () => request("/tasks", { method: "DELETE" }),
@@ -170,7 +198,12 @@ export const vayuApi = {
     }),
   editTaskPlan: (
     taskId: string,
-    payload: { step_index?: number; recipient?: string; summary?: string },
+    payload: {
+      step_index?: number;
+      recipient?: string;
+      summary?: string;
+      parameters?: { side: string } | { window: string };
+    },
   ) =>
     request<TaskSession>(`/tasks/${taskId}/plan`, {
       method: "PATCH",
@@ -185,6 +218,22 @@ export const vayuApi = {
     request<TaskSession>(`/tasks/${taskId}/cancel`, { method: "POST" }),
   verifyTask: (taskId: string) =>
     request<TaskSession>(`/tasks/${taskId}/verify`, { method: "POST" }),
+  undoTask: (taskId: string) =>
+    request<TaskSession>(`/tasks/${taskId}/undo`, {
+      method: "POST",
+      body: JSON.stringify({ device: "desktop" }),
+    }),
+  desktopPoll: (enabled: boolean, pcId?: string) =>
+    request<{
+      job: PcJob | null;
+      stop: boolean;
+      permitted: boolean;
+    }>("/desktop/poll", { method: "POST", body: JSON.stringify({ enabled, pc_id: pcId }) }),
+  desktopResult: (jobId: string, result: PcReport) =>
+    request<{ recorded: boolean }>(`/desktop/jobs/${jobId}/result`, {
+      method: "POST",
+      body: JSON.stringify(result),
+    }),
   listTasks: () => request<TaskSession[]>("/tasks"),
   listAudit: () => request<AuditEntry[]>("/audit?limit=100"),
   reverseAudit: (entryId: string) =>
@@ -222,6 +271,8 @@ export const vayuApi = {
       method: "POST",
       body: JSON.stringify({ ttl_seconds }),
     }),
+  getPairingLink: () =>
+    request<{ address: string | null; link: string | null }>("/pairing/link"),
   revokeDevice: (deviceId: string) =>
     request<{ revoked: boolean; device_id: string }>(`/devices/${deviceId}`, {
       method: "DELETE",
@@ -245,6 +296,15 @@ export const vayuApi = {
     }),
   deleteReminder: (id: string) =>
     request<{ deleted: boolean }>(`/reminders/${id}`, { method: "DELETE" }),
+  transcribe: async (language: string, wav: Blob, signal: AbortSignal) => {
+    const response = await send(`/voice/transcribe?language=${language}`, {
+      method: "POST",
+      body: wav,
+      signal,
+      headers: { "Content-Type": "audio/wav" },
+    });
+    return ((await response.json()) as { text: string }).text;
+  },
   getCapabilities: () => request<CapabilityTable>("/capabilities"),
   getDiagnostics: () => request<DiagnosticsSnapshot>("/diagnostics"),
   getSessionMe: () => request<SessionMe>("/session/me"),
@@ -331,12 +391,14 @@ export const vayuApi = {
   }) =>
     request<ResearchResult>("/research/query", {
       method: "POST",
+      signal: AbortSignal.timeout(60000),
       body: JSON.stringify(payload),
     }),
   researchProviders: () => request<ResearchProviderCapabilities>("/research/providers"),
   researchFetchUrl: (url: string) =>
     request<FetchedUrlResult>("/research/fetch-url", {
       method: "POST",
+      signal: AbortSignal.timeout(30000),
       body: JSON.stringify({ url }),
     }),
   researchUpdateSources: (

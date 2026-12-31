@@ -282,7 +282,12 @@ def test_pairing_challenge_revocation_and_account_isolation(env_client):
 
     # Account B cannot read or search Account A's task
     b_headers = {"Authorization": f"Bearer {token_b}"}
-    assert client.get(f"/tasks/{t_a['task_id']}", headers=b_headers).status_code == 403
+    foreign = client.get(f"/tasks/{t_a['task_id']}", headers=b_headers)
+    missing = client.get("/tasks/missing-task-id", headers=b_headers)
+    assert foreign.status_code == 404
+    assert missing.status_code == 404
+    assert foreign.json()["detail"] == missing.json()["detail"]
+    assert client.post(f"/tasks/{t_a['task_id']}/cancel", headers=b_headers).status_code == 404
     assert client.get("/tasks?q=List+events", headers=b_headers).json() == []
 
     # Issue pairing challenge for Account A
@@ -301,12 +306,15 @@ def test_pairing_challenge_revocation_and_account_isolation(env_client):
     assert ok.status_code == 200
     dev_id = ok.json()["device_id"]
     dev_token = ok.json()["token"]
+    devices = {d["device_id"] for d in client.get("/devices").json()}
     # Replay rejected
     replay = client.post(
         "/pairing/redeem",
         json={"code": chg["code"], "account_id": "owner", "device_name": "Replay", "platform": "android"},
     )
     assert replay.status_code == 409
+    assert "token" not in replay.json()
+    assert {d["device_id"] for d in client.get("/devices").json()} == devices
 
     # Revoke device -> immediately blocks token
     assert client.delete(f"/devices/{dev_id}").status_code == 200
@@ -316,6 +324,20 @@ def test_pairing_challenge_revocation_and_account_isolation(env_client):
 
     # Confirm original session A still valid
     assert client.get("/ready", headers={"Authorization": f"Bearer {token_a}"}).status_code == 200
+
+
+def test_expired_pairing_code_pairs_nothing(env_client, monkeypatch):
+    client, *_ = env_client
+    code = client.post("/pairing/challenge", json={"ttl_seconds": 30}).json()["code"]
+    devices = {d["device_id"] for d in client.get("/devices").json()}
+    now = time.monotonic()
+    monkeypatch.setattr("vayu_engine.api.access.time.monotonic", lambda: now + 31)
+    late = client.post(
+        "/pairing/redeem",
+        json={"code": code, "account_id": "owner", "device_name": "Late", "platform": "android"},
+    )
+    assert late.status_code == 410 and "token" not in late.json()
+    assert {d["device_id"] for d in client.get("/devices").json()} == devices
 
 
 def test_provider_error_classification_and_malformed_plan(env_client):

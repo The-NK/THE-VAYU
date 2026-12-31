@@ -1,0 +1,121 @@
+id,status,evidence
+AX-01.1,NOT_RUN,"A clean checkout of fa5f4b5 passed 313 backend tests, built the web client and passed 18 Rust unit tests. Clean index.html SHA-256 ca2bb1fd9438f743c82a5a56a59f20b3dc76810e0573980d486cc3df97bb7298. Clean orb.html SHA-256 4070654e62a3c7ccaacd440db6117421306ea163b5b69a151e585ecdf73b6a62. This recheck did not produce an NSIS installer. The installed exe is still BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413, so the installed version was not replaced."
+AX-01.2,VERIFIED,"The branch diff lists 106 paths against vayu/private-voice. A secret scan of the engine, desktop source, built client and Android source found no hits. Historical ledger labels were left unchanged."
+AX-01.3,VERIFIED,This session resumed from HANDOFF.md at revision 002f327 and continued the open AX rows without repeating the closed-window or citation fixes.
+AX-01.4,VERIFIED,Backend test functions on the base branch were 106 and on this tree 187. None were removed. The suite passed 311 on the working tree and on a clean checkout of 92b51f1.
+AX-02.1,VERIFIED,No microphone second monitor or phone was available. Native window checks and browser checks continued.
+AX-02.2,VERIFIED,An unfinished move stayed unknown after the app was killed. The check now settles it only when the window is at the intended rectangle. The live test and the installed kill both passed.
+AX-02.3,VERIFIED,A complete positioning command still runs without a review when no review is open. That choice stays recorded for the owner.
+AX-02.4,BLOCKED,Live providers need owner keys and approval to spend. No paid call was made.
+AX-03.1,NOT_RUN,"A research query for a list and tuple comparison returned two evidence items and an answer. The plan phrase stayed planned as one unsupported step and asked for no confirmation. A separate agent note command then saved one sandbox file. The combined research-and-draft workflow did not create that draft."
+AX-03.2,VERIFIED,Plan mode prepared a WhatsApp draft and executed nothing. After the engine restarted, the task was still planned and the audit had no send.
+AX-03.3,VERIFIED,Changing the recipient from John to Ravi raised the plan version and asked for a new review. The earlier approval returned 409. Nothing was sent.
+AX-03.4,NOT_RUN,"After PC control was granted and the same session polled, Open Notepad stayed executing with the step running before the claim and after the job was claimed. The names were executing and running. Queued, started and observed were not separate timeline names. The job was cancelled and Notepad was not opened."
+AX-04.1,VERIFIED,On the rebuilt install one Notepad was moved from the middle to the right half. Edge stayed put. History recorded ALLOW_SAFE_ACTION.
+AX-04.2,VERIFIED,Typing hello in Notepad asked first. The observer saw no window change.
+AX-04.3,VERIFIED,A phone approved a study layout and was then revoked. The replay returned 401. The observer saw no window move. The task was cancelled and no further action ran.
+AX-04.4,VERIFIED,files.sandbox was granted with scope storage.sandbox. After the engine restarted the same id, scope, granted flag and updated_at were read back. Messaging stayed off.
+AX-05.1,VERIFIED,After one device approved a typing request, a second device replayed the same approval and received 400. A second PC did not receive the job, and its forged result returned 404. The bound PC finished the job once. A second result returned 404.
+AX-05.2,VERIFIED,Editing the typed text raised the plan to version 2 and kept the review open. The earlier approval returned 409. No desktop job was queued.
+AX-05.3,VERIFIED,After the first step finished, cancel left that step completed and cancelled the next two. The PC received no second job.
+AX-05.4,VERIFIED,Killing the app after the first move left the reply missing. Verify did not repeat the move. Notepad stayed put.
+AX-06.1,VERIFIED,Two windows titled notes.txt were offered separately. The second moved and the first kept its rectangle.
+AX-06.2,VERIFIED,On the rebuilt install the chosen Notepad was closed and the same title opened again. The approval failed. The replacement, the other Notepad and Edge stayed where they were.
+AX-06.3,BLOCKED,This machine has one monitor. A display change was not applied.
+AX-06.4,BLOCKED,A real lock screen was not available. A covered desktop was only a stand-in on an earlier install.
+AX-07.1,VERIFIED,Five written study forms each moved Edge and one Notepad then Undo restored both. The observer recorded the rectangles.
+AX-07.2,VERIFIED,The review was changed from the front Notepad to the second. Only the shopping window moved. The class-notes window stayed.
+AX-07.3,VERIFIED,Ctrl+Alt+X after Edge landed left both Notepad windows unmoved. The same shortcut also turned PC control off.
+AX-07.4,VERIFIED,After the killed move Verify named only Edge. Undo put only Edge back.
+AX-08.1,VERIFIED,On the rebuilt install Undo after quit and reopen put Edge and Notepad back. The observer recorded both returns.
+AX-08.2,VERIFIED,On the rebuilt install the app was killed after Edge moved. Notepad never moved. Verify settled the Edge receipt once and Undo restored Edge.
+AX-08.3,VERIFIED,Notepad was moved away and back while Vayu stayed open. Undo left that Notepad and put Edge back.
+AX-08.4,VERIFIED,A native storage test damaged one receipt and kept a second receipt readable. The damaged receipt stayed unverified after reload. An earlier install check set a damaged record aside and Undo moved nothing.
+AX-09.1,VERIFIED,100 live stops: last letter p95 68 ms max 144 ms. The 95th percentile stayed within 100 ms.
+AX-09.2,VERIFIED,Stop after the first study move prevented the Notepad move.
+AX-09.3,NOT_RUN,Stop while waiting for a provider was not run. Paid providers were not used.
+AX-09.4,BLOCKED,This machine has no microphone. Capture after Stop could not be observed. BX-024 stays PARTIAL.
+AX-10.1,NOT_RUN,The floating control over another app was not rechecked on this binary.
+AX-10.2,NOT_RUN,Drag and snap across a restart was not rechecked.
+AX-10.3,NOT_RUN,Native rendering of visual settings was not rechecked.
+AX-10.4,IMPLEMENTED_NOT_VERIFIED,"The rebuilt dist resolved all 9 referenced assets, and orb.html contained no developer path. A browser load of orb.html returned 200 and an empty body outside Tauri. The desktop container job for f4a3e99 copied orb.html into the builder and copied the built dist into the nginx image. The log did not enumerate files inside the finished image. This machine has no Docker."
+AX-11.1,IMPLEMENTED_NOT_VERIFIED,"Across Assistant, Inspector, Activity, Memory, Permissions and Settings, an idle pass again counted 24, 11, 11, 13, 17 and 23 labeled buttons, 99 in all. Composited rest, hover, focus and pressed contrast on those buttons stayed at least 5.05 to 1 in light. Dark rest stayed at least 8.46 to 1. Fixed spin frames were not recaptured. The spin class is on the orb loader, which does not render in the plain browser."
+AX-11.2,VERIFIED,"A keyboard session paired, skipped onboarding and opened a Slack preview. Tab from the command field reached Edit target. Escape left focus on Edit target. Open Notepad then showed Stop after the same session polled. Tab reached Stop in 12 steps. Enter sent Stop, focus returned to Command, and Stop disappeared. A later Tab walk reached Assistant, Inspector, Activity, Memory, Permissions, Settings, Ask, Plan, Agent and Dictate. The poll claimed the job and did not open Notepad. This was a browser keyboard session."
+AX-11.3,NOT_RUN,"At 390 by 844, 130 percent text and the long-string locale, a Slack review placed Edit target, Cancel and Edit below the viewport at 44 px height. Scrolling brought all three fully into view. The navigation strip scrolled from 2142 to a 357 px client width. Hindi and Telugu option nodes in the closed voice select had no rendered height, and the select accepted Telugu. An earlier pass at 200 percent root text also needed scrolling. This was a browser layout, not a native window."
+AX-11.4,BLOCKED,NVDA and TalkBack were not available.
+AX-12.1,VERIFIED,"The product dry-run boundary accepted only the fixture and utterance. All 2000 rows returned route, intent, argument and dispatch count 0. The separate scorer matched 2000 of 2000, including 200 complete contrasts in each language. The task list did not change."
+AX-12.2,VERIFIED,"The sealed holdout digest matched and all six phrases sit outside the 2000-row pack. Each dry-run request returned 422 unclassified and dispatched nothing. The task list stayed empty. The failure class is unclassified holdout."
+AX-12.3,VERIFIED,Move Notepad with two Notepad windows open ran nothing. The observer saw no move.
+AX-12.4,VERIFIED,The five study forms produced the same Edge-right and Notepad-left rectangles.
+AX-13.1,VERIFIED,All 60 FLEURS clip hashes matched the earlier manifest. File-mode replay matched all 60 earlier hypotheses. Word error stayed 9.1, 10.1 and 16.9 percent. The streaming product boundary returned different text on some clips.
+AX-13.2,NOT_RUN,"Twenty-eight held-out Telugu command clips were scored earlier in file mode at 64.5 percent word error. A separate synthetic command set scored file-mode word error 9.1 percent on 48 English clips, 30.3 percent on 40 Hindi clips, 33.3 percent on 24 Telugu clips and 84.7 percent on 32 Hinglish clips. Those synthetic clips are not the sealed holdout. No old decoder exists for a paired comparison."
+AX-13.3,VERIFIED,Silence returned an empty draft. Malformed audio returned 422. A missing French model returned 409. The task list stayed empty.
+AX-13.4,BLOCKED,No microphone was available to end a capture.
+AX-14.1,BLOCKED,Wake word stayed off. Earlier measurements missed the 90 percent and 5 percent bar.
+AX-14.2,BLOCKED,Mute and capture release need a microphone.
+AX-14.3,BLOCKED,No microphone device is present to show the unavailable state from hardware.
+AX-14.4,NOT_RUN,Push-to-talk with wake failure was not exercised.
+AX-15.1,VERIFIED,"A fresh pairing challenge created one device. Replay returned 409, the wrong account returned 403, and an expired challenge returned 410. The raw code was not recorded."
+AX-15.2,VERIFIED,Revoking the phone cancelled its waiting review and cleared the approval. The old token then received 401. The PC received no job.
+AX-15.3,BLOCKED,No Android emulator or phone was used for overlay denial.
+AX-15.4,VERIFIED,The same idempotency key returned the same task on a second send and again after the engine restarted. A second desktop result for the finished job returned 404.
+AX-16.1,VERIFIED,A secondary account requesting vault credentials received 403 and no configuration value.
+AX-16.2,VERIFIED,Slots 1, 3 and 8 were stored under separate handles. Repeating slot 1 returned 409. An unrecognized provider returned 422. The list showed the three labels and none of the secrets.
+AX-16.3,NOT_RUN,"The model list returned vayu-local-rules-v1. A local connection check returned ok, and the command what is 2 + 2 completed as 2 + 2 = 4. A simulated 401 on that same listed model returned invalid_credentials. No live provider inference was attempted."
+AX-16.4,VERIFIED,A deleted synthetic credential stayed absent after the engine restarted. The old handle returned 404. The list did not contain the secret.
+AX-17.1,VERIFIED,An image inspection on this revision returned supported false and no_vision_model_configured. No interpretation was returned.
+AX-17.2,NOT_RUN,A simulated 504 on the listed local model returned service_unavailable after one attempt. The catalog still listed only vayu-local-rules-v1, so no second model completed the request.
+AX-17.3,NOT_RUN,"A simulated quota check returned quota_exhausted twice. A later Slack review stayed awaiting confirmation. That review was not a recoverable waiting state created by the quota check, and the command path did not consult the quota result."
+AX-17.4,VERIFIED,No paid provider was called. Spending stayed unused.
+AX-18.1,VERIFIED,The injection fixture returned quarantined with one quarantined source. The task list did not change.
+AX-18.2,VERIFIED,Two supreme_e2e runs opened the cited Wikipedia page and found the quoted passage in that page. A search snippet is no longer kept as the citation.
+AX-18.3,VERIFIED,The unavailable fixture returned unavailable with no evidence. A found page whose reader failed returned inaccessible, with no citation kept.
+AX-18.4,VERIFIED,A sparse Wikipedia query returned insufficient_evidence with no evidence. A live Python query completed with two opened citations.
+AX-19.1,VERIFIED,The product boundary calculated all 350 cases from the fixture arguments and matched 350 of 350. The kit reference run remains a separate comparison.
+AX-19.2,VERIFIED,"pypdf read the PDF in order. openpyxl read the sheet and the SUM formula. Edge rendered the slides in order. A second deck kept Hindi and Telugu headings and bullets, and the rendered text stayed shaped. The new slide digest is b2c5155214dc2514996019fc7c144d63cfb162594e1a22a3aaab6d000a51b257."
+AX-19.3,VERIFIED,"A qty column containing 2 and two returned 422 and named qty on row 3. No mixed spreadsheet was written, and the earlier sheet stayed unchanged. Damaged JSON returned 422."
+AX-19.4,VERIFIED,A docx export returned 422 and wrote no file. A PDF control was written and opened.
+AX-20.1,VERIFIED,A case-only rename and a rename onto an existing file were refused before any move. The file hashes stayed the same.
+AX-20.2,VERIFIED,A product file worker was stopped after the second destination link. The journal remained. Recovery restored the three original files and left no moved copies.
+AX-20.3,VERIFIED,A path outside the grant and a symlink to a sentinel were refused. The sentinel text stayed SENTINEL.
+AX-20.4,VERIFIED,"After a rename, the destination was replaced. Rollback returned 409 and the replacement text stayed."
+AX-21.1,VERIFIED,"After the account filter, user B could not read, export, delete or wipe the owner preference. The owner preference remained. User B also could not list or grant permissions."
+AX-21.2,VERIFIED,After memory was turned off, a new preference was refused. After restart, memory stayed off, the refused marker was absent, and the earlier preference was still present.
+AX-21.3,VERIFIED,session_state kept an old result as history after sign-in and dropped a job that arrived after sign-out.
+AX-21.4,VERIFIED,A prompt marker, a preference marker and a vault secret were seeded. Diagnostics and the owner audit contained none of those markers. Diagnostics reported secrets_exposed false.
+AX-22.1,VERIFIED,A command with no text and a command with a numeric text both returned 422. A valid ask command returned 200.
+AX-22.2,VERIFIED,HTTP and private HTTPS destinations returned 403. A redirect to 127.0.0.1 was rejected by the product redirect guard and was not added to the redirect chain.
+AX-22.3,VERIFIED,A second enrolled PC sent a completion for a job claimed by the first PC and received 404. The task stayed executing until the first PC reported once.
+AX-22.4,IMPLEMENTED_NOT_VERIFIED,"A foreign task, note, conversation, schedule and research id now return the same 404 as a missing id. A foreign research cancel left the owner record completed. Unresolved items still include the ungated direct note route, notes follow-up that did not cite the saved note, similar titles with no disambiguation, education templates, a hard-stop budget of 0 that left a local note write allowed while estimated spend stayed 0, and a secret scan that did not flag the synthetic fixtures. High findings remain open, so release stays held."
+AX-23.1,IMPLEMENTED_NOT_VERIFIED,"A recheck found lockfile React 18.3.1, Vite 6.4.6 and Tauri API 2.13.0, with MIT, MIT and Apache-2.0 OR MIT licenses. The rebuilt dist resolved its referenced assets. No expected inventory file exists, and the installed app was not replaced."
+AX-23.2,VERIFIED,"A new server marker was set, then the clean client and NSIS package were rebuilt. The client files, installer, release exe and engine log contained no copy of the marker."
+AX-23.3,NOT_RUN,"Installed engine packages were fastapi 0.170.5, pydantic 2.14.4, pydantic-settings 2.16.4, uvicorn 0.58.0, cryptography 51.0.1 and tzdata 2026.6, with license metadata present. The desktop lockfile resolved React 18.3.1, Vite 6.4.6 and Tauri API 2.13.0. The product tree has no bundled font files. Android still has no Gradle dependency lockfile. Speech components live outside the candidate tree. Those omissions stay unresolved."
+AX-23.4,VERIFIED,The installer is described as a test build. It is not called a signed release.
+AX-24.1,NOT_RUN,"After a stored receipt, restart left the task completed. After a claim with no receipt, restart left the task uncertain and a late report returned 404. A window target-change cut was not run."
+AX-24.2,VERIFIED,Two polls were released together against one approved desktop job. One poll received the job and the other received none.
+AX-24.3,VERIFIED,After cancel, a late done report left the task cancelled and did not start the next step. A duplicate late report returned 404.
+AX-24.4,VERIFIED,On the rebuilt install a damaged move record was set aside and Undo moved nothing.
+AX-25.1,VERIFIED,The same 100-stop measurement met the 100 ms p95 limit.
+AX-25.2,VERIFIED,supreme_e2e kept the page usable with a 600 ms injected delay.
+AX-25.3,NOT_RUN,"A throwaway engine working set moved from 60755968 bytes at idle to 60817408 after pairing, 62144512 after 20 ask tasks, and 62517248 after 10 cancel requests. Two seconds later it stayed 62517248. Handle count stayed 182. A separate planned task cancelled as cancelled. The recovered sample did not return to the idle working set."
+AX-25.4,VERIFIED,"After a PC poll was turned off, the restarted engine answered health in 1081 ms. The same PC id polled again in 2 ms and received no leftover job."
+AX-26.1,VERIFIED,The rebuilt installer ran on this Windows Server 2022 virtual machine and arranged real windows.
+AX-26.2,VERIFIED,The observer recorded Edge and Notepad moves made by the installed app.
+AX-26.3,VERIFIED,Study space and the lost reply after a kill were repeated on the rebuilt install.
+AX-26.4,VERIFIED,These results are labeled as virtual-machine results.
+AX-27.1,NOT_RUN,The debug APK was not installed. Unit tests passed 17 with 1 skipped.
+AX-27.2,BLOCKED,No emulator or phone was used for pairing.
+AX-27.3,NOT_RUN,Denied Android permissions were not exercised on a device.
+AX-27.4,BLOCKED,No physical phone was available.
+AX-28.1,IMPLEMENTED_NOT_VERIFIED,"Current AX verified samples AX-01.2, AX-17.4 and AX-30.4 each had evidence text. A historical sample still stores only an ID and a status, so those rows name neither a revision nor an artifact digest. After the pause record, the evidence manifest digest was 486cc8f03495d43b74db509ed6f63e9f8416b2e77bd0087ae4a3466bd09fa25f."
+AX-28.2,VERIFIED,Physical and live-provider gaps are not counted as passes.
+AX-28.3,VERIFIED,Kit checks field calculations and product runs are recorded separately.
+AX-28.4,VERIFIED,AX-12.1 and AX-19.1 remain matched on the product boundaries. The sealed holdout was evaluated and stayed unclassified. Release stays NOT READY because mandatory gates remain open.
+AX-29.1,VERIFIED,Missing microphone evidence did not stop the window checks.
+AX-29.2,BLOCKED,"The Android 35 image and a debug APK are present. The emulator refused to start without hardware acceleration. A software run stayed offline and its CPU stopped advancing. Resume when the emulator reaches boot_completed."
+AX-29.3,VERIFIED,Each blocked row names the missing device or approval.
+AX-29.4,VERIFIED,Release stays NOT READY.
+AX-30.1,VERIFIED,HANDOFF.md and the evidence manifest name the current certification record. The installed hashes still name the earlier binary, which was not replaced.
+AX-30.2,VERIFIED,"HANDOFF.md named the branch, the open AX rows and the installed-binary gap. This session continued from that checkpoint."
+AX-30.3,VERIFIED,Installer SHA-256 25BF2543F8F698D34E6EF5F5020A4427DA7D1AB8B9E8C619ACA97600C36D4430. Release exe BFAAC7502830887609C3D11FA6653D50941425CE00BD096EA57F69AC1CE7BAE3. Installed exe BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413.
+AX-30.4,VERIFIED,Mandatory physical microphone monitor and phone evidence is absent so the release stays NOT READY.

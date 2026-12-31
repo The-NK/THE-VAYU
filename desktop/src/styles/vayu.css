@@ -78,9 +78,9 @@ a {
   border-radius: 13px;
   font-size: 14px;
   font-weight: 600;
-  transition:
-    background 0.2s,
-    transform 0.2s;
+  /* The background changes at once. Fading it while the text colour has already
+     changed leaves white text on a pale button, which is hard to read. */
+  transition: transform 0.2s;
 }
 button:hover,
 a:hover,
@@ -603,6 +603,24 @@ h1.page-title {
   flex-direction: column;
   gap: 8px;
 }
+.pair-phone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.pair-phone > div {
+  flex: 1 1 220px;
+}
+.pair-phone ol {
+  margin: 8px 0 12px;
+  padding-inline-start: 20px;
+}
+.pair-phone .pair-qr {
+  width: 200px;
+  height: 200px;
+  border-radius: 10px;
+}
 .review-box.warn {
   background: var(--amber-wash);
   border-color: var(--amber);
@@ -1011,4 +1029,16 @@ h1.page-title {
   cursor: not-allowed;
 }
 
-
+label.plain {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+label.plain:not(.setting-row) {
+  border: 0;
+  padding-left: 0;
+}
+.vayu-btn {
+  flex-shrink: 0;
+}

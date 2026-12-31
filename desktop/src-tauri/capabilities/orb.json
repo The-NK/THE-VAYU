@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "orb",
+  "description": "The floating control can draw itself and pass text to the main window. It cannot run PC actions.",
+  "windows": [
+    "orb"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit-to",
+    "allow-orb-expand",
+    "allow-orb-drag",
+    "allow-pc-stop",
+    "allow-main-show"
+  ]
+}

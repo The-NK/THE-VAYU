@@ -38,10 +38,20 @@ The API authenticates the owner session before routing. POST /commands/stream se
 | Account-scoped Notes & Conversation folders | Verified | Available (`New topic`, filter) | Available | Available via backend |
 | WAL SQLite schedules, coalesced notifications & backup | Verified | Available via API | Available via API | Available via API |
 | Local English dictation (Vosk WASM) | N/A | Available (after `prepare-speech.sh`) | WebView pending verify | Android API 31+ recognizer |
-| System-wide always-on-top floating overlay | N/A | Unavailable (in-page orb only) | Source (`window.rs`, unverified on Windows) | Source (`VayuFloatingOrbService`, unverified on device) |
+| Local Hindi, Telugu, Hinglish and English dictation (TinyASR) | Available with `VAYU_SPEECH_DIR` | Available through the engine | Tested on a Windows Server 2022 VM with played-back clips, no physical microphone | Not available |
+| Open, arrange, close, scroll, click and type in PC apps | Typed jobs only | Not available | Tested on a Windows Server 2022 VM | Sends commands to the PC. Client code tested on a JVM, not on a phone |
+| System-wide always-on-top floating overlay | N/A | Unavailable (in-page orb only) | Tested on a Windows Server 2022 VM with one monitor | Source (`VayuFloatingOrbService`, unverified on device) |
 | Outbound SMS / WhatsApp / Slack / Email | Unavailable (preview only) | Unavailable (preview only) | Unavailable (preview only) | Unavailable (preview only) |
 | Payments / banking / password managers / 2FA | Hard-blocked | Hard-blocked | Hard-blocked | Hard-blocked |
 | Video generation (`mp4`/`mov`) / Vision Q&A (no vision model) | Unavailable (honest 422) | Unavailable (honest notice) | Unavailable (honest notice) | Unavailable (honest notice) |
+
+### PC control, phone pairing and local speech
+
+A command from the desktop or a paired phone becomes a typed job in the engine. The job is held in memory, belongs to one account and one PC, can be claimed once and expires. The Windows app collects it, checks it again in Rust, acts through Windows UI Automation and reports what it saw. The task completes only after that report. If the app cannot confirm the result, the task is marked uncertain. The engine never sends code, paths or coordinates.
+
+`python -m vayu_engine.serve` listens on loopback HTTP. With `--lan` it also serves TLS on one private address, using a certificate authority that it creates and keeps encrypted. The phone pins that authority from the pairing link.
+
+`POST /voice/transcribe` accepts up to 30 seconds of 16 kHz mono PCM16 audio. It runs TinyASR in a short-lived child process, because the library aborts its process on an internal error. The audio goes through a pipe and is never written to disk. The child receives none of the engine's secrets.
 
 ## Trust and recovery
 

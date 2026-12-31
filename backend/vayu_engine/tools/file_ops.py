@@ -565,10 +565,8 @@ class BulkFileOperationManager:
     ) -> dict[str, Any]:
         with self._lock:
             plan = self._plans.get(plan_id)
-            if not plan:
+            if not plan or plan["account_id"] != account_id:
                 raise KeyError("plan_not_found")
-            if plan["account_id"] != account_id:
-                raise PermissionError("forbidden")
             if time.monotonic() >= plan["deadline"]:
                 raise FileOperationError("approval_expired_preview_again")
             if plan["consumed"]:
@@ -640,10 +638,8 @@ class BulkFileOperationManager:
     ) -> dict[str, Any]:
         with self._lock:
             batch = self._batches.get(batch_id)
-            if not batch:
+            if not batch or batch["account_id"] != account_id:
                 raise KeyError("batch_not_found")
-            if batch["account_id"] != account_id:
-                raise PermissionError("forbidden")
             if batch["rolled_back"]:
                 raise FileOperationError("batch_already_rolled_back")
             pairs = list(batch["pairs"])

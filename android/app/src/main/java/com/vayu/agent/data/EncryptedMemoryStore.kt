@@ -29,6 +29,12 @@ class EncryptedMemoryStore(context: Context) {
     fun getSessionId(): String =
         prefs.getString("active_session_id", "primary_session") ?: "primary_session"
 
+    fun saveEngineLink(link: String?) {
+        prefs.edit().putString("engine_link", link).apply()
+    }
+
+    fun getEngineLink(): String? = prefs.getString("engine_link", null)
+
     fun clearAll() {
         prefs.edit().clear().apply()
     }

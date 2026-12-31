@@ -3,6 +3,8 @@ name: Vayu Native Builds (Windows & Android)
 on:
   push:
     branches: [vayu/private-voice]
+  pull_request:
+    branches: [vayu/private-voice]
   workflow_dispatch:
 
 permissions:

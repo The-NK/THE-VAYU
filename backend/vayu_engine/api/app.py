@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import json
 import struct
@@ -16,7 +17,7 @@ from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -26,6 +27,9 @@ from vayu_engine.agent.orchestrator import AgentMode, AgentOrchestrator, TaskSes
 from vayu_engine.api.access import compatible_client, protect
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.config import VayuConfig
+from vayu_engine.desktop.broker import DesktopJob
+from vayu_engine.desktop.layout import CHECK, LOOK, UNPLACE, Seen
+from vayu_engine.intent.dry_adapter import DryIntentError, classify
 from vayu_engine.models.checkpoints import CheckpointError, StateCheckpointStore
 from vayu_engine.models.memory import (
     CredentialStorageForbiddenError,
@@ -44,6 +48,7 @@ from vayu_engine.research.search import ResearchEngine, ResearchSecurityError, c
 from vayu_engine.safety.policy_engine import PolicyEngine
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
 from vayu_engine.skills.registry import SkillRegistry, SkillValidationError
+from vayu_engine.tools.boundaries import BoundaryError, calculate
 from vayu_engine.tools.calculator import CalculatorError, safe_calculate
 from vayu_engine.tools.code_inspector import inspect_scoped_project
 from vayu_engine.tools.data_analysis import analyze_csv, generate_svg_chart
@@ -63,6 +68,12 @@ from vayu_engine.tools.file_ops import (
 )
 from vayu_engine.tools.notes_store import NotesAndConversationsStore
 from vayu_engine.tools.registry import ToolRegistry
+from vayu_engine.voice.local_speech import (
+    LocalSpeech,
+    SpeechBusy,
+    SpeechFailed,
+    SpeechUnavailable,
+)
 from vayu_engine.voice.pipeline import VoicePipeline
 
 
@@ -264,7 +275,7 @@ class BulkFileRollbackRequest(BaseModel):
 class FetchUrlRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     url: str = Field(min_length=8, max_length=500)
-    max_bytes: int | None = Field(default=None, ge=1024, le=1048576)
+    max_bytes: int | None = Field(default=None, ge=1024, le=2_000_000)
 
 
 class UpdateResearchSourcesRequest(BaseModel):
@@ -379,6 +390,17 @@ class AttachmentInspectRequest(BaseModel):
     require_vision: StrictBool = False
 
 
+class DryIntentRequest(Input):
+    fixture: str = Field(min_length=1, max_length=400)
+    utterance: str = Field(min_length=1, max_length=200)
+
+
+class BoundaryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    group: str = Field(pattern="^D0[1-7]$")
+    args: list[Any] = Field(min_length=1, max_length=12)
+
+
 class AnswerAssistRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     task: str = Field(pattern="^(math|education|quiz|plan_conflict|troubleshoot|creative)$")
@@ -415,6 +437,32 @@ class CodeInspectRequest(BaseModel):
     proposed_patch: str | None = Field(default=None, max_length=8000)
 
 
+class DesktopPollRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+    pc_id: str | None = Field(default=None, pattern="^[0-9a-f]{32}$")
+
+
+class DesktopResultRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    outcome: str = Field(pattern="^(done|failed|stopped|unverified)$")
+    detail: str = Field(min_length=1, max_length=240)
+    seen: Seen | None = None
+    code: str | None = Field(default=None, pattern="^(not_run|put_back|kept)$")
+
+
+def fits_job(job: DesktopJob, result: DesktopResultRequest) -> bool:
+    """Whether the PC's extra fields belong to this kind of job and agree with its outcome."""
+    done = result.outcome == "done"
+    if (result.seen is not None) != (done and job.action == LOOK):
+        return False
+    if result.code == "not_run":
+        return job.action == CHECK and result.outcome == "failed"
+    if result.code:
+        return done and (job.action == UNPLACE or (job.action == CHECK and job.params["back"]))
+    return True
+
+
 @dataclass
 class VayuRuntime:
     config: VayuConfig
@@ -424,6 +472,7 @@ class VayuRuntime:
     sandbox: SandboxExecutor
     tools: ToolRegistry
     voice: VoicePipeline
+    speech: LocalSpeech
     orchestrator: AgentOrchestrator
     checkpoints: StateCheckpointStore
     providers: ProviderRouter
@@ -465,8 +514,8 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     vault = OwnerCredentialVault(cfg.data_dir / "owner_credentials.enc", memory._fernet)
     vault.discover_env_credentials(actor_role="owner")
     providers.sync_configured_from_vault(vault)
-    research = ResearchEngine(vault=vault)
     retriever = PublicSourceRetriever()
+    research = ResearchEngine(vault=vault, retriever=retriever)
     skills = SkillRegistry()
     notes_store = NotesAndConversationsStore(cfg.data_dir / "notes.enc", memory._fernet)
     sqlite = SQLiteDurableStore(cfg.data_dir / "vayu_state.db", memory._fernet)
@@ -479,6 +528,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         sandbox=sandbox,
         tools=tools,
         voice=voice,
+        speech=LocalSpeech(cfg.speech_dir),
         orchestrator=orchestrator,
         checkpoints=checkpoints,
         providers=providers,
@@ -523,6 +573,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             if tid in restored and key.partition(":")[0] != restored[tid].account_id:
                 raise CheckpointError("Invalid task ownership")
         runtime.orchestrator.tasks.update(restored)
+        runtime.orchestrator.recover_interrupted()
         seen.update(loaded["idempotency"])
         runtime.tools.calendar_events.update(loaded["calendar_events"])
         reminders.update(loaded["reminders"])
@@ -571,6 +622,65 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def req_account(request: Request) -> str:
         return getattr(request.state, "account_id", "owner")
 
+    def publish(task: TaskSession) -> None:
+        persist_state()
+        emit_event("task.updated", task.task_id, task.account_id, {"status": task.status.value})
+
+    def device_removed(device_id: str) -> None:
+        # The device is already locked out, so a storage fault must not make this look undone.
+        for task in runtime.orchestrator.device_removed(device_id):
+            with contextlib.suppress(HTTPException):
+                publish(task)
+
+    app.state.device_removed = device_removed
+
+    def expire_desktop_jobs() -> None:
+        for task in runtime.orchestrator.expire_desktop_jobs():
+            publish(task)
+
+    @app.post("/desktop/poll")
+    def desktop_poll(req: DesktopPollRequest, request: Request) -> dict[str, Any]:
+        """The PC's heartbeat. It also collects the next approved job and any stop signal."""
+        acct, device = req_account(request), request.state.device_id
+        desktop = runtime.tools.desktop
+        permitted = runtime.memory.permissions["desktop.control"].granted
+        if req.enabled and permitted:
+            expire_desktop_jobs()
+            job, stop = desktop.poll(acct, device, req.pc_id)
+        else:
+            desktop.leave(acct, device)
+            expire_desktop_jobs()
+            job, stop = None, True
+        return {
+            "job": {
+                "job_id": job.job_id,
+                "step_id": job.step_id,
+                "action": job.action,
+                "params": job.params,
+                "age_ms": round((desktop.now() - job.authorised_at) * 1000),
+            }
+            if job
+            else None,
+            "stop": stop,
+            "permitted": permitted,
+        }
+
+    @app.post("/desktop/jobs/{job_id}/result")
+    def desktop_result(job_id: str, req: DesktopResultRequest, request: Request) -> dict[str, bool]:
+        waiting = runtime.tools.desktop.job(job_id)
+        if waiting and not fits_job(waiting, req):
+            raise HTTPException(422, "invalid_input")
+        try:
+            job = runtime.tools.desktop.finish(job_id, req_account(request), request.state.device_id)
+        except KeyError:
+            raise HTTPException(404, "unknown_job") from None
+        except ValueError:
+            raise HTTPException(409, "job_not_claimed") from None
+        task = runtime.orchestrator.finish_desktop_job(job, req.outcome, req.detail, req.seen, req.code)
+        if task:
+            publish(task)
+        return {"recorded": task is not None}
+
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
         return JSONResponse({"detail": "invalid_input"}, 422)
@@ -580,6 +690,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         acct = req_account(request)
         agent = runtime.orchestrator
         for tid in [k for k, task in agent.tasks.items() if task.account_id == acct]:
+            runtime.tools.desktop.cancel(tid)
             del agent.tasks[tid]
         # Retain idempotency tombstones so clearing history cannot replay a write.
         for key in list(agent.session_context):
@@ -592,13 +703,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return {"cleared": True}
 
     @app.delete("/memory/{collection}/{key}")
-    def forget(collection: str, key: str):
+    def forget(collection: str, key: str, request: Request):
         fn = {
             "preferences": runtime.memory.delete_preference,
             "contacts": runtime.memory.delete_contact,
             "projects": runtime.memory.delete_project,
         }.get(collection)
-        if not fn or not fn(key):
+        if not fn or not fn(key, account_id=req_account(request)):
             raise HTTPException(404, "unknown_record")
         return {"deleted": True}
 
@@ -646,7 +757,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         }
 
     @app.get("/capabilities")
-    def capabilities() -> dict[str, Any]:
+    def capabilities(request: Request) -> dict[str, Any]:
+        pc_online = bool(runtime.tools.desktop.online(req_account(request)))
         return {
             "modes": [
                 {"id": "ask", "label": "Ask", "status": "available", "side_effects": "read_only"},
@@ -660,8 +772,15 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 {"id": "voice.microphone", "label": "Microphone & voice", "status": "permission_required", "granted": runtime.memory.permissions["voice.microphone"].granted},
                 {"id": "browser.research", "label": "Allowlisted browser links", "status": "permission_required", "granted": runtime.memory.permissions["browser.research"].granted},
                 {"id": "apps.messaging", "label": "Outbound messaging", "status": "unavailable", "reason": "No messaging provider connected. Preview only."},
-                {"id": "native.launch", "label": "Local OS app launch", "status": "unavailable", "reason": "Requires paired native companion."},
+                {
+                    "id": "desktop.control",
+                    "label": "PC control",
+                    "status": "available" if pc_online else "unavailable",
+                    "granted": runtime.memory.permissions["desktop.control"].granted,
+                    "reason": None if pc_online else "Open Vayu on the PC and turn on PC control.",
+                },
             ],
+            "speech_languages": runtime.speech.languages(),
             "hard_blocks": [
                 "financial_and_banking",
                 "password_managers",
@@ -1020,6 +1139,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         acct = req_account(request)
         try:
             return runtime.research.cancel(research_id, account_id=acct)
+        except KeyError as exc:
+            raise HTTPException(404, "research_not_found") from exc
         except PermissionError as exc:
             raise HTTPException(403, "forbidden") from exc
 
@@ -1305,6 +1426,22 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "processing_destination": "local_sandbox",
         }
 
+    @app.post("/intent/dry-run")
+    def api_dry_intent(req: DryIntentRequest) -> dict[str, Any]:
+        """Classify a fixture and a phrase. No tool is dispatched."""
+        try:
+            return classify(req.fixture, req.utterance)
+        except DryIntentError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/boundaries/calculate")
+    def api_boundary_calculate(req: BoundaryRequest) -> dict[str, Any]:
+        """Evaluate one documented boundary calculation from its arguments."""
+        try:
+            return {"group": req.group, "result": calculate(req.group, req.args)}
+        except (BoundaryError, TypeError, ValueError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.post("/answer/assist")
     def api_answer_assist(req: AnswerAssistRequest) -> dict[str, Any]:
         if req.task == "math":
@@ -1350,6 +1487,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             }
         if req.task == "troubleshoot":
             err = (req.error_text or req.prompt).lower()
+            if "permission" in err or "access denied" in err or "not granted" in err:
+                return {
+                    "task": "troubleshoot",
+                    "probable_cause": "permission_boundary",
+                    "next_step": "Keep the denied permission off. Grant it only in Settings if that access is intended.",
+                    "requests_raw_secret": False,
+                }
             if "401" in err or "403" in err or "unauthorized" in err:
                 return {
                     "task": "troubleshoot",
@@ -1407,7 +1551,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "request_id": getattr(request.state, "request_id", ""),
             "checkpoint_ok": app.state.checkpoint_ok,
             "sqlite_integrity_ok": runtime.sqlite.verify_integrity(),
-            "memory_enabled": runtime.memory.memory_enabled,
+            "sqlite_recovered_from_damage": runtime.sqlite.recovered_from_damage,
+            "memory_enabled": runtime.memory.enabled_for(acct),
             "task_count": len(acct_tasks),
             "reminder_count": sum(1 for r in reminders.values() if r["account_id"] == acct),
             "calendar_event_count": len(runtime.tools.calendar_events),
@@ -1461,6 +1606,35 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "sample_rate": sample_rate,
             "byte_length": len(raw),
             "stored": False,
+        }
+
+    async def recording_body(request: Request) -> bytes:
+        return await request.body()
+
+    @app.post("/voice/transcribe")
+    def transcribe_recording(
+        raw: bytes = Depends(recording_body),
+        language: str = Query(pattern="^[a-z]{2}$"),
+    ) -> dict[str, Any]:
+        """Recognise one recording on this machine. The text is a draft and runs nothing."""
+        if not runtime.memory.permissions["voice.microphone"].granted:
+            raise HTTPException(403, "permission_required")
+        start = time.perf_counter()
+        try:
+            text = runtime.speech.transcribe(language, raw)
+        except SpeechUnavailable:
+            raise HTTPException(409, "speech_language_not_installed") from None
+        except SpeechBusy:
+            raise HTTPException(429, "speech_busy") from None
+        except SpeechFailed:
+            raise HTTPException(502, "speech_recognition_failed") from None
+        except ValueError:
+            raise HTTPException(422, "invalid_audio_format") from None
+        return {
+            "text": text,
+            "language": language,
+            "stored": False,
+            "elapsed_ms": round((time.perf_counter() - start) * 1000),
         }
 
     @app.get("/reminders")
@@ -1690,12 +1864,15 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         scoped_key = f"{acct}:{key}" if key else None
         if scoped_key and scoped_key in seen:
             task = agent.tasks.get(seen[scoped_key] or "")
-            if not task or (acct, req.mode, text, req.session_id, req.device) != (
+            same = task and (acct, req.mode, req.session_id, req.device) == (
                 task.account_id,
                 task.mode,
-                task.raw_input,
                 task.session_id,
                 task.origin_device,
+            )
+            if not (
+                task
+                and ((same and text == task.raw_input) or (acct == task.account_id and text in task.follow_ups))
             ):
                 raise HTTPException(409, "key_reused")
             return task
@@ -1712,6 +1889,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             mode=req.mode,
             account_id=acct,
             progress=progress,
+            device_id=getattr(request.state, "device_id", None),
         )
         if scoped_key:
             seen[scoped_key] = task.task_id
@@ -1728,8 +1906,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def confirm_task(task_id: str, req: ConfirmTaskRequest, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.resolve_confirmation(
                 task_id=task_id,
@@ -1738,6 +1916,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 approval_id=req.approval_id,
                 plan_version=req.plan_version,
                 approval_digest=req.approval_digest,
+                device_id=getattr(request.state, "device_id", None),
             )
             persist_state()
             emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
@@ -1753,8 +1932,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def edit_task_plan(task_id: str, req: EditPlanRequest, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.edit_plan(
                 task_id=task_id,
@@ -1763,6 +1942,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 summary=req.summary,
                 parameters=req.parameters,
                 device=req.device,
+                device_id=request.state.device_id,
             )
             persist_state()
             emit_event(
@@ -1781,10 +1961,12 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def execute_task_plan(task_id: str, req: ExecutePlanRequest, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
-            task = runtime.orchestrator.execute_plan(task_id=task_id, device=req.device)
+            task = runtime.orchestrator.execute_plan(
+                task_id=task_id, device=req.device, device_id=request.state.device_id
+            )
             persist_state()
             emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
             return task
@@ -1797,8 +1979,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def cancel_task_route(task_id: str, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.cancel_task(task_id=task_id)
             persist_state()
@@ -1807,22 +1989,42 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.post("/tasks/{task_id}/undo", response_model=TaskSession)
+    def undo_task_route(task_id: str, req: ExecutePlanRequest, request: Request) -> TaskSession:
+        acct = req_account(request)
+        existing = runtime.orchestrator.tasks.get(task_id)
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
+        try:
+            task = runtime.orchestrator.undo_layout(
+                task_id=task_id, device=req.device, device_id=request.state.device_id
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        publish(task)
+        return task
+
     @app.post("/tasks/{task_id}/verify", response_model=TaskSession)
     def verify_task_route(task_id: str, request: Request) -> TaskSession:
         acct = req_account(request)
         existing = runtime.orchestrator.tasks.get(task_id)
-        if existing and existing.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
         try:
             task = runtime.orchestrator.verify_task(task_id=task_id)
             persist_state()
             return task
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.get("/tasks", response_model=list[TaskSession])
     def list_tasks(request: Request, q: str = Query("", max_length=120)) -> list[TaskSession]:
         acct = req_account(request)
+        expire_desktop_jobs()
         items = [t for t in runtime.orchestrator.tasks.values() if t.account_id == acct]
         if q.strip():
             needle = q.strip().lower()
@@ -1836,11 +2038,10 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.get("/tasks/{task_id}", response_model=TaskSession)
     def get_task(task_id: str, request: Request) -> TaskSession:
         acct = req_account(request)
+        expire_desktop_jobs()
         task = runtime.orchestrator.tasks.get(task_id)
-        if task is None:
+        if task is None or task.account_id != acct:
             raise HTTPException(status_code=404, detail="Task not found")
-        if task.account_id != acct:
-            raise HTTPException(status_code=403, detail="forbidden")
         return task
 
     @app.get("/audit", response_model=list[AuditEntry])
@@ -1875,23 +2076,23 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/memory")
-    def get_memory() -> dict[str, Any]:
-        return runtime.memory.export_all()
+    def get_memory(request: Request) -> dict[str, Any]:
+        return runtime.memory.export_all(req_account(request))
 
     @app.get("/memory/export")
-    def export_memory() -> dict[str, Any]:
-        return runtime.memory.export_all()
+    def export_memory(request: Request) -> dict[str, Any]:
+        return runtime.memory.export_all(req_account(request))
 
     @app.patch("/memory/settings")
-    def update_memory_settings(req: MemorySettingsRequest) -> dict[str, bool]:
-        enabled = runtime.memory.set_memory_enabled(req.enabled)
+    def update_memory_settings(req: MemorySettingsRequest, request: Request) -> dict[str, bool]:
+        enabled = runtime.memory.set_memory_enabled(req.enabled, account_id=req_account(request))
         return {"memory_enabled": enabled}
 
     @app.post("/memory/preferences")
-    def set_preference(req: PreferenceRequest) -> dict[str, Any]:
+    def set_preference(req: PreferenceRequest, request: Request) -> dict[str, Any]:
         try:
             return runtime.memory.set_preference(
-                req.key, req.value, is_sensitive=req.is_sensitive
+                req.key, req.value, is_sensitive=req.is_sensitive, account_id=req_account(request)
             ).model_dump()
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -1899,13 +2100,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     @app.post("/memory/contacts")
-    def upsert_contact(req: ContactRequest) -> dict[str, Any]:
+    def upsert_contact(req: ContactRequest, request: Request) -> dict[str, Any]:
         try:
             return runtime.memory.upsert_contact(
                 name=req.name,
                 preferred_channel=req.preferred_channel,
                 handle=req.handle,
                 relationship_notes=req.relationship_notes,
+                account_id=req_account(request),
             ).model_dump()
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -1913,55 +2115,64 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     @app.post("/memory/projects")
-    def upsert_project(req: ProjectRequest) -> dict[str, Any]:
+    def upsert_project(req: ProjectRequest, request: Request) -> dict[str, Any]:
         try:
             return runtime.memory.upsert_project(
                 name=req.name,
                 status=req.status,
                 workspace_folder=req.workspace_folder,
                 summary=req.summary,
+                account_id=req_account(request),
             ).model_dump()
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.delete("/memory")
-    def wipe_memory() -> dict[str, str]:
-        runtime.memory.delete_all_memory()
+    def wipe_memory(request: Request) -> dict[str, str]:
+        runtime.memory.delete_all_memory(req_account(request))
         return {"status": "wiped"}
 
     @app.get("/routines", response_model=list[Routine])
-    def list_routines() -> list[Routine]:
-        return list(runtime.memory.routines.values())
+    def list_routines(request: Request) -> list[Routine]:
+        account_id = req_account(request)
+        return [routine for routine in runtime.memory.routines.values() if routine.account_id == account_id]
 
     @app.post("/routines", response_model=Routine)
-    def create_routine(req: CreateRoutineRequest) -> Routine:
+    def create_routine(req: CreateRoutineRequest, request: Request) -> Routine:
         try:
             return runtime.memory.create_routine(
                 name=req.name,
                 trigger=req.trigger,
                 command_template=req.command_template,
                 suggested_by_vayu=req.suggested_by_vayu,
+                account_id=req_account(request),
             )
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.patch("/routines/{routine_id}", response_model=Routine)
-    def update_routine(routine_id: str, req: UpdateRoutineRequest) -> Routine:
+    def update_routine(routine_id: str, req: UpdateRoutineRequest, request: Request) -> Routine:
         try:
-            return runtime.memory.update_routine_status(routine_id, req.status)
+            return runtime.memory.update_routine_status(
+                routine_id, req.status, account_id=req_account(request)
+            )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.delete("/routines/{routine_id}")
-    def delete_routine(routine_id: str) -> dict[str, bool]:
-        return {"deleted": runtime.memory.delete_routine(routine_id)}
+    def delete_routine(routine_id: str, request: Request) -> dict[str, bool]:
+        return {"deleted": runtime.memory.delete_routine(routine_id, account_id=req_account(request))}
 
     @app.get("/permissions")
-    def list_permissions() -> list[dict[str, Any]]:
+    def list_permissions(request: Request) -> list[dict[str, Any]]:
+        app.state.require_owner(request)
         return [p.model_dump() for p in runtime.memory.permissions.values()]
 
     @app.patch("/permissions/{permission_id}")
-    def update_permission(permission_id: str, req: UpdatePermissionRequest) -> dict[str, Any]:
+    def update_permission(
+        permission_id: str, req: UpdatePermissionRequest, request: Request
+    ) -> dict[str, Any]:
+        app.state.require_owner(request)
         try:
             return runtime.memory.set_permission(permission_id, req.granted).model_dump()
         except KeyError as exc:

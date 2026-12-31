@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { AgentMode } from "../types";
 import { clampOrbPosition } from "../settings";
+import { sendsOnEnter } from "../session";
 
 export type OrbState =
   | "idle"
@@ -40,6 +41,7 @@ interface Props {
   draft: string;
   onDraftChange: (v: string) => void;
   onSubmit: () => void;
+  onSeen: () => void;
   onDictate: () => void;
   onStop: () => void;
   onMuteToggle: () => void;
@@ -53,7 +55,7 @@ interface Props {
   noticeText: string;
 }
 
-const STATE_META: Record<OrbState, { label: string; tone: string }> = {
+export const STATE_META: Record<OrbState, { label: string; tone: string }> = {
   idle: { label: "Ready", tone: "idle" },
   listening: { label: "Listening", tone: "active" },
   transcribing: { label: "Transcribing", tone: "active" },
@@ -68,7 +70,7 @@ const STATE_META: Record<OrbState, { label: string; tone: string }> = {
   error: { label: "Error", tone: "error" },
 };
 
-function OrbIcon({ state }: { state: OrbState }) {
+export function OrbIcon({ state }: { state: OrbState }) {
   switch (state) {
     case "listening":
     case "transcribing":
@@ -103,6 +105,7 @@ export function FloatingOrb({
   draft,
   onDraftChange,
   onSubmit,
+  onSeen,
   onDictate,
   onStop,
   onMuteToggle,
@@ -115,7 +118,11 @@ export function FloatingOrb({
   micActive,
   noticeText,
 }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, expand] = useState(false);
+  const setExpanded = (next: boolean) => {
+    expand(next);
+    if (!next) onSeen();
+  };
   const dragRef = useRef<{
     dx: number;
     dy: number;
@@ -239,11 +246,8 @@ export function FloatingOrb({
             disabled={busy}
             onChange={(e) => onDraftChange(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                onSubmit();
-              }
-              if (e.key === "Escape") {
+              if (sendsOnEnter(e)) onSubmit();
+              if (e.key === "Escape" && !e.nativeEvent.isComposing) {
                 setExpanded(false);
                 orbBtnRef.current?.focus();
               }
@@ -274,7 +278,7 @@ export function FloatingOrb({
             </button>
           </div>
           <small className="orb-hint">
-            In-page preview · System-wide overlay requires Tauri or Android native.
+            Stays inside this page. The Windows and Android apps float over other apps.
           </small>
         </section>
       )}
@@ -313,7 +317,7 @@ export function FloatingOrb({
             const wasMove = dragRef.current.moved;
             dragRef.current.active = false;
             dragRef.current.moved = false;
-            if (!wasMove) setExpanded((v) => !v);
+            if (!wasMove) setExpanded(!expanded);
           }}
         >
           <OrbIcon state={state} />

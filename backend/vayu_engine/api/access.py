@@ -7,10 +7,14 @@ import time
 import uuid
 from collections import deque
 from datetime import UTC, datetime
+from urllib.parse import urlencode
 
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.requests import ClientDisconnect
+
+from vayu_engine.voice.local_speech import MAX_BYTES as MAX_RECORDING_BYTES
 
 SUPPORTED_CLIENTS = frozenset({"0.1.0", "0.2.0", "0.3.0", "0.4.0"})
 
@@ -40,6 +44,8 @@ class OwnerReauthRequest(BaseModel):
 
 
 REAUTH_TTL_SECONDS = 900
+BODY_SECONDS = 10
+RECORDING_PATH = "/voice/transcribe"
 OWNER_SCOPES = ["*"]
 USER_SCOPES = ["assistant:use", "research:use", "artifacts:use", "code:inspect"]
 
@@ -50,6 +56,12 @@ def _role_for_account(account_id: str) -> str:
 
 def _scopes_for_role(role: str) -> list[str]:
     return list(OWNER_SCOPES if role == "owner" else USER_SCOPES)
+
+
+def pairing_link(address: str, port: int, fingerprint: str, account_id: str) -> str:
+    """Where the engine is and how to recognise it. The one-time code is never part of it."""
+    query = urlencode({"engine": f"{address}:{port}", "ca": fingerprint, "account": account_id})
+    return f"vayu://pair?{query}"
 
 
 def protect(app, config):
@@ -78,8 +90,8 @@ def protect(app, config):
     # sanitized auth failure trail (never stores secrets)
     auth_failures: deque[dict] = deque(maxlen=100)
 
-    attempts = deque()
-    requests = deque()
+    # Counted apart so a stranger on the network can't use up this PC's own attempts.
+    attempts = {"local": deque(), "network": deque()}
     lock = asyncio.Lock()
     origins = set(config.cors_origins)
     if "*" in origins:
@@ -145,6 +157,8 @@ def protect(app, config):
             "role": role,
             "scopes": scopes,
             "device_id": device_id,
+            # Counted per device, so a busy one can't hold up another's Stop or the PC's polling.
+            "requests": deque(),
             "reauth_at": now_mono if (role == "owner" and fresh_reauth) else 0.0,
         }
         return {
@@ -191,6 +205,7 @@ def protect(app, config):
         if info:
             info["reauth_at"] = 0.0
 
+    app.state.lan = None
     app.state.lock = lock
     app.state.origins = origins
     app.state.valid = lambda auth: session_info(auth) is not None
@@ -236,7 +251,8 @@ def protect(app, config):
             info = session_info(auth)
             if not info:
                 return error(401, "pairing_required")
-        bucket = attempts if (pairing or redeeming) else requests
+        local = request.client is None or request.client.host in {"127.0.0.1", "::1", "testclient"}
+        bucket = info["requests"] if info else attempts["local" if local else "network"]
         while bucket and bucket[0] <= start - 60:
             bucket.popleft()
         if len(bucket) >= (20 if (pairing or redeeming) else 240):
@@ -261,9 +277,19 @@ def protect(app, config):
             if request.headers.get("transfer-encoding"):
                 return error(413, "fixed_length_required")
             max_len = 65536 if path.startswith("/owner/") else 16384
+            if path == RECORDING_PATH:
+                max_len = MAX_RECORDING_BYTES
             length = request.headers.get("content-length", "0")
             if not length.isdigit() or len(length) > 6 or int(length) > max_len:
                 return error(413, "payload_too_large")
+            # Read the body before taking the lock, or a client that never sends it stops everyone.
+            try:
+                async with asyncio.timeout(BODY_SECONDS):
+                    await request.body()
+            except TimeoutError:
+                return error(408, "body_timeout")
+            except ClientDisconnect:
+                return error(400, "client_disconnected")
         async with lock:
             if not app.state.checkpoint_ok and path != "/pairing" and not (
                 request.method == "DELETE" and path.startswith("/devices/")
@@ -271,6 +297,10 @@ def protect(app, config):
                 return error(503, "checkpoint_recovery_required")
             if not pairing and not redeeming and not session_info(auth):
                 return error(401, "session_expired")
+            # Recognition takes seconds and changes no shared state, so it must not hold up Stop.
+            if path != RECORDING_PATH:
+                response = await call_next(request)
+        if path == RECORDING_PATH:
             response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Request-ID"] = req_id
@@ -344,6 +374,19 @@ def protect(app, config):
             "expires_at": exp_iso,
         }
 
+    @app.get("/pairing/link")
+    async def link(request: Request):
+        """How a phone reaches this engine. It holds no secret; the one-time code stays separate."""
+        lan = app.state.lan
+        if not lan:
+            return {"address": None, "link": None}
+        return {
+            "address": f"{lan['address']}:{lan['port']}",
+            "link": pairing_link(
+                lan["address"], lan["port"], lan["fingerprint"], request.state.account_id
+            ),
+        }
+
     @app.post("/pairing/redeem")
     async def redeem_challenge(req: RedeemChallengeRequest):
         record = challenges.get(req.code)
@@ -379,6 +422,7 @@ def protect(app, config):
         for tok in list(sessions):
             if sessions[tok]["device_id"] == device_id:
                 del sessions[tok]
+        app.state.device_removed(device_id)
         return {"revoked": True, "device_id": device_id}
 
     @app.delete("/pairing")
@@ -386,4 +430,5 @@ def protect(app, config):
         info = sessions.pop(request.headers["authorization"], None)
         if info and info["device_id"] in devices:
             devices[info["device_id"]]["revoked"] = True
+            app.state.device_removed(info["device_id"])
         return {"revoked": True}

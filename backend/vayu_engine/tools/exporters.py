@@ -168,6 +168,26 @@ def export_xlsx(
 
     numeric_cols: dict[int, Decimal] = {}
     has_non_num: set[int] = set()
+    for c_idx, header in enumerate(headers):
+        saw_number = False
+        bad_row = None
+        for r_idx, row in enumerate(rows, start=2):
+            raw_val = row[c_idx] if c_idx < len(row) else ""
+            if isinstance(raw_val, (int, float, Decimal)) and not isinstance(raw_val, bool):
+                saw_number = True
+                continue
+            text = str(raw_val).strip() if raw_val is not None else ""
+            if not text:
+                continue
+            try:
+                Decimal(text)
+                saw_number = True
+            except InvalidOperation:
+                bad_row = r_idx
+        if saw_number and bad_row is not None:
+            raise ValueError(
+                f"Invalid numeric field '{header}' on row {bad_row}. No spreadsheet was written."
+            )
     for r_idx, row in enumerate(rows, start=2):
         cells: list[str] = []
         for c_idx in range(len(headers)):
@@ -328,7 +348,7 @@ def export_slides_html(
         '.notes{margin-top:14px;font-size:13px;color:#4b6360;border-top:1px solid #e4ecea;padding-top:8px}</style>'
         f'</head><body><h1>{html.escape(title)}</h1>{"".join(slide_html)}</body></html>'
     )
-    target.write_text(doc, encoding="utf-8")
+    target.write_bytes(doc.encode("utf-8"))
     raw = target.read_bytes()
     return {
         "path": rel,
@@ -359,7 +379,7 @@ def revise_document_copy(
     orig_sha = hashlib.sha256(orig_bytes).hexdigest()
 
     dst_path.parent.mkdir(parents=True, exist_ok=True)
-    dst_path.write_text(revised_content, encoding="utf-8")
+    dst_path.write_bytes(revised_content.encode("utf-8"))
     new_bytes = dst_path.read_bytes()
     orig_after_sha = hashlib.sha256(src_path.read_bytes()).hexdigest()
     return {
