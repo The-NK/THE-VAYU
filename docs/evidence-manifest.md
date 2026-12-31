@@ -1,3 +1,27 @@
+# Note denial, notes workflow and browser recheck · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No microphone was used. The emulator stayed offline.
+
+| Check | Current observation |
+|---|---|
+| WQ-273 | Search for milk returned the note titled Alpha list. The saved content hash began `933260194ce59178`. A follow-up ask stayed read-only and did not cite milk |
+| WQ-274 | Plan mode for `Write note planned only` stayed planned and the notes search for planned returned 0 |
+| WQ-275 | Search for Alpha returned 2 notes. No disambiguation prompt was returned |
+| WQ-276 | After the denial change, a foreign note update and a missing note update both returned 404 `note_not_found`. The owner note title stayed Alpha list. The other account search returned no rows |
+| WQ-278 | After an engine restart and a new pair, search for milk again returned 1 note |
+| WQ-385 | The owner listed one paired browser device and could grant sandbox on the remaining session |
+| WQ-387 | Revoking the first device made that token return 401 `pairing_required`. The second token still listed 8 permissions |
+| WQ-388 | A guessed bearer token returned 401 `pairing_required` and no note rows |
+| R19.02 / R19.03 | Two pairs produced two devices. Revoking one left the other session usable |
+| R19.06 | Revoking microphone left `granted` false. Sandbox could still be granted |
+| R19.08 | Granting `files.sandbox` left `/audit` empty. A later note write recorded `create_note`, outcome `executed`, verdict `allow` |
+| AX-01.1 | A clean checkout of `fa5f4b5` passed 313 backend tests, `npm run build`, and 18 Rust unit tests. Clean `dist/index.html` SHA-256 `ca2bb1fd9438f743c82a5a56a59f20b3dc76810e0573980d486cc3df97bb7298` and `dist/orb.html` SHA-256 `4070654e62a3c7ccaacd440db6117421306ea163b5b69a151e585ecdf73b6a62`. No NSIS installer was produced in this recheck, and the installed app was not replaced |
+| AX-22.4 | Foreign note updates now match a missing note. Follow-up citation, similar-title disambiguation, the direct note route, education templates, the $0 hard-stop observation and the earlier secret-scan miss remain open |
+| CI browser | Private browser integration failed on `e7bb5f4` and `fa5f4b5` because an old failed task was read while the orb still said thinking. The check now waits for idle. Two local reruns passed |
+| AT-104 | Owner reauthentication aging was still running when this record was written |
+
+---
+
 # Task denial, modes and settings checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical AT statuses. Browser checks used Edge. No microphone was used. The emulator stayed offline.

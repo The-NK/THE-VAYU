@@ -1,3 +1,30 @@
+# Note denial, notes workflow and browser recheck · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. This record hides another account's note and waits for the signed-in orb state to settle. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+A foreign note update now returns 404 `note_not_found`, the same as a missing note. Before, a real foreign note id returned 403. The session-state check now waits until the floating state is idle after sign-in. Before, a slow history load could still show thinking.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- Backend tests passed 313. A foreign note update and a missing note update both returned 404.
+- A clean checkout of `fa5f4b5` passed 313 backend tests, built the web client, and passed 18 Rust unit tests. The clean `index.html` and `orb.html` hashes matched the earlier default build.
+- Search found the milk note. A follow-up ask did not cite that note. Two similar titles both returned, with no disambiguation prompt.
+- Revoking one paired device returned 401 on that token. The other token still listed permissions. A permission grant left the audit empty. A later note write recorded `create_note`.
+- Session-state checks passed twice after the wait change.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- Notes follow-up and similar-title disambiguation did not meet the notes workflow boundary.
+- Owner reauthentication aging was still running when this record was written.
+- The emulator stayed offline. The installed app was not replaced.
+
+---
+
 # Task denial, modes and settings checks · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The product change in this record hides another account's task. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

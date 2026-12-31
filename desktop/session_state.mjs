@@ -166,7 +166,7 @@ const cases = {
     for (const status of ["failed", "blocked", "completed", "uncertain"]) {
       const t = await open({ a: [task("old", status)] });
       await t.signIn("a");
-      const view = await t.view();
+      const view = await t.until(`${status} settled`, (v) => v.state === "idle");
       assert.equal(view.state, "idle", `${status} came back as ${view.state}`);
       assert.doesNotMatch(view.text, /old/);
       await t.page.getByRole("heading", { name: "old" }).waitFor();

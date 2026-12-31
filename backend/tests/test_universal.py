@@ -319,7 +319,12 @@ def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     created_id = created.json()["note_id"]
     assert len(client.get("/notes?q=alpha", headers=b_hdr).json()) == 1
     assert len(client.get("/notes?q=alpha", headers=c_hdr).json()) == 0
-    assert client.patch(f"/notes/{created_id}", headers=c_hdr, json={"title": "Hack"}).status_code == 403
+    foreign = client.patch(f"/notes/{created_id}", headers=c_hdr, json={"title": "Hack"})
+    missing = client.patch("/notes/note_missing", headers=c_hdr, json={"title": "Hack"})
+    assert foreign.status_code == 404
+    assert missing.status_code == 404
+    assert foreign.json()["detail"] == missing.json()["detail"]
+    assert client.get("/notes?q=alpha", headers=b_hdr).json()[0]["title"] == "Private B"
 
     img = client.post(
         "/attachments/inspect",

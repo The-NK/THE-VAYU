@@ -132,10 +132,8 @@ class NotesAndConversationsStore:
         tags: list[str] | None = None,
     ) -> dict[str, Any]:
         note = self._notes.get(note_id)
-        if not note:
+        if not note or note["account_id"] != account_id:
             raise KeyError("note_not_found")
-        if note["account_id"] != account_id:
-            raise PermissionError("forbidden")
         note = self._notes[note_id] = note.copy()
         if title is not None:
             note["title"] = title.strip()[:120]
@@ -149,10 +147,8 @@ class NotesAndConversationsStore:
     @_transaction
     def delete_note(self, note_id: str, *, account_id: str) -> bool:
         note = self._notes.get(note_id)
-        if not note:
+        if not note or note["account_id"] != account_id:
             raise KeyError("note_not_found")
-        if note["account_id"] != account_id:
-            raise PermissionError("forbidden")
         del self._notes[note_id]
         return True
 
