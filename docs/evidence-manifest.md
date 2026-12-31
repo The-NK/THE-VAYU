@@ -1,3 +1,21 @@
+# Privacy, layout, history and reminder checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. This was a browser layout. No assistive technology and no microphone were used.
+
+| Check | Current observation |
+|---|---|
+| R20 privacy | Privacy center said only submitted text is sent to the engine, raw audio is not sent to FastAPI, and deleting local history does not erase notes, trash or audit records. Memory showed durable memory, export, clear history and wipe |
+| R21 labels | The assistant screen had 0 unlabeled buttons. Command focus drew a 3 px solid outline. Escape closed the command palette and focus returned to Command |
+| R21 accessibility | Accessibility settings listed text labels for orb and task status, and the keyboard shortcuts |
+| R22 narrow | At 390 px the document scroll width stayed 390. The navigation strip scrolled from 2142 to a 357 px client width. Send measured 44 by 44 and stayed inside the viewport. At 130 percent text the document scroll width stayed 390 |
+| R22 language | Display language was `en`. Voice language was `en-US` |
+| R23 search | Searching `8 + 8` kept the arithmetic answer. A phrase with no match hid that answer and showed no empty-result message |
+| R23 activity | Activity showed `executed calculate` and `ALLOW_SAFE_ACTION` |
+| R24 preview | Ask mode for the reminder showed the due time in America/Los_Angeles and said nothing was scheduled |
+| R24 schedule | Agent mode listed `stretch` with that timezone and status scheduled. Cancel changed the status to cancelled and removed Cancel reminder |
+
+---
+
 # Timeline, review and settings checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. This was a browser layout.
