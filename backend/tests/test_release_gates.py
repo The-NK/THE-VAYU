@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import re
 import subprocess
 import sys
@@ -28,13 +29,8 @@ def _read(relative: str) -> str:
 
 def test_render_blueprint_stays_preserved_and_undeployed():
     current = _read("render.yaml")
-    baseline = subprocess.run(
-        ["git", "-C", str(ROOT), "show", "caf5fb63cc7f546c77072e76631d86d7ad40d736:render.yaml"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    assert current == baseline
+    digest = hashlib.sha256((ROOT / "render.yaml").read_bytes()).hexdigest()
+    assert digest == "7a14cf57011f654e8ad16e98b6b7d95c878ea1b33e1ca54ccb31110a56c930ef"
     assert "name: vayu-engine" in current
     assert "srit" not in current.lower()
     assert 'autoDeployTrigger: "off"' in current

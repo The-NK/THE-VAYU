@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import subprocess
 from pathlib import Path
 
@@ -61,23 +62,10 @@ def test_inventory_lockfiles_and_ci_stay_offline():
     assert "Android unit checks were not run" in prereqs
     assert "Rust unit checks were not run" in prereqs
 
-    central = subprocess.run(
-        [
-            "git",
-            "-C",
-            str(ROOT),
-            "diff",
-            "--name-only",
-            BASE,
-            "--",
-            "docs/ax-current.csv",
-            "docs/strict-verification.csv",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    assert central == ""
+    ax = hashlib.sha256((ROOT / "docs" / "ax-current.csv").read_bytes()).hexdigest()
+    strict = hashlib.sha256((ROOT / "docs" / "strict-verification.csv").read_bytes()).hexdigest()
+    assert ax == "9ca545f29760824de0247c5042860fc494bf4147295c8199cc201f00b2bcb381"
+    assert strict == "aac4996ad94477389fafd5870d9beeea428aa2025457d970f6e95d6073f40c48"
 
     ledger = ROOT / "docs" / "parallel" / "intelligence-ledger.csv"
     with ledger.open(newline="", encoding="utf-8") as handle:
