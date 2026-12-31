@@ -11,6 +11,28 @@ const server = await createServer({
 const client = await server.ssrLoadModule("/src/api/client.ts");
 const session = await server.ssrLoadModule("/src/session.ts");
 
+let store = null;
+let holdClear = null;
+let holdSave = null;
+globalThis.window = globalThis;
+globalThis.__TAURI_INTERNALS__ = {
+  invoke: async (name, args) => {
+    if (name === "session_clear") {
+      if (holdClear) await holdClear;
+      store = null;
+      return;
+    }
+    if (name === "session_save") {
+      if (holdSave) await holdSave;
+      store = args.token;
+      return;
+    }
+    if (name === "session_load") return store;
+  },
+  transformCallback: () => 1,
+};
+const native = await server.ssrLoadModule("/src/native.ts");
+
 const json = (body, status = 200) => ({
   ok: status >= 200 && status < 300,
   status,
@@ -188,6 +210,50 @@ const cases = {
       ["a1"],
     );
     assert.equal(kept.account, "alpha");
+  },
+
+  async "authorization helper fails closed without a session token"() {
+    client.endSession();
+    assert.throws(() => client.sessionAuthorization(), (err) => err.code === 401);
+    client.adoptSession("token-a");
+    assert.equal(client.sessionAuthorization(), "Bearer token-a");
+  },
+
+  async "a late session clear cannot wipe a newer saved sign-in"() {
+    store = "token-a";
+    let release;
+    holdClear = new Promise((done) => {
+      release = done;
+    });
+    const clearing = native.pc.sessionClear();
+    await Promise.resolve();
+    client.adoptSession("token-b");
+    const saving = native.pc.sessionSave("token-b");
+    release();
+    holdClear = null;
+    await clearing;
+    await saving;
+    assert.equal(store, "token-b");
+    assert.equal(await native.pc.sessionLoad(), "token-b");
+  },
+
+  async "a late session save cannot restore a signed-out token"() {
+    client.adoptSession("token-a");
+    store = null;
+    let release;
+    holdSave = new Promise((done) => {
+      release = done;
+    });
+    const saving = native.pc.sessionSave("token-a");
+    await Promise.resolve();
+    client.endSession();
+    const clearing = native.pc.sessionClear();
+    release();
+    holdSave = null;
+    await saving;
+    await clearing;
+    assert.equal(store, null);
+    assert.equal(await native.pc.sessionLoad(), null);
   },
 };
 

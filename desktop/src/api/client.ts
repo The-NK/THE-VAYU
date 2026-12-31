@@ -173,6 +173,11 @@ export function adoptSession(token: string) {
 export function sessionToken() {
   return bearer;
 }
+/** Fail closed: never build an Authorization header without a live session token. */
+export function sessionAuthorization() {
+  if (!bearer) throw new ApiError(401, "Pair again with your engine key.");
+  return "Bearer " + bearer;
+}
 export async function stream(
   text: string,
   key: string,

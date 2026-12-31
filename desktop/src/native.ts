@@ -5,6 +5,7 @@ import {
   ApiError,
   sessionActive,
   sessionEpoch,
+  sessionToken,
   vayuApi,
   type PcJob,
   type PcReport,
@@ -72,10 +73,28 @@ export const pc = {
   orb: (visible: boolean) => invoke<void>("orb_visible", { visible }),
   orbOnTop: (onTop: boolean) => invoke<void>("orb_on_top", { onTop }),
   orbReset: () => invoke<void>("orb_reset"),
-  sessionSave: (token: string) => invoke<void>("session_save", { token }),
-  sessionLoad: () => invoke<string | null>("session_load"),
-  sessionClear: () => invoke<void>("session_clear"),
+  sessionSave: (token: string) =>
+    queueSessionWrite(async () => {
+      // A save that lost the race with disconnect must not rewrite the store.
+      if (!token || sessionToken() !== token) return;
+      const epoch = sessionEpoch();
+      await invoke<void>("session_save", { token });
+      if (sessionEpoch() !== epoch || sessionToken() !== token)
+        await invoke<void>("session_clear");
+    }),
+  sessionLoad: () => queueSessionWrite(() => invoke<string | null>("session_load")),
+  sessionClear: () => queueSessionWrite(() => invoke<void>("session_clear")),
 };
+
+let sessionWrites = Promise.resolve();
+function queueSessionWrite<T>(work: () => Promise<T>) {
+  const next = sessionWrites.then(work, work);
+  sessionWrites = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  return next;
+}
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
