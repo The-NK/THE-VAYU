@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `59827735dcffbaa87486a804acf634301efaf541`
+- Tested source SHA: `d5194c8b8b31829a6ef251e3753b03449a39899a`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -625,6 +625,12 @@ Tested source SHA: 9f9635cd4f9f90f24ebdfe86e8b43a4298cf9f17. Verification: ruff 
 A note summary stayed on the selected authorized note and omitted another note on the same account and the other account. A calendar draft kept the title and time and did not create the event. A message draft kept the recipient and body and sent nothing. A send without `apps.messaging` did not complete. A granted send stayed awaiting confirmation, and confirmation returned Nothing sent without claiming delivery. Reminder create kept Asia/Kolkata and durable in-app delivery. Replaying the same reminder command kept one scheduled slot. Edit moved the due time, cancel kept a later tick from delivering that reminder, and an idempotency key replay returned the same reminder id.
 
 Tested source SHA: 59827735dcffbaa87486a804acf634301efaf541. Verification: ruff clean; pytest **452 passed**; contract check 1125/1125 and 280/280. Pytest digest 69f0b943d41440fdc403e310cd83dc0e56c1d94354b73140795f9e6068954485. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1703, IMPLEMENTED_NOT_VERIFIED 646, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
+
+## Repair wave 74
+
+Attachment capabilities named a local document parser. Vision inference stayed not run. Audio required consent. An oversized upload returned 413. An unsupported type and a path filename were refused. A stored text file previewed the submitted sentence, stayed on the selected task, and returned 404 to the other account. Cancel cleared the preview and remove deleted the file. A PDF page returned the stored sentence with a page locator. An image produced no description. Audio without consent was refused. With consent and no installed speech language, no transcript was produced. R91.06 stays open because no readable transcript was produced. R91.09 stays open because a user-authorized file was not evaluated.
+
+Tested source SHA: d5194c8b8b31829a6ef251e3753b03449a39899a. Verification: ruff clean; pytest **455 passed**; contract check 1125/1125 and 280/280. Pytest digest bba8ae55234414b1234d00eada61e865232b90cbfd890feebcdee896acbe2d08. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1696, IMPLEMENTED_NOT_VERIFIED 653, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
 
 ## Next executable action
 
