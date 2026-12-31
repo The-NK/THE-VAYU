@@ -1,3 +1,25 @@
+# Code, notes and palette checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY.
+
+| Check | Current observation |
+|---|---|
+| AT-198 code | A scoped project listed `main.py` and `test_main.py`. Reading `main.py` showed the subtraction defect and no unrelated file. A diff preview stayed unapplied, and the file stayed unchanged. No review finding named the defect |
+| AT-199 tests | A test inspect action returned 422 unsupported. Deploy returned 403 and required owner approval |
+| AT-200 draft | A plan Slack draft to Maya stayed planned and marked the step allow. Nothing was sent |
+| AT-201 timezone | A plan calendar phrase stayed planned. A 09:00 Asia/Kolkata reminder stored as 03:30 UTC |
+| AT-202 notes | Owner search for the owner phrase returned one note. The same search for the other account phrase returned none. The other account search for the owner phrase returned none |
+| AT-203 attachment | A text attachment was marked local sandbox. An image returned no vision model |
+| AT-204 image question | Ask `What is in sentinel.png` stayed read-only and did not describe an image |
+| AT-205 no vision | Image inspect explained that no vision model is configured and named text, CSV and PDF |
+| AT-212 IDs | The historical ledger still has 2997 unique IDs. R, AT, WQ, BX, CE and EXEC families are all present in the master. All 385 AT IDs appear in the contract |
+| AT-215 home | After pairing, the browser showed Ask and the command field. Desktop control was unavailable until the PC app is opened |
+| AT-218 palette | Open an app on your PC was listed, disabled, and said to open Vayu on the PC and turn on PC control |
+| AT-219 escape | Escape closed the palette. Focus returned to Command |
+| AT-220 admin palette | Searching the palette for API key returned no credential command |
+
+---
+
 # Research, PDF and percentage checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Backend tests on `ce8f586` passed 311.

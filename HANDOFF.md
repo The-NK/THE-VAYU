@@ -1,3 +1,33 @@
+# Code, notes and palette checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `ce8f586`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+No product code changed in this record.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- A scoped code read showed the synthetic defect. A diff preview did not change the file. A test action returned 422. Deploy returned 403.
+- Note search stayed inside the signed-in account.
+- A reminder at 09:00 Asia/Kolkata stored as 03:30 UTC.
+- Image inspect reported that no vision model is configured.
+- The command palette listed PC app open as unavailable, hid credential commands, and closed on Escape with focus back on Command.
+- All 2997 historical IDs remain unique. All 385 AT IDs appear in the contract.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- A code inspect read the defect file and did not produce a review finding.
+- Education and quiz assist still return templates.
+- Review controls can sit below a narrow scaled viewport until the page is scrolled.
+- The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+
+---
+
 # Research, PDF and percentage checks · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `ce8f586`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
