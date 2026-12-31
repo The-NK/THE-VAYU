@@ -1,3 +1,36 @@
+# Study space window layout and sign-in fixes · NOT READY
+
+Tested revision: `d9414ee`, on `cursor/native-desktop-control-31a3`. Later commits change documents only. It is not merged and nothing is deployed. No paid inference was used. [What was checked](docs/evidence-manifest.md) keeps unit, browser, native and comparison results apart.
+
+## What changed
+
+- **Old failures no longer look current.** After sign-in, the floating control shows only live work. Replies that arrive after sign-out are dropped.
+- **Study space.** "చదువుకోవడానికి విండోస్ సర్దు" or "set up my study space" proposes a browser window and a Notes window side by side. You can choose between matching windows, correct the plan, approve it, stop it and undo it, from the PC or a paired phone. English, Telugu and Hindi work.
+- **Undo moves only what Vayu moved.** A window you moved since then stays where it is.
+- **Lost replies.** Vayu says it doesn't know what happened, and never repeats the move. **Verify current state** asks the same running copy of Vayu, even after an engine restart and a new sign-in.
+- **Revoking a device ends its work,** including an Undo or Run it started.
+- **Each signed-in device has its own request limit,** so one busy device can't block another device's Stop.
+- **The new Vayu mark** is in the Windows app and installer.
+
+An independent reviewer reported 12 problems. Eleven are fixed. Half of the twelfth is a choice that was already there, listed first below.
+
+## Known gaps
+
+- A complete command such as "move Notepad to the right" still runs without a review when no review is open. Only layouts, typing, clicking and closing ask first. The kit expects a review here too, so the owner should decide.
+- BX-024 stays PARTIAL. This machine has no microphone, so "no recording after stop" was checked only in a browser with a synthetic one.
+- Lock was tested with a second Windows desktop covering the screen, not with a real lock or administrator prompt.
+- Vayu keeps its record of moves in memory. If the app closes, Undo and **Verify current state** no longer work for earlier moves.
+- When the floating panel is open, the clear area beside the round button blocks clicks on whatever is behind it.
+- Two status lines are English inside a Telugu or Hindi answer: "is already back" and "you moved it, so it stays".
+- `supreme_e2e` failed its contrast check in 2 of 4 runs. It can scan the Search button while the button is still fading in. The button and script are older than this work.
+- Routine suggestions count repeats across accounts, and `/audit` shows action types and times without an account filter. Both are older than this work.
+
+## Undo this work
+
+Revert `768e64b` to `d9414ee`, newest first, with `git revert --no-commit 6e2b8a2..d9414ee`. No stored data changes format. Install the PC app and engine from the same revision.
+
+---
+
 # Windows control, HTTPS pairing and local speech · NOT READY
 
 Branch `cursor/native-desktop-control-31a3`, based on `vayu/private-voice` at `6ca196e`. It is not merged and nothing is deployed. No paid inference was used. Read [what was checked](docs/evidence-manifest.md) and [how to run it](README.md#control-this-pc-pair-a-phone-and-dictate-in-hindi-or-telugu).
@@ -19,8 +52,7 @@ Branch `cursor/native-desktop-control-31a3`, based on `vayu/private-voice` at `6
 
 ## Known gaps
 
-- When two controls or windows match, Vayu refuses and gives a count. It does not list the choices.
-- After sign-in, the floating control can show the alert state of an old failed task until the next command.
+- Outside a window layout, when two controls or windows match, Vayu refuses and gives a count. It does not list the choices.
 - Very short clips can come back empty. Vayu then asks for the command again and runs nothing.
 - The Hinglish figures come from synthetic voices only.
 

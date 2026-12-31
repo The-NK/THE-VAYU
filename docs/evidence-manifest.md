@@ -1,3 +1,61 @@
+# Study space window layout and sign-in fixes · 30 December 2026
+
+Revision `d9414ee`, on a Windows Server 2022 virtual machine with one 1024x768 monitor and no sound device. The four kinds of evidence below are separate and must not be added together. There is no physical-device evidence in this section.
+
+## Unit and simulated
+
+| Check | Result |
+|---|---|
+| Backend `pytest` and `ruff` | 305 passed, ruff clean. It was 232 before this work. The PC in these tests is simulated |
+| Rust unit tests | 13 passed |
+| Android unit tests | Not run on this machine. CI runs them for each commit |
+
+## Browser
+
+| Check | Result |
+|---|---|
+| `session_state.mjs` | All 16 cases passed. The first covers BX-024: an old failure or success is history, not the current state |
+| `smoke`, `boundaries`, `diamond_e2e`, `beast_e2e`, `voice_lifecycle`, `pairing_lifecycle`, `reminder_lifecycle` | Passed |
+| `supreme_e2e` | Passed in 2 of 4 runs. The failures were a contrast check on a button still fading in |
+| `speech_e2e` | Not run again. The speech code did not change |
+
+## Native Windows
+
+`desktop/src-tauri/live/live.ps1` passed 10 of 10 against real Notepad, Calculator and fixture windows. In 100 stops while typing, the last letter arrived after 15 ms (median), 68 ms (95th percentile) and 163 ms (longest). The limit is 100 ms at the 95th percentile.
+
+The next table comes from the installed app, with commands from a second paired client. A separate program recorded every window position, and the results are its readings, not Vayu's own report.
+
+| Case | What the separate program saw |
+|---|---|
+| Telugu request, one correction, new approval | Edge took the left half and the chosen Notepad the right. A second Notepad and another app stayed put. The same approval sent again was refused |
+| Undo | Both windows went back to their first positions |
+| "snap Notepad to the right" and "undo that" during a review | The plan changed or a note appeared. Nothing moved |
+| `Ctrl+Alt+X` as the first window landed | Only the first window moved. Undo then put it back |
+| Another desktop covering the screen, standing in for a lock | Nothing moved |
+| Device revoked while its request waited | Nothing moved |
+| Device revoked as the first window landed | Only the first window moved |
+| Device revoked half way through Undo | Only the first window went back. Undo from another device finished the rest |
+| Engine killed as the first window landed, then restarted, and the PC signed in again | The request read "uncertain". **Verify current state** found the one move and repeated nothing. Undo put it back |
+| Same request sent twice with one key | One task |
+| Main window minimized, restored or closed to the tray | The app kept running, and requests and Undo still worked |
+| **Quit Vayu** with a review open, then approval from the other client | Nothing moved, and the reply said nothing ran |
+
+The installer was built from the same desktop source, before a formatting change to the order of two imports. Its SHA-256 is `41f8891d87a56b7d5c0c120236f52cc53240a435cbd1a95751116c0e626bf3b2`. The new mark was confirmed in the installed program, its title bar and the tray.
+
+## Comparison with the Diamond 8 kit
+
+These are local calculations and dry runs. They are not product evidence and give no ledger credit.
+
+- `field_checks.py` matched 350 of 350 calculations.
+- P02-01, choosing the window on the right or moving the chosen one there, passed in all five language forms with its two windows open for review.
+- All 2,000 section 14C phrases went through the real engine with no job ever delivered to a PC. The other setups in the kit were not recreated, so this is not a kit score. 1,810 phrases ran nothing, because they were not understood or were refused, and 100 asked for approval. 90 would have started at once, 80 to open an app and 10 to move a window, each with part of the sentence as the app name, such as "Biology in a separate tab". The PC refuses names it can't find.
+
+## Ledger
+
+No status changed. BX-024 stays PARTIAL because recording after Stop can't be observed without a microphone.
+
+---
+
 # Windows control, HTTPS pairing and local speech · 30 December 2026
 
 Everything in this section ran on a Windows Server 2022 virtual machine with one 1024x768 monitor and no sound device. It is not evidence for a physical PC, phone, microphone or second monitor. Older sections below are history.
