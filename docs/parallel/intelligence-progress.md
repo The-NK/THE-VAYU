@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `9b21aa7b5419d981348c2006405abcc515012ec9`
+- Tested source SHA: `f664866746570ce05f37b1be11c432eb2150565c`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -733,6 +733,12 @@ Tested source SHA: ff4a62d3677ac948b7882c050c67c2567d83b3c5. Verification: ruff 
 The backend operations guide records configuration names health checks undeployed limits and troubleshooting for quota connection and unavailable devices. The guide names the tested source SHA and the regression command. Progress records milestone commands. Release artifacts keep checksums without secrets. R52.01 stays open because the shared pause HANDOFF.md was not rewritten. CI on e0647bd completed without failures. That commit is not the current tip.
 
 Tested source SHA: 9b21aa7b5419d981348c2006405abcc515012ec9. Verification: ruff clean; pytest **478 passed**; contract check 1125/1125 and 280/280. Pytest digest 33a84fa675a8df782051ed9be243f0b5d1a79dc74ac68e4ede4beef45bef386c. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1608, IMPLEMENTED_NOT_VERIFIED 740, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 92
+
+Credential discovery skipped empty keys counted same-provider duplicates and kept numbered gaps. The vault service denied a user role. A foreign origin and a cookie-only credential create were refused. A failed replacement kept the previous secret. Restore after delete required re-entry. A metadata backup above 500 records was refused. Owner recovery stays pairing-key based. R56.01 and R56.06 stay open because the owner credential form was not run in a browser. R56.08 stays open because transport encryption was not observed. Wave 91 ledger platform labels were corrected to windows-server-2022-vm after the release gate rejected windows.
+
+Tested source SHA: f664866746570ce05f37b1be11c432eb2150565c. Verification: ruff clean; pytest **479 passed**; contract check 1125/1125 and 280/280. Pytest digest 47ded36aff37af88015652d012fb323ce227212d232ba05d6491d0a2c0804314. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1595, IMPLEMENTED_NOT_VERIFIED 753, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 

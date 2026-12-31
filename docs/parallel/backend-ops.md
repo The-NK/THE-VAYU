@@ -1,6 +1,6 @@
 # Backend operations
 
-Instructions for the intelligence branch. No secret values. Tested source SHA: `9b21aa7b5419d981348c2006405abcc515012ec9`. The snapshot SHA is also recorded in `docs/parallel/intelligence-progress.md`.
+Instructions for the intelligence branch. No secret values. Tested source SHA: `f664866746570ce05f37b1be11c432eb2150565c`. The snapshot SHA is also recorded in `docs/parallel/intelligence-progress.md`.
 
 ## Configuration
 
