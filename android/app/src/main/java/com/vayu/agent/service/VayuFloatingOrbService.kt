@@ -1,5 +1,6 @@
 package com.vayu.agent.service
 
+import android.app.AppOpsManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,13 +10,16 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.ImageButton
 import androidx.core.app.NotificationCompat
 import com.vayu.agent.MainActivity
+import com.vayu.agent.domain.safety.OverlayPermissionPolicy
 
 /**
  * Optional floating assistant orb service.
@@ -30,8 +34,24 @@ class VayuFloatingOrbService : Service() {
 
     private var windowManager: WindowManager? = null
     private var orbView: ImageButton? = null
+    private val main = Handler(Looper.getMainLooper())
+    private var overlayWatch: AppOpsManager.OnOpChangedListener? = null
+    private val permissionPoll = object : Runnable {
+        override fun run() {
+            if (!OverlayPermissionPolicy.overlayMayStay(Settings.canDrawOverlays(this@VayuFloatingOrbService))) {
+                stopBecauseRevoked()
+                return
+            }
+            if (orbView != null) main.postDelayed(this, POLL_MS)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        watchOverlayPermission()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -39,9 +59,8 @@ class VayuFloatingOrbService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (!Settings.canDrawOverlays(this)) {
-            removeOverlay()
-            stopSelf()
+        if (!OverlayPermissionPolicy.overlayMayStay(Settings.canDrawOverlays(this))) {
+            stopBecauseRevoked()
             return START_NOT_STICKY
         }
         val notification = buildPrivateNotification()
@@ -51,16 +70,49 @@ class VayuFloatingOrbService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
         attachOverlayIfMissing()
+        if (orbView == null) {
+            stopBecauseRevoked()
+            return START_NOT_STICKY
+        }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(permissionPoll)
+        overlayWatch?.let { listener ->
+            runCatching { getSystemService(AppOpsManager::class.java).stopWatchingMode(listener) }
+        }
+        overlayWatch = null
         removeOverlay()
         super.onDestroy()
     }
 
+    private fun watchOverlayPermission() {
+        if (overlayWatch != null) return
+        val listener = AppOpsManager.OnOpChangedListener { op, packageName ->
+            if (packageName != null && packageName != this.packageName) return@OnOpChangedListener
+            if (op != null && op != AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW) return@OnOpChangedListener
+            main.post {
+                if (!OverlayPermissionPolicy.overlayMayStay(Settings.canDrawOverlays(this))) {
+                    stopBecauseRevoked()
+                }
+            }
+        }
+        overlayWatch = listener
+        runCatching {
+            getSystemService(AppOpsManager::class.java)
+                .startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, packageName, listener)
+        }
+    }
+
+    private fun stopBecauseRevoked() {
+        main.removeCallbacks(permissionPoll)
+        removeOverlay()
+        stopSelf()
+    }
+
     private fun attachOverlayIfMissing() {
-        if (orbView != null || !Settings.canDrawOverlays(this)) return
+        if (orbView != null || !OverlayPermissionPolicy.overlayMayStay(Settings.canDrawOverlays(this))) return
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         val params = WindowManager.LayoutParams(
             144,
@@ -92,12 +144,15 @@ class VayuFloatingOrbService : Service() {
         runCatching {
             windowManager?.addView(button, params)
             orbView = button
+            main.removeCallbacks(permissionPoll)
+            main.postDelayed(permissionPoll, POLL_MS)
         }.onFailure {
             stopSelf()
         }
     }
 
     private fun removeOverlay() {
+        main.removeCallbacks(permissionPoll)
         orbView?.let { view ->
             runCatching { windowManager?.removeView(view) }
         }
@@ -137,5 +192,11 @@ class VayuFloatingOrbService : Service() {
         const val ACTION_STOP = "com.vayu.agent.action.STOP_ORB"
         private const val CHANNEL_ID = "vayu_orb_channel"
         private const val NOTIFICATION_ID = 4102
+        private const val POLL_MS = 1000L
+
+        fun stopIfRevoked(context: android.content.Context) {
+            if (OverlayPermissionPolicy.overlayMayStay(Settings.canDrawOverlays(context))) return
+            context.stopService(Intent(context, VayuFloatingOrbService::class.java))
+        }
     }
 }

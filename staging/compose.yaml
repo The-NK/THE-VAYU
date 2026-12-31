@@ -17,7 +17,7 @@ services:
     environment:
       VAYU_ENV: production
       VAYU_DATA_DIR: /var/lib/vayu
-      VAYU_CORS_ORIGINS: http://tauri.localhost
+      VAYU_CORS_ORIGINS: http://tauri.localhost,https://tauri.localhost
       VAYU_LLM_PROVIDER: deterministic_local
       VAYU_ALLOWED_HOSTS: ""
       STAGE_HOST: ${VAYU_STAGE_HOST:?Set certificate DNS name}

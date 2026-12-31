@@ -269,3 +269,8 @@ def test_only_the_owner_can_grant_pc_control(world):
 def test_windows_client_origin_can_pair(world):
     phone, *_ = world
     assert phone.get("/tasks", headers={"Origin": "http://tauri.localhost"}).status_code == 200
+    assert phone.get("/tasks", headers={"Origin": "https://tauri.localhost"}).status_code == 200
+    assert phone.get("/tasks", headers={"Origin": "tauri://localhost"}).status_code == 200
+    denied = phone.get("/tasks", headers={"Origin": "https://evil.example"})
+    assert denied.status_code == 403
+    assert denied.json()["detail"] == "origin_denied"

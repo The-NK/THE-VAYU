@@ -46,7 +46,9 @@ export function endSession() {
 const explain = (code: string) =>
   code === "sensitive_input"
     ? "That looks like a password, code or other secret, so Vayu didn’t use or save it."
-    : code.replaceAll("_", " ");
+    : code === "origin_denied"
+      ? "This Vayu window is not an allowed engine origin."
+      : code.replaceAll("_", " ");
 async function send(path: string, init: RequestInit = {}, credential = bearer) {
   const url = new URL(BASE_URL);
   if (
