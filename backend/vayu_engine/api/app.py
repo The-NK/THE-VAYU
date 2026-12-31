@@ -446,6 +446,7 @@ class GenerateArtifactRequest(BaseModel):
     title: str = Field(default="Vayu Artifact", max_length=120)
     content: str = Field(default="", max_length=12000)
     format: str = Field(default="md", pattern="^(md|txt|json|csv)$")
+    research_id: str | None = Field(default=None, max_length=40)
 
 
 class CodeInspectRequest(BaseModel):
@@ -1246,13 +1247,22 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.post("/artifacts/generate")
     def api_generate_artifact(req: GenerateArtifactRequest, request: Request) -> dict[str, Any]:
         try:
-            return generate_artifact(
+            created = generate_artifact(
                 runtime.tools.sandbox_for_account(req_account(request)),
                 relative_path=req.relative_path,
                 title=req.title,
                 content=req.content,
                 fmt=req.format,
             )
+            if req.research_id:
+                record = runtime.research.get(req.research_id, account_id=req_account(request))
+                created["research_id"] = record["research_id"]
+                created["retrieved_at"] = record.get("retrieved_at")
+                created["citation_urls"] = [item["url"] for item in record.get("citations") or []]
+                created["provenance"] = "research_record"
+            return created
+        except KeyError as exc:
+            raise HTTPException(404, "research_not_found") from exc
         except SandboxViolationError as exc:
             raise HTTPException(403, str(exc)) from exc
         except ValueError as exc:

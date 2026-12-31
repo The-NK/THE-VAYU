@@ -50,6 +50,16 @@ def analyze_document(filename: str, content: str) -> dict[str, Any]:
         meta["row_count"] = len(rows)
         meta["headers"] = rows[0][:20] if rows else []
     meta["sha256"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    meta["preview"] = text[:240]
+    meta["preview_truncated"] = len(text) > 240
+    incomplete = len(text) == 0 or len(text) >= 12000
+    meta["incomplete_read"] = incomplete
+    if len(text) == 0:
+        meta["read_note"] = "The document was empty, so no content was extracted."
+    elif len(text) >= 12000:
+        meta["read_note"] = "The submitted text reached the analysis limit, so the read may be incomplete."
+    else:
+        meta["read_note"] = "The submitted text was read in full."
     return meta
 
 

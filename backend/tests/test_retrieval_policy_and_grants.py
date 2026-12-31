@@ -516,3 +516,96 @@ def test_research_summary_cannot_change_grants_or_echo_a_secret_request(world):
         extract_pdf_pages(b"not a pdf")
     with pytest.raises(RetrievalError, match="pdf_size_limit_exceeded"):
         extract_pdf_pages(b"%PDF-" + b"x" * 40, max_bytes=10)
+
+
+def test_document_preview_explains_empty_and_unsupported_reads(world):
+    _cfg, _app, owner, _other, _user = world
+    preview = owner.post(
+        "/artifacts/analyze",
+        json={"filename": "notes.md", "content": "# Title\n\n" + ("word " * 80)},
+    ).json()
+    assert preview["preview"].startswith("# Title")
+    assert preview["preview_truncated"] is True
+    assert preview["incomplete_read"] is False
+    empty = owner.post("/artifacts/analyze", json={"filename": "empty.md", "content": ""}).json()
+    assert empty["incomplete_read"] is True
+    assert "empty" in empty["read_note"]
+    pdf = owner.post("/artifacts/analyze", json={"filename": "doc.pdf", "content": "%PDF-1.4"})
+    assert pdf.status_code == 422
+    assert "Unsupported document type" in pdf.json()["detail"]
+
+
+def test_research_artifact_keeps_citation_provenance_and_stays_on_account(world):
+    _cfg, app, owner, _other, user = world
+    secret = "tvly-synthetic-prov-key-0001"
+    assert owner.post("/owner/reauth", json={"pairing_key": OWNER_KEY}).status_code == 200
+    assert owner.post(
+        "/owner/credentials",
+        json={"provider": "tavily", "label": "prov", "secret_value": secret},
+    ).status_code == 200
+    passage = (
+        "Latency study passage with enough supporting words about latency and the study "
+        "so the opened document can be cited from the retrieved page."
+    )
+
+    class _Search:
+        def search(self, req, *, api_key):
+            assert api_key == secret
+            return [
+                {
+                    "title": "Latency study",
+                    "url": "https://docs.example.test/latency",
+                    "domain": "docs.example.test",
+                    "snippet": "Search snippet about latency.",
+                    "published_at": "2026-12-01T00:00:00+00:00",
+                    "source_id": "prov:1",
+                    "trust_tier": "general_web",
+                }
+            ]
+
+    class _Open:
+        def fetch(self, url, max_bytes_override=None):
+            return {
+                "retrieval_status": "retrieved",
+                "main_text": passage,
+                "sections": [{"text": passage}],
+                "final_url": url,
+                "retrieved_at": "2026-12-01T00:00:00+00:00",
+            }
+
+    app.state.vayu.research._tavily_adapter = _Search()
+    app.state.vayu.research.retriever = _Open()
+    research = owner.post(
+        "/research/query",
+        json={"query": "latency study", "force_refresh": True},
+    ).json()
+    owner.patch("/permissions/files.sandbox", json={"granted": True})
+    created = owner.post(
+        "/artifacts/generate",
+        json={
+            "relative_path": "study.md",
+            "title": "Study",
+            "content": "Summary from the research record.",
+            "format": "md",
+            "research_id": research["research_id"],
+        },
+    ).json()
+    assert created["research_id"] == research["research_id"]
+    assert created["retrieved_at"] == research["retrieved_at"]
+    assert created["provenance"] == "research_record"
+    assert created["citation_urls"] == ["https://docs.example.test/latency"]
+    assert secret not in str(created)
+    foreign = user.post(
+        "/artifacts/generate",
+        json={
+            "relative_path": "stolen.md",
+            "title": "Stolen",
+            "content": "no",
+            "format": "md",
+            "research_id": research["research_id"],
+        },
+    )
+    assert foreign.status_code == 404
+    user.patch("/permissions/files.sandbox", json={"granted": True})
+    listed = user.get("/files/list").json()
+    assert all(item.get("name") != "study.md" for item in listed.get("items") or [])
