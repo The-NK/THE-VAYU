@@ -2,7 +2,7 @@
 
 Work is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
 
-Last certified ledger before this pause record: `a7117998804bc6bd7f6621668c255539923ab3eb` on `cursor/native-desktop-control-31a3`. Latest product code: `9c67833`. The pause commit that contains this section is the branch head after this record is pushed. Historical labels in `docs/strict-verification.csv` were not changed. That file still has 2997 data rows.
+Last certified ledger before this pause record: `a7117998804bc6bd7f6621668c255539923ab3eb` on `cursor/native-desktop-control-31a3`. Latest product code: `9c67833`. Pause record commit: `3bc27f841b9405e56b4d18dad03e9dfffb0994d9`. The commit that adds this SHA line is the branch head after the pause is pushed. Confirm that head with `git rev-parse HEAD`. Historical labels in `docs/strict-verification.csv` were not changed. That file still has 2997 data rows.
 
 ## Preserved state
 
