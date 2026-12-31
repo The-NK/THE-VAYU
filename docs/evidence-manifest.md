@@ -1,3 +1,17 @@
+# Coding review and release boundary checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
+
+| Check | Current observation |
+|---|---|
+| AT-198 | Reading `main.py` returned the defect `a - b`. The read response contained no finding. A diff preview left the file unchanged and required approval |
+| AT-199 | Inspect action `test` returned 422 unsupported. No production deploy ran |
+| AT-214 | AX FAILED remains 0 and VERIFIED remains 84. Mandatory gates remain open, so release stays NOT READY |
+| AT-269 | Twenty ask commands completed. Memory growth was not sampled in this check |
+| AT-271 | The branch diff against `vayu/private-voice` named no SRIT path. Nothing was deployed |
+
+---
+
 # Export, research budget and scenario retention checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Public Wikipedia and a public W3C dummy PDF were used.
