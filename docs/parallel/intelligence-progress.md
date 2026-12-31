@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `d1058c5a1ae46731a5d563766b37a7ece921cfba`
+- Tested source SHA: `0f2364f34043f8d1f907f7acaa9378dead838371`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -191,12 +191,29 @@ Tested source SHA: `d1058c5a1ae46731a5d563766b37a7ece921cfba`. Verification: ruf
 
 The 450 guided turns were sent to the dry adapter and the utterance planner with expected labels withheld. Both adapters returned unclassified for all 450 turns and dispatched nothing. No dialogue session state, revision, or field plan exists yet. This observation is not a scored pass.
 
+## Repair wave 7
+
+A stateful dialogue planner was added at `POST /intent/dialogue`. The fixture starts the story. The utterance decides propose, revise, or explain. A correction before a proposal is refused. Sessions stay on the calling account. Nothing is dispatched.
+
+The 450 turns were then scored with expected labels withheld from the planner. Route, intent, revision, field_a, field_b and dispatch count matched on 450 of 450 rows: English 90, Telugu and Latin Telugu 180, Hindi and Latin Hindi 180. That score is not a sealed holdout. The expected dialogue rows had already been inspected before the planner was written. AX-12.2 stays open.
+
+Also on this wave:
+
+- A simulated cloud 504 on a text calculation retries once on the local engine and returns 4. A vision retry returns no description. No paid call is made.
+- A simulated quota exhaustion saves the later agent command as blocked, dispatch count 0, and the blocked task survives restart. A local Ask calculation still completes.
+- Cancel after a saved note leaves the saved revision. Restart replay of the same idempotency key does not create a second note.
+- DOCX export returns 422 and writes no file. pypdf read the PDF control paragraph. openpyxl read the workbook SUM formula. Telugu and Hindi PDF sections still return 422.
+
+Interface note for Agent A: `POST /intent/dialogue` returns route, intent, revision, field_a, field_b and dispatch_count. Extra expected-label fields are rejected. `POST /providers/retry` is a simulated fallback check. `ok: true` there means the local engine completed the text task, not that a cloud model inferred.
+
+Tested source SHA: `0f2364f34043f8d1f907f7acaa9378dead838371`. Verification on that commit: ruff clean; pytest **341 passed**; contract check retained 1125/1125 and 280/280. Pytest log digest `8172bb7a25a50f17cf775f2d4e60e6cd9c50d866f62844ddca528161bb39d734`. Evidence class INTEGRATION. Live provider probes remain unauthorized. Release stays **NOT READY**.
+
 ## Next executable action
 
-Add a stateful dialogue planner for the 450 guided turns, then score route, intent, revision, fields and dispatch count separately. Live providers, reminder UI, AX-21.3 delayed reply and Agent C retest stay open.
+Reserve unseen paraphrases before any further intent tuning, then run the sealed holdout. Continue remaining offline research, file, vault and security rows. Live providers, reminder UI, AX-21.3 delayed reply and Agent C retest stay open.
 
 ```
-cd backend && python -m pytest -q tests/test_utterance_plan.py tests/test_dry_boundaries.py
+cd backend && python -m pytest -q tests/test_dialogue_plan.py tests/test_provider_status.py tests/test_notes_workflow.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
