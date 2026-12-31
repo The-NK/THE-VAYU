@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `c2d4edc9f11c99e3a15dd4042ee9a55bcfd09258`
+- Tested source SHA: `bdcf61d91330500085ab5e95fd24be9a66b58c41`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -491,6 +491,12 @@ Tested source SHA: f8950eb0b091366dfbac79eb986bf85aef6e8787. Verification: ruff 
 Owner catalog kept local metadata and left cloud capability verification unverified. A one-model probe stayed offline and an over-budget probe was refused. Vision routing selected no unverified model. A tool route selected the local calculator schema. A critical route stayed local. Simulated 401 and 404 stayed distinct. Diagnostics recorded a model change without the pairing key. Retention no training was stored and gemini stayed unavailable. A streaming request returned unsupported feature.
 
 Tested source SHA: c2d4edc9f11c99e3a15dd4042ee9a55bcfd09258. Verification: ruff clean; pytest **418 passed**; contract check 1125/1125 and 280/280. Pytest digest c74dbe9b62f7f72c45ce15b5f581a31ef019b0a7dc02198be71dc25ea4dc4116. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1888, IMPLEMENTED_NOT_VERIFIED 464, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
+
+## Repair wave 52
+
+Owner budget kept daily and per-task limits. A spend preview used catalog pricing and a timestamp. A reservation was recorded before any paid call. Paid fallback stayed unauthorized. A model with no documented price returned unknown cost. A reservation above the daily hard stop was refused. Completed usage recorded input and output tokens and left cache tokens unset. Actual tokens marked the estimate reconciled. Three keys in one project stayed one quota unit.
+
+Tested source SHA: bdcf61d91330500085ab5e95fd24be9a66b58c41. Verification: ruff clean; pytest **419 passed**; contract check 1125/1125 and 280/280. Pytest digest 212811d569f6ce35684a889061451e36f9991c315018616a6cde0e0bc0691baa. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1879, IMPLEMENTED_NOT_VERIFIED 473, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
 
 ## Next executable action
 
