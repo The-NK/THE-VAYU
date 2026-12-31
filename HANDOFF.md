@@ -25,6 +25,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - All 2997 historical IDs remain unique and present in the master. General web search stayed unconfigured and returned no evidence.
 - A bad skill manifest was rejected. Research records stayed isolated. Grouped CSV totals matched. A workbook opened with its total formula. Note search stayed inside the account. PPTX returned 422 with no file. Deploy stayed blocked.
 - Local model listing, a completed local command, and a simulated denial were recorded separately. A colliding file rename stayed unexecuted. The emulator stayed offline.
+- After the sandbox permission was revoked, the agent note command failed. A direct note create still succeeded.
 
 ## Known gaps
 

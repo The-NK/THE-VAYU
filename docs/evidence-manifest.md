@@ -1,3 +1,21 @@
+# Assist, schedules, revoke and backup · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Math assist | The phrase 15% of 80 returned 422 syntax_error. The expressions 80 * 0.15, 15/100*80 and (80*15)/100 each returned 12 |
+| Education and quiz | Education returned an illustrative step outline and did not compute 7 times 8. The quiz returned two distinct questions and fabricated_citations false. It did not supply numeric answers |
+| Creative and media | The creative response said no image or video provider was invoked. rendered_media_created was false and no media file was written |
+| Troubleshoot | A 429 dependency error named the registry and said not to wipe config. A 401 answer said not to paste a raw key. requests_raw_secret was false |
+| Schedule | A bounded schedule fired once at its start, did not fire again at the same instant, did not fire after its end, and did not fire after cancel |
+| Notices | A repeated error notice coalesced into one row with count 2 |
+| Revoked write | After files.sandbox was granted, Write note saved a sandbox file. After revoke, the same command failed with the permission explanation. A direct POST /notes and a file list still succeeded after that revoke |
+| Version | Client 0.1.0 stayed compatible. Client 0.0.1 returned upgrade_client |
+| Backup | Owner backup reported contains_secrets false and the blob did not contain the pairing key. Restore succeeded. A wrong digest returned 422 |
+
+---
+
 # Model checks, inventory, files and restart · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX statuses stayed open where the criterion was incomplete.
