@@ -7,103 +7,109 @@ Private checkpoint on the isolated Agent A Android worktree. The central AX ledg
 - Branch: `cursor/native-a-android-3c3f`
 - Parent Agent A branch: `cursor/native-product-agent-a-3c3f`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
-- Starting head: `4b458602cf602110efeb434aeb7ed0cbe46b52da`
-- Tested product revision: `5df1f8b5d61d9d258ba1aef3f95b8270cb0b866e`
+- Starting head this continuation: `f67aa2f3cf1692eee639a34407d03162442dec3e`
+- Tested product revision: `0cc04ef267e285f023515a974526deb8ca3080e5`
 - Documentation revision: this checkpoint commit, recorded after the product commit
-- Runner: Windows Server 2022 VM, one interactive desktop, no microphone, no Android device, no emulator binary, no AVD, no system image. `Win32_Processor.VirtualizationFirmwareEnabled` was False.
-- Toolchain observed this run: OpenJDK 21.0.13, Android SDK at `C:\Users\Docker\AppData\Local\Android\Sdk`, adb from platform-tools
+- Runner: Windows Server 2022 VM. Rechecked this continuation: no microphone, no Android device, no emulator binary, no AVD, no system image. `Win32_Processor.VirtualizationFirmwareEnabled` was False.
+- Toolchain observed this run: OpenJDK 21.0.13, Android SDK at `C:\Users\Docker\AppData\Local\Android\Sdk`, adb from platform-tools, aapt and apksigner from build-tools
 - Installed app: not replaced. APK was not installed.
-- Wake stays off. Earlier wake measurements remain below the 90% / 5% bar. Wake was not enabled.
-- Untouched: Agent B branch, backend policy, `docs/ax-current.csv`, historical ledgers, installed binary, merge, deploy, publish
+- Wake stays off. Earlier wake measurements remain below the 90% / 5% bar. Android sources contain no wake path. Wake was not enabled.
+- Untouched: Agent B branch, backend policy, `docs/ax-current.csv`, historical ledgers, installed binary, shared checkout, security worktree, merge, deploy, publish
 
-## Android slice · voice, permission denial, pairing client, recovery
+## Android slice · remaining client checks
 
-Client-only changes. No Agent B service contract was changed. The existing engine still returns 409 for a used challenge, 410 for an expired challenge and 403 for the wrong account. The Android client now maps those codes.
+Client-only. No Agent B service contract was changed.
 
-Repair:
+Continued from the previous Android checkpoint. Environment recheck found no authorized emulator or device, so install and runtime UI checks stayed blocked. Remaining unit, static and local client checks continued.
 
-- `VoiceDraftSession` applies a transcript only for the live capture generation. A cancelled or replaced capture cannot fill a later typed draft. A typed edit during capture stays in the field.
-- Denied Safety microphone, denied OS microphone and lost capture keep typing available and invent no transcript.
-- Denied overlay keeps the in-app typed route. Overlay remains off until separately allowed.
-- Pairing UI still requires an explicit accept. Consumed, expired and wrong-account codes stay unpaired and ask for a new code.
-- A lost command or confirmation reply is marked Interrupted/uncertain. The typed command is restored. The client does not resend it. A local `offline_` card is not asked of the PC.
-- A 401 during a command signs the phone out, restores the draft and asks to pair again.
-- A late executing poll cannot replace a completed task.
+Reproduced defect:
+
+- After a lost `/commands` reply, retrying the same typed command sent a new `Idempotency-Key`. The first observed key ended in `df`; the retry key ended in `0f`. The engine already deduplicates a repeated key, so a new key could create a second job.
+
+Repair in `0cc04ef`:
+
+- A lost reply keeps the original command text and key.
+- Retrying that same text reuses the key.
+- A different command uses a new key.
+- A 401 clears the pending key. A later unpaired submit does not reach `/commands`.
 
 ## Observed this run
 
-These are unit, package and environment observations. They are not emulator or handset evidence.
+These are unit, package, static and environment observations. They are not emulator or handset evidence.
 
 | Check | Result |
 | --- | --- |
-| Android `testDebugUnitTest` | 38 tests, 0 failures, 1 ignored (`EnginePairingTest.liveEngine`) |
-| Late cancelled transcript | Unit tests kept a later typed draft and applied only the live generation |
-| Permission denial | Unit tests kept typing, invented no transcript, and left overlay off |
-| Pairing client | Unit tests mapped 409, 410 and 403. Invalid public pairing links still change nothing. TLS fixtures from the previous pairing suite still passed. |
-| Lost reply recovery | Mock engine disconnect kept the draft, marked the card uncertain and sent `/commands` once |
-| Revoked session | Mock 401 signed out, restored the draft and asked to pair again |
-| Debug APK | SHA-256 `A0357F8B22EA18BCDD60BEF475B66696BC71329F628ADED9B287FC6B64EB41DF`, 17741033 bytes, Android Debug signer |
+| Android `testDebugUnitTest` | 41 tests, 0 failures, 1 ignored (`EnginePairingTest.liveEngine`) |
+| Lost-reply retry before repair | Same command sent two different idempotency keys |
+| Lost-reply retry after repair | Same command reused the first key. A different command used a new key. |
+| Revoked session | First `/commands` returned 401. A later submit did not send a second `/commands` request. |
+| Debug APK | SHA-256 `438FD86FB6AF8B8B23D18987FFF6BD1FB63E2B9D7F36A389F7F7DFA3B4AD540C`, 17841722 bytes, package `com.vayu.agent` version `0.4.0` / versionCode 4, minSdk 26, targetSdk 35, Android Debug signer |
+| APK secret scan | No `VAYU_PAIRING_KEY`, private-key header, or API-key string in unpacked debug APK contents |
+| Manifest | `usesCleartextTraffic=false`. Overlay remains optional. |
+| Wake source scan | No wake, hotword or always-listen path in Android main sources |
 | `adb devices` | Listed no device. APK was not installed. |
-| Emulator | BLOCKED. `emulator.exe` is absent, no AVD directory, no system image, firmware virtualization disabled. Emulator was not started. |
-| Microphone | Rechecked. No `Win32_SoundDevice` and no audio PnP device. Capture was not observed. |
+| Emulator | BLOCKED. `emulator.exe` absent, no AVD, no system image, firmware virtualization disabled. Emulator was not started. |
+| Microphone | Rechecked. Zero `Win32_SoundDevice` entries. Capture was not observed. |
 | Device UI | Not observed |
 | Wake | Left off |
+| PR CI | Workflows in this repository run on `main` and `vayu/private-voice`. No check runs were reported for this PR head. |
 
-## Checkpoint · AX-14 / voice late callback and denial
-
-| Record | Observed value or stable reference |
-| --- | --- |
-| Exact canonical ID and duty | AX-14.2 AX-14.3 lead A; J10 |
-| Initial symptom and working control | A cancelled recognizer callback could still be applied to a later draft. OS microphone denial produced no banner. |
-| Source and test locations | `VoiceDraftSession.kt`, `ClientPermissionPolicy.kt`, `CommandViewModel.kt`, `VoiceDraftSessionTest`, `ClientPermissionPolicyTest`, `CommandClientRecoveryTest` |
-| Affected interfaces and counterpart owner | Android client capture and draft. Agent B interpretation unchanged. |
-| Steps and independent expected outcome | Cancel capture, type a new draft, deliver the old transcript. Deny microphone. The later draft stays. No invented transcript. Typing remains. |
-| Actual observation and effect counts | Unit tests passed. No microphone capture was started. |
-| Evidence class and redacted artifact reference | UNIT. Not device or microphone evidence. |
-| Candidate revision and configuration | `5df1f8b5d61d9d258ba1aef3f95b8270cb0b866e`, Windows VM, no audio device |
-| Finding, severity and affected scope | Client isolation and denial copy are in the candidate. Device mute, unplug and TalkBack remain open. |
-| Repair revision and independent retest | Repaired in `5df1f8b`. Agent C has not independently observed this checkpoint. |
-| Unresolved dependency and next executable action | Observe capture, mute and permission loss on an authorized Android runtime with a microphone. Do not enable wake. |
-| Safe pause and rollback boundary | Revert `5df1f8b` on this branch. Installed app unchanged. |
-
-## Checkpoint · AX-15 / AX-27 pairing and Android client
+## Checkpoint · AX-14.1 / AX-14.4 wake remains off
 
 | Record | Observed value or stable reference |
 | --- | --- |
-| Exact canonical ID and duty | AX-15.1 AX-15.3 AX-27.1 AX-27.3 lead A; BX-086 BX-087; J12 J13 |
-| Initial symptom and working control | Consumed and expired pairing codes used the generic rejection banner. Overlay denial copy existed only in Safety. |
-| Source and test locations | `VayuRepository.kt`, `PairingScreen.kt`, `EnginePairingTest`, `CommandClientRecoveryTest` |
-| Affected interfaces and counterpart owner | Android pairing client. Agent B keeps challenge issue, redeem and revocation. |
-| Steps and independent expected outcome | Offer a public pairing link. Redeem consumed, expired and wrong-account fixtures. Deny overlay. Only a fresh accepted link proceeds. Typed use remains. |
-| Actual observation and effect counts | Unit and MockWebServer fixtures passed. No phone was paired. APK was not installed. |
-| Evidence class and redacted artifact reference | UNIT and PACKAGE. Emulator BLOCKED. |
-| Candidate revision and configuration | `5df1f8b5d61d9d258ba1aef3f95b8270cb0b866e` |
-| Finding, severity and affected scope | Client mapping is implemented. Live pairing, reconnect and revocation on a device remain open. |
-| Repair revision and independent retest | `5df1f8b`. C has not retested. |
-| Unresolved dependency and next executable action | Install on an authorized Android runtime, then pair disposable endpoints. |
-| Safe pause and rollback boundary | APK not installed. Installed Windows app unchanged. |
+| Exact canonical ID and duty | AX-14.1 AX-14.4 lead A; J11 |
+| Initial symptom and working control | Earlier wake measurements missed 90% / 5%. Android has no wake activation. |
+| Source and test locations | Android main sources; `CommandScreen` orb click; no wake model in the APK |
+| Affected interfaces and counterpart owner | Android client activation. Wake corpus scoring was not run on this VM. |
+| Steps and independent expected outcome | Keep wake disabled. Start capture only after an explicit gesture. Typed input remains. |
+| Actual observation and effect counts | Static scan found no Android wake path. Device push-to-talk was not observed. Held-out clips were not scored. |
+| Evidence class and redacted artifact reference | STATIC. Not wake-corpus or microphone evidence. |
+| Candidate revision and configuration | `0cc04ef267e285f023515a974526deb8ca3080e5` |
+| Finding, severity and affected scope | Wake stays off. AX-14.1 threshold validation remains unrun. |
+| Repair revision and independent retest | No wake enablement. C has not independently observed this checkpoint. |
+| Unresolved dependency and next executable action | Score the frozen wake configuration on held-out clips. Observe explicit push-to-talk on an authorized runtime. Do not enable wake. |
+| Safe pause and rollback boundary | Wake remains off. Installed app unchanged. |
+
+## Checkpoint · AX-15.4 lost reply retry
+
+| Record | Observed value or stable reference |
+| --- | --- |
+| Exact canonical ID and duty | AX-15.4 lead A; J12 |
+| Initial symptom and working control | Retry after a lost reply issued a new idempotency key |
+| Source and test locations | `VayuRepository.kt`, `CommandViewModel.kt`, `CommandClientRecoveryTest.retryingALostReplyReusesTheSameCommandKey` |
+| Affected interfaces and counterpart owner | Android client command key. Agent B already deduplicates a repeated key. |
+| Steps and independent expected outcome | Lose the first command reply, retry the same text, compare keys. One key. A different text uses a new key. |
+| Actual observation and effect counts | Before repair, two keys. After repair, one key for the same text. Desktop effect counts were not observed. |
+| Evidence class and redacted artifact reference | UNIT / MockWebServer. Not a paired-device observation. |
+| Candidate revision and configuration | `0cc04ef267e285f023515a974526deb8ca3080e5` |
+| Finding, severity and affected scope | Client retry identity is repaired in unit tests. Live reconnect remains open. |
+| Repair revision and independent retest | `0cc04ef`. C has not retested. |
+| Unresolved dependency and next executable action | Lose a final reply on a paired disposable engine and count PC effects. |
+| Safe pause and rollback boundary | Revert `0cc04ef`. APK not installed. |
 
 ## Other observed client work
 
-- BX-024 stays PARTIAL. Installed hide, minimize, restore, stop, exit and sign-in were not rerun.
+- AX-15.1 client mapping of consumed, expired and wrong-account codes remains unit-only.
+- AX-15.2 / AX-15.3 remain unit-only. Overlay and microphone denial on a device were not observed.
 - AX-27.1 stays BLOCKED. The rebuilt debug APK was hashed and not installed.
-- AX-27.4 stays open. No physical handset was used.
+- AX-27.4: no physical handset. Bluetooth, TalkBack and battery fields stay open.
+- BX-024 stays PARTIAL. Installed hide, minimize, restore, stop, exit and sign-in were not rerun.
 
 ## Reconciliation
 
-Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN` unless this checkpoint updated them. No parallel row is `VERIFIED`.
+Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. No parallel row is `VERIFIED`.
 
-- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, BX-047, BX-048, BX-050, BX-066, AX-14.2, AX-14.3, AX-15.1, AX-15.3, AX-15.4, AX-27.3, BX-087
-- BLOCKED: BX-024, AX-27.1, AX-27.2
-- Central `docs/ax-current.csv` unchanged: VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18
-- Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and live pairing checks remain open
-- Joint client/service runs with Agent B were not started
+- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, BX-047, BX-048, BX-050, BX-066, AX-14.2, AX-14.3, AX-14.4, AX-15.1, AX-15.2, AX-15.3, AX-15.4, AX-27.3, BX-086, BX-087
+- BLOCKED: BX-024, AX-14.1, AX-27.1, AX-27.2, AX-27.4
+- Central `docs/ax-current.csv` unchanged
+- Installed, physical, microphone, emulator and live pairing checks remain open
 - Release recommendation: **NOT READY**
 
 ## Next independent action
 
-Agent C can inspect `5df1f8b5d61d9d258ba1aef3f95b8270cb0b866e` and this checkpoint. Next blocked items need an authorized Android runtime that can boot, a microphone, or a paired disposable engine. Do not install the APK on a personal phone.
+Agent C can inspect `0cc04ef267e285f023515a974526deb8ca3080e5` and this checkpoint. Next blocked items need an authorized Android runtime that can boot, a microphone, a held-out wake corpus run, or a paired disposable engine. Do not install the APK on a personal phone.
 
 ## Interface proposal
 
-No shared service contract change. Android now reads existing pairing HTTP codes 409, 410 and 403. Certificate validation stays on. Agent B keeps challenge issue, redeem, revocation and planner schemas.
+No shared service contract change. Android now reuses the existing `Idempotency-Key` header when the same unverified command is retried. Certificate validation stays on.
