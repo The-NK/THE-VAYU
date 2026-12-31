@@ -1,3 +1,14 @@
+# Corrupted speech pack · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Corrupted pack | A copied English pack with one changed byte returned 502 speech_recognition_failed. Health stayed 200 |
+| Original pack | The untouched pack transcribed the same 16 kHz fixture and returned 24 characters. The original pack folder was not modified |
+
+---
+
 # Assist, schedules, revoke and backup · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
