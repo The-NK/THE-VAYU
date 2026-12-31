@@ -143,12 +143,23 @@ Supported chat form: `Create reminder Study at 2032-02-10T09:00 Asia/Kolkata`. R
 
 Tested source SHA: `6ed085bc2b945a3283bdc65f712dc5803f1fb270`. Verification: ruff clean; pytest **321 passed**; contract check retained 1125/1125 and 280/280; reminder retest passed. Pytest log digest `7ba654d7e7fbb9335221bc87d6020f997e6f4888ed4d4a272722fd2f5e215483`. Joint reminder UI remains for Agent A.
 
+## Provider observation
+
+On `a4451fc2910a0dd8257f4e4aa5d0bf2f8cbcdeda`, with no provider key and no live call:
+
+- `/providers/status` listed local deterministic as available, and OpenAI-compatible and Gemini as `not_configured`.
+- The status list omitted Anthropic, NVIDIA and OpenRouter even though the vault knows those provider names.
+- `/providers/check` for OpenAI returned `not_configured` and `ok: false`.
+- A simulated Gemini 403 returned `invalid_credentials` while no Gemini key was configured.
+- Quota exhaustion without a key stayed `not_configured`.
+- No entitlement, successful inference, or task-quality result was claimed. Live probes remain unauthorized.
+
 ## Next executable action
 
-Provider entitlement states, remaining B-lead productivity rows, and reminder UI counterpart with Agent A. Resume:
+Separate provider configuration, authentication and entitlement in the status contract, then remaining B-lead productivity rows. Reminder UI stays with Agent A. Resume:
 
 ```
-cd backend && python -m pytest -q tests/test_reminder_commands.py tests/test_account_isolation.py
+cd backend && python -m pytest -q tests/test_reminder_commands.py tests/test_account_isolation.py tests/test_notes_workflow.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
