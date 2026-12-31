@@ -1,3 +1,24 @@
+# Owner bootstrap and credential checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Synthetic credential values were not written into this ledger.
+
+| Check | Current observation |
+|---|---|
+| AT-103 | Public register returned 403 `public_owner_bootstrap_forbidden` |
+| AT-105 | A second account sending owner fields with a credential request returned 422 `invalid_input`. The extra fields were rejected before storage |
+| AT-106 | The second account reading `/owner/credentials` returned 403 `owner_required` |
+| AT-107 | `Add my Tavily API key` returned 422 `sensitive_input`. The synthetic secret was not in the response |
+| AT-108 | Owner add returned masked metadata and `has_secret` true. The raw value was not in the response |
+| AT-109 | Credential list, health, models, capabilities and diagnostics did not contain the synthetic secret |
+| AT-112 | After restart, the credential id was still listed and the raw value was not returned |
+| AT-116 | Adding the same synthetic value again returned 409 `duplicate_credential` |
+| AT-117 | A short secret returned 422 and was not echoed |
+| AT-118 | After revoke, provider check returned `not_configured` and models did not list tavily |
+| AT-119 | Rotation raised the version to 2 and left status enabled. Neither old nor new value was returned |
+| AT-120 | Two concurrent rotations with the same expected version returned one 200 and one 409. No secret was returned |
+
+---
+
 # Pairing, wipe, timezone and reconnect checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
