@@ -4,13 +4,16 @@ Private checkpoint on the isolated Agent A branch. The central AX ledger and his
 
 ## Snapshot
 
-- Branch: `cursor/native-product-agent-a-3c3f`
+- Branch: `cursor/native-a-security-3c3f`
+- Worktree: `C:\agent\worktrees\native-security`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
-- Tested product revision: `96237e214068cb4c6ec0c55a8c4e58e420a79f12`
+- Parent Agent A head: `4b458602cf602110efeb434aeb7ed0cbe46b52da` on `cursor/native-product-agent-a-3c3f`
+- Tested product revision: `9cf7b39deb5f43ef30cd44a84b2c17ee200b0965`
 - Documentation revision: this checkpoint commit, recorded after the product commit
-- Runner: Windows Server 2022 VM, one interactive desktop, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator attached
-- Toolchain observed this run: rustc 1.101.0, cargo 1.101.0, Node v22.24.0, Python 3.12.10, Edge used as the browser executable
-- Installed app: not replaced. Historical installed exe remains `BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413`. No installed Vayu executable was found on this VM during this checkpoint.
+- Runner: Windows Server 2022 VM, one interactive desktop, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator attached. `adb devices` listed no device.
+- Toolchain observed this run: rustc 1.101.0, cargo 1.101.0, Node v22.24.0, Python 3.12.10, OpenJDK 21.0.13, Edge used as the browser executable
+- Installed app: not replaced. Historical installed exe remains `BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413`. This security slice did not launch or replace an installed candidate.
+- Live fixture windows were not started. Native live window tests were not run.
 - Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking and closing still ask first
 - Wake stays off. Earlier measurements remain 88% clean detection and 12% similar-phrase acceptance, below the 90% / 5% bar
 - Untouched: Agent B branch, `docs/ax-current.csv`, historical ledgers, installed binary, merge, deploy, publish
@@ -80,6 +83,58 @@ Working tree matched product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. 
 | Unresolved dependency and next executable action | Installed two-Notes Telugu reproduction on a clean profile, after authorization. |
 | Safe pause and rollback boundary | Installed app unchanged. |
 
+## Client security · pairing, HTTPS, pinning, session isolation
+
+These are unit, mock-engine and browser stand-in observations. They do not close installed pairing, emulator or physical-device cases.
+
+Baseline reproduction on `4b458602`, before the repair, using `EnginePairingTest` against local MockWebServer engines:
+
+| Case | Observed before repair |
+| --- | --- |
+| Late 401 from the previous engine after a new pairing | `repository.paired()` became false |
+| Late pairing reply from the previous engine | Next engine request sent `Bearer old` instead of `Bearer new` |
+| Late command after forget and pairing again | New session list showed `alpha-secret` / `old-task` beside `beta-ok` |
+| Second pairing conversation id | Both commands sent `session_id=primary_session` |
+| Cleartext built-in URL `http://10.0.2.2:8420` | Pairing returned `UNREACHABLE` and sent nothing |
+| Impostor CA, wrong address certificate, expired certificate | Existing tests still returned `UNTRUSTED` and `requestCount` 0 |
+
+Repair in `VayuRepository.kt` and `CommandViewModel.kt` at `d3bfa5ca4277627ee9433411442cf03424b70f6c`:
+
+- Engine switches cancel the previous client, bump a session epoch, and ignore a late 401 or pairing token from the old epoch.
+- Pairing and engine changes start a new conversation id and drop late UI results from the previous generation.
+
+A later independent rerun on `30fbadae` found one remaining same-engine case. After a successful pairing, a delayed `/permissions` 401 was held, `pair()` was called again on the same engine, then the 401 was released. `repository.paired()` became false. Not-yet-valid certificates, redirect refusal, and a refused re-pair already failed closed.
+
+Repair in `VayuRepository.kt` at `c4fae9aab8a9b43eeb9054d5e4c20ed72a26aab9`: pairing now starts a new client session before the redeem request, so a late 401 from the previous pairing cannot clear the next token.
+
+Retest after the later repair:
+
+| Check | Result |
+| --- | --- |
+| Android `testDebugUnitTest --rerun-tasks` | 28 passed, 1 skipped (`EnginePairingTest.liveEngine`) |
+| Same-engine late 401 after pairing again | passed after `c4fae9a` |
+| Not-yet-valid certificate, redirect, refused re-pair | passed |
+| Existing pin, hostname, expiry, impostor, cleartext and earlier isolation cases | passed |
+| Desktop `npm run build` | typecheck and Vite build passed |
+| Desktop HTTPS guard probe | `http://172.30.0.2:<port>` refused before fetch; loopback `POST /pair` was not redirected to that remote host |
+| Headless Edge `session_state.mjs` stand-in | 17 passed, including late work from an ended session and a job after sign-out |
+| Rust `cargo test` | 18 passed, 16 ignored live cases. Live suite was not run |
+| Secret handling inspection | Android sources have no `Log.` calls; pairing key is not stored in desktop settings; `allowBackup=false` |
+| Overlay and microphone denial | source checks only. No Android runtime was available to deny those grants |
+
+A later check on `bb2f555` reran the desktop HTTPS probe: remote HTTP to `172.30.0.2` was refused before fetch, and a loopback redirect was not followed. A delayed desktop `/pair` aborted on `endSession()` and the late token was not used. Android pairing then returned `UPGRADE` for HTTP 426. After the PC was unreachable, a later pairing on a new mock engine succeeded.
+
+`EngineEndpoint.parse` accepted `vayu://pair?engine=192.168.1.20:8443&ca=…&account=owner&code=…`. Accepting that link would have saved the extra field with the engine address.
+
+Repair in `EngineEndpoint.kt` at `9cf7b39deb5f43ef30cd44a84b2c17ee200b0965`: a pairing link is accepted only when it carries exactly `engine`, `ca` and `account`.
+
+| Check | Result |
+| --- | --- |
+| Android `testDebugUnitTest --rerun-tasks` after `9cf7b39` | 30 passed, 1 skipped |
+| Pairing link with an extra code field | refused after the repair |
+| Pair again after unreachable PC | passed |
+| HTTP 426 pairing | `UPGRADE` |
+
 ## Other observed client work
 
 - Desktop orb states now use the text labels Idle, Waiting for approval, Applying, Interrupted, Stopped and Failed. A live uncertain result maps to Interrupted. Browser observation only.
@@ -90,16 +145,16 @@ Working tree matched product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. 
 
 Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`.
 
-- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, BX-047, BX-048, BX-050, BX-066
-- BLOCKED: BX-024, AX-27.1
+- IMPLEMENTED_NOT_VERIFIED: AX-06.2, AX-08.2, AX-08.3, AX-09.1, BX-047, BX-048, BX-050, BX-066, AX-21.3
+- BLOCKED: BX-024, AX-15.1, AX-15.2, AX-15.3, AX-15.4, AX-27.1, AX-27.2, AX-27.3, AX-27.4
 - Central `docs/ax-current.csv` unchanged: VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18
-- Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and pairing checks remain open
+- Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and paired-device checks remain open
 - Joint client/service runs with Agent B were not started
 - Release recommendation: **NOT READY**
 
 ## Next independent action
 
-Agent C can inspect `96237e214068cb4c6ec0c55a8c4e58e420a79f12` and this checkpoint. Agent A continues remaining native queue items that this VM can run, without replacing the installed app. Next blocked items need an authorized installed candidate, a microphone, a second monitor, a screen reader, or an Android runtime.
+Agent C can inspect `9cf7b39deb5f43ef30cd44a84b2c17ee200b0965` and this checkpoint. Remaining pairing, overlay-permission and revocation cases need an authorized Android runtime or paired Windows/Android devices. Installed desktop pairing was not rerun.
 
 ## Interface proposal
 

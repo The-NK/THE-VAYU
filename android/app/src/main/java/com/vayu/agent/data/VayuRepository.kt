@@ -47,57 +47,83 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
 
     private class RejectedException(val code: Int) : java.io.IOException("Engine rejected request")
 
-    private class Connection(val url: String, val client: OkHttpClient)
+    private class Connection(val epoch: Long, val url: String, val client: OkHttpClient)
 
     /** True when this build already names an HTTPS engine, so no pairing link is needed. */
     val hasBuiltInEngine = builtInUrl.startsWith("https://")
+    @Volatile private var epoch = 0L
     @Volatile private var sessionToken: String? = null
-    private val defaultClient = OkHttpClient.Builder()
-        .retryOnConnectionFailure(false)
-        .followRedirects(false)
-        .addInterceptor { chain ->
-            val request = chain.request().newBuilder()
-                .header("X-Vayu-Client-Version", BuildConfig.VERSION_NAME).build()
-            if (!request.url.isHttps) throw java.io.IOException("HTTPS required")
-            val authorized = if (request.url.encodedPath in setOf("/pair", "/pairing/redeem")) request else {
-                val token = sessionToken ?: throw java.io.IOException("Pair first")
-                request.newBuilder().header("Authorization", "Bearer $token").build()
-            }
-            val response = chain.proceed(authorized)
-            if (!response.isSuccessful) {
-                if (response.code == 401 || response.code == 426) sessionToken = null
-                response.close()
-                throw RejectedException(response.code)
-            }
-            response
-        }
-        .connectTimeout(4, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
-        .build()
-    @Volatile private var connection = Connection(builtInUrl, defaultClient)
-    private val baseUrl get() = connection.url
-    private val client get() = connection.client
+    @Volatile private var endpoint: EngineEndpoint? = null
+    @Volatile private var connection = Connection(0L, builtInUrl, clientFor(0L))
 
     private val json = Json { ignoreUnknownKeys = true }
     private val mediaJson = "application/json; charset=utf-8".toMediaType()
 
     fun paired() = sessionToken != null
 
+    private fun current(started: Long) = started == epoch
+
+    private fun clientFor(
+        started: Long,
+        customize: (OkHttpClient.Builder) -> OkHttpClient.Builder = { it }
+    ): OkHttpClient = customize(
+        OkHttpClient.Builder()
+            .retryOnConnectionFailure(false)
+            .followRedirects(false)
+            .addInterceptor { chain ->
+                if (!current(started)) throw java.io.IOException("Session changed")
+                val request = chain.request().newBuilder()
+                    .header("X-Vayu-Client-Version", BuildConfig.VERSION_NAME).build()
+                if (!request.url.isHttps) throw java.io.IOException("HTTPS required")
+                val authorized = if (request.url.encodedPath in setOf("/pair", "/pairing/redeem")) request else {
+                    val token = sessionToken ?: throw java.io.IOException("Pair first")
+                    request.newBuilder().header("Authorization", "Bearer $token").build()
+                }
+                val response = chain.proceed(authorized)
+                if (!response.isSuccessful) {
+                    if ((response.code == 401 || response.code == 426) && current(started)) sessionToken = null
+                    response.close()
+                    throw RejectedException(response.code)
+                }
+                response
+            }
+            .connectTimeout(4, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+    ).build()
+
     /** Switches engines and drops the old session, which would mean nothing to the new one. */
-    fun use(endpoint: EngineEndpoint?) {
+    fun use(next: EngineEndpoint?) {
+        endpoint = next
+        restart()
+    }
+
+    /** Drops the current token and in-flight replies so a new pairing cannot inherit them. */
+    private fun restart() {
+        val previous = connection
+        epoch += 1
         sessionToken = null
-        connection = if (endpoint == null) Connection(builtInUrl, defaultClient) else {
-            val trust = PairedCaTrustManager(endpoint.caSha256)
+        previous.client.dispatcher.cancelAll()
+        previous.client.connectionPool.evictAll()
+        val next = endpoint
+        connection = if (next == null) {
+            Connection(epoch, builtInUrl, clientFor(epoch))
+        } else {
+            val trust = PairedCaTrustManager(next.caSha256)
             val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
             Connection(
-                endpoint.url,
-                defaultClient.newBuilder().connectionPool(ConnectionPool())
-                    .sslSocketFactory(tls.socketFactory, trust).build()
+                epoch,
+                next.url,
+                clientFor(epoch) {
+                    it.connectionPool(ConnectionPool()).sslSocketFactory(tls.socketFactory, trust)
+                }
             )
         }
     }
 
     suspend fun pair(secret: String, challengeAccount: String? = null): PairResult = withContext(Dispatchers.IO) {
+        restart()
+        val started = epoch
+        val active = connection
         try {
             val request = if (challengeAccount != null) {
                 val body = buildJsonObject {
@@ -106,20 +132,22 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                     put("platform", "android")
                     put("device_name", "Vayu Android")
                 }
-                Request.Builder().url("$baseUrl/pairing/redeem")
+                Request.Builder().url("${active.url}/pairing/redeem")
                     .post(body.toString().toRequestBody(mediaJson)).build()
             } else {
-                Request.Builder().url("$baseUrl/pair")
+                Request.Builder().url("${active.url}/pair")
                     .header("Authorization", "Bearer $secret")
                     .post("".toRequestBody(mediaJson)).build()
             }
-            client.newCall(request).execute().use { response ->
+            active.client.newCall(request).execute().use { response ->
                 val obj = json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
+                if (!current(started)) return@withContext PairResult.UNREACHABLE
                 sessionToken = obj.getValue("token").jsonPrimitive.content
                 PairResult.PAIRED
             }
         } catch (e: RejectedException) {
-            if (e.code == 426) PairResult.UPGRADE else PairResult.REJECTED
+            if (!current(started)) PairResult.UNREACHABLE
+            else if (e.code == 426) PairResult.UPGRADE else PairResult.REJECTED
         } catch (_: SSLException) {
             PairResult.UNTRUSTED
         } catch (_: Exception) {
@@ -127,13 +155,17 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         }
     }
 
+    private fun live(started: Long, active: Connection) = current(started) && active.epoch == epoch
+
     /** The task as the engine sees it now, or null when that can't be read. */
     suspend fun fetchTask(taskId: String): TaskFeedItem? = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
         runCatching {
-            client.newCall(Request.Builder().url("$baseUrl/tasks/$taskId").get().build()).execute().use {
+            active.client.newCall(Request.Builder().url("${active.url}/tasks/$taskId").get().build()).execute().use {
                 parseTaskSession(json.parseToJsonElement(it.body?.string().orEmpty()).jsonObject)
             }
-        }.getOrNull()
+        }.getOrNull()?.takeIf { live(started, active) }
     }
 
     suspend fun submitCommand(
@@ -166,13 +198,15 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             put("mode", mode.wire)
         }
 
+        val started = epoch
+        val active = connection
         runCatching {
             val req = Request.Builder()
-                .url("$baseUrl/commands")
+                .url("${active.url}/commands")
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .post(payload.toString().toRequestBody(mediaJson))
                 .build()
-            client.newCall(req).execute().use { resp ->
+            active.client.newCall(req).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
                 parseTaskSession(json.parseToJsonElement(body).jsonObject)
             }
@@ -184,7 +218,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                 summary = "Command unverified. Check activity before retrying.",
                 mode = mode
             )
-        }
+        }.let { if (live(started, active)) it else it.copy(status = TaskStage.FAILED, summary = "Session changed. Check activity.") }
     }
 
     suspend fun resolveConfirmation(
@@ -202,16 +236,18 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                 planVersion?.let { put("plan_version", it) }
                 approvalDigest?.let { put("approval_digest", it) }
             }
+            val started = epoch
+            val active = connection
             runCatching {
                 val req = Request.Builder()
-                    .url("$baseUrl/tasks/$taskId/confirm")
+                    .url("${active.url}/tasks/$taskId/confirm")
                     .post(payload.toString().toRequestBody(mediaJson))
                     .build()
-                client.newCall(req).execute().use { resp ->
+                active.client.newCall(req).execute().use { resp ->
                     val body = resp.body?.string().orEmpty()
                     parseTaskSession(json.parseToJsonElement(body).jsonObject)
                 }
-            }.getOrElse {
+            }.map { if (live(started, active)) it else it.copy(status = TaskStage.FAILED, summary = "Session changed. Check activity.") }.getOrElse {
                 TaskFeedItem(
                     taskId = taskId,
                     userInput = "",
@@ -223,15 +259,17 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
 
     suspend fun executePlan(taskId: String): TaskFeedItem = withContext(Dispatchers.IO) {
         val payload = buildJsonObject { put("device", "android") }
+        val started = epoch
+        val active = connection
         runCatching {
             val req = Request.Builder()
-                .url("$baseUrl/tasks/$taskId/execute")
+                .url("${active.url}/tasks/$taskId/execute")
                 .post(payload.toString().toRequestBody(mediaJson))
                 .build()
-            client.newCall(req).execute().use { resp ->
+            active.client.newCall(req).execute().use { resp ->
                 parseTaskSession(json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject)
             }
-        }.getOrElse {
+        }.map { if (live(started, active)) it else it.copy(status = TaskStage.FAILED, summary = "Session changed. Check activity.") }.getOrElse {
             TaskFeedItem(
                 taskId = taskId,
                 userInput = "",
@@ -242,15 +280,17 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
     }
 
     suspend fun cancelTask(taskId: String): TaskFeedItem? = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
         runCatching {
             val req = Request.Builder()
-                .url("$baseUrl/tasks/$taskId/cancel")
+                .url("${active.url}/tasks/$taskId/cancel")
                 .post("{}".toRequestBody(mediaJson))
                 .build()
-            client.newCall(req).execute().use {
+            active.client.newCall(req).execute().use {
                 parseTaskSession(json.parseToJsonElement(it.body?.string().orEmpty()).jsonObject)
             }
-        }.getOrNull()
+        }.getOrNull()?.takeIf { live(started, active) }
     }
 
     suspend fun chooseWindow(taskId: String, window: String): TaskFeedItem? =
@@ -270,69 +310,83 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         patch: Boolean = false,
         fields: JsonObjectBuilder.() -> Unit = {}
     ): TaskFeedItem? = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
         runCatching {
             val body = buildJsonObject(fields).toString().toRequestBody(mediaJson)
-            val req = Request.Builder().url("$baseUrl/$path").method(if (patch) "PATCH" else "POST", body).build()
-            client.newCall(req).execute().use {
+            val req = Request.Builder().url("${active.url}/$path").method(if (patch) "PATCH" else "POST", body).build()
+            active.client.newCall(req).execute().use {
                 parseTaskSession(json.parseToJsonElement(it.body?.string().orEmpty()).jsonObject)
             }
-        }.getOrNull()
+        }.getOrNull()?.takeIf { live(started, active) }
     }
 
     suspend fun fetchAuditLog(): List<AuditRecord> = withContext(Dispatchers.IO) {
         runCatching {
-            val req = Request.Builder().url("$baseUrl/audit?limit=50").get().build()
-            client.newCall(req).execute().use { resp ->
+            val started = epoch
+            val active = connection
+            val req = Request.Builder().url("${active.url}/audit?limit=50").get().build()
+            active.client.newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
                 json.decodeFromString<List<AuditRecord>>(raw)
-            }
+            }.takeIf { live(started, active) } ?: emptyList()
         }.getOrDefault(emptyList())
     }
 
     suspend fun reverseAuditEntry(entryId: String): Boolean = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
         runCatching {
             val req = Request.Builder()
-                .url("$baseUrl/audit/$entryId/reverse")
+                .url("${active.url}/audit/$entryId/reverse")
                 .post("{}".toRequestBody(mediaJson))
                 .build()
-            client.newCall(req).execute().use { it.isSuccessful }
-        }.getOrDefault(false)
+            active.client.newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false) && live(started, active)
     }
 
     suspend fun fetchRoutines(): List<RoutineUi> = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
         runCatching {
-            val req = Request.Builder().url("$baseUrl/routines").get().build()
-            client.newCall(req).execute().use { resp ->
+            val req = Request.Builder().url("${active.url}/routines").get().build()
+            active.client.newCall(req).execute().use { resp ->
                 json.decodeFromString<List<RoutineUi>>(resp.body?.string().orEmpty())
             }
-        }.getOrDefault(emptyList())
+        }.getOrDefault(emptyList()).takeIf { live(started, active) }.orEmpty()
     }
 
     suspend fun fetchPermissions(): List<PermissionItemUi> = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
         runCatching {
-            val req = Request.Builder().url("$baseUrl/permissions").get().build()
-            client.newCall(req).execute().use { resp ->
+            val req = Request.Builder().url("${active.url}/permissions").get().build()
+            active.client.newCall(req).execute().use { resp ->
                 json.decodeFromString<List<PermissionItemUi>>(resp.body?.string().orEmpty())
             }
-        }.getOrDefault(emptyList())
+        }.getOrDefault(emptyList()).takeIf { live(started, active) }.orEmpty()
     }
 
     suspend fun togglePermission(permissionId: String, granted: Boolean): Boolean =
         withContext(Dispatchers.IO) {
+            val started = epoch
+            val active = connection
             runCatching {
                 val payload = buildJsonObject { put("granted", granted) }
                 val req = Request.Builder()
-                    .url("$baseUrl/permissions/$permissionId")
+                    .url("${active.url}/permissions/$permissionId")
                     .patch(payload.toString().toRequestBody(mediaJson))
                     .build()
-                client.newCall(req).execute().use { it.isSuccessful }
-            }.getOrDefault(false)
+                active.client.newCall(req).execute().use { it.isSuccessful }
+            }.getOrDefault(false) && live(started, active)
         }
 
     suspend fun fetchMemorySummary(): List<MemoryItemUi> = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
         runCatching {
-            val req = Request.Builder().url("$baseUrl/memory").get().build()
-            client.newCall(req).execute().use { resp ->
+            val req = Request.Builder().url("${active.url}/memory").get().build()
+            active.client.newCall(req).execute().use { resp ->
                 val root = json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject
                 buildList {
                     root["preferences"]?.jsonArray?.forEach {
@@ -369,21 +423,25 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                         )
                     }
                 }
-            }
+            }.takeIf { live(started, active) } ?: emptyList()
         }.getOrDefault(emptyList())
     }
 
     suspend fun wipeAllMemory(): Boolean = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
         runCatching {
-            val req = Request.Builder().url("$baseUrl/memory").delete().build()
-            client.newCall(req).execute().use { it.isSuccessful }
-        }.getOrDefault(false)
+            val req = Request.Builder().url("${active.url}/memory").delete().build()
+            active.client.newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false) && live(started, active)
     }
 
     suspend fun fetchSecurityStatus(): SecurityDashboardUi = withContext(Dispatchers.IO) {
+        val started = epoch
+        val active = connection
         runCatching {
-            val req = Request.Builder().url("$baseUrl/security/status").get().build()
-            client.newCall(req).execute().use { resp ->
+            val req = Request.Builder().url("${active.url}/security/status").get().build()
+            active.client.newCall(req).execute().use { resp ->
                 val obj = json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject
                 SecurityDashboardUi(
                     sandboxActive = obj["sandbox_active"]?.jsonPrimitive?.booleanOrNull ?: false,
@@ -391,7 +449,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                     hardBlocksActive = (obj["hard_blocks_enforced"] as? JsonArray)?.size ?: 0,
                     blockedAttemptsLogged = obj["blocked_attempts_logged"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
                 )
-            }
+            }.takeIf { live(started, active) } ?: SecurityDashboardUi()
         }.getOrDefault(SecurityDashboardUi())
     }
 
