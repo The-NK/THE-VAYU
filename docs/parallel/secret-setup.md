@@ -34,3 +34,7 @@ A disposable backup covers the encrypted data directory: memory, notes, owner va
 ## Rollback
 
 Restore a disposable copy. Compatible checkpoint schema version 1 reloads pending review without dispatching desktop jobs, because jobs are memory-only. An incompatible checkpoint schema leaves the service degraded and does not rewrite the checkpoint bytes. Test restoration on the disposable copy only.
+
+## Retention and recovery limits
+
+Notes, memory, calendar, reminders and the task checkpoint stay until the owner deletes them or replaces the data directory. This build does not expire those records on a timer. Desktop jobs live only in memory and disappear on restart. A failed checkpoint write marks the service degraded and later commands are refused until recovery. Recovery time was not measured on this machine. Migration is limited to checkpoint schema version 1. An incompatible schema is left unchanged.

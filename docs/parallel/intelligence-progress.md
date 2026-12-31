@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `e0f24ece3931e46fa3e39b11cb5ecd452e059778`
+- Tested source SHA: `2a2d2bd0d9552ea28b7f877e21636061e2293140`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -254,12 +254,18 @@ Unknown tool `launch_missiles` and a non-JSON structured plan were rejected befo
 
 These observations reuse tested source SHA `e0f24ece3931e46fa3e39b11cb5ecd452e059778` and pytest digest `a4596c6738505ea3117d8790855bc6f1e93cde36ed8a4ba69195ea2f965aae5e`. Evidence class INTEGRATION. Release stays **NOT READY**.
 
+## Repair wave 13
+
+A six-step command now reports `Too many steps. Nothing ran.` A second paired device could not poll or finish an approved desktop job. A stale approval after a plan edit returned 409 and queued no job. A failed note commit returned 503 and kept the previous note. An unwritable checkpoint refused the next command before it ran. Owner usage now lists request counts, model identifiers and timing, marks costs as estimates, and stays hidden from other accounts. A zero per-task ceiling blocked a configured cloud check before inference.
+
+Tested source SHA: `2a2d2bd0d9552ea28b7f877e21636061e2293140`. Verification: ruff clean; pytest **359 passed**. Pytest digest `b781335a797b27b97ddc1ccdcc67ae1e1bc9c0599109e5468f20161dbe820255`. Contract check retained 1125/1125 requirements and 280/280 scenarios. Evidence class INTEGRATION. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open.
+Continue remaining offline research and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R30.02 stays open because skill manifests do not declare confirmation rules or parameters. R61.05 stays open because no cancellable expensive-operation preview exists.
 
 ```
-cd backend && python -m pytest -q tests/test_diamond_elite.py tests/test_log_redaction.py tests/test_quota_capacity.py
+cd backend && python -m pytest -q tests/test_approval_limits_and_storage.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
