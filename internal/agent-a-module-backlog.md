@@ -23,19 +23,21 @@ Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT RE
 ## Continuation status
 
 - Presentation-mode private preview hiding is on this branch. The browser stand-in masked the task preview. This VM reported presentation mode false. Real presentation mode was not entered.
-- Android restore retry and single follow ownership are integrated. Coordinator rerun: 84 tests, 0 failures, 1 skipped.
-- Voice URL abort and re-synthesize abort are integrated. Coordinator voice gates: 47 passed. Wake stayed off.
-- Late logout, mixed-account lists, and orb snap persistence are integrated after independent reruns.
-- Device overlay behavior, real lock screen, second display, microphone, and real presentation mode remain unobserved.
+- Android restore retry and single follow ownership are integrated. Later coordinator rerun after the Safety-read repair: 87 tests, 0 failures, 1 skipped.
+- Voice URL abort, re-synthesize abort, and signed-out research fail-closed requests are integrated. Coordinator voice gates: 50 passed. Wake stayed off.
+- Late logout, mixed-account lists, orb snap persistence, native settings temp recovery, orb keyboard placement, drag cancel, Hinglish settings pack mapping, and serialized session-store writes are integrated after independent reruns.
+- Device overlay behavior, real lock screen, second display, microphone, native orb window, and real presentation mode remain unobserved.
 
 ## Next executable package
 
 1. Inspect each module for the next genuine hardware-independent defect and fix it if found.
-2. P2 UI: remaining untranslated strings, without a full rewrite.
-3. Do not re-probe missing hardware. Do not implement Agent B research cancel on this branch.
+2. Windows: a readable `native.json` still leaves a leftover `native.tmp` in place.
+3. Android: capture ends in `MainActivity.onStop()`, so AT-306 listening with the main window hidden cannot occur. Any change needs unit coverage and must not be treated as device evidence.
+4. P2 UI: remaining untranslated strings, without a full rewrite.
+5. Do not re-probe missing hardware. Do not implement Agent B research cancel on this branch.
 
 ## External blockers
 
 - Android runtime, Docker, second display, microphone, NVDA, TalkBack, real lock screen, real presentation mode
-- Agent B in-flight research cancel. Rechecked on `5f62b44`: cancel still requires a stored record, and the live query stores that record when it returns.
+- Agent B in-flight research cancel. Rechecked on `bee594b`: cancel still requires a stored record, and the live query stores that record when it returns.
 

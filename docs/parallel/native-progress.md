@@ -151,6 +151,37 @@ Integrated only after coordinator reruns:
 
 Agent B head is now `5f62b4450a99ac052b546a4565df558f579f47f8`. `cancel()` still looks up a stored record, and the live query stores that record when it returns. Agent B was not edited.
 
+## Later continuation after `6be924f`
+
+Integrated only after coordinator reruns on the worker trees:
+
+- `f6001b2`: a complete leftover `native.tmp` is finished when `native.json` is missing, and recovered after an unreadable settings file is set aside. A readable committed file still wins.
+- `55b79eb`: the orb window can call `orb_nudge` and `orb_drag_cancel`. Keyboard placement clamps and remembers the display. Cancel restores the drag origin. `orb_expand` can resize without taking focus.
+- `71e3579`: a signed-out research search sends no empty bearer, redacts engine error secrets, and drops a result that arrives after sign-out.
+- `29c642e`: native session save, load, and clear are serialized. A late clear cannot wipe a newer sign-in, and a late save cannot restore a signed-out token. `sessionAuthorization()` fails closed.
+- `36a9f65`: a failed Android permission read no longer turns an existing Safety grant off, and a 401 during follow signs out without inventing completion.
+- `7ef9d9b`: Voice settings map Hinglish through `engineSpeechCode`, the same Hindi pack dictation uses.
+- `7d94210`: the collapsed native orb keeps a visible Stop while listening, and arrow keys call `orb_nudge`.
+
+Coordinator follow-through `e4f900f`: Escape and pointer cancel call `orb_drag_cancel` and do not finish the drag as a snap. Research requests use `sessionAuthorization()`.
+
+| Check | Result |
+| --- | --- |
+| Worker-tree `cargo test --bin vayu-desktop` on `8b00e1f` | 38 passed, 0 failed, 38 ignored. Isolated `a_stop_request_ends_the_step` passed 5 times. The Stop line itself was not changed. The unit test now creates the delayed ticket before Stop. |
+| Integrated `cargo test --bin vayu-desktop` | 38 passed, 0 failed, 38 ignored |
+| Worker-tree and integrated Android `testDebugUnitTest --offline --rerun-tasks` | 87 tests, 0 failures, 1 skipped. The 15 second follow-disconnect wait was not changed. |
+| Worker-tree and integrated `voice_gates.mjs` | 50 passed. Wake stayed off. No microphone. |
+| Integrated `security_client.mjs` | 13 passed |
+| Integrated `security_native.mjs` | 5 passed, including presentation masking |
+| Integrated `session_state.mjs` | First run failed only the first case on the existing 5 second navigation timeout. Rerun: 18 passed, including native-orb arrow keys, collapsed Stop, and Escape drag cancel. Timeout was not raised. |
+| `hinglish_settings.mjs` on `http://127.0.0.1:1420` | Passed. The integrated `SettingsCenter.tsx` hash matches that client. A later run against `http://127.0.0.1:1421` showed `Engine unreachable` because that origin is not in the disposable engine CORS list. |
+| Windows live suite | Not rerun. Typing, click, Undo, and the live Stop path were not changed. The 100 ms gate stays. |
+| Native orb window, microphone, and installed app | Not observed. The installed app was not rebuilt. |
+
+Android AT-306 inspection: `MainActivity.onStop()` already calls `stopVoice()`. Capture cannot stay active after the main window hides, so the overlay is not a listening surface. No notification Stop-listening action was added. AT-306 was not marked verified.
+
+Agent B head is now `bee594b47e0b5dd65f8dc84c7d8a5e771138b2b9`. `cancel()` still looks up `_records` and raises `research_not_found` when the record is absent. The live query still writes `_records[rid]` after the provider work returns. Agent B was not edited.
+
 ## Next independent action
 
 Continue the next hardware-independent defect in each module. Leave device certification, real presentation mode, and Agent C inspection open. Release stays **NOT READY**.
