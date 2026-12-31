@@ -1,3 +1,26 @@
+# Early acceptance checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
+
+| Check | Current observation |
+|---|---|
+| AT-002 | The working tree was clean at `b3d93a7` before this record |
+| AT-003 browser | The browser workspace showed Conversation after pairing. Native first launch was not repeated |
+| AT-004 | The Android emulator stayed offline, so first launch was not run |
+| AT-009 | System theme was selected while the browser reported a light color scheme. The page dark flag stayed false. The OS theme was not changed |
+| AT-010 | At 130 percent text, a two-line draft survived a resize to 320 px |
+| AT-012 | After the offline check, Tab moved focus to Speech language. A full keyboard path was not repeated |
+| AT-014 | At 320 px the document scroll width stayed 320 |
+| AT-016 | The two-line draft stayed after the resize |
+| AT-017 | After the browser went offline, the draft stayed and the page showed Offline |
+| AT-018 | No physical microphone meter was observed |
+| AT-019 | Dictate asked to enable Microphone and Voice in Permissions. The page did not enter Listening |
+| AT-020 | Microphone revoke during capture was not run |
+| AT-021 | Only the system default microphone was listed |
+| AT-025 | A non-WAV body returned 422 `invalid_audio_format`. The English fixture transcribed as `Please open my calendar.` and was not stored. Health stayed 200 |
+
+---
+
 # Outage, security, backup and documentation checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. Nothing was deployed.
