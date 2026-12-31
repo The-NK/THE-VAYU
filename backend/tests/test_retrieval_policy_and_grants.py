@@ -2385,12 +2385,12 @@ def test_usage_budget_reservation_and_unknown_cost(world):
     assert blocked["within_budget"] is False
     completed = owner.post(
         f"/owner/spend/reserve/{reserved['reservation_id']}/complete",
-        json={"actual_tokens": 800, "prompt_tokens": 500, "output_tokens": 300},
+        json={"actual_tokens": 800, "input_tokens": 500, "output_tokens": 300},
     ).json()
     assert completed["reconciled"] is True
     after = owner.get("/owner/usage").json()
     assert after["reserved_usd"] == 0
-    assert after["usage_breakdown"]["prompt_tokens"] == 500
+    assert after["usage_breakdown"]["input_tokens"] == 500
     assert after["usage_breakdown"]["cache_tokens"] is None
     fallback = owner.get("/owner/spend/fallback").json()
     assert fallback["authorized"] is False

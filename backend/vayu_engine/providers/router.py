@@ -222,7 +222,7 @@ class ProviderRouter:
         self._reserved_usd: float = 0.0
         self._reservations: dict[str, dict[str, Any]] = {}
         self._usage_breakdown: dict[str, int | None] = {
-            "prompt_tokens": None,
+            "input_tokens": None,
             "output_tokens": None,
             "cache_tokens": None,
             "tool_tokens": None,
@@ -1219,7 +1219,7 @@ class ProviderRouter:
         reservation_id: str,
         *,
         actual_tokens: int | None = None,
-        prompt_tokens: int | None = None,
+        input_tokens: int | None = None,
         output_tokens: int | None = None,
         cache_tokens: int | None = None,
         tool_tokens: int | None = None,
@@ -1235,7 +1235,7 @@ class ProviderRouter:
         self._estimated_spend_usd += actual
         self._daily_spend_usd += actual
         for key, value in {
-            "prompt_tokens": prompt_tokens,
+            "input_tokens": input_tokens,
             "output_tokens": output_tokens,
             "cache_tokens": cache_tokens,
             "tool_tokens": tool_tokens,

@@ -319,7 +319,7 @@ class SpendPreviewRequest(BaseModel):
 class SpendCompleteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     actual_tokens: int | None = Field(default=None, ge=0, le=100000)
-    prompt_tokens: int | None = Field(default=None, ge=0, le=100000)
+    input_tokens: int | None = Field(default=None, ge=0, le=100000)
     output_tokens: int | None = Field(default=None, ge=0, le=100000)
     cache_tokens: int | None = Field(default=None, ge=0, le=100000)
     tool_tokens: int | None = Field(default=None, ge=0, le=100000)
@@ -1268,7 +1268,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             return runtime.providers.complete_reservation(
                 reservation_id,
                 actual_tokens=req.actual_tokens,
-                prompt_tokens=req.prompt_tokens,
+                input_tokens=req.input_tokens,
                 output_tokens=req.output_tokens,
                 cache_tokens=req.cache_tokens,
                 tool_tokens=req.tool_tokens,
