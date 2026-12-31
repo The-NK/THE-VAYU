@@ -43,7 +43,7 @@ import javax.net.ssl.SSLException
  * while still enforcing LocalSafetyGuard invariants on-device.
  */
 class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BASE_URL) {
-    enum class PairResult { PAIRED, UPGRADE, REJECTED, UNTRUSTED, UNREACHABLE }
+    enum class PairResult { PAIRED, UPGRADE, REJECTED, CONSUMED, EXPIRED, WRONG_ACCOUNT, UNTRUSTED, UNREACHABLE }
 
     private class RejectedException(val code: Int) : java.io.IOException("Engine rejected request")
 
@@ -119,7 +119,13 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                 PairResult.PAIRED
             }
         } catch (e: RejectedException) {
-            if (e.code == 426) PairResult.UPGRADE else PairResult.REJECTED
+            when (e.code) {
+                426 -> PairResult.UPGRADE
+                409 -> PairResult.CONSUMED
+                410 -> PairResult.EXPIRED
+                403 -> PairResult.WRONG_ACCOUNT
+                else -> PairResult.REJECTED
+            }
         } catch (_: SSLException) {
             PairResult.UNTRUSTED
         } catch (_: Exception) {
@@ -180,7 +186,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             TaskFeedItem(
                 taskId = "offline_${UUID.randomUUID()}",
                 userInput = text,
-                status = TaskStage.FAILED,
+                status = TaskStage.UNCERTAIN,
                 summary = "Command unverified. Check activity before retrying.",
                 mode = mode
             )
@@ -215,7 +221,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                 TaskFeedItem(
                     taskId = taskId,
                     userInput = "",
-                    status = TaskStage.FAILED,
+                    status = TaskStage.UNCERTAIN,
                     summary = "Confirmation unverified. Check activity."
                 )
             }
@@ -235,7 +241,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             TaskFeedItem(
                 taskId = taskId,
                 userInput = "",
-                status = TaskStage.FAILED,
+                status = TaskStage.UNCERTAIN,
                 summary = "Plan execution unverified. Check activity."
             )
         }
