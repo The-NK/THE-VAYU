@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `4d44e58b2b1e0983cd78c0be85c630376aa207c6`
+- Tested source SHA: `f24429375d60063cf657cd03b95e77edadc0c890`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -589,6 +589,12 @@ Tested source SHA: bc86239724e5c36c053e79f48836f9a3d50224b2. Verification: ruff 
 The default fallback order stayed local rules. An unknown fallback model returned 422. An order of gpt-4o-mini then local rules skipped the unconfigured cloud model and returned 4 with paid_called false. An order of only gpt-4o-mini returned fallback_not_authorized. R18.07 still needs an authorized paid fallback order.
 
 Tested source SHA: 4d44e58b2b1e0983cd78c0be85c630376aa207c6. Verification: ruff clean; pytest **440 passed**; contract check 1125/1125 and 280/280. Pytest digest e6692c7cc5ce1cd69d99f8b09247b02ff51d88e550c86927f89fcc41564e4982. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1726, IMPLEMENTED_NOT_VERIFIED 623, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
+
+## Repair wave 68
+
+Backend CI failed on later checkpoints because two tests called git against the baseline commit. A shallow Actions checkout does not contain that object and returned exit 128. The Render blueprint test now compares the current render.yaml hash with the baseline hash. The inventory test now compares the central ledger hashes with the baseline hashes. Local pytest on this checkout finished 440 passed. The desktop sign-out poll race stays outside this branch.
+
+Tested source SHA: f24429375d60063cf657cd03b95e77edadc0c890. Verification: ruff clean; pytest **440 passed**; contract check 1125/1125 and 280/280. Pytest digest 6c48118d322933ea22ce12dc9c46364d5c422723fefa26ca4cf412e40386183b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1726, IMPLEMENTED_NOT_VERIFIED 623, VERIFIED 26, BLOCKED 5. Release stays **NOT READY**.
 
 ## Next executable action
 
