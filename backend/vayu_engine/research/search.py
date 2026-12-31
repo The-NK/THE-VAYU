@@ -165,6 +165,71 @@ def review_research_evidence(
     }
 
 
+_QUOTE_LIMIT = 240
+_UNIT_RE = re.compile(r"\b\d+(?:[.,]\d+)?\s*(ms|km|kg|percent|%)\b", re.IGNORECASE)
+
+
+def build_citations(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Cite only opened records with an https URL. Search snippets stay uncited."""
+    citations: list[dict[str, Any]] = []
+    for item in evidence:
+        if item.get("quarantined") or item.get("retrieval_status") != "opened":
+            continue
+        url = str(item.get("final_url") or item.get("url") or "")
+        if not url.startswith("https://"):
+            continue
+        quote = str(item.get("snippet") or "")
+        citations.append(
+            {
+                "source_id": str(item.get("source_id") or ""),
+                "url": url,
+                "title": str(item.get("title") or ""),
+                "quote": quote[:_QUOTE_LIMIT],
+                "truncated": len(quote) > _QUOTE_LIMIT,
+                "claim_basis": item.get("claim_basis") or "direct_observation",
+            }
+        )
+    return citations
+
+
+def support_research_claims(
+    answer_text: str,
+    evidence: list[dict[str, Any]],
+    citations: list[dict[str, Any]],
+    *,
+    jurisdiction: str,
+) -> dict[str, Any]:
+    """Tie the answer to evidence and flag figures, units, dates, and geography that the evidence does not contain."""
+    clean = [item for item in evidence if not item.get("quarantined")]
+    corpus = " ".join(f"{item.get('title', '')} {item.get('snippet', '')}" for item in clean).lower()
+    links = []
+    for item in clean:
+        snippet = str(item.get("snippet") or "")
+        shared = [token for token in re.findall(r"[a-z0-9]{3,}", snippet.lower()) if token in answer_text.lower()]
+        links.append(
+            {
+                "source_id": str(item.get("source_id") or ""),
+                "url": str(item.get("final_url") or item.get("url") or ""),
+                "supports_answer": bool(shared) or any(num in answer_text for num in _extract_numbers(snippet)),
+                "claim_basis": item.get("claim_basis") or "context_only",
+            }
+        )
+    units = [match.group(0).lower() for match in _UNIT_RE.finditer(answer_text or "")]
+    missing_units = [unit for unit in units if unit not in corpus]
+    geography_checked = jurisdiction not in {"", "unspecified"}
+    geography_supported = (not geography_checked) or jurisdiction.lower() in corpus
+    cited_urls = {item["url"] for item in citations}
+    return {
+        "links": links,
+        "citation_count": len(citations),
+        "snippet_only": bool(clean) and not citations,
+        "missing_units": missing_units,
+        "geography_checked": geography_checked,
+        "geography_supported": geography_supported,
+        "cited_urls": sorted(cited_urls),
+    }
+
+
 def synthesize_evidence_answer(
     evidence: list[dict[str, Any]], conflict_detected: bool
 ) -> str:
@@ -799,6 +864,26 @@ class ResearchEngine:
                 (uncertainty_note + " " if uncertainty_note else "")
                 + "High-stakes question kept non-definitive because no primary source was checked."
             )
+        citations = build_citations(clean_evidence)
+        jurisdiction = plan_research_query(clean_query, freshness_days=freshness_days)["jurisdiction"]
+        claim_support = support_research_claims(
+            answer_text,
+            evidence,
+            citations,
+            jurisdiction=jurisdiction,
+        )
+        if claim_support["snippet_only"]:
+            uncertainty_note = (
+                (uncertainty_note + " " if uncertainty_note else "")
+                + "Search snippets were kept as context and were not cited as opened evidence."
+            )
+        if claim_support["missing_units"] or (
+            claim_support["geography_checked"] and not claim_support["geography_supported"]
+        ):
+            uncertainty_note = (
+                (uncertainty_note + " " if uncertainty_note else "")
+                + "A figure unit or place name in the question was not found in the retrieved evidence."
+            )
 
         record = {
             "research_id": rid,
@@ -859,6 +944,8 @@ class ResearchEngine:
                 "event_year": review["event_year"],
             },
             "evidence": evidence,
+            "citations": citations,
+            "claim_support": claim_support,
             "inaccessible": inaccessible,
             "conflict_detected": conflict_detected,
             "injection_quarantined_count": injection_count,
@@ -953,12 +1040,22 @@ class ResearchEngine:
             if scoped_ev
             else "All sources were excluded or quarantined; no answer synthesized."
         )
+        citations = build_citations(scoped_ev)
+        jurisdiction = str((rec.get("query_plan") or {}).get("jurisdiction") or "unspecified")
+        claim_support = support_research_claims(
+            answer_text,
+            scoped_ev,
+            citations,
+            jurisdiction=jurisdiction,
+        )
         new_rec = {
             **rec,
             "revision_id": next_rev,
             "pinned_source_ids": pinned,
             "excluded_source_ids": sorted(excluded),
             "evidence": scoped_ev,
+            "citations": citations,
+            "claim_support": claim_support,
             "answer": {
                 "text": answer_text,
                 "grounded": bool(scoped_ev),

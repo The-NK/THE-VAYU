@@ -14,7 +14,11 @@ from fastapi.testclient import TestClient
 from vayu_engine.api.app import create_app
 from vayu_engine.config import VayuConfig
 from vayu_engine.research.retrieval import PublicSourceRetriever, _SafeRedirectHandler
-from vayu_engine.research.search import ResearchSecurityError, validate_research_url
+from vayu_engine.research.search import (
+    ResearchSecurityError,
+    build_citations,
+    validate_research_url,
+)
 
 OWNER_KEY = "O" * 36
 USER_KEY = "U" * 36
@@ -408,3 +412,58 @@ def test_duplicate_research_url_is_opened_once(world):
     assert len(result["evidence"]) == 1
     assert result["evidence"][0]["claim_basis"] == "direct_observation"
     assert secret not in str(result)
+    assert result["citations"][0]["url"] == "https://docs.example.test/latency"
+    assert result["claim_support"]["snippet_only"] is False
+
+
+def test_fixture_snippets_are_not_citations_and_claims_stay_linked(world):
+    _cfg, _app, owner, _other, _user = world
+    conflict = owner.post(
+        "/research/query",
+        json={"query": "Estimate study in India", "test_fixture": "conflict"},
+    ).json()
+    assert conflict["citations"] == []
+    assert conflict["claim_support"]["snippet_only"] is True
+    assert conflict["claim_support"]["geography_checked"] is True
+    assert conflict["claim_support"]["geography_supported"] is False
+    linked = {item["source_id"] for item in conflict["claim_support"]["links"] if item["supports_answer"]}
+    assert linked == {"fix:cnf-a", "fix:cnf-b"}
+    assert "were not cited as opened evidence" in (conflict["uncertainty_note"] or "")
+    wrong = owner.post(
+        "/research/query",
+        json={
+            "query": "Quarterly report",
+            "test_fixture": "wrong_number",
+            "proposed_answer": "Reported latency was 999 ms.",
+        },
+    ).json()
+    assert "999" in wrong["answer"]["claim_verification"]["unverified_numbers"]
+    assert wrong["claim_support"]["missing_units"] == ["999 ms"]
+    revised = owner.post(
+        f"/research/{conflict['research_id']}/sources",
+        json={"exclude_ids": ["fix:cnf-b"]},
+    ).json()
+    assert revised["citations"] == []
+    assert {item["source_id"] for item in revised["claim_support"]["links"]} == {"fix:cnf-a"}
+    long_quote = "opened passage " * 30
+    cited = build_citations(
+        [
+            {
+                "retrieval_status": "opened",
+                "final_url": "https://docs.example.test/long",
+                "title": "Long",
+                "snippet": long_quote,
+                "source_id": "long",
+                "claim_basis": "direct_observation",
+            },
+            {
+                "url": "https://docs.example.test/snippet",
+                "title": "Snippet",
+                "snippet": "search snippet only",
+                "source_id": "snippet",
+            },
+        ]
+    )
+    assert len(cited) == 1
+    assert cited[0]["truncated"] is True
+    assert len(cited[0]["quote"]) == 240
