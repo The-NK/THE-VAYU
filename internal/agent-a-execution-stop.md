@@ -1,0 +1,19 @@
+# Agent A execution-stop record
+
+This record uses observed evidence only. Release stays **NOT READY**.
+
+## Observed stops
+
+1. Earlier recovery summary for this assignment recorded that the previous Agent A (`bc-eac81c76-c824-432b-9b5e-14e3dcf13c3f`) stopped because of quota exhaustion. This run's event log does not contain that earlier quota event.
+2. This run (`bc-87cf2c7e-ded4-4354-9339-c32e5ee8be14`) was continued more than once after context compaction. Those continuations are recorded in the conversation itself.
+3. After recovery, the turn that created PR #10 ended with a handoff. At that moment `docs/parallel/native-ledger.csv` still had 2329 `NOT_RUN` rows, including 1370 Agent A lead rows. The run event log for this agent contains one event: pull request #10 created. It contains no quota, timeout, kill, or setup-failure event.
+4. The Linux probe worker `bc-e45fd53d-fa4c-5bd6-b40a-b0a5563ea5d7` finished and then stayed idle. No next package was assigned before that handoff turn ended.
+5. Agent B research cancel remains a dependency blocker. On `origin/cursor/intelligence-backend-3fc5` at `8ac1677`, `cancel()` still requires a stored record, and records are written after the provider returns.
+6. Hardware limits already observed, and not re-probed in this continuation: one display, no microphone, no Android device, firmware virtualization false, no `/dev/kvm` on the probed Ubuntu worker, no Docker, no self-hosted workers.
+
+## Resume point
+
+- Branch: `cursor/native-product-agent-a-be14`
+- PR: https://github.com/The-NK/THE-VAYU/pull/10
+- Head at the start of this continuation: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
+- Immediate resume action: finish the five module packages, integrate validated commits, rerun the tests those changes affect, and update PR #10.
