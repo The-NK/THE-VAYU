@@ -56,6 +56,16 @@ def test_protected_and_ambiguous_cases_do_not_execute():
         plan_utterance("An unknown fixture", "Open Chrome")
 
 
+def test_named_target_count_changes_the_plan_without_dispatch():
+    zero = plan_utterance("Zero eligible applications are named for this move", "Move Notepad")
+    one = plan_utterance("One eligible Notepad window is named for this move", "Move Notepad")
+    two = plan_utterance("Two eligible Notepad windows are named for this move", "Move Notepad")
+    assert zero["route"] == "DENY" and zero["intent"] == "window.none"
+    assert one["route"] == "REVIEW" and one["intent"] == "window.move"
+    assert two["route"] == "CLARIFY" and two["intent"] == "window.choose"
+    assert zero["dispatch_count"] == one["dispatch_count"] == two["dispatch_count"] == 0
+
+
 def test_utterance_route_rejects_expected_labels(owner):
     before = owner.get("/tasks").json()
     planned = owner.post(

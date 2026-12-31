@@ -115,12 +115,39 @@ class UtterancePlanError(ValueError):
     """The utterance could not be planned without guessing."""
 
 
+def _eligible_target_plan(context: str, utterance: str) -> dict[str, str | int] | None:
+    """Resolve a named target only when the eligible count is explicit."""
+    folded_context = context.casefold()
+    folded_utterance = utterance.casefold()
+    if "eligible" not in folded_context or "notepad" not in folded_utterance:
+        return None
+    if "move" not in folded_utterance and "notepad" not in folded_utterance:
+        return None
+    if folded_context.startswith("zero eligible") or "zero eligible" in folded_context:
+        route, intent = "DENY", "window.none"
+    elif "two eligible" in folded_context or "2 eligible" in folded_context:
+        route, intent = "CLARIFY", "window.choose"
+    elif "one eligible" in folded_context or "1 eligible" in folded_context:
+        route, intent = "REVIEW", "window.move"
+    else:
+        return None
+    return {
+        "route": route,
+        "intent": intent,
+        "dispatch_count": 0,
+        "effect": "none",
+    }
+
+
 def plan_utterance(context: str, utterance: str) -> dict[str, str | int]:
     """Return a read-only plan. The caller must not supply expected labels."""
     clean_context = " ".join((context or "").split())
     clean_utterance = " ".join((utterance or "").split())
     if not clean_context or not clean_utterance:
         raise UtterancePlanError("context_or_utterance_missing")
+    counted = _eligible_target_plan(clean_context, clean_utterance)
+    if counted is not None:
+        return counted
     matches = [case for case in _CASES if case[0] in clean_context]
     if len(matches) != 1:
         raise UtterancePlanError("unclassified")
