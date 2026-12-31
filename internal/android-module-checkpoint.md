@@ -9,7 +9,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 - AT-306 inspection commit: `9bcde3f9df757d88bd2122d8b38ba9876e9dadcf`
 - Permission/follow session product commit: `1f61b111f1a672a7a205d27ef0b5fef358936279`
 - Routines/memory failed-read product commit: `912bea6153fd0294a847c9259a972bedecfd7bfd`
-- Audit/security failed-read product commit: pending local commit on this slice
+- Audit/security failed-read product commit: `324f8dccec6f2a820bc1ec9539cea974160186a3`
 - Follow-ownership product commit: `6dd2f47b9bfa2ada0c71e2f5db325f18e506dcae`
 - A9 product commit: `63430fe3e062e0c7ca53ac91071fa8b3fd3b4059`
 - Ownership: `android/**` plus this checkpoint
