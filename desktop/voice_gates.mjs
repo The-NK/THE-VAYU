@@ -59,6 +59,14 @@ async function stubEngine(page, extra = {}) {
     else if (path === "/voice/transcribe") {
       extra.uploads = (extra.uploads || 0) + 1;
       if (extra.holdTranscribe) await extra.holdTranscribe;
+      if (extra.failTranscribe) {
+        return route.fulfill({
+          status: extra.failTranscribe,
+          headers: CORS,
+          contentType: "application/json",
+          body: JSON.stringify({ detail: extra.failDetail || "recognizer crashed" }),
+        });
+      }
       body = { text: extra.transcript || "engine speech" };
     } else if (path === "/pairing" && req.method() === "DELETE") body = { ok: true };
     await route.fulfill({
@@ -70,9 +78,12 @@ async function stubEngine(page, extra = {}) {
   });
 }
 
-async function installSpeech(page, { muted = false, noGum = false, deny = false } = {}) {
+async function installSpeech(
+  page,
+  { muted = false, noGum = false, deny = false, handsFree = false, devices = null } = {},
+) {
   await page.addInitScript(
-    ({ muted, noGum, deny }) => {
+    ({ muted, noGum, deny, handsFree, devices }) => {
       class FakeRec {
         lang = "en-US";
         interimResults = true;
@@ -94,6 +105,26 @@ async function installSpeech(page, { muted = false, noGum = false, deny = false 
       const audio = new AudioContext();
       const dest = audio.createMediaStreamDestination();
       window.__tracks = [];
+      window.__gum = [];
+      window.__deviceId = devices?.[0]?.deviceId || "";
+      window.__tone = () => {
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        gain.gain.value = 0.4;
+        osc.frequency.value = 440;
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start();
+        window.__osc = osc;
+      };
+      window.__silence = () => {
+        window.__osc?.stop();
+        window.__osc = null;
+      };
+      if (devices) {
+        navigator.mediaDevices.enumerateDevices = async () =>
+          devices.map((d) => ({ ...d, groupId: "g", toJSON() { return this; } }));
+      }
       if (noGum) {
         Object.defineProperty(navigator, "mediaDevices", {
           configurable: true,
@@ -104,7 +135,12 @@ async function installSpeech(page, { muted = false, noGum = false, deny = false 
           throw new DOMException("denied", "NotAllowedError");
         };
       } else {
-        navigator.mediaDevices.getUserMedia = async () => {
+        navigator.mediaDevices.getUserMedia = async (constraints) => {
+          const wanted = constraints?.audio?.deviceId?.exact || "";
+          window.__gum.push(wanted || "default");
+          if (wanted && window.__deviceId && wanted !== window.__deviceId) {
+            throw new DOMException("missing", "NotFoundError");
+          }
           const stream = dest.stream.clone();
           stream.getAudioTracks().forEach((t) => window.__tracks.push(t));
           return stream;
@@ -116,10 +152,12 @@ async function installSpeech(page, { muted = false, noGum = false, deny = false 
           version: 1,
           onboardingCompleted: true,
           micMuted: muted,
+          voiceMode: handsFree ? "hands_free" : "push_to_talk",
+          handsFreeConsented: !!handsFree,
         }),
       );
     },
-    { muted, noGum, deny },
+    { muted, noGum, deny, handsFree, devices },
   );
 }
 
