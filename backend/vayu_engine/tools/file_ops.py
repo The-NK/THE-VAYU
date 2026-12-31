@@ -114,6 +114,59 @@ def _resolve_in_jail(root: Path, rel_posix: str) -> Path:
     return resolved
 
 
+def _id_store_path(base: Path) -> Path:
+    folder = base / ".vayu_stage"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / "file_ids.json"
+
+
+def _load_ids(base: Path) -> dict[str, str]:
+    path = _id_store_path(base)
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return {str(key): str(value) for key, value in dict(data).items()}
+
+
+def _save_ids(base: Path, mapping: dict[str, str]) -> None:
+    _id_store_path(base).write_text(json.dumps(mapping, sort_keys=True), encoding="utf-8")
+
+
+def stable_file_id(base: Path, rel_posix: str) -> str:
+    mapping = _load_ids(base)
+    current = mapping.get(rel_posix)
+    if current:
+        return current
+    assigned = "f_" + uuid.uuid4().hex[:12]
+    mapping[rel_posix] = assigned
+    _save_ids(base, mapping)
+    return assigned
+
+
+def resolve_file_id(root: Path, file_id: str) -> str:
+    base = root.resolve()
+    mapping = _load_ids(base)
+    for rel, stored in mapping.items():
+        if stored == file_id:
+            target = base / rel
+            if target.is_file():
+                return rel
+            raise FileOperationError("file_id_path_missing")
+    raise FileOperationError("file_id_unknown")
+
+
+def remember_file_moves(base: Path, pairs: list[tuple[str, str]]) -> None:
+    mapping = _load_ids(base)
+    moved = {src: mapping.pop(src) for src, _dst in pairs if src in mapping}
+    for src, dst in pairs:
+        file_id = moved.get(src) or mapping.get(dst) or ("f_" + uuid.uuid4().hex[:12])
+        mapping[dst] = file_id
+    _save_ids(base, mapping)
+
+
 def _file_id(rel_posix: str) -> str:
     return "f_" + hashlib.sha256(rel_posix.encode("utf-8")).hexdigest()[:12]
 
@@ -157,7 +210,7 @@ def list_authorized_files(
                 continue
             items.append(
                 {
-                    "file_id": _file_id(rel),
+                    "file_id": stable_file_id(base, rel),
                     "relpath": rel,
                     "name": fname,
                     "size_bytes": st.st_size,
@@ -227,8 +280,10 @@ class BulkFileOperationManager:
             op = str(raw.get("op") or "rename").strip().lower()
             if op not in {"rename", "move"}:
                 raise FileOperationError(f"unsupported_op:{op}")
-            raw_src = str(raw.get("source") or "")
+            raw_src = str(raw.get("source") or raw.get("file_id") or "")
             raw_dst = str(raw.get("destination") or "")
+            if raw_src.startswith("f_") and "/" not in raw_src and "\\" not in raw_src:
+                raw_src = resolve_file_id(base, raw_src)
             try:
                 src = _normalize_rel(raw_src)
                 dst = _normalize_rel(raw_dst)
@@ -319,7 +374,7 @@ class BulkFileOperationManager:
                     "op": op,
                     "source": src,
                     "destination": dst,
-                    "file_id": _file_id(src),
+                    "file_id": stable_file_id(base, src),
                     "ok": True,
                 }
             )
@@ -603,6 +658,7 @@ class BulkFileOperationManager:
             cleanup = self._run_two_phase_moves(
                 base, pairs, account_id, {it["source"]: it["source_sha256"] for it in items}
             )
+            remember_file_moves(base, pairs)
 
             batch_id = f"fbatch_{uuid.uuid4().hex[:10]}"
             batch = {
@@ -661,6 +717,7 @@ class BulkFileOperationManager:
                     raise FileOperationError(f"rollback_destination_collision:{orig_dst}")
 
             cleanup = self._run_two_phase_moves(base, reverse_pairs, account_id, batch["digests"])
+            remember_file_moves(base, reverse_pairs)
             with self._lock:
                 batch["rolled_back"] = True
 

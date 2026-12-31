@@ -73,6 +73,7 @@ from vayu_engine.tools.file_ops import (
     FileOperationError,
     FileSecurityError,
     list_authorized_files,
+    resolve_file_id,
 )
 from vayu_engine.tools.notes_store import NotesAndConversationsStore
 from vayu_engine.tools.registry import ToolRegistry
@@ -603,6 +604,7 @@ class GenerateArtifactRequest(BaseModel):
     content: str = Field(default="", max_length=12000)
     format: str = Field(default="md", pattern="^(md|txt|json|csv)$")
     research_id: str | None = Field(default=None, max_length=40)
+    overwrite: bool = False
 
 
 class TutorRequest(BaseModel):
@@ -1503,6 +1505,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     ) -> dict[str, Any]:
         return list_authorized_files(_authorized_files_root(request), pattern=pattern, max_items=max_items)
 
+    @app.get("/files/resolve")
+    def api_resolve_file(request: Request, file_id: str = Query(min_length=3, max_length=40)) -> dict[str, Any]:
+        try:
+            rel = resolve_file_id(_authorized_files_root(request), file_id)
+        except FileOperationError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        return {"file_id": file_id, "relpath": rel}
+
     @app.post("/files/bulk/preview")
     def api_files_bulk_preview(req: BulkFilePreviewRequest, request: Request) -> dict[str, Any]:
         try:
@@ -1639,6 +1649,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 title=req.title,
                 content=req.content,
                 fmt=req.format,
+                overwrite=req.overwrite,
             )
             if req.research_id:
                 record = runtime.research.get(req.research_id, account_id=req_account(request))

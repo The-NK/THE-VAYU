@@ -114,8 +114,11 @@ def test_ax211_draft_memory_and_export_stay_with_owner(tmp_path, monkeypatch):
     assert generated.status_code == 200
     assert owner_export.read_bytes() == before_bytes
     assert b"OWNER-EXPORT-MARKER" in before_bytes
-    b_export = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/owner-export.md"
-    assert b"B-GENERATE" in b_export.read_bytes()
+    b_generated = (
+        app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / generated.json()["path"]
+    )
+    assert b"B-GENERATE" in b_generated.read_bytes()
+    assert generated.json()["separated_from_original"] is True
 
     assert app.state.vayu.memory.export_all("owner")["preferences"] == before_prefs
     assert app.state.vayu.notes_store.list_notes(account_id="owner") == before_notes

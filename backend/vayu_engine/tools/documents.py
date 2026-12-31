@@ -72,6 +72,7 @@ def generate_artifact(
     title: str,
     content: str,
     fmt: str = "md",
+    overwrite: bool = False,
 ) -> dict[str, Any]:
     """Generate a sandbox artifact and verify its integrity by SHA-256 read-back."""
     clean_fmt = fmt.strip().lower().lstrip(".")
@@ -84,6 +85,16 @@ def generate_artifact(
         raise ValueError("artifact_path_required")
     if not clean_rel.lower().endswith(f".{clean_fmt}"):
         clean_rel = f"{clean_rel}.{clean_fmt}"
+    requested = clean_rel
+    target = sandbox.resolve_safe_path(clean_rel)
+    separated = False
+    if target.exists() and not overwrite:
+        stem = Path(clean_rel)
+        candidate = f"{stem.with_suffix('').as_posix()}.generated{stem.suffix}"
+        if sandbox.resolve_safe_path(candidate).exists():
+            raise ValueError("overwrite_requires_approval")
+        clean_rel = candidate
+        separated = True
 
     body = content
     if clean_fmt == "md" and title and not body.lstrip().startswith("#"):
@@ -105,6 +116,9 @@ def generate_artifact(
 
     return {
         "path": clean_rel,
+        "requested_path": requested,
+        "separated_from_original": separated,
+        "overwritten": bool(overwrite and not separated),
         "format": clean_fmt,
         "title": title,
         "size_bytes": len(read_back),
