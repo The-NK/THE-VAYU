@@ -2858,3 +2858,46 @@ def test_slides_keep_narrative_notes_and_single_slide_regeneration(world):
     updated = (app.state.vayu.sandbox.workspace_dir / "talk.html").read_text(encoding="utf-8")
     assert "One point" in updated
     assert "Updated chart" in updated
+
+
+def test_code_assist_stays_scoped_static_and_draft_only(world):
+    _cfg, app, owner, _other, _user = world
+    project = app.state.vayu.tools.sandbox_for_account("owner").workspace_dir / "projects" / "assist"
+    project.mkdir(parents=True)
+    (project / "main.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+    listed = owner.post("/code/inspect", json={"project_name": "assist", "action": "list"}).json()
+    assert listed["files"] == ["main.py"]
+    assert listed["supported_runtime"] == "Python >=3.11"
+    assert "fastapi" in listed["dependencies"]
+    escaped = owner.post(
+        "/code/inspect",
+        json={"project_name": "assist", "action": "read", "relative_file": "../outside.py"},
+    )
+    assert escaped.status_code == 403
+    explained = owner.post(
+        "/code/inspect",
+        json={"project_name": "assist", "action": "explain", "relative_file": "main.py"},
+    ).json()
+    assert explained["analysis_kind"] == "static"
+    assert explained["execution_results"] is None
+    assert explained["tests_run"] is False
+    refused = owner.post("/code/inspect", json={"project_name": "assist", "action": "execute"})
+    assert refused.status_code == 403
+    reset = owner.post("/code/inspect", json={"project_name": "assist", "action": "reset"})
+    assert reset.status_code == 403
+    preview = owner.post(
+        "/code/inspect",
+        json={
+            "project_name": "assist",
+            "action": "diff_preview",
+            "relative_file": "main.py",
+            "proposed_patch": "api_key = 'supersecretvalue'\n",
+        },
+    ).json()
+    assert preview["secrets_detected"] is True
+    assert "supersecretvalue" not in preview["preview"]
+    assert preview["rollback_plan"]
+    assert preview["draft"] is True
+    assert preview["repository_modified"] is False
+    assert preview["synthetic_inputs_run"] is False
+    assert (project / "main.py").read_text(encoding="utf-8") == "def add(a, b):\n    return a + b\n"

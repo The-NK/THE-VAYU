@@ -11,7 +11,22 @@ from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
 
 _SAFE_PROJECT_RE = re.compile(r"^[a-zA-Z0-9_-]{1,48}$")
 _FORBIDDEN_CODE_ACTIONS = frozenset(
-    {"commit", "merge", "push", "deploy", "force_push", "execute", "shell", "test", "build"}
+    {
+        "commit",
+        "merge",
+        "push",
+        "deploy",
+        "force_push",
+        "reset",
+        "clean",
+        "execute",
+        "shell",
+        "test",
+        "build",
+    }
+)
+_SECRET_RE = re.compile(
+    r"(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}['\"]|sk-[A-Za-z0-9]{8,}"
 )
 _FUNC_RE = re.compile(r"^\s*(?:def|class|function)\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
 _TRACE_RE = re.compile(
@@ -70,6 +85,9 @@ def inspect_scoped_project(
             "files": files[:100],
             "count": len(files),
             "requires_approval_for_writes": True,
+            "supported_runtime": "Python >=3.11",
+            "dependencies": ["fastapi", "pydantic", "cryptography"],
+            "repository_modified": False,
         }
 
     if act == "read":
@@ -110,6 +128,9 @@ def inspect_scoped_project(
             "selected_files": [target.relative_to(project_root).as_posix()],
             "other_files_read": [],
             "tests_run": False,
+            "analysis_kind": "static",
+            "execution_results": None,
+            "repository_modified": False,
         }
 
     if act == "diagnose":
@@ -152,6 +173,8 @@ def inspect_scoped_project(
             current_sha = hashlib.sha256(current_bytes).hexdigest()
             current_text = current_bytes.decode("utf-8", errors="replace")
         proposal = proposed_patch or ""
+        secret_hit = bool(_SECRET_RE.search(proposal))
+        preview = "[secret redacted]" if secret_hit else proposal[:8000]
         return {
             "project": proj,
             "exists": True,
@@ -166,7 +189,16 @@ def inspect_scoped_project(
             "tests_note": "No project tests were run. Coding execution is not enabled.",
             "affected_files": [relative_file] if relative_file else [],
             "expected_behavior": (expected_behavior or "")[:400],
-            "preview": proposal[:8000],
+            "preview": preview,
+            "secrets_detected": secret_hit,
+            "analysis_kind": "static",
+            "execution_results": None,
+            "minimal_change": True,
+            "rollback_plan": "Leave the current file unchanged. Discard the preview.",
+            "synthetic_inputs_run": False,
+            "synthetic_note": "No isolated runner is present. Synthetic examples were not executed.",
+            "draft": True,
+            "repository_modified": False,
             "message": "Preview only — no files modified and no git commit/push executed.",
         }
 
