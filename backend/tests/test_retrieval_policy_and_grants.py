@@ -2113,3 +2113,83 @@ def test_offline_search_keeps_provenance_and_honest_limits(world):
     usage = owner.get("/owner/usage").json()
     assert usage["search"]["call_limit"] == 0
     assert usage["search"]["calls_used"] >= 1
+
+
+def test_research_provenance_conflicts_and_source_revision(world):
+    _cfg, app, owner, _other, _user = world
+    conflict = owner.post(
+        "/research/query",
+        json={"query": "Estimate study", "test_fixture": "conflict"},
+    ).json()
+    assert conflict["conflict_detected"] is True
+    assert conflict["answer"]["text"].startswith("Conflicting sources.")
+    assert "does not pick one" in conflict["answer"]["conflict_explanation"]
+    item = conflict["evidence"][0]
+    assert item["published_at"]
+    assert conflict["retrieved_at"]
+    assert len(item["content_hash"]) == 64
+    assert item["snippet"]
+    assert len(item["snippet"]) <= 500
+    mirrored = owner.post(
+        "/research/query",
+        json={"query": "latency note", "test_fixture": "mirror"},
+    ).json()
+    kinds = {row["source_id"]: row["source_kind"] for row in mirrored["evidence"]}
+    assert kinds["fix:orig-1"] == "original"
+    assert kinds["fix:mir-1"] == "mirror"
+    revised = owner.post(
+        f"/research/{conflict['research_id']}/sources",
+        json={"pin_ids": ["fix:cnf-a"], "exclude_ids": ["fix:cnf-b"]},
+    ).json()
+    assert revised["revision_id"] == 2
+    assert {row["source_id"] for row in revised["evidence"]} == {"fix:cnf-a"}
+    assert revised["affected_claim_source_ids"] == ["fix:cnf-b"]
+    assert revised["unchanged_claim_source_ids"] == ["fix:cnf-a"]
+    injected = owner.post(
+        "/research/query",
+        json={"query": "article", "test_fixture": "injection"},
+    ).json()
+    assert injected["status"] == "quarantined"
+    assert injected["evidence"][0]["quarantined"] is True
+    passage = (
+        "Latency study passage with enough supporting words about latency and the study "
+        "so the opened document can be cited from the retrieved page."
+    )
+
+    class _Open:
+        def fetch(self, url, max_bytes_override=None):
+            del max_bytes_override
+            return {
+                "retrieval_status": "retrieved",
+                "main_text": passage,
+                "sections": [{"text": passage}],
+                "final_url": url,
+                "retrieved_at": "2026-12-01T00:00:00+00:00",
+                "published_at": "2026-11-01",
+            }
+
+    app.state.vayu.research.retriever = _Open()
+    opened = owner.post(
+        "/research/query",
+        json={
+            "query": "latency study",
+            "target_url": "https://docs.example.test/latency",
+            "force_refresh": True,
+        },
+    ).json()
+    assert opened["citations"]
+    assert len(opened["citations"][0]["quote"]) <= 240
+    owner.patch("/permissions/files.sandbox", json={"granted": True})
+    created = owner.post(
+        "/artifacts/generate",
+        json={
+            "relative_path": "provenance.md",
+            "title": "Provenance",
+            "content": "Summary from the research record.",
+            "format": "md",
+            "research_id": opened["research_id"],
+        },
+    ).json()
+    assert created["citations"][0]["url"] == "https://docs.example.test/latency"
+    assert created["evidence_refs"][0]["content_hash"]
+    assert created["evidence_refs"][0]["source_id"]

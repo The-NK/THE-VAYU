@@ -1405,6 +1405,22 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 created["research_id"] = record["research_id"]
                 created["retrieved_at"] = record.get("retrieved_at")
                 created["citation_urls"] = [item["url"] for item in record.get("citations") or []]
+                created["citations"] = [
+                    {
+                        "source_id": item.get("source_id"),
+                        "url": item.get("url"),
+                        "quote": str(item.get("quote") or "")[:240],
+                    }
+                    for item in record.get("citations") or []
+                ]
+                created["evidence_refs"] = [
+                    {
+                        "source_id": item.get("source_id"),
+                        "url": item.get("url"),
+                        "content_hash": item.get("content_hash"),
+                    }
+                    for item in record.get("evidence") or []
+                ]
                 created["provenance"] = "research_record"
             return created
         except KeyError as exc:

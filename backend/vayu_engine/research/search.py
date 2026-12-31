@@ -12,6 +12,7 @@ Security invariants:
 
 from __future__ import annotations
 
+import hashlib
 import html
 import ipaddress
 import json
@@ -123,6 +124,15 @@ def review_research_evidence(
             role = "unclassified"
         opened = row.get("retrieval_status") == "opened"
         row["source_role"] = role
+        host = str(row.get("domain") or urllib.parse.urlparse(str(row.get("url") or "")).hostname or "").lower()
+        if host.startswith("mirror.") or ".mirror." in host or str(row.get("trust_tier") or "") == "mirror":
+            row["source_kind"] = "mirror"
+        elif role == "secondary":
+            row["source_kind"] = "secondary_summary"
+        elif role == "primary":
+            row["source_kind"] = "original"
+        else:
+            row["source_kind"] = "unclassified"
         row["evidence_kind"] = "opened_passage" if opened else "search_snippet"
         row["claim_basis"] = "direct_observation" if opened else "context_only"
         published = str(row.get("published_at") or "")
@@ -776,6 +786,27 @@ class ResearchEngine:
                 ]
             elif test_fixture == "ssrf":
                 validate_research_url("http://169.254.169.254/latest/meta-data/")
+            elif test_fixture == "mirror":
+                raw_items = [
+                    {
+                        "title": "Official latency note",
+                        "url": "https://docs.example.org/latency",
+                        "domain": "docs.example.org",
+                        "snippet": "The official note records latency of 42 ms.",
+                        "published_at": now_iso,
+                        "source_id": "fix:orig-1",
+                        "trust_tier": "documentation",
+                    },
+                    {
+                        "title": "Official latency note",
+                        "url": "https://mirror.example.org/latency",
+                        "domain": "mirror.example.org",
+                        "snippet": "The official note records latency of 42 ms.",
+                        "published_at": now_iso,
+                        "source_id": "fix:mir-1",
+                        "trust_tier": "mirror",
+                    },
+                ]
             elif test_fixture == "freshness_mix":
                 old_ts = (datetime.now(UTC) - timedelta(days=400)).isoformat()
                 raw_items = [
@@ -1010,6 +1041,8 @@ class ResearchEngine:
                     "trust_tier": str(raw.get("trust_tier") or "web"),
                     "quarantined": quarantined,
                     "injection_flags": inj_hits,
+                    "content_hash": hashlib.sha256(safe_snippet.encode("utf-8")).hexdigest(),
+                    "retrieved_at": now_iso,
                 }
             )
 
@@ -1326,9 +1359,28 @@ class ResearchEngine:
             citations,
             jurisdiction=jurisdiction,
         )
+        previous_links = {
+            str(item.get("source_id") or ""): item
+            for item in (rec.get("claim_support") or {}).get("links") or []
+        }
+        next_links = {
+            str(item.get("source_id") or ""): item for item in claim_support.get("links") or []
+        }
+        affected = sorted(
+            source_id
+            for source_id in set(previous_links) | set(next_links)
+            if previous_links.get(source_id) != next_links.get(source_id)
+        )
+        unchanged = sorted(
+            source_id
+            for source_id in previous_links
+            if source_id in next_links and previous_links[source_id] == next_links[source_id]
+        )
         new_rec = {
             **rec,
             "revision_id": next_rev,
+            "affected_claim_source_ids": affected,
+            "unchanged_claim_source_ids": unchanged,
             "pinned_source_ids": pinned,
             "excluded_source_ids": sorted(excluded),
             "evidence": scoped_ev,
