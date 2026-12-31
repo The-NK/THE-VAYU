@@ -102,6 +102,15 @@ async function stubEngine(page, extra = {}) {
         retrieved_at: "2026-12-31T00:00:00Z",
         cached: false,
       };
+    } else if (path === "/research/fetch-url") {
+      extra.fetchStarted = (extra.fetchStarted || 0) + 1;
+      if (extra.holdFetch) await extra.holdFetch;
+      body = extra.fetchResult || {
+        url: "https://docs.python.org/3/",
+        title: extra.fetchTitle || "stub url title",
+        retrieval_status: "opened",
+        main_text: "stub url body",
+      };
     } else if (path.startsWith("/research/") && path.endsWith("/cancel")) {
       extra.cancelPosts = (extra.cancelPosts || 0) + 1;
       body = { research_id: path.split("/")[2], status: "cancelled" };
@@ -790,6 +799,17 @@ try {
     await pair(page);
     await page.getByRole("button", { name: "Dictate", exact: true }).click();
     await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    assert.equal(await page.getByText("Listening", { exact: true }).count(), 0);
+    assert.equal(
+      await page.evaluate(() => window.__tracks.some((t) => t.readyState === "live")),
+      false,
+    );
+    passed.push("Escape stops listening and releases stand-in tracks");
+
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
     await page.evaluate(() => {
       window.__rec.onresult({
         results: [Object.assign([{ transcript: "partial before stop" }], { isFinal: false })],
@@ -1066,6 +1086,57 @@ try {
     assert.equal(await page.getByText("escape late research answer").count(), 0);
     assert.equal(extra.cancelPosts, 0);
     passed.push("Escape stops the desktop research wait and ignores a late result");
+    await page.close();
+  }
+
+  {
+    let release;
+    const hold = new Promise((r) => {
+      release = r;
+    });
+    const extra = {
+      holdFetch: hold,
+      fetchTitle: "escape late url title",
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Public HTTPS URL").fill("https://docs.python.org/3/");
+    await page.getByRole("button", { name: "Read URL", exact: true }).click();
+    await page.getByRole("button", { name: "Reading…", exact: true }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Read URL", exact: true }).waitFor();
+    release();
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByText("escape late url title").count(), 0);
+    passed.push("Escape stops the desktop URL read and ignores a late preview");
+    await page.close();
+  }
+
+  {
+    const extra = { researchAnswer: "kept research answer" };
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").fill("kept query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByText("kept research answer").waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+    assert.equal(await page.getByText("kept research answer").count(), 1);
+    assert.equal(
+      await page.getByRole("alert").filter({ hasText: /Stopped waiting/i }).count(),
+      0,
+    );
+    passed.push("Escape after a finished search keeps the earlier result");
     await page.close();
   }
 

@@ -30,27 +30,23 @@ function isAbort(err: unknown) {
   );
 }
 
-async function queryResearch(
-  payload: {
-    query: string;
-    preset: "quick" | "standard" | "deep";
-    domain_filter: string;
-    freshness_days?: number;
-    limit: number;
-  },
+async function enginePost<T>(
+  path: string,
+  payload: unknown,
   signal: AbortSignal,
-): Promise<ResearchResult> {
+  timeoutMs: number,
+): Promise<T> {
   const url = new URL(ENGINE);
   if (
     url.protocol !== "https:" &&
     !["localhost", "127.0.0.1"].includes(url.hostname)
   )
     throw new Error("HTTPS required for remote pairing.");
-  const response = await fetch(ENGINE + "/research/query", {
+  const response = await fetch(ENGINE + path, {
     method: "POST",
     redirect: "error",
     cache: "no-store",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
     headers: {
       "Content-Type": "application/json",
       Authorization: "Bearer " + sessionToken(),
@@ -66,7 +62,32 @@ async function queryResearch(
         : String(detail.detail || "Engine unavailable").replaceAll("_", " "),
     );
   }
-  return (await response.json()) as ResearchResult;
+  return (await response.json()) as T;
+}
+
+async function queryResearch(
+  payload: {
+    query: string;
+    preset: "quick" | "standard" | "deep";
+    domain_filter: string;
+    freshness_days?: number;
+    limit: number;
+  },
+  signal: AbortSignal,
+): Promise<ResearchResult> {
+  return enginePost<ResearchResult>("/research/query", payload, signal, 60000);
+}
+
+async function fetchResearchUrl(
+  target: string,
+  signal: AbortSignal,
+): Promise<FetchedUrlResult> {
+  return enginePost<FetchedUrlResult>(
+    "/research/fetch-url",
+    { url: target },
+    signal,
+    30000,
+  );
 }
 
 interface Props {
@@ -102,11 +123,15 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   const [fetchingUrl, setFetchingUrl] = useState(false);
   const searchGen = useRef(0);
   const searchAbort = useRef<AbortController | null>(null);
+  const fetchGen = useRef(0);
+  const fetchAbort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     return () => {
       searchGen.current += 1;
+      fetchGen.current += 1;
       searchAbort.current?.abort();
+      fetchAbort.current?.abort();
     };
   }, []);
 
@@ -164,7 +189,10 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
       if (gen !== searchGen.current || abort.signal.aborted || isAbort(err)) return;
       onNotice(err instanceof Error ? err.message : "Research query failed.");
     } finally {
-      if (gen === searchGen.current) setLoading(false);
+      if (gen === searchGen.current) {
+        searchAbort.current = null;
+        setLoading(false);
+      }
     }
   }
 
@@ -188,14 +216,23 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
     e.preventDefault();
     const u = directUrl.trim();
     if (!u || fetchingUrl) return;
+    fetchAbort.current?.abort();
+    const gen = ++fetchGen.current;
+    const abort = new AbortController();
+    fetchAbort.current = abort;
     setFetchingUrl(true);
     try {
-      const doc = await vayuApi.researchFetchUrl(u);
+      const doc = await fetchResearchUrl(u, abort.signal);
+      if (gen !== fetchGen.current || abort.signal.aborted) return;
       setFetchedDoc(doc);
     } catch (err) {
+      if (gen !== fetchGen.current || abort.signal.aborted || isAbort(err)) return;
       onNotice(err instanceof Error ? err.message : "URL fetch blocked or failed.");
     } finally {
-      setFetchingUrl(false);
+      if (gen === fetchGen.current) {
+        fetchAbort.current = null;
+        setFetchingUrl(false);
+      }
     }
   }
 
@@ -203,12 +240,22 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
     // The engine stores a research record only after the provider returns, and
     // this wait has no in-flight id. Abort the desktop request and ignore a late
     // result. Server-side cancel during the provider wait is still Agent B.
-    if (!searchAbort.current) return;
-    searchGen.current += 1;
-    searchAbort.current.abort();
-    searchAbort.current = null;
-    setLoading(false);
-    onNotice("Stopped waiting for this search. A late result will be ignored.");
+    const stoppedSearch = !!searchAbort.current;
+    const stoppedFetch = !!fetchAbort.current;
+    if (!stoppedSearch && !stoppedFetch) return;
+    if (stoppedSearch) {
+      searchGen.current += 1;
+      searchAbort.current?.abort();
+      searchAbort.current = null;
+      setLoading(false);
+    }
+    if (stoppedFetch) {
+      fetchGen.current += 1;
+      fetchAbort.current?.abort();
+      fetchAbort.current = null;
+      setFetchingUrl(false);
+    }
+    onNotice("Stopped waiting. A late result will be ignored.");
   }
 
   return (

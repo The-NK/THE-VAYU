@@ -3,62 +3,31 @@
 Release stays **NOT READY**. This file is the Agent A voice, speech, and cancellation backlog for `cursor/voice-speech-cancel-be14`. It does not change historical ledgers or `docs/ax-current.csv`.
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
-- Base commit: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Product commit: `77cd16407e6a98cc26e72aedaca7e2d8b2cffd37`
+- Reset head: `5f1245a462b1083eedc16fc39dc54fc7745e8c94` (`origin/cursor/native-product-agent-a-be14`)
+- Earlier voice commits were already integrated on that head, including language mapping, stale-callback guards, client research-query abort, and Escape abort of an in-flight research wait.
+- Agent B head observed: `origin/cursor/intelligence-backend-3fc5` at `b041bd71b5a5fc7f2028ad101a3efc9c426cc133`
 - Wake stays off
-- Microphone evidence: none on this VM. Stand-in Edge recognition, stubbed engine uploads, and Chromium synthetic tracks are not microphone evidence. File transcription is not microphone evidence.
+- Microphone evidence: none on this VM. Stand-in Edge recognition and stubbed engine uploads are not microphone evidence. File transcription is not microphone evidence.
 
-## Already completed. Do not redo
+## Inspection on `5f1245a`
 
-- A typed draft stays when dictation cannot start (mute, missing microphone API, denial, declined cloud recording, ungranted microphone).
-- A missing speech model is reported instead of falling back to browser dictation when the paired engine already offers at least one language.
-- Voice gates keep the stand-in recognizer when `english.tar.gz` is present by hiding that optional file from the suite.
-- Late stand-in and engine transcripts after Stop, Disconnect, or a later session are ignored in the existing gate cases.
-- Push-to-talk starts only after Dictate while wake stays off.
+Language selection, stale recognition callbacks, voice Stop, and client abort of an in-flight `/research/query` wait were already present. Escape already stopped stand-in listening.
 
-## Prioritized backlog
+Two genuine remaining hardware-independent defects were present in `ResearchPanel`:
 
-1. **P0 — Client research wait cancel.** Done on this branch. Cancel aborts the desktop `/research/query` wait and ignores a late result. Server-side cancel during the provider wait is still Agent B.
-2. **P0 — Stale recognition callbacks.** Done on this branch. Listen generations and cleared recognition handlers ignore results after Stop or a later session.
-3. **P0 — English, Hindi, Telugu, and Hinglish workflows without a microphone.** Done on this branch for stand-in and stubbed-engine paths. Hinglish is selectable, uses recognition locale `hi-IN`, and sends engine language `hi`. English (India) uses the local English model path when that file is present.
-4. **P1 — Keep completed draft, missing-model, and stand-in repairs.** Kept. Gates now cover 41 stand-in cases.
-5. **P1 — Record the Agent B research-cancel interface need.** Recorded below. Not implemented here.
-6. **P2 — Physical microphone, Hindi/Telugu/Hinglish spoken clips, and live `speech_e2e.mjs`.** Still blocked on this VM.
+- Escape did not abort an in-flight `/research/fetch-url` wait, and a late URL preview could still appear.
+- After a finished search, the panel still held the completed abort controller, so Escape reported that it had stopped waiting.
 
-## What this branch changed
+Voice Stop during dictation still stops only capture. Research Cancel remains available for an in-flight query. That split was left as is.
 
-- `desktop/src/voice.ts`: Hinglish language option; engine and recognition language mapping; English (India) local-model path; listen-generation stale-callback guards.
-- `desktop/src/components/ResearchPanel.tsx`: abort the in-flight research wait, ignore a late result, keep Search from being replaced by Cancel during the click, and do not claim server cancel.
-- `desktop/voice_gates.mjs`: hardware-independent language, missing-model, stale-callback, and client research-cancel cases.
-- `internal/voice-module-checkpoint.md`: this backlog and resume note.
+## Agent B recheck at `b041bd7`
 
-`desktop/voice_lifecycle.mjs` and `desktop/speech_e2e.mjs` were not rewritten. Lifecycle was rerun with Edge.
+In-flight server cancel is still impossible.
 
-## Tests
-
-Runner: Windows Server 2022 VM, Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. No physical microphone.
-
-| Check | Result |
-| --- | --- |
-| `npx tsc --noEmit` in `desktop` | Passed |
-| `node voice_gates.mjs` from `desktop` with Edge | 41 passed. Wake stayed off. No microphone. |
-| `node voice_lifecycle.mjs` from `desktop` with Edge | Synthetic-track stop, pagehide, mute, and unmount ended the track. Not microphone evidence. |
-| `speech_e2e.mjs` | Not run. Needs a live engine, pairing key, and WAV. File playback would not be microphone evidence. |
-
-Stand-in and stubbed-engine language cases filled the command draft only. They did not send a command and did not use a microphone.
-
-## Defects fixed
-
-- Research Cancel during the first in-flight search did nothing useful, and a later search could cancel a previous stored id.
-- A late research result could still fill the panel after Cancel.
-- Replacing Cancel with Search in the same click resubmitted the form.
-- Late stand-in `onresult` after Stop could still be delivered by a recognizer whose handlers were left attached.
-- Hinglish had no separate workflow and would not have mapped to engine language `hi` if added as its own locale.
-- English (India) skipped the local English model path used by English (US).
-
-## Agent B interface need
-
-On `origin/cursor/intelligence-backend-3fc5` at `8ac1677`, `/research/query` creates a research id and cancel event, but stores the record only after the provider returns. `POST /research/{research_id}/cancel` looks up that stored record, so cancel returns not found during the provider wait. The request lock still holds cancel for authenticated routes other than `/voice/transcribe`. `/research/query` still does not give the desktop an in-flight id before the provider returns.
+- `/research/query` still creates a research id and cancel event, but stores the record only after the provider returns, except for cache, budget, and `cancel: true` early returns.
+- `POST /research/{research_id}/cancel` still looks up the stored record, so cancel returns not found during the provider wait.
+- `cancel: true` on a new `/research/query` creates a separate cancelled record. It does not cancel the in-flight query, and the client still does not receive the in-flight id before the provider returns.
+- The request lock still holds every authenticated route except `/voice/transcribe`, so cancel cannot run while the provider request holds the lock.
 
 Needed from Agent B, not implemented here:
 
@@ -68,14 +37,32 @@ Needed from Agent B, not implemented here:
 
 Desktop abort stops this client's wait only. It does not cancel the provider, release the request lock, or prove server-side cancel.
 
+## What this continuation changed
+
+- `desktop/src/components/ResearchPanel.tsx`: abort an in-flight URL read on Escape or unmount, ignore a late preview, and clear finished abort controllers so Escape after a completed search does not claim a wait was stopped.
+- `desktop/voice_gates.mjs`: Escape listening, Escape URL-read abort, and Escape after a finished search.
+- `internal/voice-module-checkpoint.md`: this continuation record.
+
+`desktop/src/voice.ts` was inspected and left unchanged.
+
+## Tests
+
+Runner: Windows Server 2022 VM, Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. No physical microphone. Wake stayed off.
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` in `desktop` | Passed |
+| `node voice_gates.mjs` from `desktop` with Edge | First attempt timed out on `page.goto` to the Vite origin. Immediate rerun: 45 passed. |
+
+Stand-in cases filled drafts or research panels only. They did not use a microphone.
+
 ## Remaining defects and blockers
 
 - No physical microphone, so spoken English, Hindi, Telugu, and Hinglish dictation is unverified.
 - Live `speech_e2e.mjs` was not run.
-- Hindi, Telugu, and Hinglish playback voices were not certified on this VM.
 - Server-side research cancel during a provider wait remains blocked on Agent B.
-- Wake stays off. Hands-free opt-in still does not start capture until Dictate.
+- Wake stays off.
 
 ## Resume action
 
-Resume on `cursor/voice-speech-cancel-be14` at `77cd16407e6a98cc26e72aedaca7e2d8b2cffd37` in `C:\agent\worktrees\a-voice-be14`. From `desktop`, run `node voice_gates.mjs` with Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B, `desktop/src-tauri`, `android`, `backend`, `App.tsx`, or historical ledgers. After Agent B exposes an in-flight research id and keeps cancel reachable during the provider wait, wire `ResearchPanel` to that id. Until then, keep client abort and late-result ignore only. Physical microphone certification remains a later independent step.
+Resume on `cursor/voice-speech-cancel-be14` in `C:\agent\worktrees\a-voice-be14`. From `desktop`, run `node voice_gates.mjs` with Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B. After Agent B exposes an in-flight research id and keeps cancel reachable during the provider wait, wire `ResearchPanel` to that id. Until then, keep client abort and late-result ignore only.
