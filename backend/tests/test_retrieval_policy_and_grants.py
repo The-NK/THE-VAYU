@@ -1369,3 +1369,101 @@ def test_tabular_analysis_recipe_isolation_and_bounds(world):
     ).json()
     assert "USD" in chart["svg"]
     assert chart["zero_baseline"] is True
+
+
+def test_artifact_exports_keep_hash_ownership_and_original(world):
+    cfg, app, owner, _other, _user = world
+    assert owner.patch("/permissions/files.sandbox", json={"granted": True}).status_code == 200
+    pdf = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "pdf",
+            "relative_path": "brief",
+            "title": "Brief",
+            "sections": [{"heading": "Scope", "body": "First paragraph. Second paragraph."}],
+            "citations": ["https://docs.example.test/source"],
+        },
+    ).json()
+    assert pdf["format"] == "pdf"
+    assert pdf["verified"] is True
+    assert pdf["page_count"] == 1
+    assert pdf["sha256"]
+    assert pdf["size_bytes"] > 0
+    assert pdf["links"] == ["https://docs.example.test/source"]
+    assert pdf["content_model"]["sections"][0]["heading"] == "Scope"
+    pdf_path = app.state.vayu.sandbox.workspace_dir / "brief.pdf"
+    pdf_bytes = pdf_path.read_bytes()
+    assert b"/Font" in pdf_bytes or b"Helvetica" in pdf_bytes
+    assert b"Scope" in pdf_bytes
+    assert b"First paragraph" in pdf_bytes
+    assert b"https://docs.example.test/source" in pdf_bytes
+    assert b"/URI (https://docs.example.test/source)" in pdf_bytes
+    parsed = extract_pdf_pages(pdf_bytes)
+    page_text = parsed["pages"][0]["text"]
+    assert page_text.index("Scope") < page_text.index("First paragraph")
+    for fragment in pdf_bytes.splitlines():
+        if fragment.endswith(b"Tj T*"):
+            assert len(fragment) <= 84
+    xlsx = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "xlsx",
+            "relative_path": "sheet",
+            "headers": ["Item", "Cost"],
+            "rows": [["Pads", 2], ["Pens", 3]],
+        },
+    ).json()
+    assert xlsx["formulas"] == ["SUM(B2:B3)"]
+    assert xlsx["totals"]["Cost"] == "5"
+    assert xlsx["sha256"]
+    slides = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "slides_html",
+            "relative_path": "deck",
+            "title": "Deck",
+            "slides": [
+                {
+                    "title": "Overview",
+                    "bullets": ["One point"],
+                    "notes": "note",
+                    "chart": True,
+                    "chart_label": "Spend USD",
+                }
+            ],
+        },
+    ).json()
+    slide_text = (app.state.vayu.sandbox.workspace_dir / "deck.html").read_text(encoding="utf-8")
+    assert "Overview" in slide_text
+    assert "Spend USD" in slide_text
+    assert slides["overflow_splits"] == 0
+    unlabeled = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "slides_html",
+            "relative_path": "deck-bad",
+            "title": "Deck",
+            "slides": [{"title": "Chart", "bullets": ["One"], "chart": True}],
+        },
+    )
+    assert unlabeled.status_code == 422
+    md = owner.post(
+        "/artifacts/export",
+        json={"format": "md", "relative_path": "note", "title": "Note", "content": "Keep this"},
+    ).json()
+    revised = owner.post(
+        "/artifacts/revise",
+        json={"source_path": "note.md", "target_path": "note-copy.md", "revised_content": "Changed"},
+    ).json()
+    assert revised["original_unchanged"] is True
+    assert "Keep this" in (app.state.vayu.sandbox.workspace_dir / "note.md").read_text(encoding="utf-8")
+    assert md["sha256"]
+    foreign_root = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir
+    assert not (foreign_root / "brief.pdf").exists()
+    bad = owner.post(
+        "/artifacts/export",
+        json={"format": "mp4", "relative_path": "video", "title": "Nope"},
+    )
+    assert bad.status_code == 422
+    assert "zero fake files" in bad.json()["detail"]
+    del cfg

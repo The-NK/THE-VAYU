@@ -77,6 +77,26 @@ def export_pdf(
     pages_id = add_obj(b"")  # placeholder 2
     font_id = add_obj(b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>")
     page_ids: list[int] = []
+    annot_ids_by_page: dict[int, list[int]] = {index: [] for index in range(len(page_texts))}
+    linked: list[str] = []
+    for url in citations or []:
+        if not url.startswith("https://") or any(ord(ch) > 126 or ch in "()\\" for ch in url):
+            continue
+        for line_index, line in enumerate(lines):
+            if url not in line:
+                continue
+            page_index = line_index // 44
+            local = line_index % 44
+            y = 760 - local * 15
+            annot_id = add_obj(
+                (
+                    f"<< /Type /Annot /Subtype /Link /Rect [50 {y - 2} 540 {y + 12}] "
+                    f"/Border [0 0 0] /A << /S /URI /URI ({_pdf_escape(url)}) >> >>"
+                ).encode("ascii")
+            )
+            annot_ids_by_page[page_index].append(annot_id)
+            linked.append(url)
+            break
 
     for number, page_lines in enumerate(page_texts, 1):
         stream_lines = ["BT", "/F1 11 Tf", "50 760 Td", "15 TL"]
@@ -89,9 +109,16 @@ def export_pdf(
             + stream_bytes
             + b"\nendstream"
         )
+        annots = annot_ids_by_page[number - 1]
+        annot_part = ""
+        if annots:
+            annot_part = " /Annots [" + " ".join(f"{annot_id} 0 R" for annot_id in annots) + "]"
         pid = add_obj(
-            f"<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 612 792] "
-            f"/Resources << /Font << /F1 {font_id} 0 R >> >> /Contents {content_id} 0 R >>".encode("ascii")
+            (
+                f"<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 612 792] "
+                f"/Resources << /Font << /F1 {font_id} 0 R >> >> /Contents {content_id} 0 R"
+                f"{annot_part} >>"
+            ).encode("ascii")
         )
         page_ids.append(pid)
 
@@ -129,6 +156,14 @@ def export_pdf(
         "page_count": len(page_ids),
         "verified_pages": len(parsed["pages"]),
         "verified": read_back == pdf_bytes and len(parsed["pages"]) == len(page_ids),
+        "links": linked,
+        "content_model": {
+            "title": title,
+            "sections": [
+                {"heading": sec.get("heading", ""), "body": sec.get("body", "")} for sec in sections
+            ],
+            "citations": list(citations or []),
+        },
     }
 
 
@@ -308,6 +343,9 @@ def export_slides_html(
         stitle = str(sl.get("title") or "Slide").strip()
         bullets = [str(b).strip() for b in (sl.get("bullets") or []) if str(b).strip()]
         notes = str(sl.get("notes") or "").strip()
+        chart_label = str(sl.get("chart_label") or "").strip()
+        if sl.get("chart") and not chart_label:
+            raise ValueError("slide_chart_label_required")
         # Split oversized bullet lists or paragraphs into continuation slides to prevent clipping
         chunks: list[list[str]] = []
         for b in bullets:
@@ -330,6 +368,7 @@ def export_slides_html(
                     "title": f"{stitle} ({ci + 1}/{len(chunks)})" if len(chunks) > 1 else stitle,
                     "bullets": chunk,
                     "notes": notes if ci == 0 else "",
+                    "chart_label": chart_label if ci == 0 else "",
                 }
             )
 
@@ -337,8 +376,11 @@ def export_slides_html(
     for idx, sl in enumerate(expanded, start=1):
         items = "".join(f"<li>{html.escape(b)}</li>" for b in sl["bullets"])
         note_block = f'<aside class="notes">{html.escape(sl["notes"])}</aside>' if sl["notes"] else ""
+        chart_block = (
+            f'<p class="chart-label">{html.escape(sl["chart_label"])}</p>' if sl.get("chart_label") else ""
+        )
         slide_html.append(
-            f'<section class="slide" aria-label="Slide {idx}"><h2>{html.escape(sl["title"])}</h2><ul>{items}</ul>{note_block}</section>'
+            f'<section class="slide" aria-label="Slide {idx}"><h2>{html.escape(sl["title"])}</h2><ul>{items}</ul>{chart_block}{note_block}</section>'
         )
 
     doc = (
