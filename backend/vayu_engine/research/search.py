@@ -1512,26 +1512,56 @@ def compare_options(
     currencies: set[str] = set()
     regions: set[str] = set()
     units: set[str] = set()
+    dates: set[str] = set()
 
     for opt in options:
         name = str(opt.get("name") or "Unnamed option")
-        price = opt.get("price")
+        list_price = opt.get("list_price", opt.get("price"))
+        recurring = opt.get("recurring")
+        usage = opt.get("usage_estimate")
         fee = opt.get("fee", 0) or 0
         currency = str(opt.get("currency") or "").upper()
         opt_region = str(opt.get("region") or "").upper()
         opt_unit = str(opt.get("unit") or "").lower()
+        as_of = str(opt.get("as_of") or "").strip()
         if currency:
             currencies.add(currency)
         if opt_region:
             regions.add(opt_region)
         if opt_unit:
             units.add(opt_unit)
-        if price is None:
+        if as_of:
+            dates.add(as_of)
+        costs = {
+            "list_price": None if list_price is None else float(list_price),
+            "recurring": None if recurring is None else float(recurring),
+            "usage_estimate": None if usage is None else float(usage),
+            "fee": float(fee),
+        }
+        known = [value for key, value in costs.items() if key != "fee" and value is not None]
+        if list_price is None and recurring is None and usage is None:
             unknowns.append(f"{name}: price unavailable")
-            comparable.append({**opt, "total_known_cost": None, "complete": False})
+            comparable.append(
+                {
+                    **opt,
+                    "costs": costs,
+                    "total_known_cost": None,
+                    "complete": False,
+                }
+            )
         else:
-            total = float(price) + float(fee)
-            comparable.append({**opt, "total_known_cost": round(total, 2), "complete": True})
+            total = float(fee) + sum(known)
+            comparable.append(
+                {
+                    **opt,
+                    "costs": costs,
+                    "total_known_cost": round(total, 2),
+                    "complete": list_price is not None or recurring is not None,
+                }
+            )
+            if usage is None and opt.get("usage_required"):
+                unknowns.append(f"{name}: usage estimate unavailable")
+                comparable[-1]["complete"] = False
 
     mismatches: list[str] = []
     if len(currencies) > 1:
@@ -1540,6 +1570,8 @@ def compare_options(
         mismatches.append(f"Mixed regions detected: {', '.join(sorted(regions))}")
     if len(units) > 1:
         mismatches.append(f"Mixed units detected: {', '.join(sorted(units))}")
+    if len(dates) > 1:
+        mismatches.append(f"Mixed quote dates detected: {', '.join(sorted(dates))}")
     if region and any(str(o.get("region") or "").upper() not in {"", region.upper()} for o in options):
         mismatches.append(f"Some options are not quoted for requested region {region.upper()}.")
     if target_unit and any(str(o.get("unit") or "").lower() not in {"", target_unit.lower()} for o in options):
@@ -1557,11 +1589,16 @@ def compare_options(
         "conditional_only": bool(unknowns or mismatches),
         "lowest_known_option": cheapest,
         "recommendation": (
-            f"Conditional comparison only: verify missing/mismatched items ({'; '.join(unknowns + mismatches)}) before choosing."
+            "Conditional comparison only: verify missing or mismatched items "
+            f"({'; '.join(unknowns + mismatches)}) before choosing."
             if (unknowns or mismatches)
-            else f"Lowest total known cost is {cheapest}."
+            else (
+                f"Lowest total known cost is {cheapest}. "
+                "This uses the listed price, recurring charge, usage estimate, and fee that were supplied."
+            )
             if cheapest
             else "Insufficient pricing data to rank options."
         ),
         "side_effect": "none_advice_only",
+        "purchase_executed": False,
     }
