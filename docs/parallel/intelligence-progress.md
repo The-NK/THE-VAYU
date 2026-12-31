@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `9e7df29b1ee5afa45ef9eef2d689aea695bb73a1`
+- Tested source SHA: `ed3b32f2d59a90534bbcbfb4348f24be6256a3df`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -306,12 +306,18 @@ The command stream was closed after the `Thinking` phase while execution was hel
 
 Tested source SHA: `9e7df29b1ee5afa45ef9eef2d689aea695bb73a1`. Verification: ruff clean; pytest **382 passed**. Pytest digest `485611330c8c7d3793bd60f9b9b9302af250884446d82da1dd926719e1499abd`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2123, IMPLEMENTED_NOT_VERIFIED 230, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 21
+
+A research query now returns a `query_plan`. `current cricket score in India or latest tennis ranking` was planned as `current_fact`, freshness needed, jurisdiction `india`, and two independent query strings. `Estimate study` stayed `general` with freshness not required. The split queries were recorded and not executed as separate searches. R66.02 stays open for that reason.
+
+Tested source SHA: `ed3b32f2d59a90534bbcbfb4348f24be6256a3df`. Verification: ruff clean; pytest **383 passed**; contract check 1125/1125 and 280/280. Pytest digest `ca16e313d4441ae7040793f58cb12ad61fbb110e592ef5ad5508e50e49d23e98`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2122, IMPLEMENTED_NOT_VERIFIED 231, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists.
+Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R66.02 stays open because the split research queries were not executed separately.
 
 ```
-cd backend && python -m pytest -q tests/test_context_window_and_stream_cancel.py
+cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
