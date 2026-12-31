@@ -256,6 +256,178 @@ class CommandClientRecoveryTest {
     }
 
     @Test
+    fun aLostConfirmationReplyStaysUncertainAndIsNotRetried() = runBlocking {
+        var confirms = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"awaiting_confirmation","summary":"Move?","approval_id":"a1","plan_version":1}"""
+                    )
+                    path == "/tasks/t1/confirm" -> {
+                        confirms += 1
+                        MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("set up my study space")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.AWAITING_CONFIRMATION) delay(20)
+        }
+        model.resolveConfirmation("t1", true)
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking ||
+                model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.UNCERTAIN
+            ) delay(20)
+        }
+        delay(200)
+        assertEquals(1, confirms)
+        assertEquals(TaskStage.UNCERTAIN, model.uiState.value.recentTasks.single().status)
+        assertTrue(model.uiState.value.recentTasks.single().summary.contains("unverified", ignoreCase = true))
+    }
+
+    @Test
+    fun aLostCancelReplyDoesNotInventAStop() = runBlocking {
+        var cancels = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC."}"""
+                    )
+                    path == "/tasks/t1/cancel" -> {
+                        cancels += 1
+                        MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    path == "/tasks/t1" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC."}"""
+                    )
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.EXECUTING) delay(20)
+        }
+        model.cancelTask("t1")
+        withTimeout(10_000) {
+            while (model.uiState.value.statusBanner != "Couldn’t confirm the stop. Check your PC.") delay(20)
+        }
+        delay(200)
+        assertEquals(1, cancels)
+        assertEquals(TaskStage.EXECUTING, model.uiState.value.recentTasks.single().status)
+        assertTrue(model.uiState.value.paired)
+    }
+
+    @Test
+    fun aRevokedCancelStillBlocksALaterCommand() = runBlocking {
+        var commands = 0
+        var cancels = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> {
+                        commands += 1
+                        MockResponse().setBody(
+                            """{"task_id":"t1","status":"executing","summary":"Sent to your PC."}"""
+                        )
+                    }
+                    path == "/tasks/t1/cancel" -> {
+                        cancels += 1
+                        MockResponse().setResponseCode(401)
+                    }
+                    path == "/tasks/t1" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC."}"""
+                    )
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.EXECUTING) delay(20)
+        }
+        model.cancelTask("t1")
+        withTimeout(10_000) {
+            while (cancels < 1 || (model.uiState.value.paired && model.uiState.value.statusBanner == null)) delay(20)
+        }
+        delay(200)
+        val pairedAfterRevokedCancel = model.uiState.value.paired
+        model.updateCommandInput("list events")
+        model.submitTextCommand()
+        delay(300)
+        assertEquals(1, cancels)
+        assertEquals(1, commands)
+        assertFalse(pairedAfterRevokedCancel)
+        assertFalse(model.uiState.value.paired)
+    }
+
+    @Test
+    fun aRevokedConfirmationStillBlocksALaterCommand() = runBlocking {
+        var commands = 0
+        var confirms = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> {
+                        commands += 1
+                        MockResponse().setBody(
+                            """{"task_id":"t1","status":"awaiting_confirmation","summary":"Move?","approval_id":"a1","plan_version":1}"""
+                        )
+                    }
+                    path == "/tasks/t1/confirm" -> {
+                        confirms += 1
+                        MockResponse().setResponseCode(401)
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("set up my study space")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.AWAITING_CONFIRMATION) delay(20)
+        }
+        model.resolveConfirmation("t1", true)
+        withTimeout(10_000) {
+            while (confirms < 1 || model.uiState.value.paired) delay(20)
+        }
+        delay(200)
+        model.updateCommandInput("list events")
+        model.submitTextCommand()
+        delay(300)
+        assertEquals(1, confirms)
+        assertEquals(1, commands)
+        assertFalse(model.uiState.value.paired)
+    }
+
+    @Test
     fun aRevokedSessionDoesNotSendALaterCommand() = runBlocking {
         var commands = 0
         server.dispatcher = object : Dispatcher() {
