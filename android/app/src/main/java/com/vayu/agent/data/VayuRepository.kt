@@ -53,6 +53,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
     val hasBuiltInEngine = builtInUrl.startsWith("https://")
     @Volatile private var epoch = 0L
     @Volatile private var sessionToken: String? = null
+    @Volatile private var endpoint: EngineEndpoint? = null
     @Volatile private var connection = Connection(0L, builtInUrl, clientFor(0L))
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -91,20 +92,27 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
     ).build()
 
     /** Switches engines and drops the old session, which would mean nothing to the new one. */
-    fun use(endpoint: EngineEndpoint?) {
+    fun use(next: EngineEndpoint?) {
+        endpoint = next
+        restart()
+    }
+
+    /** Drops the current token and in-flight replies so a new pairing cannot inherit them. */
+    private fun restart() {
         val previous = connection
         epoch += 1
         sessionToken = null
         previous.client.dispatcher.cancelAll()
         previous.client.connectionPool.evictAll()
-        connection = if (endpoint == null) {
+        val next = endpoint
+        connection = if (next == null) {
             Connection(epoch, builtInUrl, clientFor(epoch))
         } else {
-            val trust = PairedCaTrustManager(endpoint.caSha256)
+            val trust = PairedCaTrustManager(next.caSha256)
             val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
             Connection(
                 epoch,
-                endpoint.url,
+                next.url,
                 clientFor(epoch) {
                     it.connectionPool(ConnectionPool()).sslSocketFactory(tls.socketFactory, trust)
                 }
@@ -113,6 +121,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
     }
 
     suspend fun pair(secret: String, challengeAccount: String? = null): PairResult = withContext(Dispatchers.IO) {
+        restart()
         val started = epoch
         val active = connection
         try {
