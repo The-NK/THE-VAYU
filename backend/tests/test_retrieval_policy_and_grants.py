@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+import urllib.request
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from vayu_engine.api.app import create_app
 from vayu_engine.config import VayuConfig
-from vayu_engine.research.retrieval import PublicSourceRetriever
+from vayu_engine.research.retrieval import PublicSourceRetriever, _SafeRedirectHandler
 from vayu_engine.research.search import ResearchSecurityError, validate_research_url
 
 OWNER_KEY = "O" * 36
@@ -52,6 +53,15 @@ def test_benchmark_dns_answer_is_not_treated_as_local(monkeypatch: pytest.Monkey
 
     monkeypatch.setattr(socket, "getaddrinfo", benchmark)
     assert validate_research_url("https://docs.example.test/page", resolve_dns=True).startswith("https://")
+
+
+def test_redirect_to_loopback_is_refused_before_the_next_hop(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(socket, "getaddrinfo", _public_addrinfo)
+    handler = _SafeRedirectHandler()
+    request = urllib.request.Request("https://docs.example.test/page")
+    with pytest.raises(ResearchSecurityError):
+        handler.redirect_request(request, None, 302, "Found", {}, "https://127.0.0.1/secret")
+    assert handler.redirect_chain == []
 
 
 def test_hostname_resolving_to_loopback_is_refused(monkeypatch: pytest.MonkeyPatch):
