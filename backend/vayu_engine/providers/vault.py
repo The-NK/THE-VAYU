@@ -200,6 +200,7 @@ class OwnerCredentialVault:
             "has_secret": bool(rec.get("secret")),
             "reentry_required": bool(rec.get("reentry_required", False)),
             "overlap_until": rec.get("overlap_until"),
+            "rotation_pending": bool(rec.get("pending_secret")),
             "models": list(rec.get("models") or []),
             "created_at": rec["created_at"],
             "updated_at": rec["updated_at"],
@@ -346,11 +347,9 @@ class OwnerCredentialVault:
             if other_id != credential_id and other.get("dedup_tag") == new_tag and other["status"] != "revoked":
                 raise VaultConflictError("duplicate_credential")
         now = _now_iso()
-        if rec.get("dedup_tag") and rec["dedup_tag"] != new_tag:
-            self._retired.add(rec["dedup_tag"])
-        rec["secret"] = clean_secret
-        rec["dedup_tag"] = new_tag
-        rec["masked_hint"] = _masked_hint(clean_secret)
+        rec["pending_secret"] = clean_secret
+        rec["pending_dedup_tag"] = new_tag
+        rec["pending_masked_hint"] = _masked_hint(clean_secret)
         rec["reentry_required"] = False
         rec["version"] = rec["version"] + 1
         rec["updated_at"] = now
@@ -362,17 +361,33 @@ class OwnerCredentialVault:
             ).isoformat()
         else:
             rec["overlap_until"] = None
-        if rec["status"] == "revoked":
-            rec["status"] = "enabled"
         self._log_admin(
             actor_principal=actor_principal,
-            action="credential.rotated",
+            action="credential.rotation_staged",
             credential_id=credential_id,
             provider=rec["provider"],
-            detail=f"Rotated to v{rec['version']} (overlap={overlap_seconds}s)",
+            detail=f"Staged rotation v{rec['version']} until validation (overlap={overlap_seconds}s)",
         )
         self.save()
         return self._public_view(rec)
+
+    def _clear_pending(self, rec: dict[str, Any]) -> None:
+        rec.pop("pending_secret", None)
+        rec.pop("pending_dedup_tag", None)
+        rec.pop("pending_masked_hint", None)
+
+    def _promote_pending(self, rec: dict[str, Any]) -> None:
+        pending = rec.get("pending_secret")
+        if not pending:
+            return
+        if rec.get("dedup_tag") and rec["dedup_tag"] != rec.get("pending_dedup_tag"):
+            self._retired.add(rec["dedup_tag"])
+        rec["secret"] = pending
+        rec["dedup_tag"] = rec.get("pending_dedup_tag") or self._dedup_tag(rec["provider"], pending)
+        rec["masked_hint"] = rec.get("pending_masked_hint") or _masked_hint(pending)
+        if rec["status"] == "revoked":
+            rec["status"] = "enabled"
+        self._clear_pending(rec)
 
     def set_status(
         self,
@@ -514,10 +529,35 @@ class OwnerCredentialVault:
             raise KeyError("credential_not_found")
         started = time.perf_counter()
         raw_secret = rec.get("secret") or ""
+        pending_secret = rec.get("pending_secret") or ""
         if rec["status"] != "enabled" or not raw_secret:
             msg = f"Credential {credential_id} is {rec['status']} and cannot be used."
             ok = False
             status = rec["status"]
+        elif pending_secret and simulated_status is not None and simulated_status >= 400:
+            self._clear_pending(rec)
+            ok = False
+            status = "rotation_rejected"
+            msg = (
+                f"Replacement credential for {rec['provider']} failed validation. "
+                "The previous working credential was kept."
+            )
+        elif pending_secret and simulated_status == 200:
+            self._promote_pending(rec)
+            raw_secret = rec.get("secret") or ""
+            ok = False
+            status = "rotation_validated"
+            msg = (
+                f"Replacement credential for {rec['provider']} was accepted offline. "
+                "No paid API call executed."
+            )
+        elif pending_secret:
+            ok = False
+            status = "rotation_pending"
+            msg = (
+                f"Replacement credential for {rec['provider']} is waiting for validation. "
+                "The previous working credential remains active."
+            )
         elif simulated_status is not None and simulated_status >= 400:
             ok = False
             if simulated_status == 401:
@@ -548,7 +588,7 @@ class OwnerCredentialVault:
             msg = f"Offline validation passed for {rec['provider']} ({rec['masked_hint']}); no paid API call executed."
             ok = False
             status = "configured_unverified"
-        scrubbed = redact_secrets(msg, [raw_secret])
+        scrubbed = redact_secrets(msg, [raw_secret, pending_secret])
         self._log_admin(
             actor_principal=actor_principal,
             action="credential.tested",

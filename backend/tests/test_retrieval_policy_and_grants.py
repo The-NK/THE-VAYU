@@ -2193,3 +2193,87 @@ def test_research_provenance_conflicts_and_source_revision(world):
     assert created["citations"][0]["url"] == "https://docs.example.test/latency"
     assert created["evidence_refs"][0]["content_hash"]
     assert created["evidence_refs"][0]["source_id"]
+
+
+def test_owner_credential_admin_stays_masked_and_staged(world):
+    _cfg, app, owner, _other, user = world
+    secret = "sk-owner-admin-key-7788"
+    replacement = "sk-owner-admin-key-9900"
+    assert user.post(
+        "/owner/credentials",
+        json={"provider": "openai", "label": "nope", "secret_value": secret},
+    ).status_code == 403
+    assert user.delete("/owner/credentials/crd_missing").status_code == 403
+    app.state.expire_reauth(owner.headers["Authorization"])
+    stale = owner.post(
+        "/owner/credentials",
+        json={"provider": "openai", "label": "late", "secret_value": secret},
+    )
+    assert stale.status_code == 403
+    assert stale.json()["detail"] == "reauth_required"
+    assert owner.post("/owner/reauth", json={"pairing_key": OWNER_KEY}).status_code == 200
+    created = owner.post(
+        "/owner/credentials",
+        json={"provider": "gemini", "label": "admin", "secret_value": secret},
+    )
+    assert created.status_code == 200
+    body = created.json()
+    assert secret not in created.text
+    assert body["masked_hint"] == "****7788"
+    listed = owner.get("/owner/credentials").json()
+    assert secret not in str(listed)
+    assert "dedup_tag" not in str(listed)
+    dup = owner.post(
+        "/owner/credentials",
+        json={"provider": "gemini", "label": "dup", "secret_value": secret},
+    )
+    assert dup.status_code == 409
+    discovered = app.state.vayu.vault.discover_env_credentials(
+        {"OPENAI_API_KEY_2": "sk-numbered-env-key-2211"},
+        actor_role="owner",
+    )
+    assert discovered["discovered"] == 1
+    numbered = owner.get("/owner/credentials", params={"q": "openai env"}).json()
+    assert any(item["provider"] == "openai" and item["label"].endswith("#2") for item in numbered["items"])
+    assert "sk-numbered-env-key-2211" not in str(numbered)
+    unknown = owner.post(
+        "/owner/credentials",
+        json={"provider": "unknowncloud", "label": "guess", "secret_value": "raw-unknown-key-0001"},
+    )
+    assert unknown.status_code == 422
+    from vayu_engine.research.providers import SearchRequest, TavilySearchAdapter
+    from vayu_engine.research.search import ResearchSecurityError
+
+    adapter = TavilySearchAdapter()
+    adapter.ENDPOINT = "http://api.tavily.com/search"
+    with pytest.raises(ResearchSecurityError):
+        adapter.search(SearchRequest(query="topic"), api_key=secret)
+    rotated = owner.put(
+        f"/owner/credentials/{body['credential_id']}",
+        json={"new_secret_value": replacement, "expected_version": body["version"]},
+    ).json()
+    assert rotated["rotation_pending"] is True
+    assert rotated["masked_hint"] == "****7788"
+    assert replacement not in str(rotated)
+    assert app.state.vayu.vault.get_enabled_secret("gemini") == secret
+    rejected = owner.post(
+        f"/owner/credentials/{body['credential_id']}/test",
+        json={"simulated_status": 401},
+    ).json()
+    assert rejected["status"] == "rotation_rejected"
+    assert app.state.vayu.vault.get_enabled_secret("gemini") == secret
+    staged = owner.put(
+        f"/owner/credentials/{body['credential_id']}",
+        json={"new_secret_value": replacement, "expected_version": rotated["version"]},
+    ).json()
+    accepted = owner.post(
+        f"/owner/credentials/{body['credential_id']}/test",
+        json={"simulated_status": 200},
+    ).json()
+    assert accepted["status"] == "rotation_validated"
+    assert app.state.vayu.vault.get_enabled_secret("gemini") == replacement
+    assert staged["masked_hint"] == "****7788"
+    worker = owner.post("/commands", json={"text": "list notes", "mode": "ask"}).json()
+    assert secret not in str(worker)
+    assert replacement not in str(worker)
+    assert user.delete(f"/owner/credentials/{body['credential_id']}").status_code == 403
