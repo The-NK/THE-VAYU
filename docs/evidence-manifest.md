@@ -1,3 +1,24 @@
+# Onboarding and navigation checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. This was a browser layout.
+
+| Check | Current observation |
+|---|---|
+| R05.01 welcome | First-run step 1 said Vayu helps ask questions, review plans and run approved actions, and that basic text commands work immediately |
+| R05.03 microphone | Pairing and the first two onboarding steps did not request the microphone. Test microphone on step 3 reported that the microphone test failed and to check device availability |
+| R05.04 speech | Step 2 named local versus cloud speech and said permission is asked before recording |
+| R05.06 mic test | Step 3 offered Test microphone. No microphone signal was available on this machine |
+| R05.07 sample | Step 4 offered Try “List events” and said the guide can be revisited in Settings |
+| R05.08 path | Back returned to step 1. Finish left the command field visible |
+| R06.01 workspace | After Finish, Conversation and the command field were visible |
+| R06.02 settings | Settings opened separately from Assistant |
+| R06.03 discover | Navigation listed Assistant, Inspector, Activity, Memory, Permissions and Settings. Those screens opened Latest plan, Activity log, Encrypted Memory, Security and Granular Permissions, and Settings |
+| R06.05 shortcut | Ctrl+Shift+P opened the command filter |
+| R06.09 mobile | At 390 by 844, all six navigation buttons stayed visible at 55 px height |
+| R05.05 provider | Settings AI mentioned a provider or model and did not show a credential-shaped value |
+
+---
+
 # Recovery, visual and release checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test includes the inspect and SQLite recovery changes in this record.
