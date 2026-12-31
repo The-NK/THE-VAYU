@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `dac77787e687197ad9ceb65986d63858da5d1dd3`
+- Tested source SHA: `c0ecb5d40ddbba6b3cae6d8fe2ef52baf44b432f`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -278,12 +278,18 @@ Conversation search now filters by title and folder. An empty history search ret
 
 Tested source SHA: `dac77787e687197ad9ceb65986d63858da5d1dd3`. Verification: ruff clean; pytest **370 passed**. Pytest digest `27bc480c4e6ef82286eebd2383a24e295e7d52e281a4a035276277ab2acc23ea`. Contract check retained 1125/1125 requirements and 280/280 scenarios. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2156, IMPLEMENTED_NOT_VERIFIED 197, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 17
+
+An owner spend preview above the threshold stayed cancellable and recorded no spend. User B received 403 on that preview. After a credential revoke, the OpenAI-compatible model was not configured and preferred selection raised `preferred_model_unavailable`. Local `calculate 2 + 2` still returned 4. The full suite also kept Ask injection in Ask mode, refused vault secret chat, and generated a verified markdown artifact.
+
+Tested source SHA: `c0ecb5d40ddbba6b3cae6d8fe2ef52baf44b432f`. Verification: ruff clean; pytest **372 passed**. Pytest digest `6ebb6ae0661faf30e7597b9814ec4cc6080cd362a7eb7fd27617662dad5fa966`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2132, IMPLEMENTED_NOT_VERIFIED 221, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R61.05 stays open because no cancellable expensive-operation preview exists. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R59.03 stays open because a new task after credential revocation was not run.
+Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R39.07 stays open because streaming provider cancellation was not exercised.
 
 ```
-cd backend && python -m pytest -q tests/test_history_intent_and_owner.py
+cd backend && python -m pytest -q tests/test_spend_preview_and_revoke.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
