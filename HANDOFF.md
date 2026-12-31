@@ -35,6 +35,8 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - A desktop task stayed executing until the PC reported. The timeline names were executing and completed.
 - Pressed and animation contrast stayed above 5.67 to 1 on the 43 buttons sampled. Keyboard Stop and scaled Telugu labels were not closed.
 - After the engine restarted, the same PC id polled again and received no leftover job.
+- Unauthenticated task and model reads returned 401. A foreign origin returned 403. Simulated provider errors kept distinct kinds and one attempt.
+- The paired device list included last_seen. The emulator stayed offline.
 - A server marker stayed out of the rebuilt client, installer and engine log.
 - A claimed desktop job became uncertain after an engine kill, and a late report was refused.
 - The sealed holdout phrases are outside the dry-run classifier.

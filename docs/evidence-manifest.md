@@ -1,3 +1,24 @@
+# Session bounds, devices and provider errors · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Public routes | Health, version and ready returned 200. Tasks and models without a session returned 401 |
+| Origin and token | Origin http://evil.example returned 403. Origin http://127.0.0.1:8080 returned 200. A stale token returned 401 |
+| Devices | The paired device list included last_seen, paired_at, platform and revoked |
+| Capabilities | Ask, plan, agent and research were listed with side-effect labels. Speech languages were empty on this engine |
+| Native commands | The desktop capability list includes window placement and PC control commands. get_native_capabilities reports arbitrary_shell false and unrestricted_fs false |
+| Stored memory | The memory file did not parse as JSON |
+| Provider errors | Simulated 401, 429, 503 and 504 returned invalid_credentials, rate_limited, service_unavailable and service_unavailable. Each used one attempt. The 429 retry delay was 30 seconds |
+| Injection fixture | The injection fixture returned quarantined with one evidence item |
+| Oversized command | A 2000-character command returned 422 invalid_input |
+| Health body | Health returned agent, status, tagline and version |
+| Clean installer file | The NSIS file under the clean target hashed 0F9EF440350FA31F095DE181DA73E346BE144E694D29DA0B98F19489A96A068C. It was not installed |
+| Emulator | emulator-5554 remained offline |
+
+---
+
 # Draft, timeline, contrast and reconnect · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. AX-25.4 is now VERIFIED. Other open gates stayed open.
