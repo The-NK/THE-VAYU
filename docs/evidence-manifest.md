@@ -1,3 +1,16 @@
+# Dark theme after reload · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. AT-005 and AT-008 stayed NOT_RUN in the historical ledger.
+
+| Check | Current observation |
+|---|---|
+| Skip | Skip onboarding left the command field usable. Ask mode returned 3 + 3 = 6 |
+| Theme | With a light color scheme, the page started with data-dark false. Switch theme set data-dark true |
+| Reload | After reload, data-dark stayed true. The session was gone, so pairing was required again |
+| Screens | After pairing again, Assistant, Inspector, Activity, Memory, Permissions and Settings each stayed dark and showed a heading |
+
+---
+
 # Text scale search · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. The Appearance search keywords now include text scale.
