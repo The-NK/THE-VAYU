@@ -97,6 +97,7 @@ class ModelSpec:
     metadata_source: str = "static_catalog"
     metadata_recorded_at: str = "2026-12-31T00:00:00+00:00"
     capability_verification: str = "unverified"
+    schema_support: str = "unverified"
 
 
 @dataclass
@@ -143,6 +144,7 @@ def _default_catalog(active_provider: str, api_key_configured: bool) -> dict[str
             configured=True,
             metadata_source="local_runtime",
             capability_verification="local_rules",
+            schema_support="local_calculator",
             supports_vision=False,
             supports_tools=True,
             max_context_tokens=16384,
@@ -212,6 +214,8 @@ class ProviderRouter:
         self._estimated_spend_usd: float = 0.0
         self._estimated_tokens: int = 0
         self._usage_events: deque[dict[str, Any]] = deque(maxlen=200)
+        self._model_events: deque[dict[str, Any]] = deque(maxlen=50)
+        self._privacy: dict[str, str] = {}
 
     def _bucket_key(self, provider: str, model: str, project_id: str | None = None) -> str:
         return f"{project_id or self.project_id}:{provider}:{model}"
@@ -696,6 +700,7 @@ class ProviderRouter:
             "metadata_source": spec.metadata_source,
             "metadata_recorded_at": spec.metadata_recorded_at,
             "capability_verification": spec.capability_verification,
+            "schema_support": spec.schema_support,
         }
         if include_admin:
             item["provider"] = spec.provider
@@ -794,17 +799,61 @@ class ProviderRouter:
             "local_fallback_kept": True,
         }
 
-    def route_task(self, *, text: str, require_vision: bool = False) -> dict[str, Any]:
+    def route_task(
+        self,
+        *,
+        text: str,
+        require_vision: bool = False,
+        require_tools: bool = False,
+        critical: bool = False,
+        feature: str | None = None,
+    ) -> dict[str, Any]:
         """Pick a compatible model and tool chain for one request."""
         lowered = (text or "").strip().lower()
+        if feature and feature not in {"text", "calculator"}:
+            return {
+                "text": text,
+                "model": None,
+                "error": "unsupported_feature",
+                "feature": feature,
+                "message": f"Feature '{feature}' is not supported by the selected runtime.",
+                "fabricated": False,
+            }
         if require_vision:
             selection = self.select_model_for_task(require_vision=True)
+            if selection.get("capability_verification") not in {"verified", "local_rules"}:
+                selection = {
+                    "selected": None,
+                    "error": "no_vision_model_configured",
+                    "message": "No verified vision-capable model is enabled and configured.",
+                }
             return {
                 "text": text,
                 "model": selection,
                 "tool_chain": [],
                 "workflow": "vision",
                 "step_count": 0,
+            }
+        if require_tools:
+            selection = self.select_model_for_task(require_tools=True)
+            return {
+                "text": text,
+                "model": selection,
+                "model_id": selection.get("model_id"),
+                "tool_chain": ["calculator"] if not selection.get("error") else [],
+                "workflow": "tools",
+                "step_count": 0 if selection.get("error") else 1,
+            }
+        if critical:
+            selection = self.select_model_for_task(critical=True)
+            return {
+                "text": text,
+                "model": selection,
+                "model_id": selection.get("model_id"),
+                "tool_chain": [],
+                "workflow": "critical",
+                "step_count": 0 if selection.get("error") else 1,
+                "fallback_used": False,
             }
         selection = self.select_model_for_task()
         if lowered.startswith("calculate "):
@@ -924,7 +973,12 @@ class ProviderRouter:
         }
 
     def select_model_for_task(
-        self, *, require_vision: bool = False, preferred_model: str | None = None
+        self,
+        *,
+        require_vision: bool = False,
+        require_tools: bool = False,
+        critical: bool = False,
+        preferred_model: str | None = None,
     ) -> dict[str, Any]:
         """Select a capability-compatible, enabled, configured model without silent downgrade."""
         if preferred_model:
@@ -935,11 +989,17 @@ class ProviderRouter:
                 raise ValueError("vision_not_supported_by_model")
             return self._serialize_model(spec, include_admin=False)
 
-        candidates = [
-            s
-            for s in self.catalog.values()
-            if self._model_ready(s) and (not require_vision or s.supports_vision)
-        ]
+        candidates = []
+        for spec in self.catalog.values():
+            if not self._model_ready(spec):
+                continue
+            if require_vision and not spec.supports_vision:
+                continue
+            if require_tools and (not spec.supports_tools or spec.schema_support == "unverified"):
+                continue
+            if critical and spec.cost_tier == "low" and spec.provider != "deterministic_local":
+                continue
+            candidates.append(spec)
         if not candidates:
             if require_vision:
                 return {
@@ -947,8 +1007,72 @@ class ProviderRouter:
                     "error": "no_vision_model_configured",
                     "message": "No vision-capable model is enabled and configured.",
                 }
+            if require_tools:
+                return {
+                    "selected": None,
+                    "error": "no_schema_tested_model",
+                    "message": "No model with tested structured tool schema support is ready.",
+                }
+            if critical:
+                return {
+                    "selected": None,
+                    "error": "no_critical_model",
+                    "message": "Critical reasoning was not silently routed to a cheap unverified model.",
+                }
             raise ValueError("no_models_available")
         return self._serialize_model(candidates[0], include_admin=False)
+
+    def probe_models(self, model_ids: list[str], *, max_probes: int) -> dict[str, Any]:
+        requested = list(dict.fromkeys(model_ids))
+        if not requested:
+            raise ValueError("model_ids_required")
+        if len(requested) > max_probes:
+            raise ValueError("probe_budget_exceeded")
+        results = []
+        for model_id in requested:
+            spec = self.catalog.get(model_id)
+            if spec is None:
+                results.append({"model_id": model_id, "status": "unknown_model", "inference": "not_run"})
+                continue
+            results.append(
+                {
+                    "model_id": model_id,
+                    "provider": spec.provider,
+                    "status": "offline_probe",
+                    "inference": "not_run",
+                    "capability_verification": spec.capability_verification,
+                }
+            )
+        return {"probed": results, "probe_count": len(results), "paid_called": False}
+
+    def set_active_model(self, model_id: str) -> dict[str, Any]:
+        spec = self.catalog.get(model_id)
+        if spec is None:
+            raise KeyError("model_not_found")
+        previous = self.active_model
+        self.active_model = model_id
+        self.active_provider = spec.provider
+        event = {
+            "event": "model_changed",
+            "previous_model": previous,
+            "active_model": model_id,
+            "secrets_exposed": False,
+        }
+        self._model_events.append(event)
+        return event
+
+    def set_privacy(self, provider: str, retention: str) -> dict[str, Any]:
+        if retention not in {"provider_default", "no_training", "unavailable"}:
+            raise ValueError("invalid_retention_setting")
+        self._privacy[provider] = retention
+        return {"provider": provider, "retention": retention, "honored": retention != "unavailable"}
+
+    def privacy_for(self, provider: str) -> dict[str, Any]:
+        retention = self._privacy.get(provider, "unavailable")
+        return {"provider": provider, "retention": retention, "honored": retention != "unavailable"}
+
+    def model_events(self) -> list[dict[str, Any]]:
+        return list(self._model_events)
 
     def check_task_budget(self, estimated_cost_usd: float) -> tuple[bool, str]:
         if estimated_cost_usd > self.budget.per_task_limit_usd:

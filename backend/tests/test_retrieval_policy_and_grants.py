@@ -2277,3 +2277,65 @@ def test_owner_credential_admin_stays_masked_and_staged(world):
     assert secret not in str(worker)
     assert replacement not in str(worker)
     assert user.delete(f"/owner/credentials/{body['credential_id']}").status_code == 403
+
+
+def test_model_routing_keeps_capability_and_error_boundaries(world):
+    _cfg, _app, owner, _other, user = world
+    catalog = owner.get("/owner/catalog").json()
+    local = next(item for item in catalog if item["model_id"] == "vayu-local-rules-v1")
+    cloud = next(item for item in catalog if item["model_id"] == "gpt-4o-mini")
+    assert local["metadata_source"] == "local_runtime"
+    assert cloud["capability_verification"] == "unverified"
+    assert owner.post("/owner/reauth", json={"pairing_key": OWNER_KEY}).status_code == 200
+    probed = owner.post(
+        "/owner/models/probe",
+        json={"model_ids": ["vayu-local-rules-v1"], "max_probes": 1},
+    ).json()
+    assert probed["probe_count"] == 1
+    assert probed["probed"][0]["model_id"] == "vayu-local-rules-v1"
+    assert probed["paid_called"] is False
+    over = owner.post(
+        "/owner/models/probe",
+        json={"model_ids": ["vayu-local-rules-v1", "gpt-4o-mini"], "max_probes": 1},
+    )
+    assert over.status_code == 422
+    vision = owner.post("/providers/route", json={"text": "describe image", "require_vision": True}).json()
+    assert vision["model"]["error"] == "no_vision_model_configured"
+    tools = owner.post("/providers/route", json={"text": "use a tool", "require_tools": True}).json()
+    assert tools["model_id"] == "vayu-local-rules-v1"
+    assert tools["model"]["schema_support"] == "local_calculator"
+    critical = owner.post(
+        "/providers/route",
+        json={"text": "prove the theorem", "critical": True},
+    ).json()
+    assert critical["model_id"] == "vayu-local-rules-v1"
+    assert critical["fallback_used"] is False
+    auth = owner.post(
+        "/providers/check",
+        json={"provider": "openai_compatible", "simulated_status": 401},
+    ).json()
+    model_err = owner.post(
+        "/providers/check",
+        json={"provider": "openai_compatible", "simulated_status": 404},
+    ).json()
+    assert auth["status"] == "invalid_credentials"
+    assert model_err["status"] == "unsupported_model"
+    changed = owner.patch("/owner/models/active", json={"model_id": "vayu-local-rules-v1"}).json()
+    assert changed["event"] == "model_changed"
+    diag = owner.get("/diagnostics").json()
+    assert diag["model_events"][-1]["active_model"] == "vayu-local-rules-v1"
+    assert OWNER_KEY not in str(diag)
+    privacy = owner.patch(
+        "/owner/providers/openai_compatible/privacy",
+        json={"retention": "no_training"},
+    ).json()
+    assert privacy["retention"] == "no_training"
+    assert privacy["honored"] is True
+    assert owner.get("/owner/providers/gemini/privacy").json()["retention"] == "unavailable"
+    unsupported = owner.post(
+        "/providers/route",
+        json={"text": "stream this", "feature": "streaming"},
+    ).json()
+    assert unsupported["error"] == "unsupported_feature"
+    assert unsupported["fabricated"] is False
+    assert user.post("/owner/models/probe", json={"model_ids": ["vayu-local-rules-v1"]}).status_code == 403

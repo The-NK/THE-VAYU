@@ -277,6 +277,25 @@ class TaskRouteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=500)
     require_vision: StrictBool = False
+    require_tools: StrictBool = False
+    critical: StrictBool = False
+    feature: str | None = Field(default=None, max_length=40)
+
+
+class ModelProbeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_ids: list[str] = Field(min_length=1, max_length=8)
+    max_probes: int = Field(default=2, ge=1, le=8)
+
+
+class ActiveModelRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_id: str = Field(min_length=1, max_length=80)
+
+
+class ProviderPrivacyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    retention: str = Field(pattern="^(provider_default|no_training|unavailable)$")
 
 
 class BudgetUpdateRequest(BaseModel):
@@ -1111,6 +1130,37 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def owner_discover_nvidia(request: Request) -> dict:
         app.state.require_owner(request, require_fresh_reauth=True)
         return nvidia_inventory(runtime.vault)
+
+    @app.post("/owner/models/probe")
+    def owner_probe_models(req: ModelProbeRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.probe_models(req.model_ids, max_probes=req.max_probes)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.patch("/owner/models/active")
+    def owner_set_active_model(req: ActiveModelRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.set_active_model(req.model_id)
+        except KeyError as exc:
+            raise HTTPException(404, "model_not_found") from exc
+
+    @app.patch("/owner/providers/{provider_id}/privacy")
+    def owner_set_provider_privacy(
+        provider_id: str, req: ProviderPrivacyRequest, request: Request
+    ) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.set_privacy(provider_id, req.retention)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/owner/providers/{provider_id}/privacy")
+    def owner_get_provider_privacy(provider_id: str, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        return runtime.providers.privacy_for(provider_id)
 
     @app.get("/owner/catalog")
     def owner_get_catalog(request: Request) -> list[dict[str, Any]]:
@@ -2125,6 +2175,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 if event.get("account_id", "owner") == acct
             ),
             "provider": runtime.providers.status_snapshot(),
+            "model_events": runtime.providers.model_events(),
             "paired_device_count": sum(
                 1 for d in app.state.devices.values() if d["account_id"] == acct and not d["revoked"]
             ),
@@ -2137,7 +2188,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     @app.post("/providers/route")
     def providers_route(req: TaskRouteRequest) -> dict[str, Any]:
-        return runtime.providers.route_task(text=req.text, require_vision=req.require_vision)
+        return runtime.providers.route_task(
+            text=req.text,
+            require_vision=req.require_vision,
+            require_tools=req.require_tools,
+            critical=req.critical,
+            feature=req.feature,
+        )
 
     @app.post("/providers/check")
     def providers_check(req: ProviderCheckRequest) -> dict[str, Any]:
