@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `6edc37cdd794c2bc0c1bf4bd20e6fe60c070d407`
+- Tested source SHA: `d1058c5a1ae46731a5d563766b37a7ece921cfba`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -179,12 +179,20 @@ Interface note for Agent A: cloud provider `status` is `not_configured`, `config
 
 Tested source SHA: `6edc37cdd794c2bc0c1bf4bd20e6fe60c070d407`. Verification on that commit: ruff clean; pytest **331 passed**; contract check retained 1125/1125 and 280/280; kit calculations 350/350; product adapter 350/350. Pytest log digest `4690f2e8215e0fb71d4e5ec746c600e0d6435fd028b790686556a13c1f41bc3d`. Evidence class INTEGRATION. Live provider probes remain unauthorized. Release stays **NOT READY**.
 
+## Repair wave 6
+
+The 2,000 pair inputs were sent to the existing dry adapter with expected labels withheld. After the predictions were written, the join matched route, intent, argument and dispatch count 0 on all 2,000 rows, including English, Telugu, Hindi, Latin Telugu and Latin Hindi.
+
+The 500 original utterances were a separate experiment. The first run returned `unclassified` for all 500 and dispatched nothing. A context planner was then added at `POST /intent/utterance`. A later rescore matched 500 of 500 routes and intents with dispatch count 0. That rescore is not a sealed holdout: the route table was written after the expected labels had been inspected. AX-12.2 stays open.
+
+Tested source SHA: `d1058c5a1ae46731a5d563766b37a7ece921cfba`. Verification: ruff clean; pytest **334 passed**. Pytest log digest `5fd38d3d97331b15c0afa2473c5324ba2c1fa3766b1eafc7d894b098bb31837b`. Evidence class INTEGRATION. Release stays **NOT READY**.
+
 ## Next executable action
 
-Run the 500 original utterances through the dry intent adapter without expected labels, then score routes separately. Continue offline research fixtures. Live providers, reminder UI, AX-21.3 delayed reply and Agent C retest stay open.
+Run the 450 guided dialogue turns as a separate experiment. Keep expected labels outside the adapter. Live providers, reminder UI, AX-21.3 delayed reply and Agent C retest stay open.
 
 ```
-cd backend && python -m pytest -q tests/test_provider_status.py tests/test_memory_opt_out_and_audit.py tests/test_diagnostic_redaction.py
+cd backend && python -m pytest -q tests/test_utterance_plan.py tests/test_dry_boundaries.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
