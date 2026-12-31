@@ -10,6 +10,7 @@ Guarantees:
 from __future__ import annotations
 
 import json
+import random
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -281,6 +282,11 @@ class ProviderRouter:
             kind = ProviderErrorKind.SERVICE_UNAVAILABLE
             cooldown = None
             msg = "Provider returned an unexpected error."
+
+        if cooldown is not None:
+            # Never retry earlier than the provider wait. Add a small bounded jitter.
+            span = min(5, max(1, cooldown // 10))
+            cooldown = cooldown + random.randint(0, span)
 
         b.last_error_kind = kind
         self.error_counts[kind.value] = self.error_counts.get(kind.value, 0) + 1
