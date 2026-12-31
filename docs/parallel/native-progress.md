@@ -8,7 +8,8 @@ Private checkpoint on the isolated Agent A branch. The central AX ledger and his
 - Parent Agent A head: `4b458602cf602110efeb434aeb7ed0cbe46b52da` on `cursor/native-product-agent-a-3c3f`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3`, targeting `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - Previous tested product revision: `96237e214068cb4c6ec0c55a8c4e58e420a79f12`
-- Tested product revision for this slice: `1792d79d74a2ceb9f547eb76d520da2b0f7230e5`
+- Tested product revision for this slice: `09142c6fde5cccbab7b7572a4133c37e998d5442`
+- Earlier keyboard and palette repair: `1792d79d74a2ceb9f547eb76d520da2b0f7230e5`
 - Earlier text-scale and keyboard repair: `5cb3579c9b575bd62ad996657e7f6d3a4c013faa`
 - This slice: desktop accessibility and floating-control UI in the browser. Native live window tests were not run.
 - Runner: Windows Server 2022 VM, Edge as the Playwright browser, stand-in engine and Tauri bridge. No NVDA, no TalkBack.
@@ -99,6 +100,48 @@ These observations used Edge, the stand-in engine, and a stand-in Tauri bridge o
 
 Dashboard selects observed in this run included Speech language at 31 px high and Theme mode, Density, and Text scale at 37 px high. Those sizes were recorded and not changed in this follow-up.
 
+## Follow-up · pairing Tab stop, select height, and remaining client checks
+
+These observations used Edge, the stand-in engine, and a stand-in Tauri bridge. The pairing and select decisions were taken on `e49bb63c2a9a8a26b9004fd41a9619b166d42763`. Later repairs were retested on product revision `09142c6fde5cccbab7b7572a4133c37e998d5442`. They do not close AX-11.
+
+### Requirement decisions
+
+| Item | Requirement check | Decision |
+| --- | --- | --- |
+| Pairing Tab order included the page body between Switch theme and Pairing key | R21.02 asks for predictable traversal and visible focus. AT-012 asks for a visible focus order and no trap. Reproduced: from Pairing key, Tab reached Connect, Switch theme, `BODY` (`tabIndex -1`, no outline), then Pairing key. A two-button fixture page in the same Edge and Playwright setup also landed on `BODY` between Beta and Alpha on wrap. The pairing controls themselves kept a 3 px outline. | Recorded as the same wrap stop seen on the fixture page. Pairing Tab order was left unchanged. |
+| Dashboard selects stayed 31 to 37 px high | R98.02 asks for comfortable mobile touch targets and does not set a numeric height. AX-11.3 historical evidence measured review action buttons at 44 px, not selects. Product CSS `min-height: 44px` applies to `button` and `a`, not `select`. Rechecked at 390×844 and 130%: Speech language 31 px, Filter tasks 41 px, settings selects 43 px, vault selects 47 px. Closed select text was not clipped. | Recorded. Selects were left unchanged. |
+
+### Other defects reproduced and repaired
+
+1. Invalid pairing disabled Connect and dropped keyboard focus onto the page body. After repair, focus returned to Pairing key with a 3 px outline.
+2. Successful pairing left focus on the page body. After repair, keyboard pairing focused Command, or Skip onboarding when that card was shown. Both showed a 3 px outline.
+3. Closing onboarding with Skip or Finish left focus on the page body. After repair, both moved focus to Command with a 3 px outline.
+4. At widths up to 960 px, `nav button { width: 100% }` made each primary tab as wide as the strip. At 320×720 only Assistant was in view. Settings search was 22 px wide, and each settings section button was about 298 px wide. After repair, five primary tabs were in view at 320; Settings scrolled into view, kept a 3 px outline, and opened. Settings search was 266 px wide. Section buttons kept their own widths.
+5. The TTS voice select was 502 px wide at 390×844 and 130%, with the right edge past the viewport. After repair it was 304 px wide and fully in view.
+6. At 320×720, en-XA and 130% text, the pairing key was 45 px wide and a 17-character value was clipped. After repair the key was 224 px wide, the value was not clipped, and Connect stayed in view with a 3 px outline.
+
+### Observed after those repairs
+
+| Check | Result |
+| --- | --- |
+| Pairing Tab wrap, after the decision | Same body stop as the fixture page. Connect, Switch theme, and Pairing key still showed a 3 px outline. |
+| Dashboard selects at 390×844 and 130% | Speech language 31 px. Filter tasks 41 px. Neither closed control clipped its text. |
+| Dashboard mode buttons at 390×844 and 130% | Ask, Plan, Agent, and Research stayed 36 px high. R98.02 sets no numeric height, so they were left unchanged. |
+| Playback speed at 390×844 and 130% | Range height 16 px. No owned numeric bar. Left unchanged. |
+| Permissions shortcut selects | `open_key` labelled Open the floating control. `stop_key` labelled Stop and turn off. Height 43 px at 390×844 and 130%. |
+| Inspector, Activity, Memory, Settings sections | No unlabeled button, link, input, select, or textarea by the accessible-name check. Settings sections included General, Voice, Appearance, Floating assistant, AI, Owner AI Vault, Tools & devices, Privacy, Accessibility, and About. |
+| Dashboard Tab from Command | Next 12 stops were Open command palette, Toggle floating orb, Switch theme, Ask, Plan, Agent, Research, Speech language, New topic, Hide private previews, Filter tasks by status, and Search history. Each showed a 3 px outline. |
+| Command palette Escape | Focus returned to Command. |
+| Compact density | Appearance Density set `data-density` compact. |
+| 320×720 English 100% | Document overflow-x false. Pairing key and Connect in view. |
+| 320×720 and 390×844, en-XA, 130% | Pairing title used the long-string copy. Mode labels wrapped. Send stayed 44×44 and in view. Document overflow-x false. |
+| Native `orb.html` Stop and Undo at 340×372, 130%, high contrast | Both 44 px high and fully in view. Focus outline 2 px solid. `data-contrast` high. This is the orb page in Edge, not an installed native window. |
+| `npm run build` | typecheck and Vite build passed |
+| `desktop/session_state.mjs` with Edge | 17 cases passed |
+| NVDA / TalkBack / installed native window / system text size | Not run. |
+
+AX-11.1 through AX-11.4 stay `NOT_RUN`. Release stays **NOT READY**.
+
 ## Checkpoint · AX-08.3 / J04
 
 | Record | Observed value or stable reference |
@@ -152,7 +195,7 @@ Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment row
 
 ## Next independent action
 
-Agent C can inspect `1792d79d74a2ceb9f547eb76d520da2b0f7230e5`, `5cb3579c9b575bd62ad996657e7f6d3a4c013faa`, and the earlier product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. Installed AX-11 still needs a native window, system text size, and NVDA. Do not treat the browser bounds above as installed evidence.
+Agent C can inspect `09142c6fde5cccbab7b7572a4133c37e998d5442`, `1792d79d74a2ceb9f547eb76d520da2b0f7230e5`, `5cb3579c9b575bd62ad996657e7f6d3a4c013faa`, and the earlier product commit `96237e214068cb4c6ec0c55a8c4e58e420a79f12`. Installed AX-11 still needs a native window, system text size, and NVDA. Do not treat the browser bounds above as installed evidence.
 
 ## Interface proposal
 
