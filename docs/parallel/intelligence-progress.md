@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `61fc2f4f5b9461cec98dc264d8ba05d99a33e48b`
+- Tested source SHA: `370985bb353dba2fed7e7c20f8b7e180c14f9249`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -793,6 +793,12 @@ Tested source SHA: 42a3def9e45a026671dce65a31e2a5b82bb04935. Verification: ruff 
 Owner pause stopped a later command note write and schedule tick. The note written before pause stayed readable. Agent state listed the planned task and the active schedule. Resume required the recorded checkpoint id. R136.05 stays open because per-stage input hashes were not checked.
 
 Tested source SHA: 61fc2f4f5b9461cec98dc264d8ba05d99a33e48b. Verification: ruff clean; pytest **488 passed**; contract check 1125/1125 and 280/280. Pytest digest 1212df3fad433b50ded541b0129cf9d45767021255327e1c206e7313119b2b6a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1543, IMPLEMENTED_NOT_VERIFIED 805, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 102
+
+Negative workflow cases checked a read-only calculation a plan draft a confirmation wait a cancellation a 422 error and a refused code execute. The arithmetic summary and the unchanged note were checked directly. Checkpoint reconcile read HEAD recorded git status and required checkpoint_ok. One live Wikipedia fetch skipped because the public API was temporarily unreachable. That skip is not a pass.
+
+Tested source SHA: 370985bb353dba2fed7e7c20f8b7e180c14f9249. Verification: ruff clean; pytest **489 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 9764c0d1d302febf583c9484c4a852b58de2276122eb7e8f629b0117a4468ef7. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1540, IMPLEMENTED_NOT_VERIFIED 808, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
