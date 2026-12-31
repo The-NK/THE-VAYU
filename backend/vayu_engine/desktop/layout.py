@@ -48,6 +48,7 @@ class Choice(BaseModel):
     window: str
     app: str
     label: str
+    where: str = Field(default="", exclude=True)
 
 
 class Target(BaseModel):
@@ -97,6 +98,7 @@ TEXT = {
         "kept": "You moved {app} after Vayu did. It stays as it is.",
         "replaced": "Replaced by your newer request. Nothing moved.",
         "nothing": "There is no Vayu window move to undo.",
+        "unclear": "That doesn’t point to just one window. Choose one from the list.",
         "asking": "Asking your PC what happened. Nothing will be repeated.",
     },
     "te": {
@@ -121,6 +123,7 @@ TEXT = {
         "kept": "తర్వాత మీరే {app}ను కదిపారు. అది అలాగే ఉంటుంది.",
         "replaced": "మీ కొత్త అభ్యర్థన దీని స్థానంలో వచ్చింది. ఏదీ కదలలేదు.",
         "nothing": "వెనక్కి తీసుకోవడానికి Vayu కదిపిన విండోలు లేవు.",
+        "unclear": "అది ఒకే విండోని సూచించడం లేదు. జాబితా నుంచి ఒకటి ఎంచుకోండి.",
         "asking": "ఏం జరిగిందో మీ PCని అడుగుతున్నాను. ఏదీ మళ్లీ చేయను.",
     },
     "hi": {
@@ -145,6 +148,7 @@ TEXT = {
         "kept": "बाद में आपने खुद {app} को हिलाया। वह वहीं रहेगी।",
         "replaced": "आपके नए अनुरोध ने इसकी जगह ले ली। कुछ नहीं हिला।",
         "nothing": "वापस करने के लिए Vayu की हिलाई कोई विंडो नहीं है।",
+        "unclear": "इससे कोई एक विंडो तय नहीं होती। सूची में से एक चुनें।",
         "asking": "आपके PC से पूछ रहा हूँ कि क्या हुआ। कुछ दोहराया नहीं जाएगा।",
     },
 }
@@ -220,11 +224,36 @@ _SIDE_WORDS = {
     "right": ("right", "kudi", "kudivaipu", "కుడి", "కుడివైపు", "కుడిపక్క", "दाईं", "दाएं", "दाएँ", "दायीं", "daayi", "dayi", "daayen", "dayen", "daen"),
     }.items()
 }
+_NOTES = "|".join(_TARGET_WORDS["notes"])
+_BROWSER = "|".join(_TARGET_WORDS["browser"])
+_WINDOW = rf"(?:(?:my |the )?(?P<notes>{_NOTES})|(?P<browser>{_BROWSER}))"
+# "Choose the one on the right" points at a window. "Notes on the right" says where it should go.
+_PICK = {
+    side: tuple(
+        _phrases(pattern)
+        for pattern in (
+            rf"(?:please )?(?:choose|select|pick) (?:the )?(?:{_WINDOW} (?:window )?|window |one )(?:that is |that’s )?on the {en}(?: side)?",
+            rf"(?:the )?(?:one|window) on the {en}(?: side)?",
+            rf"{te}(?:వైపు|పక్క)(?:న్న| ?ఉన్న|లో ఉన్న) (?:{_WINDOW} )?(?:విండో|విండోని|విండోను) (?:ఎంచుకో|ఎంచుకోండి|సెలెక్ట్ (?:చెయ్యి|చేయి|చేయండి))",
+            rf"(?:{latin})(?: vaipu| side)?(?: lo)? unna (?:{_WINDOW} )?window (?:ni )?(?:(?:select|choose) (?:cheyy?i|chey)|enchuko)",
+            rf"(?:{hi}) (?:तरफ़|तरफ|ओर) (?:की|वाली) (?:{_WINDOW} )?विंडो (?:चुनो|चुनिए|चुनें|सेलेक्ट करो)",
+            rf"(?:{latin})(?: side| taraf)? (?:waali|wali|ki) (?:{_WINDOW} )?window (?:chuno|(?:select|choose) karo)",
+        )
+    )
+    for side, en, te, latin, hi in (
+        ("left", "left", "ఎడమ", "left|edama|baayi|bayi", "बाईं|बायीं|बाएं|बाएँ"),
+        ("right", "right", "కుడి", "right|kudi|daayi|dayi", "दाईं|दायीं|दाएं|दाएँ"),
+    )
+}
+_SELECTED = _phrases(
+    r"\bselected\b", r"\bselect chesina\b", r"(?<!\S)ఎంచుకున్న(?!\S)", r"(?<!\S)चुनी हुई(?!\S)", r"\bchuni hui\b"
+)
 # No word for "not" belongs here. "Not on the right" must stay unrecognized.
 _SMALL_WORDS = frozenset(
     unicodedata.normalize(
         "NFC",
         """put place move keep make the my on to in at and please instead side half window
+        jarupu le jao విండో विंडो ले जाओ
         lo ni nu ki ku pettu unchu vaipu cheyyi chey
         లో ని ను కి కు వైపు పెట్టు పెట్టండి ఉంచు ఉంచండి జరుపు
         mein me ko par pe taraf rakho rakh do karo
@@ -277,6 +306,10 @@ def sides_in(text: str, layout: Layout) -> str | None:
     plain = re.sub(r"^no ", "", _plain(text))
     if _SWAP.fullmatch(plain):
         return OTHER[layout.targets[0].side]
+    # "The selected window" means something only once a window was chosen.
+    plain, selected = _SELECTED.subn(" ", plain)
+    if selected and layout.open_question:
+        return None
     names: list[set[str]] = []
     for i, target in enumerate(layout.targets):
         known = {target.name.lower(), *_TARGET_WORDS.get(target.name, ())}
@@ -294,7 +327,7 @@ def sides_in(text: str, layout: Layout) -> str | None:
             found.append(("target", hits[0]))
         elif side:
             found.append(("side", side))
-        elif word not in _SMALL_WORDS:
+        elif not forms & _SMALL_WORDS:
             return None
     kinds = [kind for kind, _ in found]
     if kinds not in (["target", "side"], ["side", "target"], ["target", "side"] * 2, ["side", "target"] * 2):
@@ -311,12 +344,30 @@ def sides_in(text: str, layout: Layout) -> str | None:
     return wanted[0]
 
 
-def choice_in(text: str, target: Target) -> Choice | None:
+def pick_in(text: str, layout: Layout) -> tuple[bool, Choice | None]:
+    """Whether the words point at a window, and which one if exactly one fits."""
     plain = _plain(text)
-    for words, choice in zip(_ORDINALS, target.choices, strict=False):
-        if plain in {unicodedata.normalize("NFC", w) for w in words}:
-            return choice
-    return None
+    asked = layout.open_question
+    if asked:
+        for words, choice in zip(_ORDINALS, asked.choices, strict=False):
+            if plain in {unicodedata.normalize("NFC", w) for w in words}:
+                return True, choice
+    for side, patterns in _PICK.items():
+        match = next((m for p in patterns if (m := p.fullmatch(plain))), None)
+        if match is None:
+            continue
+        said = next((name for name, word in match.groupdict().items() if word), None)
+        # Naming no window can only mean the one Vayu is asking about.
+        targets = [t for t in layout.targets if t.name == said] if said else [asked] if asked else []
+        fits = [
+            c for t in targets for c in t.choices if c.where == side and not _taken(layout, t, c.window)
+        ]
+        return True, fits[0] if len(fits) == 1 else None
+    return False, None
+
+
+def _taken(layout: Layout, target: Target, window: str) -> bool:
+    return any(t is not target and t.chosen and t.chosen.window == window for t in layout.targets)
 
 
 def is_question(text: str) -> bool:
@@ -376,6 +427,7 @@ def fill(layout: Layout, seen: Seen) -> str | None:
             Choice(
                 window=w.window,
                 app=w.app,
+                where=w.where,
                 label=f"{w.app} · {words[w.where]}" + (f" · {words['front']}" if w.front else ""),
             )
             for w in seen.windows
@@ -391,10 +443,19 @@ def fill(layout: Layout, seen: Seen) -> str | None:
 
 def choose(layout: Layout, window: str) -> str | None:
     """Pick one of the windows that were offered. An old list's names no longer match."""
-    target = layout.open_question
-    choice = next((c for c in target.choices if c.window == window), None) if target else None
-    if target is None or choice is None:
+    asked = layout.open_question
+    found = next(
+        (
+            (t, c)
+            for t in ([asked] if asked else layout.targets)
+            for c in t.choices
+            if c.window == window and not _taken(layout, t, window)
+        ),
+        None,
+    )
+    if found is None:
         raise ValueError("That choice is no longer available.")
+    target, choice = found
     target.chosen = choice
     return _settle(layout)
 

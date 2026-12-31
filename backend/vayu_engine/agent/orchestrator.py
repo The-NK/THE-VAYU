@@ -1010,13 +1010,16 @@ class AgentOrchestrator:
             return task
         if mode in (AgentMode.ASK, AgentMode.RESEARCH):
             return None
-        target = task.layout.open_question
-        choice = layouts.choice_in(text, target) if target else None
-        side = None if choice else layouts.sides_in(text, task.layout)
-        if choice is None and side is None:
+        pointed, choice = layouts.pick_in(text, task.layout)
+        side = None if pointed else layouts.sides_in(text, task.layout)
+        if not pointed and side is None:
             return None
         task.layout.language = layouts.language_of(text)
         task.follow_ups.append(text)
+        if pointed and choice is None:
+            task.note = layouts.say(task.layout.language, "unclear")
+            task.updated_at = datetime.now(UTC).isoformat()
+            return task
         return self._edit_layout(
             task, 0, {"window": choice.window} if choice else {"side": side}, device
         )

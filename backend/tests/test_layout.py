@@ -213,6 +213,9 @@ def test_every_written_form_of_the_study_request(world, ask, edit, question):
         "put notes on the left or the right",
         "put notes right and browser right",
         "put the essay on the right",
+        "don't choose the notes window on the right",
+        "కుడివైపున్న నోట్స్ విండో వద్దు",
+        "दाईं तरफ़ की नोट्स विंडो मत चुनो",
         "yes",
         "ok do it",
     ],
@@ -225,6 +228,53 @@ def test_words_that_are_not_a_clear_correction_change_nothing(world, text):
     now = get(phone, first)
     assert (now["plan_version"], now["approval_id"]) == (1, first["approval_id"])
     assert pc.poll() is None and not any(pc.moves.values())
+
+
+@pytest.mark.parametrize(
+    ("choose", "move"),
+    [
+        ("Choose the Notes window on the right", "Move the selected Notes window to the right"),
+        ("కుడివైపున్న Notes విండోని ఎంచుకో", "ఎంచుకున్న Notes విండోని కుడివైపుకు జరుపు"),
+        ("Right lo unna Notes window select cheyyi", "Select chesina Notes window ni right ki jarupu"),
+        ("दाईं तरफ़ की Notes विंडो चुनो", "चुनी हुई Notes विंडो दाईं तरफ़ ले जाओ"),
+        ("Right waali Notes window chuno", "Selected Notes window ko right mein le jao"),
+    ],
+)
+def test_choosing_the_window_on_the_right_is_not_moving_it_there(world, choose, move):
+    phone, make_pc, *_ = world
+    pc = make_pc(edge="Microsoft Edge", one="Notepad", two="Notepad")
+    pc.where |= {"one": "left", "two": "right"}
+    names = lambda task: [pc.tokens[t["chosen"]["window"]] for t in task["layout"]["targets"]]
+    sides = lambda task: [t["side"] for t in task["layout"]["targets"]]
+    asked = review(phone, pc)
+
+    # Nothing is selected yet, so "the selected window" can't be moved.
+    say(phone, move)
+    assert get(phone, asked)["plan_version"] == asked["plan_version"]
+
+    chosen = say(phone, choose)
+    assert (names(chosen), sides(chosen)) == (["edge", "two"], ["right", "left"])
+    left = phone.patch(
+        f"/tasks/{asked['task_id']}/plan",
+        json={"parameters": {"window": next(k for k, v in pc.tokens.items() if v == "one")}},
+    ).json()
+    assert names(left) == ["edge", "one"] and left["approval_id"] != chosen["approval_id"]
+    moved = say(phone, move)
+    assert (names(moved), sides(moved)) == (["edge", "one"], ["left", "right"])
+    again = say(phone, choose)
+    assert (names(again), sides(again)) == (["edge", "two"], ["left", "right"])
+    assert len({t["approval_id"] for t in (chosen, left, moved, again)}) == 4
+    assert approve(phone, moved).status_code == 409
+    assert not any(pc.moves.values())
+
+
+def test_pointing_at_no_single_window_keeps_the_question(world):
+    phone, make_pc, *_ = world
+    pc = make_pc(edge="Microsoft Edge", one="Notepad", two="Notepad")
+    task = review(phone, pc)
+    same = say(phone, "the one on the right")
+    assert same["task_id"] == task["task_id"] and "just one window" in same["note"]
+    assert same["approval_id"] is None and same["layout"]["targets"][1]["chosen"] is None
 
 
 def test_swap_and_naming_both_sides(world):
