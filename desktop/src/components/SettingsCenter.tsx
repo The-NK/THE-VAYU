@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Accessibility,
   Cpu,
@@ -28,8 +28,11 @@ import {
   resetAppearanceOnly,
   resetVoiceOnly,
   defaultSettings,
+  loadSettings,
+  snapFloatingOrbPosition,
   type AgentMode,
   type DensityChoice,
+  type OrbSnapEdge,
   type TextScaleChoice,
   type ThemeChoice,
   type VayuSettings,
@@ -55,7 +58,7 @@ const BASE_SECTIONS: Array<[Section, string, typeof Sliders, string]> = [
   ["general", "General", Sliders, "language locale rtl mode onboarding reset"],
   ["voice", "Voice", Mic, "microphone input output speech rate tts vosk mute"],
   ["appearance", "Appearance", Eye, "theme dark light density font size text scale contrast motion"],
-  ["floating", "Floating assistant", Sparkles, "orb position top overlay"],
+  ["floating", "Floating assistant", Sparkles, "orb position top overlay snap left right edge"],
   ["ai", "AI", Cpu, "provider model latency cooldown"],
   ["tools", "Tools & devices", Wrench, "pairing challenge revoke capabilities"],
   ["privacy", "Privacy", Shield, "memory export wipe history notifications telemetry"],
@@ -112,6 +115,7 @@ export function SettingsCenter({
 }: Props) {
   const [section, setSection] = useState<Section>("general");
   const [navSearch, setNavSearch] = useState("");
+  const navRef = useRef<HTMLElement>(null);
   const [providers, setProviders] = useState<ProviderStatus | null>(null);
   const [checkResult, setCheckResult] = useState<ProviderCheckResult | null>(null);
   const [pairedDevices, setPairedDevices] = useState<PairedDevice[]>([]);
@@ -167,6 +171,29 @@ export function SettingsCenter({
   const set = <K extends keyof VayuSettings>(k: K, v: VayuSettings[K]) =>
     onUpdate({ ...settings, [k]: v });
 
+  useEffect(() => {
+    const stored = loadSettings();
+    if (stored.orbSnapEdge !== settings.orbSnapEdge) {
+      onUpdate({ ...settings, orbSnapEdge: stored.orbSnapEdge });
+    }
+  }, []);
+
+  const moveSection = (delta: number) => {
+    const buttons = [...(navRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+    if (!buttons.length) return;
+    const focused = buttons.findIndex((button) => button === document.activeElement);
+    const current =
+      focused >= 0
+        ? focused
+        : Math.max(
+            0,
+            buttons.findIndex((button) => button.getAttribute("aria-current") === "true"),
+          );
+    const next = (current + delta + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+    buttons[next]?.click();
+  };
+
   const native = (change: Promise<void>) => void change.catch((e) => onNotice(String(e)));
 
   async function handleExport() {
@@ -187,7 +214,32 @@ export function SettingsCenter({
 
   return (
     <div className="settings-layout">
-      <nav className="settings-nav" aria-label="Settings sections">
+      <nav
+        ref={navRef}
+        className="settings-nav"
+        aria-label="Settings sections"
+        onKeyDown={(e) => {
+          if (e.target instanceof HTMLInputElement) return;
+          if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+            e.preventDefault();
+            moveSection(1);
+          } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            moveSection(-1);
+          } else if (e.key === "Home") {
+            e.preventDefault();
+            const first = navRef.current?.querySelector<HTMLButtonElement>("button");
+            first?.focus();
+            first?.click();
+          } else if (e.key === "End") {
+            e.preventDefault();
+            const buttons = navRef.current?.querySelectorAll<HTMLButtonElement>("button");
+            const last = buttons?.[buttons.length - 1];
+            last?.focus();
+            last?.click();
+          }
+        }}
+      >
         <input
           type="search"
           className="settings-search"
@@ -607,6 +659,29 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
+                <strong>Snap edge</strong>
+                <div className="vayu-muted">
+                  Dock the in-page orb to the left or right edge. Dragging near an edge also snaps.
+                </div>
+              </div>
+              <select
+                aria-label="Orb snap edge"
+                value={settings.orbSnapEdge}
+                onChange={(e) => {
+                  const edge = e.target.value === "left" ? "left" : "right";
+                  onUpdate({
+                    ...settings,
+                    orbSnapEdge: edge as OrbSnapEdge,
+                    orbPosition: snapFloatingOrbPosition(settings.orbPosition, edge),
+                  });
+                }}
+              >
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
                 <strong>Always on top</strong>
                 <div className="vayu-muted">
                   {pcStatus
@@ -626,7 +701,12 @@ export function SettingsCenter({
               <button
                 type="button"
                 onClick={() => {
-                  const done = () => onNotice("Orb position reset to the bottom right.");
+                  const done = () =>
+                    onNotice(
+                      settings.orbSnapEdge === "left"
+                        ? "Orb position reset to the bottom left."
+                        : "Orb position reset to the bottom right.",
+                    );
                   if (pcStatus) return native(pc.orbReset().then(done));
                   set("orbPosition", null);
                   done();

@@ -16,7 +16,15 @@ import {
   X,
 } from "lucide-react";
 import type { AgentMode } from "../types";
-import { clampOrbPosition } from "../settings";
+import {
+  clampFloatingOrbPosition,
+  defaultFloatingOrbPosition,
+  loadSettings,
+  saveSettings,
+  snapFloatingOrbAfterDrag,
+  snapFloatingOrbPosition,
+  type OrbSnapEdge,
+} from "../settings";
 import { sendsOnEnter } from "../session";
 
 export type OrbState =
@@ -100,24 +108,11 @@ export function OrbIcon({ state }: { state: OrbState }) {
   }
 }
 
-function narrowNavInset(): number {
-  if (window.innerWidth > 960) return 16;
-  const aside = document.querySelector("aside");
-  const bottom = aside?.getBoundingClientRect().bottom ?? 72;
-  return Math.max(16, Math.ceil(bottom) + 8);
-}
-
-function clampFloatingOrbPosition(pos: { x: number; y: number }): { x: number; y: number } {
-  const narrow = window.innerWidth <= 960;
-  const size = narrow ? 52 : 64;
-  const next = clampOrbPosition(pos, size);
-  if (!narrow) return next;
-  const inset = narrowNavInset();
-  const maxY = Math.max(inset, window.innerHeight - size - 16);
-  return {
-    x: next.x,
-    y: Math.min(Math.max(inset, next.y), maxY),
-  };
+function persistSnapEdge(edge: OrbSnapEdge, position: { x: number; y: number }) {
+  queueMicrotask(() => {
+    const stored = loadSettings();
+    saveSettings({ ...stored, orbSnapEdge: edge, orbPosition: position });
+  });
 }
 
 export function FloatingOrb({
@@ -161,20 +156,23 @@ export function FloatingOrb({
     h: window.innerHeight,
   }));
 
-  const pos = position ?? {
-    x: Math.max(16, viewport.w - 84),
-    y: Math.max(16, viewport.h - 92),
-  };
+  const snapEdge = loadSettings().orbSnapEdge;
+  const pos = position ?? defaultFloatingOrbPosition(snapEdge);
   const safePos = clampFloatingOrbPosition(pos);
+  const latestPosRef = useRef(safePos);
+  latestPosRef.current = safePos;
 
   useEffect(() => {
     const onResize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
       setViewport({ w, h });
-      if (position) {
-        onPositionChange(clampFloatingOrbPosition(position));
-      }
+      if (!position) return;
+      const clamped = clampFloatingOrbPosition(position);
+      const edge = loadSettings().orbSnapEdge;
+      const snapped = snapFloatingOrbPosition(clamped, edge);
+      const docked = Math.abs(clamped.x - snapped.x) <= 2;
+      onPositionChange(docked ? snapped : clamped);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -242,6 +240,7 @@ export function FloatingOrb({
       data-orb-state={state}
       data-orb-tone={meta.tone}
       data-expanded={expanded ? "true" : "false"}
+      data-snap-edge={snapEdge}
     >
       {expanded && (
         <section
@@ -394,10 +393,18 @@ export function FloatingOrb({
             if (Math.abs(nx - safePos.x) > 4 || Math.abs(ny - safePos.y) > 4) {
               dragRef.current.moved = true;
             }
-            onPositionChange(clampFloatingOrbPosition({ x: nx, y: ny }));
+            const next = clampFloatingOrbPosition({ x: nx, y: ny });
+            latestPosRef.current = next;
+            onPositionChange(next);
           }}
           onPointerUp={() => {
+            const wasDrag = dragRef.current.moved;
             dragRef.current.active = false;
+            if (!wasDrag) return;
+            const snapped = snapFloatingOrbAfterDrag(latestPosRef.current);
+            if (!snapped.edge) return;
+            onPositionChange(snapped.position);
+            persistSnapEdge(snapped.edge, snapped.position);
           }}
           onPointerCancel={() => {
             dragRef.current.active = false;
