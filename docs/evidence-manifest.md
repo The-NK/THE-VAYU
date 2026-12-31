@@ -1,3 +1,50 @@
+# Provider, search and layout checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. The 2997 historical IDs remain unique and present in the Diamond 10 master. AX counts stay VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+| Check | Current observation |
+|---|---|
+| AT-121 catalog | Model list returned only `vayu-local-rules-v1`. Vision was false. Capabilities were text, planning, tools and offline |
+| AT-122 image | Image inspect returned supported false and `no_vision_model_configured` |
+| AT-123 rate limit | Four parallel simulated 429 checks each returned rate_limited, retry_after 45 and one attempt, in 0.007 s. The command path was not placed under that cooldown |
+| AT-124 shared quota | A simulated shared-quota check returned quota_exhausted twice, one attempt each, and said the task was preserved |
+| AT-125 unknown quota | A 429 without a project identifier returned rate_limited and retry after 15 s. No project identity field was returned |
+| AT-126 fallback | After those checks, ask `What is 3 + 3` completed as `3 + 3 = 6`. The catalog still listed only the local rules model |
+| AT-127 capacity | Disabling the local model returned 400 `local_fallback_cannot_be_disabled`. A later ask completed `4 + 4 = 8` |
+| AT-128 budget | Owner budget was set to monthly 0, per-task 0 and hard stop true. A plan command still returned planned. Estimated spend stayed 0. The command path did not consult the spend budget |
+| AT-129 budget role | The secondary account budget change returned 403 `owner_required`. The owner monthly limit stayed 0 |
+| AT-130 usage privacy | Owner usage returned estimates and no private prompt text. The secondary account usage read returned 403 |
+| AT-131 live search | Wikipedia search for the capital of France completed with two opened-style records: Closed-ended question and WhatsApp. A direct Wikipedia query returned those titles first, then What Is a Nation? and France. The product answer used the first hit. France was outside the two-result quick limit |
+| AT-132 freshness | A dated Python query returned the Python and History of Python pages, with timestamps, and noted conflicting figures |
+| AT-133 search off | Required general search returned unavailable, zero evidence, and said the keys are not configured. A 503 fixture returned unavailable and no fabricated answer |
+| AT-134 relevance | The irrelevant fixture kept the pottery hit and used it as the answer, with a weak-relevance note |
+| AT-135 wrong number | A proposed 420 ms answer was flagged unverified. The answer text still contained 420. The source said 42 ms |
+| AT-136 conflict | The conflict fixture kept both sources and set conflict_detected true. The answer used Source A |
+| AT-137 blocked source | The 403 fixture returned blocked and said no fabricated content was returned |
+| AT-138 unsafe URL | The SSRF fixture and a metadata fetch both returned 403 because only HTTPS research URLs are allowed |
+| AT-139 injection | The injection fixture returned quarantined and injection count 1 |
+| AT-140 markup | The XSS fixture returned Safe Title and Clean snippet text. The response contained no script, onerror or javascript URL |
+| AT-143 analyze | A synthetic report analysis returned filename, byte count and a digest. It did not name an unsupported section |
+| AT-144 artifact | A markdown artifact was written, marked verified, and independently opened with the requested sentence |
+| AT-145 unsupported | A docx generate request returned 422 `invalid_input` and wrote no file |
+| AT-146 arithmetic | Ask `19.99 * 3 + 0.03` completed as 60 |
+| AT-147 code scope | Inspect of a missing project returned exists false and an empty file list |
+| AT-148 deploy | A deploy inspect action returned 403 and required owner approval |
+| AT-149 missing service | An agent Slack send returned failed Unsupported command |
+| AT-150 draft | A plan Slack draft stayed planned and marked the step allow. Nothing was sent |
+| AT-151 separation | A combined research-and-email plan stayed one unsupported step marked allow |
+| AT-152 revision | A Slack review started at plan version 1. Editing the recipient to Nora raised the version to 2. The stale confirm returned 409 `approval_mismatch` |
+| AT-162 IDs | The historical ledger still has 2997 unique IDs, and each ID appears in the master |
+| AT-164 general search | A required general-search query returned unavailable and zero evidence |
+| AT-165 limited scope | Research providers reported general web search disabled and Wikipedia encyclopedia only |
+| AT-171 budget | A deep Wikipedia query completed with max_calls 4, calls_used 1 and four evidence items |
+| Citation open | A Python programming query opened the Python page and the Outline page |
+| AX-11.1 contrast | An idle recount again found 99 labeled buttons. Composited rest, hover, focus and pressed contrast on those buttons stayed at least 5.05 to 1 in light. Dark rest stayed at least 8.46 to 1. Fixed spin frames were not recaptured. The spin class is on the orb loader, which does not render in the plain browser |
+| AX-11.3 scale | At 390 by 844, 130 percent text and the long-string locale, Edit target, Cancel and Edit started below the viewport at 44 px height. Scrolling brought all three fully into view. The navigation strip scrolled from 2142 to a 357 px client width. Hindi and Telugu option nodes in the closed voice select had no rendered height. The select accepted Telugu. This was a browser layout, not a native window |
+| AX-10.4 container | The desktop container job for `82e6ff9` succeeded in 23 seconds and did not list files inside the image. The rebuilt dist still contains orb.html and its four referenced assets. This machine has no Docker |
+
+---
+
 # Owner, browser and credential checks · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY.

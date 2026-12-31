@@ -1,3 +1,40 @@
+# Provider, search and layout checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+No product code changed in this record. The command field still returns focus after Stop, Approve and Cancel.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- The model list returned only the local rules model. An image inspect reported that no vision model is configured.
+- Parallel simulated 429 checks each returned one attempt. The local model cannot be disabled. A zero spend budget did not stop a later plan command.
+- A secondary account could not change the budget or read owner usage. Owner usage omitted private prompt text.
+- Wikipedia search for the capital of France returned Closed-ended question and WhatsApp. A required general search returned unavailable and no evidence.
+- Fixture checks kept an irrelevant hit, flagged an unverified 420, detected a conflict, quarantined an injection, and stripped unsafe markup.
+- A markdown artifact opened with the requested sentence. A docx request returned 422 and wrote no file.
+- A recipient edit raised the plan version, and the stale confirm returned 409.
+- Idle labeled buttons again counted 99. Composited state contrast stayed at least 5.05 to 1 in light. Fixed spin frames were not recaptured.
+- At 390 px, 130 percent text and the long-string locale, review controls started below the viewport and came fully into view after scrolling. This was a browser layout.
+- All 2997 historical IDs remain unique and present in the master.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- A research comparison returned sources. The matching plan step did not create a draft.
+- A desktop task stayed executing until the PC reported. The timeline names were executing and running.
+- Review controls can sit below a narrow scaled viewport until the page is scrolled. AX-11.3 stayed open.
+- Disabling the local model is refused. A zero spend budget did not stop a plan command.
+- A Wikipedia question about the capital of France returned unrelated first hits.
+- A proposed wrong number was flagged and left in the answer text.
+- The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+
+---
+
 # Phrase and calculation adapters · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
