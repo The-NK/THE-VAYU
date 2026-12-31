@@ -1,3 +1,19 @@
+# Credential vault and budget isolation · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. The synthetic credential value is not recorded here.
+
+| Check | Current observation |
+|---|---|
+| Add | Owner add returned masked metadata. The raw value was absent from the response, list, catalog, engine log and data directory plaintext |
+| Duplicate | A second add of the same value returned 409 |
+| Short value | A short secret returned 422 |
+| Revoke | Status changed to revoked |
+| Budget | A secondary account received 403 on a budget change. Owner usage stayed the same |
+| Models | The user catalog listed only vayu-local-rules-v1 |
+| Vision | Image inspection returned no_vision_model_configured |
+
+---
+
 # Timezone, settings and owner isolation · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.

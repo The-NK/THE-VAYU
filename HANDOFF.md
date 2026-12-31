@@ -20,6 +20,7 @@ Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv
 - Historical AT rows were exercised in the browser and API and their stored labels were left unchanged.
 - An unknown desktop app stayed waiting for the PC instead of returning a missing-app result.
 - Reminder times kept their timezone, and a secondary account could not call owner routes.
+- A stored synthetic credential stayed masked, and a secondary account could not change the budget.
 
 ## Known gaps
 
