@@ -354,6 +354,28 @@ const cases = {
     await t.context.close();
   },
 
+  async "the floating control keeps up while another page is open"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Activity", exact: true }).click();
+    await t.page.waitForTimeout(150);
+    const side = { name: "notes", side: "left" };
+    const windows = ["n1", "n2"].map((window) => ({ window, app: "Notepad", label: window }));
+    t.state.next = () => ({
+      ...review("study"), approval_id: null, layout: { targets: [{ ...side, chosen: null, choices: windows }] },
+    });
+    await t.act({ type: "send", text: "set up my study space" });
+    await t.until("choice", (v) => v.choice && !v.busy);
+    t.state.next = () => ({ ...review("study"), layout: { targets: [{ ...side, chosen: windows[0], choices: [] }] } });
+    await t.act({ type: "choose", id: "study", window: "n1" });
+    await t.until("review", (v) => v.approval && !v.choice && !v.busy);
+
+    // The phone answers the same request.
+    t.state.tasks.a = [task("study", "cancelled")];
+    await t.page.clock.runFor(2000);
+    await t.until("answered elsewhere", (v) => !v.approval && v.state !== "awaiting_approval");
+    await t.context.close();
+  },
   async "the floating panel sends typed words instead of approving"() {
     const t = await open({ a: [] });
     await t.page.goto(new URL("orb.html", server.resolvedUrls.local[0]).href);

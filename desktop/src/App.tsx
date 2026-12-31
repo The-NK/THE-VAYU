@@ -183,13 +183,13 @@ export function App() {
   const refreshTasks = () => void showTasks().catch(lostSession);
   const pcControl = usePcControl(paired, refreshTasks, notice, lostSession);
 
-  // A step on the PC finishes later, so watch the task until it settles.
-  const waitingOnPc = focus.kind === "running";
+  // A step on the PC finishes later, and another device can answer a request, so watch until it settles.
+  const unsettled = focus.kind === "running" || focus.kind === "review";
   useEffect(() => {
-    if (!paired || !waitingOnPc) return;
+    if (!paired || !unsettled) return;
     const id = setInterval(refreshTasks, 1500);
     return () => clearInterval(id);
-  }, [paired, waitingOnPc]);
+  }, [paired, unsettled]);
 
   // An expired request can no longer be approved, so stop offering it.
   const expires = Date.parse(focus.task?.approval_expires_at ?? "");
@@ -291,9 +291,8 @@ export function App() {
   }
 
   async function load(page = tab) {
-    if (page === "command" || page === "live") {
-      await showTasks();
-    }
+    // The floating control shows the current task whichever page is open.
+    await showTasks();
     if (page === "command") {
       setReminders(await vayuApi.listReminders());
     }
@@ -535,7 +534,7 @@ export function App() {
           ? "speaking"
           : voice.phase === "Paused"
             ? "paused"
-            : pcControl.current || waitingOnPc
+            : pcControl.current || focus.kind === "running"
               ? "executing"
             : busy
               ? mode === "plan"
