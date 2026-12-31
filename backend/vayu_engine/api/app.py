@@ -386,6 +386,11 @@ class DryIntentRequest(Input):
     utterance: str = Field(min_length=1, max_length=200)
 
 
+class UtterancePlanRequest(Input):
+    context: str = Field(min_length=1, max_length=400)
+    utterance: str = Field(min_length=1, max_length=240)
+
+
 class BoundaryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     group: str = Field(pattern="^D0[1-7]$")
@@ -1497,6 +1502,16 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         try:
             return classify(req.fixture, req.utterance)
         except DryIntentError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/intent/utterance")
+    def api_utterance_plan(req: UtterancePlanRequest) -> dict[str, Any]:
+        """Plan one contextual utterance. No tool is dispatched."""
+        from vayu_engine.intent.utterance_plan import UtterancePlanError, plan_utterance
+
+        try:
+            return plan_utterance(req.context, req.utterance)
+        except UtterancePlanError as exc:
             raise HTTPException(422, str(exc)) from exc
 
     @app.post("/boundaries/calculate")
