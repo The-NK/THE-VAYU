@@ -1,3 +1,20 @@
+# Clean checkout and holdout · 30 December 2026
+
+Windows Server 2022 virtual machine. Unit, API, browser and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 81. FAILED 0. NOT_RUN 21.
+
+| Check | Result |
+|---|---|
+| Clean checkout of 92b51f1 | 311 backend tests, web build, 18 Rust unit tests, NSIS installer |
+| Installed exe | Still BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413 |
+| Orb load | Clean dist rendered the unpaired label. External requests were blocked |
+| Contrast | 123 buttons, light and dark, rest hover and focus, minimum 5.05 |
+| Holdout | Digest matched. Six phrases returned 422. Tasks stayed 0 |
+| Permissions | Owner list 200. Secondary list and patch 403 |
+| Delayed open | Executing until the PC reported, then completed |
+| Research | Two evidence items and an answer. No separate draft file |
+
+---
+
 # Phrase and calculation adapters · 30 December 2026
 
 Windows Server 2022 virtual machine. Unit, API and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 80. FAILED 0. NOT_RUN 22.

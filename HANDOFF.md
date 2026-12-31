@@ -8,18 +8,18 @@ The product now has a dry-run boundary that classifies a fixture and a phrase wi
 
 ## What was checked
 
-Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 80, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 22.
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 81, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 21.
 
-- All 2000 paired phrases matched route, intent and argument. Dispatch stayed 0. The task list did not change.
-- All 350 calculation cases matched on the product boundary. The kit run stays a separate comparison.
-- Two polls released together claimed one desktop job. The other poll received none.
-- Keyboard focus reached Stop and Enter cancelled the running task. At narrow width and larger text, Stop was below the fold until it was scrolled into view.
-- A stored plan survived an engine kill. Other crash stages were not cut.
+- A clean checkout of `92b51f1` passed 311 backend tests and built an installer. The installed app was not replaced.
+- The clean orb page rendered with external requests blocked.
+- The six sealed holdout phrases returned unclassified and created no task.
+- Owner permission reads succeeded. A secondary account received 403.
+- An open-Notepad task stayed executing until the PC reported.
 - Backend tests on this tree passed 311.
 
 ## Known gaps
 
-- 22 AX gates are still unrun. 5 implemented gates still need a recheck.
+- 21 AX gates are still unrun. 5 implemented gates still need a recheck.
 - The sealed holdout phrases are outside the dry-run classifier.
 - The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
 - The installed desktop binary was not rebuilt for this record.
