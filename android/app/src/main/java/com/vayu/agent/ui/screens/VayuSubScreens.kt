@@ -389,6 +389,8 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
         val context = androidx.compose.ui.platform.LocalContext.current
         val canDraw = android.provider.Settings.canDrawOverlays(context)
+        androidx.compose.runtime.LaunchedEffect(canDraw) { viewModel.recordOverlayAccess(canDraw) }
+        val overlay = com.vayu.agent.domain.safety.ClientPermissionPolicy.overlayDecision(canDraw)
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = VayuSurface,
@@ -416,11 +418,7 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = if (canDraw) {
-                        "Floating overlay permission granted. You can start or stop the orb anytime."
-                    } else {
-                        "Floating overlay permission not granted. Vayu stays usable inside this app without overlays."
-                    },
+                    text = overlay.message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = VayuTextSecondary
                 )

@@ -1,0 +1,29 @@
+package com.vayu.agent.domain.recovery
+
+import com.vayu.agent.domain.model.TaskFeedItem
+import com.vayu.agent.domain.model.TaskStage
+
+/** Client recovery that does not invent a completed result or resend a lost command. */
+object ClientRecovery {
+    private val terminal = setOf(
+        TaskStage.COMPLETED,
+        TaskStage.FAILED,
+        TaskStage.CANCELLED,
+        TaskStage.BLOCKED
+    )
+
+    fun isUnverified(task: TaskFeedItem): Boolean = task.taskId.startsWith("offline_")
+
+    fun canAskPc(task: TaskFeedItem): Boolean =
+        task.status == TaskStage.UNCERTAIN && !isUnverified(task)
+
+    fun keepExisting(current: TaskFeedItem?, incoming: TaskFeedItem): Boolean {
+        if (current == null || current.taskId != incoming.taskId) return false
+        return current.status in terminal && incoming.status !in terminal
+    }
+
+    fun lostReplyMessage(): String =
+        "Command unverified. Check activity before retrying. The typed command is still here."
+
+    fun sessionExpiredMessage(): String = "Session expired. Pair again."
+}
