@@ -1746,3 +1746,45 @@ def test_document_revision_keeps_copy_quotes_and_labels_omissions(world):
         },
     ).json()
     assert any(item["text"] == '"Keep this sentence."' for item in dropped["omissions"])
+
+
+def test_tabular_checks_types_currency_dates_and_chart_edges(world):
+    _cfg, _app, owner, _other, _user = world
+    analyzed = owner.post(
+        "/data/analyze",
+        json={
+            "content": "Dept,Cost,When\nEng,$10.50,2026-01-02\nSales,,2026-01-03\nEng,$10.50,2026-01-02\n",
+            "group_by": "Dept",
+            "value_col": "Cost",
+        },
+    ).json()
+    assert analyzed["column_types"]["Cost"] == "numeric"
+    assert analyzed["column_types"]["When"] == "date"
+    assert analyzed["units"]["Cost"] == "USD"
+    assert analyzed["missing_counts"]["Cost"] == 1
+    assert analyzed["duplicate_rows"] == 1
+    assert analyzed["summaries"]["Cost"]["total"] == "21"
+    assert analyzed["raw_preview"][0][1] == "$10.50"
+    assert analyzed["corrected"] is False
+    empty = owner.post("/data/analyze", json={"content": ""}).json()
+    assert empty["row_count"] == 0
+    chart = owner.post(
+        "/data/chart",
+        json={"title": "Spend", "labels": ["A", "A", "B", "C"], "values": [-2, 3, 4, 40], "unit": "USD"},
+    ).json()
+    assert chart["chart_type"] == "bar"
+    assert "USD" in chart["svg"]
+    assert "C" in chart["outliers"]
+    assert "-2" in chart["svg"]
+    assert owner.patch("/permissions/files.sandbox", json={"granted": True}).status_code == 200
+    book = owner.post(
+        "/artifacts/export",
+        json={
+            "format": "xlsx",
+            "relative_path": "totals",
+            "headers": ["Item", "Cost"],
+            "rows": [["Pads", 2], ["Pens", 3]],
+        },
+    ).json()
+    assert book["formulas"] == ["SUM(B2:B3)"]
+    assert book["totals"]["Cost"] == "5"

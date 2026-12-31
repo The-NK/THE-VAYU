@@ -6,6 +6,7 @@ import csv
 import html
 import io
 import math
+import re
 import statistics
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
@@ -14,6 +15,8 @@ from typing import Any
 MAX_CSV_ROWS = 5000
 MAX_CSV_BYTES = 262_144
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_CURRENCY_RE = re.compile(r"^(?:(USD|EUR|INR)\s*)?\$?\s*(-?\d+(?:\.\d+)?)$")
 
 
 def sanitize_spreadsheet_cell(value: Any) -> str:
@@ -78,6 +81,8 @@ def analyze_csv(
     missing: dict[str, int] = {h: 0 for h in headers}
     numeric_vals: dict[str, list[Decimal]] = {h: [] for h in headers}
     string_counts: dict[str, int] = {h: 0 for h in headers}
+    date_counts: dict[str, int] = {h: 0 for h in headers}
+    currency_codes: dict[str, set[str]] = {h: set() for h in headers}
     seen_rows: set[tuple[str, ...]] = set()
     duplicate_rows = 0
     malformed_rows = 0
@@ -99,8 +104,18 @@ def analyze_csv(
             if "," in cell and any(c.isdigit() for c in cell):
                 ambiguous.add(h)
             num = _parse_decimal(cell)
+            currency = _CURRENCY_RE.match(cell) if num is None else None
+            if num is None and currency is not None:
+                num = _parse_decimal(currency.group(2))
+                if currency.group(1):
+                    currency_codes[h].add(currency.group(1))
+                elif "$" in cell:
+                    currency_codes[h].add("USD")
             if num is not None:
                 numeric_vals[h].append(num)
+            elif _DATE_RE.match(cell):
+                date_counts[h] += 1
+                string_counts[h] += 1
             else:
                 string_counts[h] += 1
 
@@ -121,6 +136,8 @@ def analyze_csv(
             warnings.append(f"Column '{h}' contains mixed numeric ({len(nums)}) and text ({strs}) values; text excluded from numeric totals.")
         elif nums:
             column_types[h] = "numeric"
+        elif strs and date_counts[h] == strs:
+            column_types[h] = "date"
         elif strs:
             column_types[h] = "text"
         else:
@@ -174,6 +191,10 @@ def analyze_csv(
     for header in headers:
         if "_" in header:
             units[header] = header.rsplit("_", 1)[-1]
+        if len(currency_codes[header]) == 1:
+            units[header] = next(iter(currency_codes[header]))
+        elif len(currency_codes[header]) > 1:
+            units[header] = "mixed"
     raw_preview = [list(row) for row in data_rows[:5]]
 
     return {
@@ -274,6 +295,7 @@ def generate_svg_chart(
     return {
         "svg": svg,
         "unit": unit,
+        "chart_type": "bar",
         "zero_baseline": True,
         "outliers": outliers,
         "bar_count": len(values),
