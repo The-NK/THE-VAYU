@@ -95,7 +95,10 @@ def test_backup_restore_keeps_schema_keys_and_account_bounds(tmp_path: Path, mon
         app.state.vayu.sqlite.consume_approval_atomic(approval_id="apr_b", task_id="tsk_b", payload_digest="d")
 
     db_path = app.state.vayu.sqlite.db_path
-    os.chmod(db_path, stat.S_IREAD)
+    locked = [db_path, Path(str(db_path) + "-wal"), Path(str(db_path) + "-shm")]
+    for path in locked:
+        if path.exists():
+            os.chmod(path, stat.S_IREAD)
     try:
         blocked = owner.post(
             "/schedules",
@@ -107,6 +110,8 @@ def test_backup_restore_keeps_schema_keys_and_account_bounds(tmp_path: Path, mon
             },
         )
     finally:
-        os.chmod(db_path, stat.S_IREAD | stat.S_IWRITE)
+        for path in locked:
+            if path.exists():
+                os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
     assert blocked.status_code == 503
     assert blocked.json()["detail"] == "storage_unavailable"

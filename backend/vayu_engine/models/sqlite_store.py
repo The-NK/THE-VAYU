@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -76,6 +77,17 @@ class SQLiteDurableStore:
         ):
             if path.exists():
                 path.replace(path.with_name(f"{path.name}.damaged-{stamp}"))
+
+    def _require_writable(self) -> None:
+        candidates = (
+            self.db_path,
+            Path(str(self.db_path) + "-wal"),
+            Path(str(self.db_path) + "-shm"),
+            self.db_path.parent,
+        )
+        for path in candidates:
+            if path.exists() and not os.access(path, os.W_OK):
+                raise sqlite3.OperationalError("attempt to write a readonly database")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=5.0)
@@ -205,6 +217,7 @@ class SQLiteDurableStore:
         external_action: bool = False,
         authorized_external: bool = False,
     ) -> dict[str, Any]:
+        self._require_writable()
         try:
             ZoneInfo(timezone)
         except ZoneInfoNotFoundError as exc:
