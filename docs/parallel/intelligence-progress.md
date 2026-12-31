@@ -354,9 +354,15 @@ A preference was stored with purpose answer_detail. A blank purpose was refused 
 
 Tested source SHA: 4b2296f0fb266b78ea4c60534f1c625ee0afefc6. Verification: ruff clean; pytest **394 passed**; contract check 1125/1125 and 280/280. Pytest digest 143291c4545a024e1403ce4fb6bb81e2ef76d28d1b8bd65c023595a74821fbfa. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2091, IMPLEMENTED_NOT_VERIFIED 262, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 29
+
+Education assist now follows a short or detailed preference. A python function prompt stayed an illustrative guess and was not marked verified documentation. The education example claimed no measured result. Math, education, planning, and troubleshooting were checked together. Capabilities list allowed operations, and revoking files.sandbox showed granted false on the next read.
+
+Tested source SHA: 9a26fab83c23fed6a5d43f6c3abab70ad66d3ca6. Verification: ruff clean; pytest **396 passed**; contract check 1125/1125 and 280/280. Pytest digest ba65a9e7555831917e7c424943a5f4e102b5a511d68bc4b7120cdf47b4ee59f. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2083, IMPLEMENTED_NOT_VERIFIED 270, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline answer, provider, and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline integration, provider, and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 ```
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
