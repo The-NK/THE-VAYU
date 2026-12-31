@@ -11,7 +11,8 @@ Private checkpoint on the isolated Agent A Windows worktree branch. The central 
 - Tested product revision: `b974b34a1735f17a06aa947786763287978f9d78`
 - Documentation revision: this checkpoint commit, recorded after the product commit
 - Runner: Windows Server 2022 VM, one interactive desktop, one display `DISPLAY2` 1024x768, no microphone, no second monitor, no NVDA, no TalkBack, no Android device or emulator attached. `query user` listed only `docker` on the console.
-- Toolchain observed this run: rustc 1.101.0, cargo 1.101.0
+- Toolchain observed this run: rustc 1.101.0, cargo 1.101.0, node v22.24.0, WebView2 131.0.2903.86
+- Machine class: Cloud Hypervisor, model cloud-hypervisor, Windows Server 2022 Datacenter 10.0.20348. These Windows results are VM results.
 - Installed app: not replaced. Historical installed exe remains `BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413`. The installed Vayu executable was not opened or replaced.
 - Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking and closing still ask first
 - Wake stays off
@@ -78,6 +79,18 @@ These are harness and unit observations on disposable windows. They do not close
 | Status correction AX-09.3 | Remains `NOT_RUN`. The delayed provider Stop case did not keep the old job stopped. |
 | Status correction AX-06.4 | `BLOCKED`. Desktop switch is not a locked or protected UI observation. |
 | AX-09.4 capture | Audiosrv Stopped; no audio endpoint listed. |
+| AX-02.3 lazy and eager first use | Fresh Node processes: lazy vosk-browser import 71.5 ms, RSS 51.4 to 75.8 MB; eager import 45.8 ms, RSS 51.4 to 62.9 MB. Both fell back because `english.tar.gz` was absent. Default stays lazy. Reversible by a static import of `./local`. |
+| AX-04.2 local review | After Notepad left and Paint right completed, type hello stayed `awaiting_confirmation` and dispatched no type job. Installed policy UI was not opened. Row stays `NOT_RUN`. |
+| AX-09.3 independent timeout | Coordinator rerun: PID 8128 cancel ReadTimeout 2000.0 ms; PID 6692 cancel ReadTimeout 10010.7 ms. `/health` stayed 200. No research record during the wait. Old query later completed with OLD JOB TEXT. Backend lock held cancel. |
+| AX-23.1 lockfile and dist | React 18.3.1, Vite 6.4.6, TypeScript 5.9.3, `@tauri-apps/api` 2.13.0, tauri 2.13.1. Referenced dist assets were present. `english.tar.gz` absent. No expected inventory file. |
+| AX-23.4 unsigned packages | Disposable exe, MSI and NSIS were `NotSigned`. `staging/DEVICES.md` calls the 0.4.0 outputs test builds and says Windows publisher signing is unverified. |
+| AX-25.1 harness Stop | Harness only. Retained misses p95 120 ms and p95 102 ms. Passing full suite p95 100 ms. Later harness rerun p95 83 ms. Installed Stop was not measured. |
+| AX-25.3 resources | Throwaway engine PID 7932: idle handles 206 and 65.9 MB; after 20 complete notes 206 and 66.2 MB; after 10 cancelled tasks 216 and 67.0 MB; recovered sample stayed 216 and 67.0 MB. Row stays `NOT_RUN`. |
+| AX-26.4 VM labeling | Machine class is Cloud Hypervisor. Parallel Windows rows use `windows-server-2022-vm`. No physical PC claim. |
+| AX-28.3 shared proof | AX-09.1 and AX-25.1 share live_9 digest `4b47abb2be2f2be63552c360005beb9cf4c9e31ff14bb41448e89811470096f9`. That digest counts once. VERIFIED count remains 0. |
+| AX-29.1 missing microphone | Audiosrv Stopped. Unit tests 18 passed, 37 ignored. Layout suite 74 passed. AX-09.4 stayed `BLOCKED`. |
+| AX-30.3 package hashes | This candidate exe `ecd89162801082e5f25e4dbef2fdb623586173d336d65fea4c78eba9c3b8d29f`, MSI `04c8d6fffb968bbd80d465725e52561fb1ee5237f02f413f9e0d84fe709435ca`, NSIS `20b41f84c7ad94f1363a6b3e18fb472f93e874f55e36d089a18c5bceffa88155`. Candidate APK absent. CI run 52691150434 hashes differ. Row stays `NOT_RUN`. |
+| AX-30.4 readiness | Failed, blocked and unrun copies each recomputed to NOT READY. |
 
 Isolated `live_6`, `live_7`, `live_8`, and the first essay-setup attempts failed with `the essay is not ready: front=false`. A newly opened fixture also left Program Manager in front, and `SetForegroundWindow` did not change that. The full `live.ps1` process later ran the essay cases successfully. Caret and focus preservation for same-title windows were not re-observed in the isolated `live_22`/`live_23` runs.
 
@@ -136,22 +149,27 @@ Isolated `live_6`, `live_7`, `live_8`, and the first essay-setup attempts failed
 
 Parallel ledger `docs/parallel/native-ledger.csv` still has 2,339 assignment rows. Rows not listed below remain `NOT_RUN`. No parallel row is `VERIFIED`.
 
-- IMPLEMENTED_NOT_VERIFIED: AX-03.4, AX-04.1, AX-05.3, AX-06.1, AX-06.2, AX-07.1, AX-07.2, AX-07.3, AX-07.4, AX-08.1, AX-08.2, AX-08.3, AX-08.4, AX-09.1, AX-09.2, AX-24.1, BX-044, BX-045, BX-047, BX-048, BX-049, BX-050, BX-051, BX-052, BX-053, BX-054, BX-055, BX-056, BX-057, BX-059, BX-060, BX-061, BX-062, BX-064, BX-066, BX-076
+- IMPLEMENTED_NOT_VERIFIED: AX-02.3, AX-03.4, AX-04.1, AX-05.3, AX-06.1, AX-06.2, AX-07.1, AX-07.2, AX-07.3, AX-07.4, AX-08.1, AX-08.2, AX-08.3, AX-08.4, AX-09.1, AX-09.2, AX-23.1, AX-23.4, AX-24.1, AX-25.1, AX-26.4, AX-28.3, AX-29.1, AX-30.4, BX-044, BX-045, BX-047, BX-048, BX-049, BX-050, BX-051, BX-052, BX-053, BX-054, BX-055, BX-056, BX-057, BX-059, BX-060, BX-061, BX-062, BX-064, BX-066, BX-076
 - BLOCKED: AX-06.3, AX-06.4, AX-09.4, BX-024, BX-063, AX-27.1
-- AX-04.2 returned to `NOT_RUN`
-- AX-09.3 remains `NOT_RUN`. Cancel timed out while the local backend process held the delayed provider request.
-- AX-25.2 remains `NOT_RUN`. Note create timed out while that same backend process held the delayed provider request.
+- AX-04.2 remains `NOT_RUN`. A local review request was observed. Installed policy UI was not opened.
+- AX-09.3 remains `NOT_RUN`. Independent rerun cancel timed out at 2000.0 ms and 10010.7 ms while the local backend process held the delayed provider request.
+- AX-25.2 remains `NOT_RUN`. Independent rerun note create timed out at 2011.0 ms and 10001.2 ms while that same backend process held the delayed provider request.
+- AX-25.3 remains `NOT_RUN`. Recovered engine handles and working set stayed above the idle sample.
+- AX-30.3 remains `NOT_RUN`. This candidate APK is absent, and no approved candidate manifest was present.
+- Counts: 44 IMPLEMENTED_NOT_VERIFIED, 6 BLOCKED, 2289 NOT_RUN, 0 VERIFIED
 - Central `docs/ax-current.csv` unchanged
 - Installed, physical, second-monitor, NVDA, TalkBack, microphone, emulator and other-user checks remain open
-- AX-25.1 installed Stop latency remains `NOT_RUN`. `live_9` is harness timing only
+- AX-25.1 is recorded as harness timing only. Installed Stop latency remains open. Misses at p95 120 ms and p95 102 ms stay recorded.
 - Joint client/service runs with Agent B were not started
 - Full live suite passing rerun: 37 passed, 0 failed. `live_14` and `live_15` passed
 - Release recommendation: **NOT READY**
 
 ## Next independent action
 
-Agent C can inspect `b974b34a1735f17a06aa947786763287978f9d78` and this checkpoint. Remaining native work needs an authorized installed candidate, a backend Stop path that can run while a provider request is waiting, an other-user session that already exists, a real lock screen, a microphone, a second monitor, a screen reader, or an Android runtime. Agent B owns that backend request lock. This branch did not edit backend service code.
+Agent C can inspect `b974b34a1735f17a06aa947786763287978f9d78` and this checkpoint. Remaining native work needs an authorized installed candidate, a backend Stop path that can run while a provider request is waiting, an other-user session that already exists, a real lock screen, a microphone, a second monitor, a screen reader, or an Android runtime. Agent B owns that backend request lock. This branch did not edit backend service code. No current client endpoint returns an in-flight research id before `/research/query` finishes, so desktop client code was not changed.
 
 ## Interface proposal
 
-No shared service contract change. Native move receipts remain on the Windows client. After restart, loaded receipts are watched again. A stale, replaced, or later-revised window still fails closed.
+Native move receipts remain on the Windows client. After restart, loaded receipts are watched again. A stale, replaced, or later-revised window still fails closed.
+
+Agent B interface need, recorded and not implemented here: expose the in-flight research id before the provider returns, and keep cancel and other authenticated local requests reachable while a provider request holds the request lock. Existing `/research/query`, `/research/{id}` and `/research/{id}/cancel` routes stay until Agent B changes them. `ResearchPanel` sets `activeId` only after the query returns, so the desktop UI cannot cancel during the wait. The independent probe already had the id and cancel still timed out, so the backend lock remains the holding cause.
