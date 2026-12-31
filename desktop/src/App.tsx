@@ -128,6 +128,7 @@ export function App() {
   const [link, preview] = useState("");
   const [alarms, remind] = useState<{ due: number; text: string }[]>([]);
   const pendingReminder = useRef<{text: string; due: number; key: string} | null>(null);
+  const pairKey = useRef<HTMLInputElement>(null);
   const [now, clock] = useState(Date.now());
   const [showOnboarding, setShowOnboarding] = useState(() => !settings.onboardingCompleted);
   const [session, setSession] = useState<SessionMe | null>(null);
@@ -232,6 +233,16 @@ export function App() {
     return () => clearTimeout(expiry);
   }, [paired]);
 
+  useEffect(() => {
+    if (!paired) return;
+    const id = window.setTimeout(() => {
+      const skip = document.querySelector<HTMLButtonElement>("[aria-label='Skip onboarding']");
+      if (skip) skip.focus();
+      else field.current?.focus();
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [paired]);
+
   function reset() {
     endSession();
     signIn.current += 1;
@@ -283,6 +294,8 @@ export function App() {
               ? e.message
               : "Request failed",
       );
+      // A failed pair disables Connect, which drops keyboard focus onto the page.
+      if (!paired) window.setTimeout(() => pairKey.current?.focus(), 0);
     } finally {
       if (mine === signIn.current) {
         running.current = false;
@@ -692,6 +705,7 @@ export function App() {
             }}
           >
             <input
+              ref={pairKey}
               aria-label="Pairing key"
               type="password"
               name="secret"
@@ -810,10 +824,12 @@ export function App() {
                 onFinish={() => {
                   setShowOnboarding(false);
                   updateSettings({ ...settings, onboardingCompleted: true });
+                  window.setTimeout(() => field.current?.focus(), 0);
                 }}
                 onSkip={() => {
                   setShowOnboarding(false);
                   updateSettings({ ...settings, onboardingCompleted: true });
+                  window.setTimeout(() => field.current?.focus(), 0);
                 }}
                 onTestMic={() => void voice.testMicrophone()}
                 micLevel={voice.level}
