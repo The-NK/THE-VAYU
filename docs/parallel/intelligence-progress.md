@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `47fb554634c6887a3c1571ac352080d7f8ea2d74`
+- Tested source SHA: `e0f24ece3931e46fa3e39b11cb5ecd452e059778`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -240,12 +240,20 @@ Retry-after is honored and a bounded jitter of at most five seconds is added. A 
 
 Tested source SHA: `47fb554634c6887a3c1571ac352080d7f8ea2d74`. Verification: ruff clean; pytest **351 passed**; contract check 1125/1125 and 280/280. Pytest digest `94054943dc54cda8c9fa6e49af9b7e94bb0804b3dc2e19a2bda41318099e0d77`. Evidence class INTEGRATION. Live provider quota remains unauthorized. Release stays **NOT READY**.
 
+## Repair wave 11
+
+A seeded note marker was stored in the sandbox workspace. The audit log omitted that marker and the encryption key. Encrypted stores did not contain the key bytes. No `.env` file is tracked. `backend/.env.example` keeps the secret fields empty.
+
+A disposable restore reloaded one synthetic note and one pending review. An incompatible checkpoint schema left `/ready` degraded and did not rewrite the checkpoint. Backup scope is recorded in `docs/parallel/secret-setup.md`.
+
+Tested source SHA: `e0f24ece3931e46fa3e39b11cb5ecd452e059778`. Verification: ruff clean; pytest **352 passed**. Pytest digest `a4596c6738505ea3117d8790855bc6f1e93cde36ed8a4ba69195ea2f965aae5e`. Evidence class INTEGRATION. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline research and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open.
 
 ```
-cd backend && python -m pytest -q tests/test_quota_capacity.py tests/test_provider_status.py tests/test_permission_scope.py
+cd backend && python -m pytest -q tests/test_log_redaction.py tests/test_secret_setup_and_rollback.py tests/test_quota_capacity.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.

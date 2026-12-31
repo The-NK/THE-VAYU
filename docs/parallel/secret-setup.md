@@ -27,6 +27,10 @@ Production startup refuses to run when `VAYU_ENCRYPTION_KEY` or `VAYU_PAIRING_KE
 5. Replacing the Fernet key in place locks the old ciphertext. Recovery uses the matching key and the matching backup.
 6. Rotate `VAYU_PAIRING_KEY` separately when sessions must end. That rotation does not replace the encryption key.
 
+## Backup scope
+
+A disposable backup covers the encrypted data directory: memory, notes, owner vault, SQLite schedules, and the task checkpoint. Desktop jobs are memory-only and are not restored. Provider secret values are not written into this guide.
+
 ## Rollback
 
-Restore a disposable copy. Compatible checkpoint schema version 1 reloads pending review without dispatching desktop jobs, because jobs are memory-only. An incompatible checkpoint schema leaves the service degraded and does not rewrite the checkpoint bytes.
+Restore a disposable copy. Compatible checkpoint schema version 1 reloads pending review without dispatching desktop jobs, because jobs are memory-only. An incompatible checkpoint schema leaves the service degraded and does not rewrite the checkpoint bytes. Test restoration on the disposable copy only.
