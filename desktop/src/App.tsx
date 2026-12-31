@@ -862,7 +862,7 @@ export function App() {
               onClick={() => navigate(id)}
             >
               <Icon aria-hidden="true" />
-              <span>{label}</span>
+              <span>{id === "settings" ? copy.settingsTitle : label}</span>
             </button>
           ))}
         </nav>
@@ -872,7 +872,7 @@ export function App() {
       </aside>
       <main>
         <header>
-          <b>{tabs.find((t) => t[0] === tab)?.[1]}</b>
+          <b>{tab === "settings" ? copy.settingsTitle : tabs.find((t) => t[0] === tab)?.[1]}</b>
           <span className="grow" />
           <small>{offline ? "Offline" : busy ? "Working…" : "Paired"}</small>
           <button

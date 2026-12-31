@@ -36,7 +36,7 @@ import {
   type ThemeChoice,
   type VayuSettings,
 } from "../settings";
-import type { DisplayLocale } from "../i18n";
+import { LOCALES, type DisplayLocale } from "../i18n";
 import { vayuApi } from "../api/client";
 import { PhoneLink } from "./PhoneLink";
 import { OwnerAdminPanel } from "./OwnerAdminPanel";
@@ -112,6 +112,7 @@ export function SettingsCenter({
   session = null,
   onSessionRefresh,
 }: Props) {
+  const copy = LOCALES[settings.displayLocale] || LOCALES.en;
   const [section, setSection] = useState<Section>("general");
   const [navSearch, setNavSearch] = useState("");
   const navRef = useRef<HTMLElement>(null);
@@ -256,7 +257,7 @@ export function SettingsCenter({
 
       <section className="vayu-card settings-panel">
         <h1 className="page-title" style={{ marginTop: 0, marginBottom: 8 }}>
-          Settings
+          {copy.settingsTitle}
         </h1>
         {section === "general" && (
           <>
@@ -624,7 +625,7 @@ export function SettingsCenter({
                   onNotice("Appearance reset. Privacy, voice, and permissions unchanged.");
                 }}
               >
-                Reset appearance only
+                {copy.resetAppearance}
               </button>
             </div>
           </>

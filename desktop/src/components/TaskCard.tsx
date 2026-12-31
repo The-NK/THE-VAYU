@@ -12,7 +12,7 @@ import {
   Volume2,
 } from "lucide-react";
 import type { TaskSession } from "../types";
-import { formatLocalTime, type DisplayLocale } from "../i18n";
+import { LOCALES, formatLocalTime, type DisplayLocale } from "../i18n";
 
 interface Props {
   task: TaskSession;
@@ -187,7 +187,7 @@ export function TaskCard({
                 className="primary"
                 onClick={() => onApprove(task)}
               >
-                Approve plan
+                {(LOCALES[locale] || LOCALES.en).approvePlan}
               </button>
             )}
             {task.layout && !openChoice && (

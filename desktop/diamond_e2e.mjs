@@ -183,7 +183,7 @@ try {
   await page.getByLabel("Display language").selectOption("en-XA");
   await page.getByRole("button", { name: "Assistant", exact: true }).click();
   await scan(page, "assistant-en-XA");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
   await page.getByLabel("Display language").selectOption("en");
 
   // 7. AT-014: 320px narrow mobile viewport
