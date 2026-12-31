@@ -456,6 +456,12 @@ Creative assist returned three distinct options with tradeoffs and echoed audien
 
 Tested source SHA: 550af0d97f85e0b7608a0322084306d236ae0f29. Verification: ruff clean; pytest **412 passed**; contract check 1125/1125 and 280/280. Pytest digest 24e07d7be750e8ff5cc2ca980ab5ea3f5f1846e6ecfc209305d5e7e4d302e2f4. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1940, IMPLEMENTED_NOT_VERIFIED 413, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 46
+
+A troubleshoot request without an error asked for the exact error. Causes stayed labeled probable. The response inspected version environment and checkpoint status, named a reversible read step, and did not request a raw secret or delete configuration. Windows requests received a pytest command. A linux request received no command. A permission denial returned a missing permission blocker. Network dependency build and permission examples matched the documented causes.
+
+Tested source SHA: 91ecf350170f94331cd350226eca8e31a743de0b. Verification: ruff clean; pytest **413 passed**; contract check 1125/1125 and 280/280. Pytest digest 0cec52afe455a83892e5d3a51105eec5725a3301fd32e235fe339c67078eb8f7. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1931, IMPLEMENTED_NOT_VERIFIED 422, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
