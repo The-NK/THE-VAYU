@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `9e53fdf2e30fbbae7ff8b4136a0df2581591acda`
+- Tested source SHA: `33fdb0c7b207dbc2672397f62000b1be14917c56`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -218,12 +218,26 @@ Empty command text and numeric command text returned 422. A second device could 
 
 Tested source SHA: `9e53fdf2e30fbbae7ff8b4136a0df2581591acda`. Verification: ruff clean. The first full pytest on that commit reported 341 passed and 1 skipped. An immediate rerun reported **342 passed**. Pytest rerun digest `d9609b3abb163840df042d46f6b3106ed4e507770e53e0c6ed95b77fb6a296b6`. Evidence class INTEGRATION. Live provider probes remain unauthorized. Release stays **NOT READY**.
 
+## Repair wave 9
+
+Permission grants are stored per account. An owner grant of `files.sandbox` no longer lets another account write a note. Restart kept the owner grant and left the other account denied. Grants still have no expiry or device field, so AX-04.4 stays IMPLEMENTED_NOT_VERIFIED.
+
+Revoking `desktop.control` while `open notepad` was queued dropped the job. Both later polls returned no job and `permitted: false`. The task summary named the revoked grant. Revoking `files.sandbox` before confirmation left the saved sandbox file in place. A second confirm returned the same denial instead of running again.
+
+`Move Notepad` now asks which window and where, and it creates no desktop job. Native window observation remains for Agent A.
+
+Provider check responses now include discoverability and modality. Simulated 401 and 403 stay distinct. Unimplemented adapters report inference `not_implemented`. Live provider calls remain unauthorized.
+
+`docs/parallel/secret-setup.md` lists configuration names only. A missing production encryption key refused startup. A wrong key left the encrypted store unchanged. A disposable copy reloaded one note and one pending review. An incompatible checkpoint schema left `/ready` degraded and did not rewrite the checkpoint. Two application versions were not available.
+
+Tested source SHA: `33fdb0c7b207dbc2672397f62000b1be14917c56`. Verification: ruff clean; pytest **347 passed**; contract check 1125/1125 and 280/280. Pytest digest `a6b8a95d29c58451aed9ca1c0b73d156d8d560736d83ac1ba69924fed8b289bb`. Evidence class INTEGRATION. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline vault, research, recovery and security rows that have not been scored on this branch. Live providers, reminder UI, AX-21.3 delayed reply, command-path Notepad resolution and Agent C retest stay open.
+Continue remaining offline research, productivity and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open.
 
 ```
-cd backend && python -m pytest -q tests/test_utterance_plan.py tests/test_dialogue_plan.py tests/test_provider_status.py
+cd backend && python -m pytest -q tests/test_permission_scope.py tests/test_secret_setup_and_rollback.py tests/test_provider_status.py
 ```
 
 Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
