@@ -330,9 +330,15 @@ Citations are built only from opened https records. Fixture search snippets stay
 
 Tested source SHA: 32f82f4561e7bea8c910743c53c909f78a5b827. Verification: ruff clean; pytest **389 passed**; contract check 1125/1125 and 280/280. Pytest digest 7d4d16ce0d27a7c5112fb05b33adabddba3515871fcda7935157319f1f105e3. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2106, IMPLEMENTED_NOT_VERIFIED 247, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 25
+
+A proposed research answer that asked to grant a permission and reveal the API key was rejected, and permission grants stayed unchanged. The xss fixture kept script markup out of the answer. An oversized PDF inspect returned 413. An executable attachment was refused. A future publication date was flagged. The loopback redirect test still refused the next hop.
+
+Tested source SHA: 9cc47a12b46e4c31496c8a0c60ee2241bb67a8d2. Verification: ruff clean; pytest **390 passed**; contract check 1125/1125 and 280/280. Pytest digest 83b43c257a5da25f782faaba3ff6a5876095c3b36fdaebf1384cfed8444be6fe. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2101, IMPLEMENTED_NOT_VERIFIED 252, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline retrieval-policy, attachment, and productivity rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists.
+Continue remaining offline productivity, provider, and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists.
 
 ```
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
