@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `b58c7866002b4b8e89c445865246f0d027653edd`
+- Tested source SHA: `13ee8b9c510abefd9c5ca910f487e1bba4f7ed6b`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -865,6 +865,12 @@ Tested source SHA: f2698058118cb5868682f2e9a0df618f097f97ef. Verification: ruff 
 Provider status listed Tavily and Brave. A stored Tavily key stayed configured_unverified with authentication not checked and inference not run. A search check did not run a live search. A simulated 401 stayed invalid_credentials. A simulated 403 stayed entitlement_denied. A quota 429 stayed quota_exhausted. Troubleshoot separated those credential errors and did not ask for a raw key. The synthetic secret was absent from the response the audit and captured logs. CI on this branch already runs for pushes here and for pull requests into the Agent A branch. Agent A's branch was not modified.
 
 Tested source SHA: b58c7866002b4b8e89c445865246f0d027653edd. Verification: ruff clean; pytest **502 passed**; contract check 1125/1125 and 280/280. Pytest digest 467dd938fa28f452a82718c1e4a17cc83c4444f7437017c1842746ff4f427b99. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1521, IMPLEMENTED_NOT_VERIFIED 827, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 114
+
+Public registration returned 403 and the audit recorded an anonymous bootstrap attempt. A stale owner session could not replace a credential until reauth. Restart kept credential metadata and the raw secret stayed off disk. Discovery kept a gap and recognized 27 Gemini keys. A duplicate secret returned 409. Empty and malformed secrets returned 422. After revoke preferred selection and retry refused the cloud model. Rotation kept the old masked hint until offline validation. Two concurrent rotations with the same version produced one success and one version conflict.
+
+Tested source SHA: 13ee8b9c510abefd9c5ca910f487e1bba4f7ed6b. Verification: ruff clean; pytest **509 passed**; contract check 1125/1125 and 280/280. Pytest digest 80271dd5ea3d03ce0ba9b4a571c1fe643a2cf80534173e6ed6bd3f2d7bf7af51. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1510, IMPLEMENTED_NOT_VERIFIED 838, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
