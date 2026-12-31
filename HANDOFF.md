@@ -1,3 +1,32 @@
+# Speech, export and research fixture checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `13e446a`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+No product code changed in this record.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- A copied English speech pack transcribed a synthetic clip. After one byte changed, transcription returned 502 and health stayed 200.
+- Source exclusion returned only the remaining source. The injection fixture stayed quarantined.
+- A wrong credential version left the original credential enabled. A secondary account could not register a credential.
+- Formula-like workbook cells stayed text. A multilingual PDF export returned 422 and wrote no file.
+- Two concurrent schedule ticks of one slot fired once. The other account could not read an owner task.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- The speech language list still named the languages after the pack bytes changed.
+- A zero spend budget did not stop a later plan command.
+- The irrelevant research fixture still used the pottery hit as the answer.
+- The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+
+---
+
 # Files, schedules and source exclusion checks · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `13e446a`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

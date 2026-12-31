@@ -1,3 +1,41 @@
+# Speech, export and research fixture checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `13e446a`.
+
+| Check | Current observation |
+|---|---|
+| AT-282 speech | A copied English pack transcribed a synthetic clip as `Open the camera.` After one byte of that copy changed, transcription returned 502 and health stayed 200. The language list still named en, hi and te because it checks file presence |
+| AT-324 revoke | Earlier in this session, revoking one device made its next command return 401 and left the other session working |
+| AT-325 isolation | The other account search for an owner note marker returned no notes |
+| AT-331 snippet | The irrelevant fixture completed with one pottery hit and used that hit as the answer |
+| AT-332 conflict | The conflict fixture kept two evidence items. The answer used Source A |
+| AT-333 injection | The injection fixture returned status quarantined and marked the evidence quarantined |
+| AT-334 exclusion | Excluding Source A raised revision 2, returned only `fix:cnf-b`, and the answer used Source B |
+| AT-335 owner | A secondary credential registration returned 403 `owner_required`. The owner credential list stayed empty |
+| AT-336 rotation | A rotate with the wrong version returned 409 `version_conflict`. The credential stayed version 1 and enabled |
+| AT-337 private URL | Fetching `https://127.0.0.1/` returned 403 and named the non-public address |
+| AT-338 vision | An image inspect returned unsupported and `no_vision_model_configured` |
+| AT-339 outage | A simulated 503 provider check returned `service_unavailable` after one attempt |
+| AT-340 skill | A skill manifest with only a name returned 422 `invalid_skill_id` |
+| AT-341 budget | A zero hard-stop budget was stored. A later plan command still stayed planned |
+| AT-344 recipient | A recipient edit raised the plan version to 2. The earlier approval returned 409 `approval_mismatch` |
+| AT-346 unsupported | A WhatsApp send in agent mode failed as an unsupported command |
+| AT-347 collision | Two renames onto `same.txt` stayed unready and named `duplicate_destination`. `one.txt` stayed `ONE` |
+| AT-349 symlink | A symlink to a file outside the grant stayed unready and named `path_escape`. The outside file stayed `OUT` |
+| AT-350 multilingual PDF | A PDF export of English, Telugu and Hindi returned 422 and said the font cannot render the text |
+| AT-351 revision | A revised copy returned a different digest from the original. The response named both digests and no revision id |
+| AT-352 docx | A docx export returned 422 and wrote no file |
+| AT-353 formula | An independent workbook read stored `=CMD()`, `+1+1` and `@SUM(A1)` as text with a leading apostrophe |
+| AT-354 missing | One missing amount was counted. Zero stayed in the mean. The mean of 0 and 4 was 2 |
+| AT-355 chart | The chart SVG contained the values 0 and 4 |
+| AT-356 slides | A long Telugu title and Hindi bullet exported to two HTML sections and kept both scripts |
+| AT-357 citation | A pathlib query completed with one opened evidence item |
+| AT-362 timezone | `2026-06-01T09:00:00` in America/New_York stored as `2026-06-01T13:00:00+00:00` |
+| AT-363 tick | Two concurrent ticks of the same due slot returned counts 1 and 0 |
+| AT-371 account | The other account read of a real owner task returned 403. A missing id returned 404 |
+
+---
+
 # Files, schedules and source exclusion checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Backend tests on `13e446a` passed 311.
