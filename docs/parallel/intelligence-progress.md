@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `f664866746570ce05f37b1be11c432eb2150565c`
+- Tested source SHA: `fae64bd437a46feb2701570ac2bb8bab3d805b36`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -739,6 +739,12 @@ Tested source SHA: 9b21aa7b5419d981348c2006405abcc515012ec9. Verification: ruff 
 Credential discovery skipped empty keys counted same-provider duplicates and kept numbered gaps. The vault service denied a user role. A foreign origin and a cookie-only credential create were refused. A failed replacement kept the previous secret. Restore after delete required re-entry. A metadata backup above 500 records was refused. Owner recovery stays pairing-key based. R56.01 and R56.06 stay open because the owner credential form was not run in a browser. R56.08 stays open because transport encryption was not observed. Wave 91 ledger platform labels were corrected to windows-server-2022-vm after the release gate rejected windows.
 
 Tested source SHA: f664866746570ce05f37b1be11c432eb2150565c. Verification: ruff clean; pytest **479 passed**; contract check 1125/1125 and 280/280. Pytest digest 47ded36aff37af88015652d012fb323ce227212d232ba05d6491d0a2c0804314. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1595, IMPLEMENTED_NOT_VERIFIED 753, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 93
+
+A credential write that could not be saved returned storage_unavailable and left the list unchanged. Rotation overlap stayed off unless the owner set overlap_seconds. A stale version was refused. A revoke during use marked the external effect uncertain and a later test did not repeat it.
+
+Tested source SHA: fae64bd437a46feb2701570ac2bb8bab3d805b36. Verification: ruff clean; pytest **480 passed**; contract check 1125/1125 and 280/280. Pytest digest 893ffbde57dff2468d06d2afebf2cae3e124c7b9e68e51cb814bf53cb28a9941. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1591, IMPLEMENTED_NOT_VERIFIED 757, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
