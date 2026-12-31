@@ -372,6 +372,12 @@ Owner adapter contracts marked local inference authorized and groq unsupported. 
 
 Tested source SHA: 58d8892ba8792f8436b6553d7ed6c5a009c2c945. Verification: ruff clean; pytest **398 passed**; contract check 1125/1125 and 280/280. Pytest digest 7eadedcf829e358afb78118dd9adccec931cd2a770bde88b87f9caea3e0560d9. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2068, IMPLEMENTED_NOT_VERIFIED 285, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 32
+
+Research providers labeled Wikipedia encyclopedia only and left general search disabled. A required general search returned unavailable with no evidence. The query echoed locale page and cancellation. Page 11 was refused. Wikipedia page two used offset four. A duplicate result URL was fetched once. Opened evidence kept a section locator publication date update date retrieval time and fetch method. Claim links carried that locator. HTML parse omitted script text. Owner delete of the user research record returned 404. Deleting it made the later read return 404. The stored search credential was absent from the research response. R78.01 and R78.07 stay open because live general search was not authorized. R78.02 stays open because official provider documentation was not re-read in this wave.
+
+Tested source SHA: 2a4df3b5c423c0b9c4e788ebfc4e2b0910ae78ae. Verification: ruff clean; pytest **399 passed**; contract check 1125/1125 and 280/280. Pytest digest 1433045c912199a4dd5e4569a16bdaac7c3f96a835346c2bfef9ebac99b70146. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2056, IMPLEMENTED_NOT_VERIFIED 297, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
