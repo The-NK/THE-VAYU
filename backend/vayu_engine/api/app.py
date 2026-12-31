@@ -485,6 +485,11 @@ class DraftRequest(BaseModel):
     text: str = Field(default="", max_length=4000)
 
 
+class DraftPreferenceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    store_sensitive: StrictBool
+
+
 class TelemetryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: StrictBool
@@ -2141,10 +2146,24 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     @app.put("/drafts")
     def api_put_draft(req: DraftRequest, request: Request) -> dict[str, Any]:
-        return runtime.drafts.put_draft(
+        try:
+            return runtime.drafts.put_draft(
+                account_id=req_account(request),
+                session_id=req.session_id,
+                text=req.text,
+            )
+        except CredentialStorageForbiddenError:
+            raise HTTPException(422, "sensitive_draft") from None
+
+    @app.get("/drafts/preferences")
+    def api_get_draft_preferences(request: Request) -> dict[str, Any]:
+        return runtime.drafts.sensitive_preference(account_id=req_account(request))
+
+    @app.put("/drafts/preferences")
+    def api_put_draft_preferences(req: DraftPreferenceRequest, request: Request) -> dict[str, Any]:
+        return runtime.drafts.set_sensitive_preference(
             account_id=req_account(request),
-            session_id=req.session_id,
-            text=req.text,
+            store_sensitive=req.store_sensitive,
         )
 
     @app.get("/drafts/{session_id}")
