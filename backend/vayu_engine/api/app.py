@@ -472,6 +472,9 @@ class CodeInspectRequest(BaseModel):
     action: str = Field(default="list", max_length=24)
     relative_file: str | None = Field(default=None, max_length=160)
     proposed_patch: str | None = Field(default=None, max_length=8000)
+    stack_trace: str | None = Field(default=None, max_length=4000)
+    test_output: str | None = Field(default=None, max_length=4000)
+    expected_behavior: str | None = Field(default=None, max_length=400)
 
 
 class DesktopPollRequest(BaseModel):
@@ -1358,6 +1361,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 action=req.action,
                 relative_file=req.relative_file,
                 proposed_patch=req.proposed_patch,
+                stack_trace=req.stack_trace,
+                test_output=req.test_output,
+                expected_behavior=req.expected_behavior,
             )
         except (SandboxViolationError, PermissionError) as exc:
             raise HTTPException(403, str(exc)) from exc

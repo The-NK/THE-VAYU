@@ -4,12 +4,19 @@ from __future__ import annotations
 
 import hashlib
 import re
+from pathlib import Path
 from typing import Any
 
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
 
 _SAFE_PROJECT_RE = re.compile(r"^[a-zA-Z0-9_-]{1,48}$")
-_FORBIDDEN_CODE_ACTIONS = frozenset({"commit", "merge", "push", "deploy", "force_push", "execute"})
+_FORBIDDEN_CODE_ACTIONS = frozenset(
+    {"commit", "merge", "push", "deploy", "force_push", "execute", "shell", "test", "build"}
+)
+_FUNC_RE = re.compile(r"^\s*(?:def|class|function)\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
+_TRACE_RE = re.compile(
+    r"(?:File \"([^\"]+\.py)\", line (\d+))|([A-Za-z0-9_./\\-]+\.py):(\d+)"
+)
 
 
 def inspect_scoped_project(
@@ -19,6 +26,9 @@ def inspect_scoped_project(
     action: str = "list",
     relative_file: str | None = None,
     proposed_patch: str | None = None,
+    stack_trace: str | None = None,
+    test_output: str | None = None,
+    expected_behavior: str | None = None,
 ) -> dict[str, Any]:
     """Inspect a project directory strictly inside `sandbox_workspace/projects/<name>`."""
     proj = (project_name or "").strip()
@@ -30,7 +40,7 @@ def inspect_scoped_project(
         raise PermissionError(
             f"Unauthorized repository action '{act}' blocked; explicit owner approval required."
         )
-    if act not in {"list", "read", "diff_preview"}:
+    if act not in {"list", "read", "diff_preview", "explain", "diagnose"}:
         raise ValueError(f"Unsupported inspect action '{act}'.")
 
     project_root = sandbox.resolve_safe_path(f"projects/{proj}")
@@ -80,6 +90,55 @@ def inspect_scoped_project(
             "bytes": len(raw_text.encode("utf-8")),
         }
 
+    if act == "explain":
+        if not relative_file:
+            raise ValueError("relative_file_required")
+        target = sandbox.resolve_safe_path(f"projects/{proj}/{relative_file.strip()}")
+        if project_root not in target.parents:
+            raise SandboxViolationError("Path escapes scoped project directory.")
+        if not target.is_file():
+            raise FileNotFoundError(f"File '{relative_file}' not found in project '{proj}'.")
+        raw_text = target.read_text(encoding="utf-8", errors="replace")[:16384]
+        names = _FUNC_RE.findall(raw_text)
+        return {
+            "project": proj,
+            "exists": True,
+            "action": "explain",
+            "file": target.relative_to(project_root).as_posix(),
+            "line_count": raw_text.count("\n") + (0 if raw_text.endswith("\n") or not raw_text else 1),
+            "symbols": names[:40],
+            "selected_files": [target.relative_to(project_root).as_posix()],
+            "other_files_read": [],
+            "tests_run": False,
+        }
+
+    if act == "diagnose":
+        evidence = "\n".join(part for part in (stack_trace or "", test_output or "") if part).strip()
+        if not evidence:
+            raise ValueError("diagnosis_evidence_required")
+        hits: list[dict[str, Any]] = []
+        for match in _TRACE_RE.finditer(evidence):
+            raw_name = match.group(1) or match.group(3) or ""
+            raw_line = match.group(2) or match.group(4) or "0"
+            name = Path(raw_name.replace("\\", "/")).name
+            candidate = project_root / name
+            if candidate.is_file() and project_root in candidate.resolve().parents:
+                hits.append({"file": name, "line": int(raw_line)})
+        docs = ""
+        readme = project_root / "README.md"
+        if readme.is_file():
+            docs = readme.read_text(encoding="utf-8", errors="replace")[:400]
+        return {
+            "project": proj,
+            "exists": True,
+            "action": "diagnose",
+            "frames": hits[:20],
+            "documentation_excerpt": docs,
+            "tests_run": False,
+            "tests_note": "Diagnosis used the supplied trace and test text only. No project tests were run.",
+            "invented": False,
+        }
+
     if act == "diff_preview":
         current_sha = None
         current_text = None
@@ -105,6 +164,8 @@ def inspect_scoped_project(
             "proposal_matches_current": bool(current_text is not None and proposal == current_text),
             "tests_run": False,
             "tests_note": "No project tests were run. Coding execution is not enabled.",
+            "affected_files": [relative_file] if relative_file else [],
+            "expected_behavior": (expected_behavior or "")[:400],
             "preview": proposal[:8000],
             "message": "Preview only — no files modified and no git commit/push executed.",
         }

@@ -637,6 +637,66 @@ def test_code_diff_preview_stays_a_suggestion_and_execution_is_refused(world):
     assert refused.status_code == 403
 
 
+def test_code_review_stays_inside_selected_files(world):
+    _cfg, app, owner, _other, user = world
+    project = app.state.vayu.tools.sandbox_for_account("owner").workspace_dir / "projects" / "review"
+    project.mkdir(parents=True)
+    (project / "main.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+    (project / "other.py").write_text("SECRET_OTHER = 1\n", encoding="utf-8")
+    (project / "README.md").write_text("add returns the sum.\n", encoding="utf-8")
+    explained = owner.post(
+        "/code/inspect",
+        json={"project_name": "review", "action": "explain", "relative_file": "main.py"},
+    ).json()
+    assert explained["selected_files"] == ["main.py"]
+    assert explained["other_files_read"] == []
+    assert "add" in explained["symbols"]
+    assert "SECRET_OTHER" not in str(explained)
+    diagnosed = owner.post(
+        "/code/inspect",
+        json={
+            "project_name": "review",
+            "action": "diagnose",
+            "stack_trace": "File \"main.py\", line 2, in add",
+            "test_output": "FAILED test_add",
+        },
+    ).json()
+    assert diagnosed["frames"] == [{"file": "main.py", "line": 2}]
+    assert "add returns the sum." in diagnosed["documentation_excerpt"]
+    assert diagnosed["tests_run"] is False
+    assert diagnosed["invented"] is False
+    preview = owner.post(
+        "/code/inspect",
+        json={
+            "project_name": "review",
+            "action": "diff_preview",
+            "relative_file": "main.py",
+            "proposed_patch": "def add(a, b):\n    return a + b + 0\n",
+            "expected_behavior": "add still returns the sum",
+        },
+    ).json()
+    assert preview["affected_files"] == ["main.py"]
+    assert preview["expected_behavior"] == "add still returns the sum"
+    assert preview["tests_run"] is False
+    assert (project / "other.py").read_text(encoding="utf-8") == "SECRET_OTHER = 1\n"
+    assert (project / "main.py").read_text(encoding="utf-8") == "def add(a, b):\n    return a + b\n"
+    for action in ("test", "build", "shell", "merge", "deploy"):
+        blocked = owner.post("/code/inspect", json={"project_name": "review", "action": action})
+        assert blocked.status_code == 403
+    assert owner.post("/shell", json={"command": "echo hi"}).status_code == 404
+    foreign = user.post(
+        "/code/inspect",
+        json={"project_name": "review", "action": "read", "relative_file": "main.py"},
+    ).json()
+    assert foreign["exists"] is False
+    escaped = owner.post(
+        "/code/inspect",
+        json={"project_name": "review", "action": "read", "relative_file": "../secret.py"},
+    )
+    assert escaped.status_code == 403
+    assert (project / "main.py").read_text(encoding="utf-8") == "def add(a, b):\n    return a + b\n"
+
+
 def test_preference_purpose_and_project_summary_correction(world):
     _cfg, app, owner, _other, user = world
     saved = owner.post(
