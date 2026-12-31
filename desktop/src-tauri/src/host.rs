@@ -3,8 +3,8 @@
 
 use crate::control::{self, Action, App as PcApp, Outcome, Report, StopLine, Ticket};
 use crate::window::{
-    cancel_drag_placement, expand_takes_focus, nudge_placement, overlay_allowed, restore_placement,
-    snap_to_edge, Display, OrbPosition, WorkArea,
+    cancel_drag_placement, expand_takes_focus, nudge_placement, overlay_allowed,
+    restore_saved_placement, snap_to_edge, Display, OrbPosition, WorkArea,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -35,6 +35,9 @@ struct Saved {
     orb: Option<OrbPosition>,
     /// Display identity for the saved orb place. Absent in older settings files.
     orb_display: Option<String>,
+    /// True after a keyboard placement, so restore and settle do not snap it back to an edge.
+    #[serde(default)]
+    orb_free: bool,
     orb_visible: bool,
     orb_on_top: bool,
     open_key: String,
@@ -47,6 +50,7 @@ impl Default for Saved {
             allowed_apps: Vec::new(),
             orb: None,
             orb_display: None,
+            orb_free: false,
             orb_visible: true,
             orb_on_top: true,
             open_key: OPEN_KEYS[0].into(),
@@ -155,6 +159,7 @@ impl Host {
             .unwrap_or_else(|_| std::env::temp_dir().join("vayu"))
             .join("native.json");
         let saved = read_saved_file(&file);
+        let free_place = saved.orb_free;
         Self {
             file,
             saved: Mutex::new(saved),
@@ -164,7 +169,7 @@ impl Host {
             expanded: AtomicBool::new(false),
             dragging: AtomicBool::new(false),
             drag_origin: Mutex::new(None),
-            free_place: AtomicBool::new(false),
+            free_place: AtomicBool::new(free_place),
             lock_hidden: AtomicBool::new(false),
             presenting: AtomicBool::new(false),
             moved_at: Mutex::new(None),
@@ -429,17 +434,6 @@ fn clamp_to_display(pos: OrbPosition, size: i32, area: WorkArea) -> OrbPosition 
     crate::window::clamp_position_to_work_area(pos, size, MARGIN, area)
 }
 
-fn remember_place(host: &Host, place: OrbPosition, display: Option<String>) {
-    let saved = lock(&host.saved);
-    if saved.orb != Some(place) || saved.orb_display != display {
-        drop(saved);
-        let _ = host.update(|s| {
-            s.orb = Some(place);
-            s.orb_display = display;
-        });
-    }
-}
-
 /// Snap to the nearest edge, stay on a screen that exists, and remember it.
 fn settle(app: &AppHandle) {
     let host = app.state::<Host>();
@@ -469,11 +463,16 @@ fn settle(app: &AppHandle) {
         let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
     }
     let saved = lock(&host.saved);
-    if saved.orb != Some(place) || saved.orb_display.as_deref() != Some(display.id.as_str()) {
+    let free = host.free_place.load(Ordering::SeqCst);
+    if saved.orb != Some(place)
+        || saved.orb_display.as_deref() != Some(display.id.as_str())
+        || saved.orb_free != free
+    {
         drop(saved);
         let _ = host.update(|s| {
             s.orb = Some(place);
             s.orb_display = Some(display.id.clone());
+            s.orb_free = free;
         });
     }
 }
@@ -485,18 +484,21 @@ fn restore_place(app: &AppHandle, orb: &WebviewWindow) {
     }
     let size = orb_px(orb);
     let host = app.state::<Host>();
-    let (saved, display) = {
+    let (saved, display, free) = {
         let saved = lock(&host.saved);
-        (saved.orb, saved.orb_display.clone())
+        (saved.orb, saved.orb_display.clone(), saved.orb_free)
     };
-    let (place, id) = restore_placement(display.as_deref(), saved, size, MARGIN, &screens);
+    host.free_place.store(free, Ordering::SeqCst);
+    let (place, id) =
+        restore_saved_placement(display.as_deref(), saved, free, size, MARGIN, &screens);
     let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
     let current = lock(&host.saved);
-    if current.orb != Some(place) || current.orb_display != id {
+    if current.orb != Some(place) || current.orb_display != id || current.orb_free != free {
         drop(current);
         let _ = host.update(|s| {
             s.orb = Some(place);
             s.orb_display = id;
+            s.orb_free = free;
         });
     }
 }
@@ -575,9 +577,11 @@ pub fn orb_reset(app: AppHandle) -> Result<(), String> {
     if host.expanded.load(Ordering::SeqCst) {
         return Err("Close the floating panel first.".into());
     }
+    host.free_place.store(false, Ordering::SeqCst);
     host.update(|s| {
         s.orb = None;
         s.orb_display = None;
+        s.orb_free = false;
     })?;
     restore_place(&app, &orb);
     Ok(())
@@ -605,6 +609,7 @@ pub fn orb_drag(app: AppHandle, x: i32, y: i32, done: bool) -> Result<(), String
         if let Ok(now) = orb.outer_position() {
             *lock(&host.drag_origin) = Some(OrbPosition { x: now.x, y: now.y });
         }
+        // Keep a saved keyboard place until the drag actually finishes and snaps.
         host.free_place.store(false, Ordering::SeqCst);
     }
     host.dragging.store(!done, Ordering::SeqCst);
@@ -635,6 +640,8 @@ pub fn orb_drag_cancel(app: AppHandle) -> Result<(), String> {
     let place = cancel_drag_placement(origin, current);
     orb.set_position(tauri::PhysicalPosition::new(place.x, place.y))
         .map_err(|e| e.to_string())?;
+    host.free_place
+        .store(lock(&host.saved).orb_free, Ordering::SeqCst);
     Ok(())
 }
 
@@ -663,7 +670,15 @@ pub fn orb_nudge(app: AppHandle, dx: i32, dy: i32) -> Result<OrbPosition, String
     orb.set_position(tauri::PhysicalPosition::new(place.x, place.y))
         .map_err(|e| e.to_string())?;
     host.free_place.store(true, Ordering::SeqCst);
-    remember_place(&host, place, display);
+    let saved = lock(&host.saved);
+    if saved.orb != Some(place) || saved.orb_display != display || !saved.orb_free {
+        drop(saved);
+        let _ = host.update(|s| {
+            s.orb = Some(place);
+            s.orb_display = display;
+            s.orb_free = true;
+        });
+    }
     Ok(place)
 }
 
@@ -911,7 +926,26 @@ mod tests {
         let saved = read_saved_file(&file);
         assert_eq!(saved.orb, Some(OrbPosition { x: 944, y: 624 }));
         assert!(saved.orb_display.is_none());
+        assert!(!saved.orb_free);
         assert!(!saved.orb_visible);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_saved_keyboard_place_loads_as_a_free_placement() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-free-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("native.json");
+        std::fs::write(
+            &file,
+            br#"{"allowed_apps":[],"orb":{"x":200,"y":120},"orb_display":"primary","orb_free":true,"orb_visible":true,"orb_on_top":true,"open_key":"Ctrl+Alt+V","stop_key":"Ctrl+Alt+X"}"#,
+        )
+        .unwrap();
+        let saved = read_saved_file(&file);
+        assert_eq!(saved.orb, Some(OrbPosition { x: 200, y: 120 }));
+        assert_eq!(saved.orb_display.as_deref(), Some("primary"));
+        assert!(saved.orb_free);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

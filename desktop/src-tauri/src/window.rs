@@ -87,11 +87,33 @@ fn place_on(display: &Display, pos: OrbPosition, orb_size: i32, margin: i32) -> 
     )
 }
 
+fn hold_on(display: &Display, pos: OrbPosition, orb_size: i32, margin: i32, free: bool) -> OrbPosition {
+    if free {
+        clamp_position_to_work_area(pos, orb_size, margin, display.area)
+    } else {
+        place_on(display, pos, orb_size, margin)
+    }
+}
+
 /// Restores a saved orb onto a still-present display, or recovers onto primary.
-/// Returns the snapped position and the display identity that now holds it.
+/// A docked place snaps to the nearest edge. A keyboard place stays off the edge.
+/// Returns the restored position and the display identity that now holds it.
 pub fn restore_placement(
     saved_display: Option<&str>,
     saved: Option<OrbPosition>,
+    orb_size: i32,
+    margin: i32,
+    displays: &[Display],
+) -> (OrbPosition, Option<String>) {
+    restore_saved_placement(saved_display, saved, false, orb_size, margin, displays)
+}
+
+/// Same display recovery as [`restore_placement`]. `free` keeps a keyboard place
+/// from snapping back to an edge when the orb is shown again or the app restarts.
+pub fn restore_saved_placement(
+    saved_display: Option<&str>,
+    saved: Option<OrbPosition>,
+    free: bool,
     orb_size: i32,
     margin: i32,
     displays: &[Display],
@@ -105,12 +127,15 @@ pub fn restore_placement(
     };
     if let Some(id) = saved_display.filter(|id| !id.is_empty()) {
         if let Some(display) = displays.iter().find(|display| display.id == id) {
-            return (place_on(display, pos, orb_size, margin), Some(display.id.clone()));
+            return (
+                hold_on(display, pos, orb_size, margin, free),
+                Some(display.id.clone()),
+            );
         }
         // The named display is gone. Coordinates may now belong to a replacement
         // monitor, so recover onto primary instead of staying on that substitute.
         return (
-            place_on(primary, pos, orb_size, margin),
+            hold_on(primary, pos, orb_size, margin, free),
             Some(primary.id.clone()),
         );
     }
@@ -118,10 +143,13 @@ pub fn restore_placement(
         .iter()
         .find(|display| fully_on(pos, orb_size, display.area) || centre_on(pos, orb_size, display.area))
     {
-        return (place_on(display, pos, orb_size, margin), Some(display.id.clone()));
+        return (
+            hold_on(display, pos, orb_size, margin, free),
+            Some(display.id.clone()),
+        );
     }
     (
-        place_on(primary, pos, orb_size, margin),
+        hold_on(primary, pos, orb_size, margin, free),
         Some(primary.id.clone()),
     )
 }
@@ -291,6 +319,34 @@ mod tests {
         );
         assert_eq!(id.as_deref(), Some("primary"));
         assert_eq!(place, OrbPosition { x: 16, y: 120 });
+    }
+
+    #[test]
+    fn restore_keeps_a_keyboard_place_off_the_docked_edge() {
+        let displays = [display("primary", 0, 0, 1000, 800)];
+        let saved = OrbPosition { x: 200, y: 120 };
+        let (place, id) =
+            restore_saved_placement(Some("primary"), Some(saved), true, 64, 16, &displays);
+        assert_eq!(id.as_deref(), Some("primary"));
+        assert_eq!(place, saved);
+        let (snapped, _) =
+            restore_saved_placement(Some("primary"), Some(saved), false, 64, 16, &displays);
+        assert_eq!(snapped, OrbPosition { x: 16, y: 120 });
+    }
+
+    #[test]
+    fn restore_clamps_a_keyboard_place_without_snapping_it() {
+        let displays = [display("primary", 0, 0, 1000, 800)];
+        let (place, id) = restore_saved_placement(
+            Some("primary"),
+            Some(OrbPosition { x: 980, y: 790 }),
+            true,
+            64,
+            16,
+            &displays,
+        );
+        assert_eq!(id.as_deref(), Some("primary"));
+        assert_eq!(place, OrbPosition { x: 920, y: 720 });
     }
 
     #[test]
