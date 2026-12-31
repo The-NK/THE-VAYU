@@ -1,3 +1,20 @@
+# Memory, provider, API and diagnostics checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`.
+
+| Check | Current observation |
+|---|---|
+| R37 schema | SQLite integrity was true. `schema_migrations` stored version 1. Diagnostics did not return a schema version field |
+| R38 memory | Saving city Pune succeeded. A password preference returned 400 and was not stored. The other account did not see Pune. Export contained Pune and not the password marker. Disabling memory returned 403 on a new preference. Wipe removed Pune |
+| R39 provider | Simulated 401, 429, 503 and 504 returned `invalid_credentials`, `rate_limited`, `service_unavailable` and `service_unavailable`, each after one attempt. A later ask completed `5 + 5 = 10` |
+| R40 injection | The injection fixture returned quarantined. The note list stayed empty. The engine log did not contain the pairing key |
+| R41 contract | Health returned status, agent, version and tagline. Ready returned ready. Client 0.0.1 was incompatible. Client 0.4.0 was compatible. An empty command and an extra field returned 422 `invalid_input`. The same idempotency header returned the same completed task |
+| R42 ids | The command response included a task id, correlation id, status and steps |
+| R43 diagnostics | About showed version 0.4.0, a request id, healthy checkpoints and `Secrets exposed: false`. The page did not show a pairing key or bearer token |
+| R44 startup | A throwaway engine answered ready in 1095 ms. A later health call took 12.3 ms. The current `desktop/dist` totaled 6114454 bytes. No performance budget file was declared |
+
+---
+
 # Device bridge, browser session and pairing checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. The Android emulator stayed offline. Native window tests were not rerun because Notepad was open.
