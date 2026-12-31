@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `1856f0b3e09c5603185af9a5917bda0a5c9ddf51`
+- Tested source SHA: `eefa6bf8516dc26170688a921f007340a372f1c4`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -703,6 +703,12 @@ Tested source SHA: e8034a88d076f642ac278ae7a082146c90c89219. Verification: ruff 
 Revoking one paired device returned 401 on that device and left the other device signed in. Revoking a stored credential cleared its usable secret, and a later test reported revoked without returning the secret. Diagnostics and audit omitted the note body, pairing key and credential secret. Invalid port, encryption key and environment name raised a named remediation and did not repeat the key value. A damaged checkpoint left readiness degraded, refused pairing and kept the damaged bytes. A held backup returned 409. A mismatched restore left the existing schedules unchanged. A repeated approval consumption was refused. Secret setup now describes compromised credential recovery without a secret value.
 
 Tested source SHA: 1856f0b3e09c5603185af9a5917bda0a5c9ddf51. Verification: ruff clean; pytest **472 passed**; contract check 1125/1125 and 280/280. Pytest digest 82393d414702a0671eddd616c98f12dbc9210701eafd330dc6e47c65b57b2c56. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1636, IMPLEMENTED_NOT_VERIFIED 714, VERIFIED 26, BLOCKED 4. Release stays **NOT READY**.
+
+## Repair wave 87
+
+Release compose, Dockerfiles, the workflow and render.yaml omitted SRIT. The Render blueprint keeps auto deploy off and secret placeholders unsynced. CI generates a disposable pairing key, and image publish stays limited to main. The desktop client reads VITE_VAYU_ENGINE_URL. The configured origin was allowed and a foreign origin returned 403. Deployment notes record free-tier cold start and sleep. Artifact checksums, build version 0.4.0 and release decision NOT READY were recorded. R122.03 stays BLOCKED because staged deployment was not authorized and Docker is not installed. R122.07 stays BLOCKED because no built image was available to roll back.
+
+Tested source SHA: eefa6bf8516dc26170688a921f007340a372f1c4. Verification: ruff clean; pytest **473 passed**; contract check 1125/1125 and 280/280. Pytest digest 15bd75f588780189e971ffe33607a2246479f81d2265b36fc3a57f8250929e14. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1627, IMPLEMENTED_NOT_VERIFIED 721, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
