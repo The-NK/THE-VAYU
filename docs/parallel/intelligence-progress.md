@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `ff4a62d3677ac948b7882c050c67c2567d83b3c5`
+- Tested source SHA: `9b21aa7b5419d981348c2006405abcc515012ec9`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -727,6 +727,12 @@ Tested source SHA: 37c1a4b3662efd05fe6a4edb6d830dfa49812e72. Verification: ruff 
 Tavily and Brave search adapters matched SearchProvider. Local speech adapters matched the speech protocols. DesktopBroker matched DesktopControlAdapter and reported no online PC. ADR-006 through ADR-009 record the schema 2 upgrade, explicit handoff, encrypted drafts and held backup, each with a reversible step. R02.05 stays open because no duplicated business logic was removed. CI on 9b8f922 completed without failures. That commit is not the current tip.
 
 Tested source SHA: ff4a62d3677ac948b7882c050c67c2567d83b3c5. Verification: ruff clean; pytest **477 passed**; contract check 1125/1125 and 280/280. Pytest digest 9e61f04da5fef140e062cb0465550578df35174248cdef33aa1000977f3528c8. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1613, IMPLEMENTED_NOT_VERIFIED 735, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 91
+
+The backend operations guide records configuration names health checks undeployed limits and troubleshooting for quota connection and unavailable devices. The guide names the tested source SHA and the regression command. Progress records milestone commands. Release artifacts keep checksums without secrets. R52.01 stays open because the shared pause HANDOFF.md was not rewritten. CI on e0647bd completed without failures. That commit is not the current tip.
+
+Tested source SHA: 9b21aa7b5419d981348c2006405abcc515012ec9. Verification: ruff clean; pytest **478 passed**; contract check 1125/1125 and 280/280. Pytest digest 33a84fa675a8df782051ed9be243f0b5d1a79dc74ac68e4ede4beef45bef386c. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1608, IMPLEMENTED_NOT_VERIFIED 740, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
