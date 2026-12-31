@@ -203,7 +203,13 @@ class TaskSession(BaseModel):
                     "action": action,
                     "depends_on": None if index == 0 else index - 1,
                     "effect": effect,
-                    "budget": {"max_steps": 5},
+                    "budget": {
+                        "max_steps": 5,
+                        "max_duration_ms": 15000,
+                        "max_provider_requests": 2,
+                        "max_retrieval": 3,
+                        "max_tool_calls": 5,
+                    },
                     "verification": (
                         "read_back"
                         if action in {"create_note", "create_event", "generate_artifact"}
@@ -291,6 +297,13 @@ class AgentOrchestrator:
         self.approval_ttl_seconds = approval_ttl_seconds
         self.tasks: dict[str, TaskSession] = {}
         self.session_context: dict[str, dict[str, Any]] = {}
+        self.task_limits = {
+            "max_steps": 5,
+            "max_duration_ms": 15000,
+            "max_provider_requests": 2,
+            "max_retrieval": 3,
+            "max_tool_calls": 5,
+        }
 
     def submit_command(
         self,
@@ -1079,6 +1092,69 @@ class AgentOrchestrator:
         task.status = TaskStatus.EXECUTING
         return self._execute_task_steps(task)
 
+    def _task_limit_reason(
+        self,
+        task: TaskSession,
+        usage: dict[str, int],
+        started: float,
+        step: PlannedStep,
+    ) -> str | None:
+        limits = self.task_limits
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        if limits["max_duration_ms"] <= 0 or elapsed_ms > limits["max_duration_ms"]:
+            return "Task duration limit reached. Nothing further ran."
+        if usage["tool_calls"] >= limits["max_tool_calls"]:
+            return "Task tool-call limit reached. Nothing further ran."
+        if (
+            step.proposal.action_type == "browse_research"
+            and usage["retrieval"] >= limits["max_retrieval"]
+        ):
+            return "Task retrieval limit reached. Nothing further ran."
+        if usage["provider_requests"] >= limits["max_provider_requests"]:
+            return "Task provider-request limit reached. Nothing further ran."
+        return None
+
+    def _safe_replan_after_read_failure(self, task: TaskSession, failed_index: int) -> bool:
+        remaining = task.steps[failed_index + 1 :]
+        snapshot = dict(task.context_snapshot)
+        snapshot["replan"] = {
+            "reason": "read_only_step_failed",
+            "failed_step": failed_index,
+            "privileges_expanded": False,
+            "plan_version": task.plan_version + 1,
+        }
+        task.context_snapshot = snapshot
+        task.plan_version += 1
+        if not remaining:
+            return False
+        for later in remaining:
+            later.decision = self.policy.evaluate(later.proposal)
+            if later.decision.verdict == PolicyVerdict.HARD_BLOCK:
+                later.status = "skipped"
+                later.result_summary = "Replan stopped. Privileges were not expanded."
+                return False
+            if later.proposal.action_type not in READ_ONLY_ACTIONS:
+                later.status = "skipped"
+                later.result_summary = "Skipped after a failed read-only step. Nothing further ran."
+                return False
+        return True
+
+    def _checkpoint_completed_step(self, task: TaskSession, step: PlannedStep) -> None:
+        snapshot = dict(task.context_snapshot)
+        checkpoint = dict(snapshot.get("checkpoint") or {})
+        completed = list(checkpoint.get("completed_step_ids") or [])
+        results = list(checkpoint.get("results") or [])
+        if step.step_id not in completed:
+            completed.append(step.step_id)
+            results.append(step.result_summary or step.proposal.summary)
+            task.checkpoint_version += 1
+        snapshot["checkpoint"] = {
+            "version": task.checkpoint_version,
+            "completed_step_ids": completed,
+            "results": results,
+        }
+        task.context_snapshot = snapshot
+
     def _execute_task_steps(self, task: TaskSession, progress=None) -> TaskSession:
         # A task resumes here after each result from the PC, so keep what already ran.
         if task._authorised_at is None:
@@ -1090,12 +1166,34 @@ class AgentOrchestrator:
         ]
         reversible_ids: list[str] = list(task.reversible_entry_ids)
         had_failure = False
+        read_failed = False
+        started = time.perf_counter()
+        usage = {
+            "tool_calls": sum(1 for item in task.steps if item.status == "completed"),
+            "retrieval": sum(
+                1
+                for item in task.steps
+                if item.status == "completed" and item.proposal.action_type == "browse_research"
+            ),
+            "provider_requests": 0,
+        }
+        snapshot = dict(task.context_snapshot)
+        snapshot["task_limits"] = dict(self.task_limits)
+        snapshot["task_usage"] = dict(usage)
+        task.context_snapshot = snapshot
 
-        for step in task.steps:
+        for index, step in enumerate(task.steps):
             if step.status == "completed":
                 continue
             if had_failure:
                 step.status = "skipped"
+                continue
+            limit_reason = self._task_limit_reason(task, usage, started, step)
+            if limit_reason:
+                had_failure = True
+                step.status = "failed"
+                step.result_summary = limit_reason
+                summaries.append(limit_reason)
                 continue
             try:
                 if progress and not progress("Executing"):
@@ -1104,6 +1202,9 @@ class AgentOrchestrator:
                     task.reversible_entry_ids = reversible_ids
                     task.summary = " ".join([*summaries, "Remaining steps cancelled."])
                     return task
+                usage["tool_calls"] += 1
+                if step.proposal.action_type == "browse_research":
+                    usage["retrieval"] += 1
                 exec_res = self._dispatch_step(step.proposal, task, step)
                 if exec_res.pending:
                     step.status = "running"
@@ -1119,7 +1220,13 @@ class AgentOrchestrator:
                     outcome = AuditOutcome.CANCELLED
                     exec_res.summary = layouts.say(self._layout_language(task), "stopped")
                 if not exec_res.success:
-                    had_failure = True
+                    if (
+                        step.proposal.action_type in READ_ONLY_ACTIONS
+                        and self._safe_replan_after_read_failure(task, index)
+                    ):
+                        read_failed = True
+                    else:
+                        had_failure = True
 
                 entry: AuditEntry = self.audit.record(
                     session_id=task.session_id,
@@ -1146,9 +1253,17 @@ class AgentOrchestrator:
                     progress(exec_res.summary)
                 if entry.reversible:
                     reversible_ids.append(entry.entry_id)
+                if exec_res.success:
+                    self._checkpoint_completed_step(task, step)
 
             except (OSError, ValueError) as exc:
-                had_failure = True
+                if (
+                    step.proposal.action_type in READ_ONLY_ACTIONS
+                    and self._safe_replan_after_read_failure(task, index)
+                ):
+                    read_failed = True
+                else:
+                    had_failure = True
                 err_msg = (
                     str(exc)
                     if isinstance(exc, PermissionError)
@@ -1173,6 +1288,14 @@ class AgentOrchestrator:
                 step.audit_entry_id = entry.entry_id
                 summaries.append(err_msg)
 
+        snapshot = dict(task.context_snapshot)
+        snapshot["task_limits"] = dict(self.task_limits)
+        snapshot["task_usage"] = {
+            **usage,
+            "elapsed_ms": round((time.perf_counter() - started) * 1000, 2),
+        }
+        task.context_snapshot = snapshot
+
         # Step 10: Pattern detection for proactive routine suggestion
         suggestion = (
             self.memory.record_pattern(task.normalized_input, account_id=task.account_id)
@@ -1183,7 +1306,7 @@ class AgentOrchestrator:
             else None
         )
 
-        task.status = TaskStatus.FAILED if had_failure else TaskStatus.COMPLETED
+        task.status = TaskStatus.FAILED if had_failure or read_failed else TaskStatus.COMPLETED
         if any(s.status == "cancelled" for s in task.steps):
             task.status = TaskStatus.CANCELLED
         task.summary = " ".join(summaries)
