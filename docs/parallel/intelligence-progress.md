@@ -126,7 +126,7 @@ On `12f44f33b2473c657bc97c4627c16b1278a3af80`, user B `List events` returned `OW
 
 Repair: each temporary event stores `account_id`. List, delete and diagnostics count only the calling account. Older checkpoint events without `account_id` load as owner. A foreign delete leaves the owner event in place. User B can still create and list `B-CAL-CONTROL`.
 
-Verification before the wave-3 commit: ruff clean; pytest **320 passed**. Pytest log digest `e0c37cc36889d2175e458d91da999834f84814ba4af173d74b3c1b3d0cd2c77e`.
+Tested source SHA: `1f166e4d280992888588d448ce726392967e35f3`. Verification: ruff clean; pytest **320 passed**; isolation retest **4 passed**. Pytest log digest `e0c37cc36889d2175e458d91da999834f84814ba4af173d74b3c1b3d0cd2c77e`.
 
 ## Next executable action
 
