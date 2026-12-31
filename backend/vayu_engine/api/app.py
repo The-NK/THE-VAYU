@@ -1193,7 +1193,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             runtime.providers.sync_configured_from_vault(runtime.vault)
             return res
         except VaultError as exc:
-            raise HTTPException(422, str(exc)) from exc
+            code = 503 if str(exc) == "storage_unavailable" else 422
+            raise HTTPException(code, str(exc)) from exc
 
     @app.post("/owner/credentials")
     def owner_add_credential(req: AddCredentialRequest, request: Request) -> dict[str, Any]:
@@ -1214,7 +1215,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except VaultConflictError as exc:
             raise HTTPException(409, str(exc)) from exc
         except VaultError as exc:
-            raise HTTPException(422, str(exc)) from exc
+            code = 503 if str(exc) == "storage_unavailable" else 422
+            raise HTTPException(code, str(exc)) from exc
 
     @app.put("/owner/credentials/{credential_id}")
     def owner_rotate_credential(
@@ -1238,7 +1240,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except VaultConflictError as exc:
             raise HTTPException(409, str(exc)) from exc
         except VaultError as exc:
-            raise HTTPException(422, str(exc)) from exc
+            code = 503 if str(exc) == "storage_unavailable" else 422
+            raise HTTPException(code, str(exc)) from exc
 
     @app.patch("/owner/credentials/{credential_id}/status")
     def owner_update_credential_status(
@@ -1260,7 +1263,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except VaultConflictError as exc:
             raise HTTPException(409, str(exc)) from exc
         except VaultError as exc:
-            raise HTTPException(422, str(exc)) from exc
+            code = 503 if str(exc) == "storage_unavailable" else 422
+            raise HTTPException(code, str(exc)) from exc
 
     @app.get("/owner/credentials/{credential_id}/impact")
     def owner_credential_impact(credential_id: str, request: Request) -> dict[str, Any]:
@@ -1283,6 +1287,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             return res
         except KeyError as exc:
             raise HTTPException(404, "credential_not_found") from exc
+        except VaultError as exc:
+            code = 503 if str(exc) == "storage_unavailable" else 422
+            raise HTTPException(code, str(exc)) from exc
 
     @app.post("/owner/credentials/{credential_id}/test")
     def owner_test_credential(
@@ -1298,6 +1305,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             )
         except KeyError as exc:
             raise HTTPException(404, "credential_not_found") from exc
+        except VaultError as exc:
+            code = 503 if str(exc) == "storage_unavailable" else 422
+            raise HTTPException(code, str(exc)) from exc
 
     @app.post("/owner/catalog/nvidia/discover")
     def owner_discover_nvidia(request: Request) -> dict:

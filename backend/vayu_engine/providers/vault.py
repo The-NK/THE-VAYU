@@ -12,6 +12,7 @@ Security invariants:
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import hmac
 import json
@@ -120,6 +121,8 @@ class OwnerCredentialVault:
         self._records: dict[str, dict[str, Any]] = {}
         self._retired: set[str] = set()
         self._audit: deque[dict[str, Any]] = deque(maxlen=500)
+        self._inflight: dict[str, int] = {}
+        self._uncertain: set[str] = set()
         self.load()
 
     def _require_owner(self, actor_role: str) -> None:
@@ -186,6 +189,40 @@ class OwnerCredentialVault:
         tmp.write_bytes(encrypted)
         os.replace(tmp, self.path)
 
+    def _snapshot(self) -> tuple[Any, ...]:
+        return (
+            copy.deepcopy(self._records),
+            set(self._retired),
+            deque(self._audit, maxlen=500),
+            set(self._uncertain),
+        )
+
+    def _persist(self, snapshot: tuple[Any, ...]) -> None:
+        try:
+            self.save()
+        except OSError as exc:
+            self._records, retired, audit, uncertain = snapshot
+            self._retired = retired
+            self._audit = audit
+            self._uncertain = uncertain
+            raise VaultError("storage_unavailable") from exc
+
+    def begin_authorized_use(self, credential_id: str, *, actor_role: str) -> None:
+        self._require_owner(actor_role)
+        rec = self._records.get(credential_id)
+        if not rec:
+            raise KeyError("credential_not_found")
+        if credential_id in self._uncertain:
+            raise VaultError("uncertain_external_effect")
+        if rec["status"] != "enabled" or not rec.get("secret"):
+            raise VaultError("credential_unavailable")
+        self._inflight[credential_id] = self._inflight.get(credential_id, 0) + 1
+
+    def finish_authorized_use(self, credential_id: str, *, actor_role: str) -> None:
+        self._require_owner(actor_role)
+        current = self._inflight.get(credential_id, 0)
+        self._inflight[credential_id] = max(0, current - 1)
+
     def _public_view(self, rec: dict[str, Any]) -> dict[str, Any]:
         # Intentionally excludes `secret` and `dedup_tag`.
         return {
@@ -213,6 +250,7 @@ class OwnerCredentialVault:
         """Dynamically scan env vars for base and arbitrarily numbered provider keys."""
         self._require_owner(actor_role)
         source_env = env if env is not None else os.environ
+        snapshot = self._snapshot()
         discovered = 0
         skipped_malformed = 0
         skipped_empty = 0
@@ -266,7 +304,7 @@ class OwnerCredentialVault:
                 detail=f"Discovered from {name}",
             )
         if discovered:
-            self.save()
+            self._persist(snapshot)
         return {
             "discovered": discovered,
             "skipped_malformed": skipped_malformed,
@@ -293,6 +331,7 @@ class OwnerCredentialVault:
         if not clean_label:
             raise VaultError("Label is required.")
         clean_secret = _validate_secret_format(secret_value)
+        snapshot = self._snapshot()
         tag = self._dedup_tag(prov, clean_secret)
         for existing in self._records.values():
             if existing.get("dedup_tag") == tag and existing["status"] != "revoked":
@@ -325,7 +364,7 @@ class OwnerCredentialVault:
             provider=prov,
             detail=f"Added credential '{clean_label}'",
         )
-        self.save()
+        self._persist(snapshot)
         return self._public_view(rec)
 
     def rotate_credential(
@@ -345,6 +384,7 @@ class OwnerCredentialVault:
             raise KeyError("credential_not_found")
         if rec["version"] != expected_version:
             raise VaultConflictError("version_conflict")
+        snapshot = self._snapshot()
         clean_secret = _validate_secret_format(new_secret_value)
         new_tag = self._dedup_tag(rec["provider"], clean_secret)
         for other_id, other in self._records.items():
@@ -372,7 +412,7 @@ class OwnerCredentialVault:
             provider=rec["provider"],
             detail=f"Staged rotation v{rec['version']} until validation (overlap={overlap_seconds}s)",
         )
-        self.save()
+        self._persist(snapshot)
         return self._public_view(rec)
 
     def _clear_pending(self, rec: dict[str, Any]) -> None:
@@ -410,6 +450,7 @@ class OwnerCredentialVault:
             raise KeyError("credential_not_found")
         if expected_version is not None and rec["version"] != expected_version:
             raise VaultConflictError("version_conflict")
+        snapshot = self._snapshot()
         rec["status"] = status
         if status == "revoked":
             if rec.get("dedup_tag"):
@@ -418,6 +459,9 @@ class OwnerCredentialVault:
             rec["dedup_tag"] = ""
             rec["masked_hint"] = "revoked"
             rec["overlap_until"] = None
+            if self._inflight.get(credential_id, 0) > 0:
+                self._uncertain.add(credential_id)
+                rec["uncertain_effect"] = True
         rec["version"] = rec["version"] + 1
         rec["updated_at"] = _now_iso()
         self._log_admin(
@@ -427,7 +471,7 @@ class OwnerCredentialVault:
             provider=rec["provider"],
             detail=f"Status changed to {status} (v{rec['version']})",
         )
-        self.save()
+        self._persist(snapshot)
         return self._public_view(rec)
 
     def delete_credential(
@@ -438,8 +482,11 @@ class OwnerCredentialVault:
         if not rec:
             raise KeyError("credential_not_found")
         provider = rec["provider"]
+        snapshot = self._snapshot()
         if rec.get("dedup_tag"):
             self._retired.add(rec["dedup_tag"])
+        if self._inflight.get(credential_id, 0) > 0:
+            self._uncertain.add(credential_id)
         del self._records[credential_id]
         self._log_admin(
             actor_principal=actor_principal,
@@ -448,8 +495,14 @@ class OwnerCredentialVault:
             provider=provider,
             detail="Credential removed immediately",
         )
-        self.save()
-        return {"deleted": True, "credential_id": credential_id, "revoked_immediately": True}
+        self._persist(snapshot)
+        return {
+            "deleted": True,
+            "credential_id": credential_id,
+            "revoked_immediately": True,
+            "uncertain_effect": credential_id in self._uncertain,
+            "retry_external_effect": False,
+        }
 
     def impact_preview(self, credential_id: str, *, actor_role: str) -> dict[str, Any]:
         self._require_owner(actor_role)
@@ -531,6 +584,18 @@ class OwnerCredentialVault:
         rec = self._records.get(credential_id)
         if not rec:
             raise KeyError("credential_not_found")
+        if credential_id in self._uncertain or rec.get("uncertain_effect"):
+            return {
+                "credential_id": credential_id,
+                "provider": rec["provider"],
+                "ok": False,
+                "status": "uncertain_external_effect",
+                "message": "The previous external effect is uncertain. It was not repeated.",
+                "latency_ms": 0,
+                "secrets_exposed": False,
+                "retry_external_effect": False,
+            }
+        snapshot = self._snapshot()
         started = time.perf_counter()
         raw_secret = rec.get("secret") or ""
         pending_secret = rec.get("pending_secret") or ""
@@ -615,7 +680,7 @@ class OwnerCredentialVault:
             provider=rec["provider"],
             detail=scrubbed,
         )
-        self.save()
+        self._persist(snapshot)
         return {
             "credential_id": credential_id,
             "provider": rec["provider"],
@@ -647,6 +712,7 @@ class OwnerCredentialVault:
             raise VaultError("invalid_backup_records")
         if len(records) > BACKUP_RECORD_LIMIT:
             raise VaultError("backup_too_large")
+        snapshot = self._snapshot()
         restored = 0
         for item in records:
             if not isinstance(item, dict):
@@ -682,7 +748,7 @@ class OwnerCredentialVault:
             action="vault.metadata_restored",
             detail=f"Restored {restored} metadata entries requiring secret re-entry",
         )
-        self.save()
+        self._persist(snapshot)
         return {"restored": restored, "reentry_required": True}
 
     def admin_audit(self, *, actor_role: str, limit: int = 100) -> list[dict[str, Any]]:
