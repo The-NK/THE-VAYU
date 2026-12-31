@@ -462,6 +462,12 @@ A troubleshoot request without an error asked for the exact error. Causes stayed
 
 Tested source SHA: 91ecf350170f94331cd350226eca8e31a743de0b. Verification: ruff clean; pytest **413 passed**; contract check 1125/1125 and 280/280. Pytest digest 0cec52afe455a83892e5d3a51105eec5725a3301fd32e235fe339c67078eb8f7. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1931, IMPLEMENTED_NOT_VERIFIED 422, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 47
+
+SQLite and the encrypted checkpoint existed on disk. Restart kept the todo. A repeated idempotency key returned the same todo id. A second approval consumption was refused. Backup restore returned 200. User B listed no owner todos. Health readiness and diagnostics exposed no pairing key. R120.03 stays open because a previous-schema migration was not exercised. R120.09 stays open because this wave did not document a hosting tier without persistence.
+
+Tested source SHA: e1cbe791762f3852d2a836c5d0fd5d54716bb8aa. Verification: ruff clean; pytest **414 passed**; contract check 1125/1125 and 280/280. Pytest digest 9b63128f22c5206040ce1e2e41832c7b155db7893d9347a241f2e3d2f2b46f5b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1924, IMPLEMENTED_NOT_VERIFIED 429, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
