@@ -76,7 +76,7 @@ class PlannedStep(BaseModel):
     status: str = "pending"
     result_summary: str | None = None
     audit_entry_id: str | None = None
-    # The PC this step was handed to. Only that PC knows what became of it.
+    # The running copy of Vayu this step was handed to. Only that copy knows what became of it.
     pc_id: str | None = None
 
 

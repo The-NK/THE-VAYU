@@ -427,6 +427,7 @@ class CodeInspectRequest(BaseModel):
 class DesktopPollRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: bool
+    pc_id: str | None = Field(default=None, pattern="^[0-9a-f]{32}$")
 
 
 class DesktopResultRequest(BaseModel):
@@ -632,7 +633,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         permitted = runtime.memory.permissions["desktop.control"].granted
         if req.enabled and permitted:
             expire_desktop_jobs()
-            job, stop = desktop.poll(acct, device)
+            job, stop = desktop.poll(acct, device, req.pc_id)
         else:
             desktop.leave(acct, device)
             expire_desktop_jobs()

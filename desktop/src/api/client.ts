@@ -223,12 +223,12 @@ export const vayuApi = {
       method: "POST",
       body: JSON.stringify({ device: "desktop" }),
     }),
-  desktopPoll: (enabled: boolean) =>
+  desktopPoll: (enabled: boolean, pcId?: string) =>
     request<{
       job: PcJob | null;
       stop: boolean;
       permitted: boolean;
-    }>("/desktop/poll", { method: "POST", body: JSON.stringify({ enabled }) }),
+    }>("/desktop/poll", { method: "POST", body: JSON.stringify({ enabled, pc_id: pcId }) }),
   desktopResult: (jobId: string, result: PcReport) =>
     request<{ recorded: boolean }>(`/desktop/jobs/${jobId}/result`, {
       method: "POST",

@@ -31,6 +31,7 @@ class DesktopJob:
     step_id: str
     account_id: str
     device_id: str
+    pc_id: str
     action: str
     params: dict[str, Any]
     queued_at: float
@@ -48,6 +49,8 @@ class DesktopBroker:
         self._seen: dict[tuple[str, str], float] = {}
         self._jobs: dict[str, DesktopJob] = {}
         self._turned_off: dict[str, float] = {}
+        # (account_id, device_id) -> the running copy of Vayu on that PC
+        self._runs: dict[tuple[str, str], str] = {}
 
     def _present(self, account_id: str, device_id: str) -> bool:
         seen = self._seen.get((account_id, device_id))
@@ -67,8 +70,14 @@ class DesktopBroker:
         authorised_at: float | None = None,
         only: str | None = None,
     ) -> DesktopJob:
-        """Queue work for the account's one PC, or for `only` when that PC must be the one."""
-        devices = [d for d in self.online(account_id) if only in (None, d)]
+        """Queue work for the account's one PC.
+
+        `only` names one running copy of Vayu. The record of what it moved lives in that copy,
+        and it stays the same when the PC signs in again under a new device ID.
+        """
+        devices = [
+            d for d in self.online(account_id) if only in (None, self._runs[(account_id, d)])
+        ]
         turned_off = self._turned_off.get(account_id, float("-inf"))
         if not devices and authorised_at is not None and turned_off >= authorised_at:
             raise DesktopStopped("PC control was turned off on your PC, so the rest didn’t run.")
@@ -91,6 +100,7 @@ class DesktopBroker:
             step_id=step_id,
             account_id=account_id,
             device_id=devices[0],
+            pc_id=self._runs[(account_id, devices[0])],
             action=action,
             params=dict(params),
             queued_at=self._clock(),
@@ -105,9 +115,17 @@ class DesktopBroker:
     def now(self) -> float:
         return self._clock()
 
-    def poll(self, account_id: str, device_id: str) -> tuple[DesktopJob | None, bool]:
+    def poll(
+        self, account_id: str, device_id: str, pc_id: str | None = None
+    ) -> tuple[DesktopJob | None, bool]:
         """Record presence, claim at most one job, and say whether to stop the current one."""
+        run = pc_id or device_id
+        # One PC that signed in again is still one PC, so its earlier sign-in stops counting.
+        for earlier in [k for k, r in self._runs.items() if k[0] == account_id and r == run]:
+            del self._runs[earlier]
+            self._seen.pop(earlier, None)
         self._seen[(account_id, device_id)] = self._clock()
+        self._runs[(account_id, device_id)] = run
         mine = [
             j for j in self._jobs.values() if (j.account_id, j.device_id) == (account_id, device_id)
         ]

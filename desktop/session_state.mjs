@@ -51,6 +51,8 @@ function fakeEngine(state) {
     else if (path === "/commands/stream") body = { task: state.next(), engine: 1 };
     else if (path === "/capabilities") body = { modes: [], tools: [], speech_languages: [] };
     else if (path === "/desktop/poll") {
+      const sent = request.postDataJSON();
+      if (sent.enabled) assert.equal(sent.pc_id, "a".repeat(32));
       body = { job: state.job ?? null, stop: false, permitted: true };
       state.job = null;
     }
@@ -104,7 +106,7 @@ async function open(tasks) {
     window.isTauri = true;
     window.views = [];
     window.pcStatus = {
-      enabled: true, supported: true, orb_visible: true, orb_on_top: true, open_key: "", stop_key: "",
+      pc_id: "a".repeat(32), enabled: true, supported: true, orb_visible: true, orb_on_top: true, open_key: "", stop_key: "",
       open_keys: [], stop_keys: [], key_errors: [],
     };
     window.invoked = [];

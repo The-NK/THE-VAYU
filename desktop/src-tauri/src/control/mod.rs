@@ -6,6 +6,8 @@
 
 use crate::safety::{evaluate_desktop_target, DesktopSafetyVerdict};
 use serde::{Deserialize, Serialize};
+use std::collections::hash_map::RandomState;
+use std::hash::{BuildHasher, Hasher};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -235,6 +237,16 @@ pub fn fail<T>(detail: impl Into<String>) -> Step<T> {
 pub fn clock() -> u64 {
     static START: OnceLock<Instant> = OnceLock::new();
     START.get_or_init(Instant::now).elapsed().as_millis() as u64
+}
+
+/// Names this run of Vayu. The record of moved windows lasts exactly as long, so the engine
+/// asks only this run what became of a move, even after the PC signs in again.
+pub fn run_id() -> &'static str {
+    static ID: OnceLock<String> = OnceLock::new();
+    ID.get_or_init(|| {
+        let random = || RandomState::new().build_hasher().finish();
+        format!("{:016x}{:016x}", random(), random())
+    })
 }
 
 /// The step a job belongs to, and when a person last asked for or approved it.

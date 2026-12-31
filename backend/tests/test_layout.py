@@ -25,6 +25,7 @@ class FakePC:
 
     def __init__(self, client, windows):
         self.client = client
+        self.run_id = secrets.token_hex(16)
         self.where = {name: "middle" for name in windows}
         self.start = dict(self.where)
         self.app = windows
@@ -34,7 +35,9 @@ class FakePC:
         self.receipts: dict[str, str] = {}
 
     def poll(self):
-        return self.client.post("/desktop/poll", json={"enabled": True}).json()["job"]
+        return self.client.post(
+            "/desktop/poll", json={"enabled": True, "pc_id": self.run_id}
+        ).json()["job"]
 
     def run(self, job):
         params, step = job["params"], job["step_id"]
@@ -587,6 +590,28 @@ def test_only_the_pc_that_moved_a_window_can_say_what_happened(world):
     assert after["steps"][1]["status"] == "completed" and after["undoable"] and not after["checking"]
 
 
+def test_a_pc_that_signed_in_again_still_answers_for_its_own_moves(world):
+    phone, make_pc, device, now, _ = world
+    pc = make_pc()
+    task = lose_first_move(phone, pc, now)
+    phone.delete(f"/devices/{pc.client.device_id}")
+    pc.client = device()
+    pc.poll()
+    phone.post(f"/tasks/{task['task_id']}/verify")
+    pc.step()
+    assert get(phone, task)["undoable"]
+    phone.post(f"/tasks/{task['task_id']}/undo", json={})
+    pc.step()
+    assert pc.restores == {"edge": 1, "notes": 0}
+
+    # Vayu was closed and opened again, so nothing on that PC remembers the move.
+    task = lose_first_move(phone, pc, now)
+    pc.run_id = secrets.token_hex(16)
+    pc.poll()
+    assert not phone.post(f"/tasks/{task['task_id']}/verify").json()["checking"]
+    assert pc.poll() is None and get(phone, task)["status"] == "uncertain"
+
+
 def test_a_second_pc_never_gets_the_moves_or_the_undo(world):
     phone, make_pc, _, now, _ = world
     one = make_pc()
@@ -731,6 +756,17 @@ def test_undo_during_a_review_moves_nothing(world):
     assert pc.step()["action"] == "desktop_unplace"
 
 
+def test_a_busy_device_never_starves_the_pc_or_another_devices_stop(world):
+    phone, make_pc, device, *_ = world
+    pc, second = make_pc(), device()
+    task = review(phone, pc)
+    approve(phone, task)
+    codes = {second.get("/tasks").status_code for _ in range(300)}
+    assert codes == {200, 429}
+    assert pc.step()["action"] == "desktop_place"
+    assert phone.post(f"/tasks/{task['task_id']}/cancel").json()["status"] == "cancelled"
+
+
 def test_policy_never_lets_a_move_through_unasked():
     target = layouts.Target(
         name="notes", side="left", chosen=layouts.Choice(window="a" * 32, app="Notepad", label="")
@@ -746,14 +782,3 @@ def test_side_words_never_overlap():
     for language, side in itertools.product(layouts.TEXT, layouts.SIDES):
         assert layouts.TEXT[language][side]
     assert len({frozenset(t) for t in layouts.TEXT.values()}) == 1
-def test_a_busy_device_never_starves_the_pc_or_another_devices_stop(world):
-    phone, make_pc, device, *_ = world
-    pc, second = make_pc(), device()
-    task = review(phone, pc)
-    approve(phone, task)
-    codes = {second.get("/tasks").status_code for _ in range(300)}
-    assert codes == {200, 429}
-    assert pc.step()["action"] == "desktop_place"
-    assert phone.post(f"/tasks/{task['task_id']}/cancel").json()["status"] == "cancelled"
-
-

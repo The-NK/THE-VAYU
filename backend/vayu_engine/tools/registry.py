@@ -71,7 +71,7 @@ class ToolRegistry:
             )
         except DesktopUnavailable as exc:
             return ToolExecutionResult(False, str(exc), stopped=isinstance(exc, DesktopStopped))
-        return ToolExecutionResult(True, "Waiting for your PC.", pending=True, pc_id=job.device_id)
+        return ToolExecutionResult(True, "Waiting for your PC.", pending=True, pc_id=job.pc_id)
 
     def send_message(
         self,

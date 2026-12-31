@@ -65,6 +65,7 @@ pub struct Host {
 
 #[derive(Serialize, Clone)]
 pub struct Status {
+    pc_id: &'static str,
     enabled: bool,
     supported: bool,
     orb_visible: bool,
@@ -129,6 +130,7 @@ impl Host {
     fn status(&self) -> Status {
         let saved = lock(&self.saved).clone();
         Status {
+            pc_id: control::run_id(),
             enabled: self.enabled.load(Ordering::SeqCst),
             supported: cfg!(windows),
             orb_visible: saved.orb_visible,

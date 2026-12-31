@@ -7,6 +7,7 @@ import type { OrbState } from "./components/FloatingOrb";
 export const native = isTauri();
 
 export interface PcStatus {
+  pc_id: string;
   enabled: boolean;
   supported: boolean;
   orb_visible: boolean;
@@ -91,6 +92,7 @@ export function usePcControl(
   const polling = useRef(false);
   const running = useRef(false);
   const enabled = status?.enabled ?? false;
+  const pcId = status?.pc_id;
 
   useEffect(() => {
     if (!native) return;
@@ -111,7 +113,7 @@ export function usePcControl(
       polling.current = true;
       const asked = performance.now();
       try {
-        const next = await vayuApi.desktopPoll(true);
+        const next = await vayuApi.desktopPoll(true, pcId);
         if (!live) {
           if (next.job)
             void report(next.job.job_id, {
@@ -157,7 +159,7 @@ export function usePcControl(
       void off.then((stop) => stop());
       if (latest.current.paired) void vayuApi.desktopPoll(false).catch(() => {});
     };
-  }, [enabled, paired]);
+  }, [enabled, paired, pcId]);
 
   return { status, setStatus, current };
 }
