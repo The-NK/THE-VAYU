@@ -64,6 +64,13 @@ class StateCheckpointStore:
             }:
                 raise CheckpointError("Invalid todo")
         raw["todos"] = todos
+        plans = raw.get("plans", {})
+        if not isinstance(plans, dict) or not all(isinstance(v, dict) for v in plans.values()):
+            raise CheckpointError("Invalid checkpoint section")
+        for pid, plan in plans.items():
+            if plan.get("plan_id") != pid or not plan.get("account_id"):
+                raise CheckpointError("Invalid plan")
+        raw["plans"] = plans
         return raw
 
     def save(
@@ -75,6 +82,7 @@ class StateCheckpointStore:
         reminders: dict[str, dict[str, Any]],
         session_context: dict[str, dict[str, Any]],
         todos: dict[str, dict[str, Any]] | None = None,
+        plans: dict[str, dict[str, Any]] | None = None,
     ) -> None:
         payload = {
             "schema_version": CHECKPOINT_SCHEMA_VERSION,
@@ -85,6 +93,7 @@ class StateCheckpointStore:
             "reminders": reminders,
             "session_context": session_context,
             "todos": todos or {},
+            "plans": plans or {},
         }
         # Validate round-trip serialization before writing disk state.
         encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -112,4 +121,5 @@ class StateCheckpointStore:
             "reminders": {},
             "session_context": {},
             "todos": {},
+            "plans": {},
         }

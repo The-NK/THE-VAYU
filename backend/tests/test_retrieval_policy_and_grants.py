@@ -1559,3 +1559,91 @@ def test_todo_list_keeps_stable_ids_and_account_scope(world):
     assert reminder["timezone"] == "Asia/Kolkata"
     assert reminder["delivery"] == "durable_in_app"
     assert reminder["due_at_utc"] == "2032-02-10T03:30:00+00:00"
+
+
+def test_plan_asks_for_dates_and_refuses_booking(world):
+    _cfg, app, owner, _other, user = world
+    missing = owner.post("/plans", json={"goal": "Ship the brief"}).json()
+    assert missing["status"] == "needs_input"
+    assert missing["question"] == "Which dates should this plan use?"
+    assert missing["schedule"] is None
+    app.state.vayu.tools.calendar_events["evt_busy"] = {
+        "event_id": "evt_busy",
+        "account_id": "owner",
+        "title": "Standup",
+        "when": "2032-03-01T09:00",
+        "duration_minutes": 30,
+        "attendees": [],
+    }
+    plan = owner.post(
+        "/plans",
+        json={
+            "goal": "Ship the brief",
+            "deadline": "2032-03-02",
+            "constraint_minutes": 30,
+            "timezone": "Asia/Kolkata",
+            "dates": ["2032-03-01"],
+            "materials": ["notes"],
+            "authorize_reminder": False,
+            "tasks": [
+                {
+                    "title": "Outline",
+                    "duration_minutes": 20,
+                    "date": "2032-03-01",
+                    "decision": "Keep the short outline",
+                },
+                {"title": "Review", "duration_minutes": 20, "depends_on": ["pt_1"], "date": "2032-03-01"},
+            ],
+        },
+    ).json()
+    assert plan["materials"] == ["notes"]
+    assert plan["dependencies"][1]["depends_on"] == ["pt_1"]
+    assert plan["assumptions"]
+    assert plan["estimated_minutes"] == 40
+    assert plan["conflicts"]
+    assert plan["review_required"] is True
+    assert plan["alternative"]
+    assert plan["reminder_id"] is None
+    assert plan["booked"] is False
+    revised = owner.patch(
+        f"/plans/{plan['plan_id']}",
+        json={
+            "tasks": [
+                {
+                    "title": "Outline",
+                    "duration_minutes": 20,
+                    "date": "2032-03-01",
+                    "status": "completed",
+                },
+                {
+                    "title": "Review",
+                    "duration_minutes": 20,
+                    "depends_on": ["pt_1"],
+                    "date": "2032-03-01",
+                    "status": "cancelled",
+                },
+            ]
+        },
+    ).json()
+    assert revised["decisions"] == ["Keep the short outline"]
+    assert revised["tasks"][0]["status"] == "completed"
+    assert revised["tasks"][1]["status"] == "cancelled"
+    assert user.get(f"/plans/{plan['plan_id']}").status_code == 404
+    blocked = owner.post(
+        "/plans",
+        json={"goal": "Book a room", "dates": ["2032-03-03"], "action": "book"},
+    )
+    assert blocked.status_code == 403
+    before = len(owner.get("/reminders").json())
+    quiet = owner.post(
+        "/plans",
+        json={"goal": "Quiet plan", "dates": ["2032-03-04"], "timezone": "UTC", "authorize_reminder": False},
+    ).json()
+    assert quiet["reminder_id"] is None
+    assert len(owner.get("/reminders").json()) == before
+    authorized = owner.post(
+        "/plans",
+        json={"goal": "Authorized plan", "dates": ["2032-03-05"], "timezone": "UTC", "authorize_reminder": True},
+    ).json()
+    assert authorized["reminder_id"]
+    assert any(item["reminder_id"] == authorized["reminder_id"] for item in owner.get("/reminders").json())

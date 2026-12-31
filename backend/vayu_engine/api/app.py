@@ -142,6 +142,32 @@ class ReminderRequest(Input):
     idempotency_key: str | None = Field(default=None, max_length=100)
 
 
+class PlanTaskInput(Input):
+    title: str = Field(min_length=1, max_length=120)
+    duration_minutes: int = Field(default=30, ge=1, le=1440)
+    depends_on: list[str] = Field(default_factory=list, max_length=8)
+    date: str | None = Field(default=None, max_length=32)
+    decision: str | None = Field(default=None, max_length=120)
+    status: str = Field(default="open", pattern="^(open|completed|cancelled)$")
+
+
+class PlanCreateRequest(Input):
+    goal: str = Field(min_length=1, max_length=200)
+    deadline: str | None = Field(default=None, max_length=32)
+    constraint_minutes: int | None = Field(default=None, ge=1, le=10080)
+    timezone: str = Field(default="UTC", min_length=1, max_length=64)
+    dates: list[str] = Field(default_factory=list, max_length=14)
+    tasks: list[PlanTaskInput] = Field(default_factory=list, max_length=12)
+    materials: list[str] = Field(default_factory=list, max_length=12)
+    authorize_reminder: bool = False
+    action: str | None = Field(default=None, max_length=24)
+
+
+class PlanPatchRequest(Input):
+    tasks: list[PlanTaskInput] | None = Field(default=None, max_length=12)
+    decisions: list[str] | None = Field(default=None, max_length=12)
+
+
 class TodoCreateRequest(Input):
     title: str = Field(min_length=1, max_length=200)
     idempotency_key: str | None = Field(default=None, max_length=100)
@@ -614,6 +640,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     seen: dict[str, str | None] = {}
     reminders: dict[str, dict[str, Any]] = {}
     todos: dict[str, dict[str, Any]] = {}
+    plans: dict[str, dict[str, Any]] = {}
     runtime.orchestrator.reminders = reminders
     event_log: deque[dict[str, Any]] = deque(maxlen=200)
     event_seq = 0
@@ -641,6 +668,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             runtime.tools.calendar_events[event_id] = restored_event
         reminders.update(loaded["reminders"])
         todos.update(loaded.get("todos") or {})
+        plans.update(loaded.get("plans") or {})
         # Older snapshots also stored unscoped session aliases. Never reuse those.
         runtime.orchestrator.session_context.update(
             {k: v for k, v in loaded["session_context"].items() if ":" in k}
@@ -659,6 +687,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 reminders=reminders,
                 session_context=runtime.orchestrator.session_context,
                 todos=todos,
+                plans=plans,
             )
         except (OSError, CheckpointError):
             app.state.checkpoint_ok = False
@@ -2105,6 +2134,130 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "stored": False,
             "elapsed_ms": round((time.perf_counter() - start) * 1000),
         }
+
+    @app.post("/plans")
+    def create_plan(req: PlanCreateRequest, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        if req.action in {"book", "pay", "contact"}:
+            raise HTTPException(403, "plan_action_not_authorized")
+        dates = list(req.dates) or [task.date for task in req.tasks if task.date]
+        if not dates:
+            return {
+                "status": "needs_input",
+                "question": "Which dates should this plan use?",
+                "schedule": None,
+                "reminder_id": None,
+            }
+        task_rows = []
+        for index, task in enumerate(req.tasks, start=1):
+            task_rows.append(
+                {
+                    "task_id": f"pt_{index}",
+                    "title": task.title,
+                    "duration_minutes": task.duration_minutes,
+                    "depends_on": task.depends_on,
+                    "date": task.date,
+                    "decision": task.decision,
+                    "status": task.status,
+                }
+            )
+        conflicts = []
+        owned_events = [
+            event
+            for event in runtime.tools.calendar_events.values()
+            if event.get("account_id", "owner") == acct
+        ]
+        for date in dates:
+            for event in owned_events:
+                if str(event.get("when", "")).startswith(date):
+                    conflicts.append({"date": date, "event_id": event["event_id"], "title": event["title"]})
+        total = sum(task["duration_minutes"] for task in task_rows)
+        alternative = None
+        if req.constraint_minutes is not None and total > req.constraint_minutes:
+            alternative = "Shorten the plan or move lower priority tasks past the constraint."
+        reminder_id = None
+        if req.authorize_reminder and not conflicts and dates:
+            due = f"{dates[0]}T09:00" if "T" not in dates[0] else dates[0]
+            due_utc = reminder_utc(due, req.timezone)
+            reminder_id = f"rem_{uuid.uuid4().hex[:10]}"
+            reminders[reminder_id] = {
+                "reminder_id": reminder_id,
+                "account_id": acct,
+                "title": req.goal,
+                "due_at_input": due,
+                "due_at_utc": due_utc,
+                "timezone": req.timezone,
+                "private": True,
+                "status": "scheduled",
+                "idempotency_key": None,
+                "created_at": datetime.now(UTC).isoformat(),
+                "delivery": "durable_in_app",
+            }
+        plan_id = f"plan_{uuid.uuid4().hex[:10]}"
+        item = {
+            "plan_id": plan_id,
+            "account_id": acct,
+            "goal": req.goal,
+            "deadline": req.deadline,
+            "timezone": req.timezone,
+            "dates": dates,
+            "tasks": task_rows,
+            "dependencies": [
+                {"task_id": task["task_id"], "depends_on": task["depends_on"]} for task in task_rows
+            ],
+            "materials": req.materials,
+            "unknowns": [],
+            "assumptions": ["Durations are estimates supplied with the plan."],
+            "estimated_minutes": total,
+            "conflicts": conflicts,
+            "review_required": bool(conflicts),
+            "alternative": alternative,
+            "decisions": [task["decision"] for task in task_rows if task["decision"]],
+            "reminder_id": reminder_id,
+            "booked": False,
+            "paid": False,
+            "contacted": False,
+            "status": "draft",
+        }
+        plans[plan_id] = item
+        persist_state()
+        return item
+
+    @app.get("/plans/{plan_id}")
+    def get_plan(plan_id: str, request: Request) -> dict[str, Any]:
+        item = plans.get(plan_id)
+        if not item or item["account_id"] != req_account(request):
+            raise HTTPException(404, "plan_not_found")
+        return item
+
+    @app.patch("/plans/{plan_id}")
+    def update_plan(plan_id: str, req: PlanPatchRequest, request: Request) -> dict[str, Any]:
+        item = plans.get(plan_id)
+        if not item or item["account_id"] != req_account(request):
+            raise HTTPException(404, "plan_not_found")
+        item = dict(item)
+        if req.tasks is not None:
+            updated = []
+            for index, task in enumerate(req.tasks, start=1):
+                prior = item["tasks"][index - 1] if index - 1 < len(item["tasks"]) else {}
+                updated.append(
+                    {
+                        "task_id": prior.get("task_id") or f"pt_{index}",
+                        "title": task.title,
+                        "duration_minutes": task.duration_minutes,
+                        "depends_on": task.depends_on,
+                        "date": task.date,
+                        "decision": task.decision or prior.get("decision"),
+                        "status": task.status,
+                    }
+                )
+            item["tasks"] = updated
+            item["decisions"] = [task["decision"] for task in updated if task.get("decision")]
+        if req.decisions is not None:
+            item["decisions"] = req.decisions
+        plans[plan_id] = item
+        persist_state()
+        return item
 
     @app.get("/todos")
     def list_todos(request: Request) -> list[dict[str, Any]]:
