@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `e8034a88d076f642ac278ae7a082146c90c89219`
+- Tested source SHA: `1856f0b3e09c5603185af9a5917bda0a5c9ddf51`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -697,6 +697,12 @@ Tested source SHA: 4de433079f8caea47263b76def8ea6d0cf8b3cab. Verification: ruff 
 A schedule can be listed, edited, paused, resumed and cancelled. An explicit tick is the only execution mechanism, and the capability response says a sleeping free tier is not a reliable background scheduler. A restart did not fire the same slot again. An on-time check reported on_time and a late check reported missed. The owner set a provider call cap of 1. The first authorized external tick counted one attempt and did not send. The next tick stayed capped. An expired external schedule did not fire and did not increase the provider call count. Live provider calls stayed unauthorized, so the counted attempt is local schedule evidence only.
 
 Tested source SHA: e8034a88d076f642ac278ae7a082146c90c89219. Verification: ruff clean; pytest **471 passed**; contract check 1125/1125 and 280/280. Pytest digest 182b8cdbcda80c9c1a43d41f4e95f34722ba55977b7612a2a7636bd140bb8bae. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1645, IMPLEMENTED_NOT_VERIFIED 705, VERIFIED 26, BLOCKED 4. Release stays **NOT READY**.
+
+## Repair wave 86
+
+Revoking one paired device returned 401 on that device and left the other device signed in. Revoking a stored credential cleared its usable secret, and a later test reported revoked without returning the secret. Diagnostics and audit omitted the note body, pairing key and credential secret. Invalid port, encryption key and environment name raised a named remediation and did not repeat the key value. A damaged checkpoint left readiness degraded, refused pairing and kept the damaged bytes. A held backup returned 409. A mismatched restore left the existing schedules unchanged. A repeated approval consumption was refused. Secret setup now describes compromised credential recovery without a secret value.
+
+Tested source SHA: 1856f0b3e09c5603185af9a5917bda0a5c9ddf51. Verification: ruff clean; pytest **472 passed**; contract check 1125/1125 and 280/280. Pytest digest 82393d414702a0671eddd616c98f12dbc9210701eafd330dc6e47c65b57b2c56. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1636, IMPLEMENTED_NOT_VERIFIED 714, VERIFIED 26, BLOCKED 4. Release stays **NOT READY**.
 
 ## Next executable action
 
