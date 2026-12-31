@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `3ea8851873a5035fbb3cd9efcc83e08b66778091`
+- Tested source SHA: `9e7df29b1ee5afa45ef9eef2d689aea695bb73a1`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -300,9 +300,15 @@ R39.07 stays open because the HTTP stream disconnect path was not exercised. The
 
 Tested source SHA: `3ea8851873a5035fbb3cd9efcc83e08b66778091`. Verification: ruff clean; pytest **381 passed**; contract check 1125/1125 and 280/280. Pytest digest `a46966ab3338620953abcdbfa81e4833e717b6849dc9e906e19facd8b56935b3`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2124, IMPLEMENTED_NOT_VERIFIED 229, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 20
+
+The command stream was closed after the `Thinking` phase while execution was held. The task ended `cancelled`, no personal note was stored, and no markdown file was written. The earlier stream phases stayed the partial output.
+
+Tested source SHA: `9e7df29b1ee5afa45ef9eef2d689aea695bb73a1`. Verification: ruff clean; pytest **382 passed**. Pytest digest `485611330c8c7d3793bd60f9b9b9302af250884446d82da1dd926719e1499abd`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2123, IMPLEMENTED_NOT_VERIFIED 230, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R39.07 stays open because streaming provider cancellation was not exercised.
+Continue remaining offline research, productivity, and provider rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists.
 
 ```
 cd backend && python -m pytest -q tests/test_context_window_and_stream_cancel.py
