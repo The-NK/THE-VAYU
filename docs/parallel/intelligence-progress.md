@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `d3981c56b4ebdeb73ed1a7958dcc939673c6a226`
+- Tested source SHA: `1e27dbe87e038ea03e99bcb2851f181016b892b9`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -763,6 +763,12 @@ Tested source SHA: b89dfee5023dba29d5cec785642012f31337fafa. Verification: ruff 
 Release gates for correctness security privacy usability accessibility and performance are recorded separately. Capabilities stayed not omnipotent and not production verified. The platform label defect and its retained negative test are recorded. Release stays NOT READY.
 
 Tested source SHA: d3981c56b4ebdeb73ed1a7958dcc939673c6a226. Verification: ruff clean; pytest **483 passed**; contract check 1125/1125 and 280/280. Pytest digest 85c137aaa4cf304d30a3a791d228e1de9c322c97d48f74474d58e50f26e56f4e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1572, IMPLEMENTED_NOT_VERIFIED 776, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 97
+
+The Supreme baseline review records origin/vayu/private-voice at 6ca196ed583eddee9a299c8ea0ffe3032bd6d433 as a descendant of 4f17931. The reported 387 of 468 matches the traceability total. The reported 72 scenarios does not match the acceptance matrix total of 73 verified of 102. Original IDs were retained. R53.06 stays open because the four implementation commits were not named in the recorded handoff or verification report. CI on b2b67f2 completed without failures. That commit is not the current tip.
+
+Tested source SHA: 1e27dbe87e038ea03e99bcb2851f181016b892b9. Verification: ruff clean; pytest **484 passed**; contract check 1125/1125 and 280/280. Pytest digest 39563ecf5da1c7ba37b56d39905298ade60538acaaf9d13f7d6e337748b614e2. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1564, IMPLEMENTED_NOT_VERIFIED 784, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Next executable action
 
