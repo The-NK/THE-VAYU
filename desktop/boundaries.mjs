@@ -48,6 +48,10 @@ try {
   assert.equal(await page.locator("article").count(), 1);
   await click("Disconnect");
   await page.getByLabel("Pairing key").waitFor();
+  assert.equal(
+    (await page.locator("body").innerText()).includes(process.env.VAYU_PAIRING_KEY),
+    false,
+  );
   console.log(
     "Denied capture, cancel, approval, undo, history filter and logout passed",
   );

@@ -18,6 +18,11 @@ try {
   );
   await click("Connect");
   assert.equal((await paired).headers()["x-vayu-client-version"], "0.4.0");
+  assert.equal(await page.getByLabel("Pairing key").count(), 0);
+  assert.equal(
+    (await page.locator("body").innerText()).includes(process.env.VAYU_TESTER_KEY),
+    false,
+  );
   await click("Settings");
   await click("Tools & devices");
   await click("Create pairing challenge");

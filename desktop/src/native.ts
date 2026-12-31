@@ -1,7 +1,14 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, vayuApi, type PcJob, type PcReport } from "./api/client";
+import {
+  ApiError,
+  sessionActive,
+  sessionEpoch,
+  vayuApi,
+  type PcJob,
+  type PcReport,
+} from "./api/client";
 import type { OrbState } from "./components/FloatingOrb";
 
 export const native = isTauri();
@@ -71,8 +78,14 @@ export const pc = {
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-async function report(jobId: string, result: PcReport) {
+/** True only while this PC poll still belongs to the sign-in that started it. */
+export function pcSessionHolds(live: boolean, paired: boolean, epoch: number) {
+  return live && paired && sessionActive() && sessionEpoch() === epoch;
+}
+
+async function report(jobId: string, result: PcReport, epoch: number) {
   for (let attempt = 0; attempt < 6; attempt++) {
+    if (!sessionActive() || sessionEpoch() !== epoch) return;
     try {
       return await vayuApi.desktopResult(jobId, result);
     } catch (e) {
@@ -113,19 +126,26 @@ export function usePcControl(
   useEffect(() => {
     if (!native || !enabled || !paired) return;
     let live = true;
+    const epoch = sessionEpoch();
+    const holds = () => pcSessionHolds(live, latest.current.paired, epoch);
     const tick = async () => {
-      if (polling.current) return;
+      if (polling.current || !holds()) return;
       polling.current = true;
       const asked = performance.now();
       try {
         const next = await vayuApi.desktopPoll(true, pcId);
-        if (!live) {
-          if (next.job)
-            void report(next.job.job_id, {
-              outcome: "stopped",
-              detail: "PC control was turned off before this started.",
-            });
+        if (!holds()) {
+          if (next.job && sessionActive() && sessionEpoch() === epoch)
+            void report(
+              next.job.job_id,
+              {
+                outcome: "stopped",
+                detail: "PC control was turned off before this started.",
+              },
+              epoch,
+            );
         } else if (!next.permitted) {
+          await pc.stop().catch(() => {});
           setStatus(await pc.enable(false));
           latest.current.onNotice("Grant PC control in Permissions first.");
         } else if (next.stop) {
@@ -141,18 +161,18 @@ export function usePcControl(
               outcome: "unverified",
               detail: "This PC couldn’t confirm the action. Check the PC.",
             }))
-            .then((result) => report(job_id, result))
+            .then((result) => (holds() ? report(job_id, result, epoch) : undefined))
             .finally(() => {
               running.current = false;
               setCurrent("");
               latest.current.onChange();
               // A multi-step command queues its next step as soon as this one is reported.
-              if (live) void tick();
+              if (holds()) void tick();
             });
         }
       } catch (e) {
         // Offline is fine: the engine expires unclaimed jobs by itself.
-        if (live) latest.current.onError(e);
+        if (holds()) latest.current.onError(e);
       } finally {
         polling.current = false;
       }
@@ -162,6 +182,7 @@ export function usePcControl(
     return () => {
       live = false;
       void off.then((stop) => stop());
+      void pc.stop().catch(() => {});
       if (latest.current.paired) void vayuApi.desktopPoll(false).catch(() => {});
     };
   }, [enabled, paired, pcId]);
@@ -181,7 +202,7 @@ export function useNativeOrb(view: OrbView, onAction: (action: OrbAction) => voi
     if (!native) return;
     const off = listen<OrbAction>("orb-action", (e) => {
       if (e.payload.type === "ready") void emitTo("orb", "orb-view", latest.current.view);
-      else latest.current.onAction(e.payload);
+      else if (latest.current.view.paired) latest.current.onAction(e.payload);
     });
     // The orb may have asked before this listener existed.
     void off.then(() => emitTo("orb", "orb-view", latest.current.view));

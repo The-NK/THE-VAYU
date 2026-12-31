@@ -29,6 +29,7 @@ const BASE_URL =
 let bearer = "";
 let signedIn = new AbortController();
 let conversation = crypto.randomUUID();
+let generation = 0;
 export class ApiError extends Error {
   constructor(
     public code: number,
@@ -37,21 +38,54 @@ export class ApiError extends Error {
     super(message);
   }
 }
+const stale = () => new DOMException("Session ended.", "AbortError");
+const live = (epoch: number) => epoch === generation;
+function keep(epoch: number) {
+  if (!live(epoch)) throw stale();
+}
+function takeToken(value: unknown) {
+  if (typeof value !== "string" || !value || value.length > 256 || /\s/.test(value))
+    throw new ApiError(401, "Pair again with your engine key.");
+  return value;
+}
+function redact(message: string, secret = "") {
+  let text = message.replace(/Bearer\s+\S+/gi, "Bearer [redacted]");
+  if (secret) text = text.split(secret).join("[redacted]");
+  if (bearer) text = text.split(bearer).join("[redacted]");
+  return text.replace(/\b[0-9a-f]{64}\b/gi, "[redacted]");
+}
 /** Drops the token and every unfinished request, so a late answer can't reach the next sign-in. */
 export function endSession() {
+  generation += 1;
   bearer = "";
   signedIn.abort();
   signedIn = new AbortController();
 }
-const explain = (code: string) =>
-  code === "sensitive_input"
+/** Epoch of the current sign-in. Native work started under an older epoch must stop. */
+export function sessionEpoch() {
+  return generation;
+}
+export function sessionActive() {
+  return Boolean(bearer);
+}
+const explain = (code: string, secret = "") => {
+  const safe = redact(code, secret);
+  return safe === "sensitive_input"
     ? "That looks like a password, code or other secret, so Vayu didn’t use or save it."
-    : code === "origin_denied"
+    : safe === "origin_denied"
       ? "This Vayu window is not an allowed engine origin."
-      : code === "session_limit"
+      : safe === "session_limit"
         ? "This engine already has the maximum number of signed-in sessions. Disconnect another session, then pair again."
-        : code.replaceAll("_", " ");
-async function send(path: string, init: RequestInit = {}, credential = bearer) {
+        : safe.replaceAll("_", " ");
+};
+async function send(
+  path: string,
+  init: RequestInit = {},
+  credential = bearer,
+  epoch = generation,
+) {
+  keep(epoch);
+  if (!credential) throw new ApiError(401, "Pair again with your engine key.");
   const url = new URL(BASE_URL);
   if (
     url.protocol !== "https:" &&
@@ -62,23 +96,28 @@ async function send(path: string, init: RequestInit = {}, credential = bearer) {
     ...init,
     redirect: "error",
     cache: "no-store",
-    signal: AbortSignal.any([init.signal ?? AbortSignal.timeout(10000), signedIn.signal]),
+    signal: AbortSignal.any([
+      init.signal ?? AbortSignal.timeout(10000),
+      signedIn.signal,
+    ]),
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + credential,
       ...init.headers,
+      Authorization: "Bearer " + credential,
       "X-Vayu-Client-Version": "0.4.0",
     },
   });
+  keep(epoch);
   if (!response.ok) {
     if (response.status === 426)
       throw new ApiError(426, "Update Vayu to match this engine, then pair again.");
     const detail = await response.json().catch(() => ({}));
+    keep(epoch);
     throw new ApiError(
       response.status,
       response.status === 401
         ? "Pair again with your engine key."
-        : explain(String(detail.detail || "Engine unavailable")),
+        : explain(String(detail.detail || "Engine unavailable"), credential),
     );
   }
   return response;
@@ -100,23 +139,35 @@ export interface PcReport {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const epoch = generation;
   try {
-    return await (await send(path, init)).json();
+    const body = await (await send(path, init, bearer, epoch)).json();
+    keep(epoch);
+    return body;
   } catch (err) {
-    if (!init && err instanceof TypeError) return (await send(path)).json();
+    if (!init && err instanceof TypeError && live(epoch) && bearer) {
+      const body = await (await send(path, undefined, bearer, epoch)).json();
+      keep(epoch);
+      return body;
+    }
     throw err;
   }
 }
 export async function pair(key: string) {
   endSession();
-  const response = await send("/pair", { method: "POST" }, key);
-  bearer = (await response.json()).token;
+  const epoch = generation;
+  const secret = takeToken(key);
+  const response = await send("/pair", { method: "POST" }, secret, epoch);
+  const token = takeToken((await response.json()).token);
+  keep(epoch);
+  bearer = token;
   conversation = crypto.randomUUID();
 }
 /** Restores a session token already held by the native host. The pairing key stays unsaved. */
 export function adoptSession(token: string) {
+  const next = takeToken(token);
   endSession();
-  bearer = token;
+  bearer = next;
   conversation = crypto.randomUUID();
 }
 export function sessionToken() {
@@ -130,23 +181,30 @@ export async function stream(
   mode: AgentMode = "agent",
 ) {
   const start = performance.now();
-  const response = await send("/commands/stream", {
-    method: "POST",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-    headers: { "Idempotency-Key": key },
-    body: JSON.stringify({
-      text,
-      device: "desktop",
-      session_id: conversation,
-      mode,
-    }),
-  });
+  const epoch = generation;
+  const response = await send(
+    "/commands/stream",
+    {
+      method: "POST",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      headers: { "Idempotency-Key": key },
+      body: JSON.stringify({
+        text,
+        device: "desktop",
+        session_id: conversation,
+        mode,
+      }),
+    },
+    bearer,
+    epoch,
+  );
   const reader = response
     .body!.pipeThrough(new TextDecoderStream())
     .getReader();
   let buffer = "";
   while (true) {
     const { value, done } = await reader.read();
+    keep(epoch);
     if (done) throw new Error("Stream interrupted. Check history.");
     buffer += value;
     const lines = buffer.split("\n");
@@ -155,12 +213,14 @@ export async function stream(
       const item = JSON.parse(line);
       if (item.error) throw new Error(explain(item.error));
       if (item.phase) phase(item.phase);
-      if (item.task)
+      if (item.task) {
+        keep(epoch);
         return {
           task: item.task as TaskSession,
           engine: item.engine as number,
           total: performance.now() - start,
         };
+      }
     }
   }
 }
@@ -310,13 +370,21 @@ export const vayuApi = {
   deleteReminder: (id: string) =>
     request<{ deleted: boolean }>(`/reminders/${id}`, { method: "DELETE" }),
   transcribe: async (language: string, wav: Blob, signal: AbortSignal) => {
-    const response = await send(`/voice/transcribe?language=${language}`, {
-      method: "POST",
-      body: wav,
-      signal,
-      headers: { "Content-Type": "audio/wav" },
-    });
-    return ((await response.json()) as { text: string }).text;
+    const epoch = generation;
+    const response = await send(
+      `/voice/transcribe?language=${language}`,
+      {
+        method: "POST",
+        body: wav,
+        signal,
+        headers: { "Content-Type": "audio/wav" },
+      },
+      bearer,
+      epoch,
+    );
+    const text = ((await response.json()) as { text: string }).text;
+    keep(epoch);
+    return text;
   },
   getCapabilities: () => request<CapabilityTable>("/capabilities"),
   getDiagnostics: () => request<DiagnosticsSnapshot>("/diagnostics"),

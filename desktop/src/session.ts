@@ -6,9 +6,19 @@ export interface Work {
   tasks: TaskSession[];
   /** Task ID to the status it had when it became history. Null until the first list arrives. */
   seen: ReadonlyMap<string, string> | null;
+  /** Account that owns this list. Null until a task or caller names one. */
+  account: string | null;
 }
 
-export const NO_WORK: Work = { tasks: [], seen: null };
+export const NO_WORK: Work = { tasks: [], seen: null, account: null };
+
+const accountOf = (tasks: TaskSession[]) => {
+  const ids = [...new Set(tasks.map((task) => task.account_id).filter(Boolean))];
+  return ids.length === 1 ? ids[0]! : null;
+};
+
+const scoped = (tasks: TaskSession[], account: string | null) =>
+  account ? tasks.filter((task) => !task.account_id || task.account_id === account) : tasks;
 
 export type Focus =
   | { kind: "running" | "review" | "result"; task: TaskSession }
@@ -22,17 +32,27 @@ const statuses = (tasks: TaskSession[]) =>
 
 /** The first list after sign-in is history, except for commands already sent from here. */
 export function listed(work: Work, tasks: TaskSession[]): Work {
-  const own = new Set(work.tasks.map((task) => task.task_id));
+  const incoming = accountOf(tasks);
+  const held = work.account ?? accountOf(work.tasks);
+  const switched = Boolean(held && incoming && held !== incoming);
+  const base = switched ? NO_WORK : work;
+  const account = incoming ?? (switched ? null : held);
+  const visible = scoped(tasks, account);
+  const own = new Set(base.tasks.map((task) => task.task_id));
   return {
-    tasks,
-    seen: work.seen ?? statuses(tasks.filter((task) => !own.has(task.task_id))),
+    tasks: visible,
+    seen: base.seen ?? statuses(visible.filter((task) => !own.has(task.task_id))),
+    account,
   };
 }
 
 export function answered(work: Work, task: TaskSession): Work {
+  const held = work.account ?? accountOf(work.tasks);
+  if (held && task.account_id && held !== task.account_id) return work;
   return {
     ...work,
     tasks: [task, ...work.tasks.filter((old) => old.task_id !== task.task_id)],
+    account: task.account_id ?? held,
   };
 }
 

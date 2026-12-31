@@ -1,0 +1,173 @@
+// Client session, isolation and redaction checks. Uses stand-in fetch; no live engine.
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+
+const server = await createServer({
+  server: { middlewareMode: true },
+  appType: "custom",
+  logLevel: "error",
+  optimizeDeps: { noDiscovery: true, include: [] },
+});
+const client = await server.ssrLoadModule("/src/api/client.ts");
+const session = await server.ssrLoadModule("/src/session.ts");
+
+const json = (body, status = 200) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: async () => body,
+});
+
+function deferred() {
+  let resolve;
+  const promise = new Promise((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+const task = (id, account) => ({
+  task_id: id,
+  account_id: account,
+  status: "completed",
+  steps: [],
+  summary: id,
+});
+
+const cases = {
+  async "a pairing reply that arrives after disconnect does not restore the session"() {
+    const wait = deferred();
+    globalThis.fetch = async () => ({
+      ok: true,
+      status: 200,
+      json: () => wait.promise,
+    });
+    const pending = client.pair("pair-key-a");
+    await Promise.resolve();
+    client.endSession();
+    wait.resolve({ token: "token-a" });
+    await assert.rejects(pending, (err) => err.name === "AbortError");
+    assert.equal(client.sessionToken(), "");
+    assert.equal(client.sessionActive(), false);
+  },
+
+  async "an older pairing reply cannot replace a newer session"() {
+    const first = deferred();
+    let calls = 0;
+    globalThis.fetch = async (_url, init) => {
+      calls += 1;
+      if (String(init.headers.Authorization).includes("pair-key-a"))
+        return { ok: true, status: 200, json: () => first.promise };
+      return json({ token: "token-b" });
+    };
+    const older = client.pair("pair-key-a");
+    await Promise.resolve();
+    await client.pair("pair-key-b");
+    first.resolve({ token: "token-a" });
+    await assert.rejects(older, (err) => err.name === "AbortError");
+    assert.equal(client.sessionToken(), "token-b");
+    assert.equal(calls, 2);
+  },
+
+  async "requests after disconnect fail closed and do not call the engine"() {
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json([]);
+    };
+    client.adoptSession("token-a");
+    client.endSession();
+    await assert.rejects(client.vayuApi.listTasks(), (err) => err.code === 401);
+    assert.equal(called, 0);
+  },
+
+  async "a task list whose body arrives after disconnect is discarded"() {
+    const wait = deferred();
+    globalThis.fetch = async () => ({
+      ok: true,
+      status: 200,
+      json: () => wait.promise,
+    });
+    client.adoptSession("token-a");
+    const pending = client.vayuApi.listTasks();
+    await Promise.resolve();
+    client.endSession();
+    wait.resolve([{ task_id: "secret-a" }]);
+    await assert.rejects(pending, (err) => err.name === "AbortError");
+  },
+
+  async "a GET retry after the session changes does not use the next sign-in"() {
+    const seen = [];
+    globalThis.fetch = async (_url, init) => {
+      seen.push(init.headers.Authorization);
+      if (init.headers.Authorization === "Bearer token-a") {
+        client.endSession();
+        client.adoptSession("token-b");
+        throw new TypeError("Failed to fetch");
+      }
+      return json([{ task_id: "from-b" }]);
+    };
+    client.adoptSession("token-a");
+    await assert.rejects(client.vayuApi.listTasks());
+    assert.deepEqual(seen, ["Bearer token-a"]);
+    assert.equal(client.sessionToken(), "token-b");
+  },
+
+  async "engine errors redact bearer tokens and pairing-shaped secrets"() {
+    const token = "session-token-value";
+    const shaped = "a".repeat(64);
+    globalThis.fetch = async () =>
+      json({ detail: `leak Bearer ${token} and ${shaped}` }, 500);
+    client.adoptSession(token);
+    await assert.rejects(client.vayuApi.listTasks(), (err) => {
+      assert.equal(err.code, 500);
+      assert.doesNotMatch(err.message, new RegExp(token));
+      assert.doesNotMatch(err.message, new RegExp(shaped));
+      assert.match(err.message, /\[redacted\]/);
+      return true;
+    });
+  },
+
+  async "the session credential is sent and is not left empty after sign-in"() {
+    let auth = "";
+    globalThis.fetch = async (_url, init) => {
+      auth = init.headers.Authorization;
+      return json([]);
+    };
+    client.adoptSession("token-a");
+    await client.vayuApi.listTasks();
+    assert.equal(auth, "Bearer token-a");
+  },
+
+  async "listed and answered keep one account's tasks"() {
+    const first = session.listed(session.NO_WORK, [task("a1", "alpha")]);
+    assert.equal(first.account, "alpha");
+    const mixed = session.listed(first, [task("b1", "beta")]);
+    assert.equal(mixed.account, "beta");
+    assert.deepEqual(
+      mixed.tasks.map((item) => item.task_id),
+      ["b1"],
+    );
+    const kept = session.answered(first, task("b1", "beta"));
+    assert.deepEqual(
+      kept.tasks.map((item) => item.task_id),
+      ["a1"],
+    );
+  },
+};
+
+let failed = 0;
+try {
+  for (const [name, run] of Object.entries(cases)) {
+    client.endSession();
+    try {
+      await run();
+      console.log("ok  ", name);
+    } catch (e) {
+      failed++;
+      console.log("FAIL", name, "\n     ", String(e && e.message ? e.message : e).split("\n").slice(0, 3).join(" "));
+    }
+  }
+} finally {
+  await server.close();
+}
+process.exit(failed ? 1 : 0);
