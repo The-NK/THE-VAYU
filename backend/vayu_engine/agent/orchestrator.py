@@ -26,7 +26,7 @@ from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field, PrivateAttr
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.desktop import actions as desktop
@@ -140,7 +140,31 @@ class TaskSession(BaseModel):
     checking: bool = False
     # Devices that asked for or approved this. Revoking one of them ends unfinished work.
     devices: list[str] = Field(default_factory=list)
+    stages: list[dict[str, Any]] = Field(default_factory=list)
     _authorised_at: float | None = PrivateAttr(default=None)
+
+    @model_validator(mode="after")
+    def describe_stages(self) -> TaskSession:
+        if self.stages or not self.steps:
+            return self
+        stages: list[dict[str, Any]] = []
+        for index, step in enumerate(self.steps):
+            action = step.proposal.action_type
+            stages.append(
+                {
+                    "index": index,
+                    "action": action,
+                    "depends_on": None if index == 0 else index - 1,
+                    "budget": {"max_steps": 5},
+                    "verification": (
+                        "read_back"
+                        if action in {"create_note", "create_event", "generate_artifact"}
+                        else "response_check"
+                    ),
+                }
+            )
+        self.stages = stages
+        return self
 
 
 def compute_approval_digest(task_id: str, plan_version: int, steps: list[PlannedStep]) -> str:

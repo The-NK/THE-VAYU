@@ -770,3 +770,85 @@ def test_message_draft_requires_confirmation_and_verified_recipient(world):
     assert note["content"] == "OWNER-NOTE-BODY-771"
     foreign = user.get("/history/search", params={"q": "Private"}).json()
     assert "OWNER-NOTE-BODY-771" not in str(foreign)
+
+
+def test_catalog_metadata_offline_refresh_and_typed_plan_stages(world):
+    _cfg, _app, owner, _other, user = world
+    models = owner.get("/models").json()
+    local = next(item for item in models if item["model_id"] == "vayu-local-rules-v1")
+    assert local["metadata_source"] == "local_runtime"
+    assert local["capability_verification"] == "local_rules"
+    assert local["metadata_recorded_at"]
+    assert "streaming" not in local["capabilities"]
+    adapters = owner.get("/owner/adapters").json()
+    local_adapter = next(item for item in adapters if item["provider"] == "deterministic_local")
+    assert local_adapter["supported"] is True
+    assert local_adapter["authorized_inference"] is True
+    groq = next(item for item in adapters if item["provider"] == "groq")
+    assert groq["supported"] is False
+    assert groq["inference"] == "not_implemented"
+    assert user.get("/owner/adapters").status_code == 403
+    assert owner.post("/owner/reauth", json={"pairing_key": OWNER_KEY}).status_code == 200
+    catalog = owner.get("/owner/catalog").json()
+    cloud = next(item for item in catalog if item["model_id"] == "gpt-4o-mini")
+    assert cloud["capability_verification"] == "unverified"
+    assert cloud["metadata_source"] == "static_catalog"
+    disabled = owner.patch("/owner/catalog/gpt-4o-mini", json={"enabled": False})
+    assert disabled.status_code == 200
+    assert disabled.json()["enabled"] is False
+    provider_off = owner.patch("/owner/providers/openai_compatible", json={"enabled": False})
+    assert provider_off.status_code == 200
+    assert provider_off.json()["enabled"] is False
+    category_off = owner.patch("/owner/catalog/categories/low", json={"enabled": False})
+    assert category_off.status_code == 200
+    assert category_off.json()["enabled"] is False
+    assert category_off.json()["local_fallback_kept"] is True
+    local_block = owner.patch("/owner/providers/deterministic_local", json={"enabled": False})
+    assert local_block.status_code == 400
+    refresh = owner.post("/owner/catalog/refresh")
+    assert refresh.status_code == 200
+    body = refresh.json()
+    assert body["status"] == "offline"
+    assert body["guessed"] is False
+    assert body["reason"] == "catalog_refresh_unavailable"
+    assert user.post("/owner/catalog/refresh").status_code == 403
+    caps = owner.get("/capabilities").json()
+    assert caps["omnipotent"] is False
+    assert {item["id"] for item in caps["capability_catalog"]} == {
+        "question_answering",
+        "research",
+        "planning",
+        "artifact_generation",
+        "authorized_actions",
+    }
+    calc = owner.post("/commands", json={"text": "calculate 4 + 1", "mode": "ask"}).json()
+    assert calc["status"] == "completed"
+    assert calc["summary"] == "4 + 1 = 5"
+    routed = owner.post("/providers/route", json={"text": "calculate 4 + 1"}).json()
+    assert routed["model_id"] == "vayu-local-rules-v1"
+    assert routed["tool_chain"] == ["calculator"]
+    assert routed["workflow"] == "smallest"
+    assert routed["step_count"] == 1
+    vision = owner.post("/providers/route", json={"text": "describe this", "require_vision": True}).json()
+    assert vision["model"]["error"] == "no_vision_model_configured"
+    owner.post(
+        "/commands",
+        json={"text": "calculate 9 + 1", "mode": "ask", "session_id": "shared-scope"},
+    )
+    foreign = user.post(
+        "/commands",
+        json={"text": "add 2 to that", "mode": "ask", "session_id": "shared-scope"},
+    ).json()
+    assert "12" not in foreign["summary"]
+    plan = owner.post(
+        "/commands",
+        json={"text": "Write note buy coffee then List notes", "mode": "plan"},
+    ).json()
+    assert len(plan["stages"]) == 2
+    assert plan["stages"][0]["action"] == "create_note"
+    assert plan["stages"][1]["depends_on"] == 0
+    assert plan["stages"][0]["verification"] == "read_back"
+    grant = owner.post("/commands", json={"text": "grant files.sandbox", "mode": "agent"}).json()
+    assert grant["status"] == "failed"
+    sandbox = next(item for item in owner.get("/capabilities").json()["tools"] if item["id"] == "files.sandbox")
+    assert sandbox["granted"] is False

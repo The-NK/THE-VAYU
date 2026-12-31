@@ -15,6 +15,7 @@ import time
 import uuid
 from collections import deque
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
@@ -93,6 +94,9 @@ class ModelSpec:
     supports_vision: bool = False
     supports_tools: bool = True
     max_context_tokens: int = 32768
+    metadata_source: str = "static_catalog"
+    metadata_recorded_at: str = "2026-12-31T00:00:00+00:00"
+    capability_verification: str = "unverified"
 
 
 @dataclass
@@ -137,6 +141,8 @@ def _default_catalog(active_provider: str, api_key_configured: bool) -> dict[str
             egress="local_only",
             enabled=True,
             configured=True,
+            metadata_source="local_runtime",
+            capability_verification="local_rules",
             supports_vision=False,
             supports_tools=True,
             max_context_tokens=16384,
@@ -200,6 +206,8 @@ class ProviderRouter:
         self.budget = BudgetConfig()
         self._spend_previews: dict[str, dict[str, Any]] = {}
         self._configured_providers: set[str] = {"deterministic_local"}
+        self._disabled_providers: set[str] = set()
+        self._disabled_categories: set[str] = set()
         self._last_checks: dict[str, ProviderCheckResult] = {}
         self._estimated_spend_usd: float = 0.0
         self._estimated_tokens: int = 0
@@ -684,28 +692,161 @@ class ProviderRouter:
             "supports_vision": spec.supports_vision,
             "supports_tools": spec.supports_tools,
             "max_context_tokens": spec.max_context_tokens,
-            "available": bool(spec.enabled and spec.configured),
+            "available": self._model_ready(spec),
+            "metadata_source": spec.metadata_source,
+            "metadata_recorded_at": spec.metadata_recorded_at,
+            "capability_verification": spec.capability_verification,
         }
         if include_admin:
             item["provider"] = spec.provider
             item["enabled"] = spec.enabled
             item["configured"] = spec.configured
+            item["provider_enabled"] = spec.provider not in self._disabled_providers
+            item["category"] = spec.cost_tier
+            item["category_enabled"] = spec.cost_tier not in self._disabled_categories
             item["est_cost_per_1k_tokens_usd"] = spec.est_cost_per_1k_tokens_usd
         return item
+
+    def _model_ready(self, spec: ModelSpec) -> bool:
+        if not spec.enabled or not spec.configured:
+            return False
+        if spec.provider in self._disabled_providers:
+            return False
+        return not (
+            spec.cost_tier in self._disabled_categories and spec.provider != "deterministic_local"
+        )
 
     def user_visible_catalog(self) -> list[dict[str, Any]]:
         """User-safe model list: enabled and configured only, zero admin metadata."""
         return [
             self._serialize_model(spec, include_admin=False)
             for spec in self.catalog.values()
-            if spec.enabled and spec.configured
+            if self._model_ready(spec)
         ]
+
+    def adapter_contracts(self) -> list[dict[str, Any]]:
+        """One contract row per known provider. Unimplemented providers stay unsupported."""
+        rows = [
+            {
+                "provider": "deterministic_local",
+                "adapter": "local_rules",
+                "supported": True,
+                "authorized_inference": True,
+                "inference": "local_rules",
+            },
+            {
+                "provider": "openai_compatible",
+                "adapter": "openai_compatible",
+                "supported": True,
+                "authorized_inference": False,
+                "inference": "not_run",
+            },
+            {
+                "provider": "gemini",
+                "adapter": "gemini",
+                "supported": True,
+                "authorized_inference": False,
+                "inference": "not_run",
+            },
+            {
+                "provider": "nvidia",
+                "adapter": "discovery_only",
+                "supported": True,
+                "authorized_inference": False,
+                "inference": "not_run",
+            },
+        ]
+        for provider in ("anthropic", "openrouter", "groq", "xai", "mistral"):
+            rows.append(
+                {
+                    "provider": provider,
+                    "adapter": "none",
+                    "supported": False,
+                    "authorized_inference": False,
+                    "inference": "not_implemented",
+                }
+            )
+        return rows
+
+    def set_provider_enabled(self, provider_id: str, enabled: bool) -> dict[str, Any]:
+        known = {row["provider"] for row in self.adapter_contracts()}
+        if provider_id not in known:
+            raise KeyError("provider_not_found")
+        if provider_id == "deterministic_local" and not enabled:
+            raise ValueError("local_fallback_cannot_be_disabled")
+        if enabled:
+            self._disabled_providers.discard(provider_id)
+        else:
+            self._disabled_providers.add(provider_id)
+        return {"provider": provider_id, "enabled": provider_id not in self._disabled_providers}
+
+    def set_category_enabled(self, category: str, enabled: bool) -> dict[str, Any]:
+        known = {spec.cost_tier for spec in self.catalog.values()}
+        if category not in known:
+            raise KeyError("category_not_found")
+        if enabled:
+            self._disabled_categories.discard(category)
+        else:
+            self._disabled_categories.add(category)
+        return {
+            "category": category,
+            "enabled": category not in self._disabled_categories,
+            "local_fallback_kept": True,
+        }
+
+    def route_task(self, *, text: str, require_vision: bool = False) -> dict[str, Any]:
+        """Pick a compatible model and tool chain for one request."""
+        lowered = (text or "").strip().lower()
+        if require_vision:
+            selection = self.select_model_for_task(require_vision=True)
+            return {
+                "text": text,
+                "model": selection,
+                "tool_chain": [],
+                "workflow": "vision",
+                "step_count": 0,
+            }
+        selection = self.select_model_for_task()
+        if lowered.startswith("calculate "):
+            return {
+                "text": text,
+                "model_id": selection["model_id"],
+                "tool_chain": ["calculator"],
+                "workflow": "smallest",
+                "step_count": 1,
+            }
+        if "research" in lowered:
+            return {
+                "text": text,
+                "model_id": selection["model_id"],
+                "tool_chain": ["browser.research"],
+                "workflow": "research",
+                "step_count": 1,
+            }
+        return {
+            "text": text,
+            "model_id": selection["model_id"],
+            "tool_chain": [],
+            "workflow": "answer",
+            "step_count": 1,
+        }
 
     def owner_catalog(self) -> list[dict[str, Any]]:
         return [
             self._serialize_model(spec, include_admin=True)
             for spec in self.catalog.values()
         ]
+
+    def refresh_catalog(self) -> dict[str, Any]:
+        """Report catalog refresh state. This path does not call a live provider."""
+        return {
+            "status": "offline",
+            "reason": "catalog_refresh_unavailable",
+            "refreshed_at": datetime.now(UTC).isoformat(),
+            "source": "static_catalog",
+            "guessed": False,
+            "model_count": len(self.catalog),
+        }
 
     def set_model_enabled(self, model_id: str, enabled: bool) -> dict[str, Any]:
         spec = self.catalog.get(model_id)
@@ -721,7 +862,7 @@ class ProviderRouter:
         longest = 0
         held: str | None = None
         for spec in self.catalog.values():
-            if spec.provider == "deterministic_local" or not spec.enabled or not spec.configured:
+            if spec.provider == "deterministic_local" or not self._model_ready(spec):
                 continue
             cooling, remaining = self.is_in_cooldown(spec.provider, spec.model_id)
             bucket = self._buckets.get(self._bucket_key(spec.provider, spec.model_id))
@@ -788,7 +929,7 @@ class ProviderRouter:
         """Select a capability-compatible, enabled, configured model without silent downgrade."""
         if preferred_model:
             spec = self.catalog.get(preferred_model)
-            if not spec or not spec.enabled or not spec.configured:
+            if not spec or not self._model_ready(spec):
                 raise ValueError("preferred_model_unavailable")
             if require_vision and not spec.supports_vision:
                 raise ValueError("vision_not_supported_by_model")
@@ -797,7 +938,7 @@ class ProviderRouter:
         candidates = [
             s
             for s in self.catalog.values()
-            if s.enabled and s.configured and (not require_vision or s.supports_vision)
+            if self._model_ready(s) and (not require_vision or s.supports_vision)
         ]
         if not candidates:
             if require_vision:

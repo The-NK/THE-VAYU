@@ -236,6 +236,12 @@ class CatalogToggleRequest(BaseModel):
     enabled: StrictBool
 
 
+class TaskRouteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=500)
+    require_vision: StrictBool = False
+
+
 class BudgetUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     monthly_limit_usd: float | None = Field(default=None, ge=0, le=100000)
@@ -803,6 +809,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 {"id": "agent", "label": "Agent", "status": "available", "side_effects": "policy_gated"},
                 {"id": "research", "label": "Research", "status": "available", "side_effects": "read_only_grounded"},
             ],
+            "omnipotent": False,
+            "capability_catalog": [
+                {"id": "question_answering", "mode": "ask", "side_effects": "read_only"},
+                {"id": "research", "mode": "research", "side_effects": "read_only_grounded"},
+                {"id": "planning", "mode": "plan", "side_effects": "proposal_only"},
+                {"id": "artifact_generation", "tool": "files.sandbox", "side_effects": "permission_required"},
+                {"id": "authorized_actions", "mode": "agent", "side_effects": "policy_gated"},
+            ],
             "tools": [
                 {
                     "id": "files.sandbox",
@@ -1035,6 +1049,38 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def owner_get_catalog(request: Request) -> list[dict[str, Any]]:
         app.state.require_owner(request, require_fresh_reauth=False)
         return runtime.providers.owner_catalog()
+
+    @app.get("/owner/adapters")
+    def owner_adapter_contracts(request: Request) -> list[dict[str, Any]]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        return runtime.providers.adapter_contracts()
+
+    @app.post("/owner/catalog/refresh")
+    def owner_refresh_catalog(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        return runtime.providers.refresh_catalog()
+
+    @app.patch("/owner/providers/{provider_id}")
+    def owner_toggle_provider(
+        provider_id: str, req: CatalogToggleRequest, request: Request
+    ) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.set_provider_enabled(provider_id, req.enabled)
+        except KeyError as exc:
+            raise HTTPException(404, "provider_not_found") from exc
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.patch("/owner/catalog/categories/{category}")
+    def owner_toggle_category(
+        category: str, req: CatalogToggleRequest, request: Request
+    ) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.set_category_enabled(category, req.enabled)
+        except KeyError as exc:
+            raise HTTPException(404, "category_not_found") from exc
 
     @app.patch("/owner/catalog/{model_id}")
     def owner_toggle_catalog_model(
@@ -1885,6 +1931,10 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.get("/providers/status")
     def providers_status() -> dict[str, Any]:
         return runtime.providers.status_snapshot()
+
+    @app.post("/providers/route")
+    def providers_route(req: TaskRouteRequest) -> dict[str, Any]:
+        return runtime.providers.route_task(text=req.text, require_vision=req.require_vision)
 
     @app.post("/providers/check")
     def providers_check(req: ProviderCheckRequest) -> dict[str, Any]:
