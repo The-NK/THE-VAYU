@@ -1,3 +1,33 @@
+# Data, scan and denominator checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. No product code changed in this record. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+No product code changed in this record.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- CSV analyze of two score rows returned row count, columns and summaries.
+- Markdown generate wrote a verified file. PPTX export returned 422 and created no file.
+- Code inspect of a missing project returned `exists` false. An unsupported inspect action returned 422.
+- Math assist for `What is 2 + 2?` returned 422 `syntax_error`.
+- Owner usage stayed estimated spend 0 and event count 0.
+- `detect-secrets` scanned 290 source files and reported 61 findings: 20 secret-keyword and 41 hex high-entropy. The files were test fixtures, vault, policy and pins. No secret value was printed.
+- The historical ledger still holds 468 original requirements, 216 supreme requirements, 102 original scenarios and 61 supreme scenarios. `docs/traceability.md` and `docs/acceptance-matrix.md` still list those denominators. Their older VERIFIED counts were not copied into the historical ledger.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- Android has no Gradle dependency lockfile.
+- Math assist did not calculate `What is 2 + 2?`.
+- The secret-scan findings were counted and not independently cleared.
+- The emulator stayed offline. The installed app was not replaced.
+
+---
+
 # Account denial, reminders and owner reauthentication · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. This record hides another account's conversation, schedule and research record. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

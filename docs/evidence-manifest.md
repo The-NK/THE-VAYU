@@ -1,3 +1,23 @@
+# Data, scan and denominator checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No microphone was used. The emulator stayed offline.
+
+| Check | Current observation |
+|---|---|
+| Data analyze | CSV `name,score` with rows ada 9 and bo 3 returned row count, columns, types and summaries |
+| Artifact generate | Markdown generate of `out/harbor.md` returned verified true and a sha256 |
+| Artifact export | PPTX export returned 422 `Unsupported export format 'pptx'` |
+| Code inspect | List on `missing-project` returned 200 and `exists` false. Action `explode` returned 422 |
+| Answer assist | Math prompt `What is 2 + 2?` returned 422 `syntax_error` |
+| Owner usage | Estimated spend 0, tokens 0, event count 0, hard stop false |
+| CE-014 | `detect-secrets` scanned 290 files and reported 61 findings: 20 Secret Keyword and 41 Hex High Entropy String. Files were `test_beast_class.py`, `test_nvidia.py`, `test_supreme.py`, `vault.py`, `policy_engine.py` and `pins.py`. No secret value was printed. The findings were not independently cleared |
+| EXEC-169 | The product tree has no Gradle lockfile |
+| R95.01 | Historical CSV still holds 468 rows `R01`–`R52` and 216 rows `R53`–`R76`. `docs/traceability.md` still lists those denominators separately. Its VERIFIED counts were not copied into the historical ledger |
+| R95.02 | Historical CSV still holds 102 rows `AT-001`–`AT-102` and 61 rows `AT-103`–`AT-163`. `docs/acceptance-matrix.md` still lists those denominators separately. Its VERIFIED counts were not copied into the historical ledger |
+| R95.08 | Historical ledger counts remain UNREVIEWED 1403, NOT_RUN 881, BLOCKED 380, NOT RUN 199, PASSED 54, VERIFIED 51, PASS 21, PARTIAL 8. Current AX counts remain VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18 |
+
+---
+
 # Account denial, reminders and owner reauthentication · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No microphone was used. The emulator stayed offline.
