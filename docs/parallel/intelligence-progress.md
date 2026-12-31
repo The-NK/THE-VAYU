@@ -502,7 +502,7 @@ Tested source SHA: bdcf61d91330500085ab5e95fd24be9a66b58c41. Verification: ruff 
 
 Dispatched steps named a supported skill and input schema. A two-step plan stayed unexecuted. List events completed without confirmation. A note change waited on an approval digest. Editing the content invalidated the old approval. A repeated idempotency key returned the same task. Verify re-read the updated note. Cancel marked the waiting task cancelled. Video render stayed blocked with the missing provider reason.
 
-Tested source SHA: 420da92273e42226ceae2fb4f90ce69a352efa7c. Verification: ruff clean; pytest **420 passed**; contract check 1125/1125 and 280/280. Pytest digest 997b11d2f246c92a116d92df745020a349d925feb4bfc950053e4b1618c40acd. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1870, IMPLEMENTED_NOT_VERIFIED 482, VERIFIED 26, BLOCKED 2. Joint R147 rows stay open for Agent A and Agent C. Release stays **NOT READY**.
+Tested source SHA: 74ad8c0e1a5bf5e10315a228d6a2754f2cedfa44. Verification: ruff clean; pytest **420 passed**; contract check 1125/1125 and 280/280. Pytest digest 997b11d2f246c92a116d92df745020a349d925feb4bfc950053e4b1618c40acd. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1870, IMPLEMENTED_NOT_VERIFIED 482, VERIFIED 26, BLOCKED 2. Joint R147 rows stay open for Agent A and Agent C. Release stays **NOT READY**.
 
 ## Repair wave 54
 
@@ -522,9 +522,15 @@ A mixed amount column stayed uncertain and the original formula cell stayed in t
 
 Tested source SHA: 420da92273e42226ceae2fb4f90ce69a352efa7c. Verification: ruff clean; pytest **423 passed**; contract check 1125/1125 and 280/280. Pytest digest 407d7ac92d6229958e5f5830a4fd1b913d8a64b16cefcac5cded9a47c0b1271f. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1843, IMPLEMENTED_NOT_VERIFIED 509, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
 
+## Repair wave 57
+
+A five minute deck selected the short narrative. Titles stayed single purpose. The HTML deck declared readable font sizes and a slide width. Notes kept a source URL and stayed separate from bullet text. A measured chart was labeled measured. An external png was refused. PPTX stayed refused. Regenerating one slide kept the approved first slide.
+
+Tested source SHA: 74ad8c0e1a5bf5e10315a228d6a2754f2cedfa44. Verification: ruff clean; pytest **424 passed**; contract check 1125/1125 and 280/280. Pytest digest d9a4d24568ea9d2540887c09df278d5b2b0ec0825f5b2410e7b964c68f651a73. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1834, IMPLEMENTED_NOT_VERIFIED 518, VERIFIED 26, BLOCKED 2. R151.03 still needs a browser measurement of rendered overflow. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline presentation and coding rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline coding rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
