@@ -35,8 +35,11 @@ def _pair(client: TestClient, key: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {response.json()['token']}"}
 
 
-def _grant_notes(client: TestClient, owner: dict[str, str]) -> None:
-    granted = client.patch("/permissions/files.sandbox", headers=owner, json={"granted": True})
+def _grant_notes(client: TestClient, owner: dict[str, str], account_id: str | None = None) -> None:
+    body = {"granted": True}
+    if account_id:
+        body["account_id"] = account_id
+    granted = client.patch("/permissions/files.sandbox", headers=owner, json=body)
     assert granted.status_code == 200
 
 
@@ -55,6 +58,8 @@ def test_notes_policy_idempotency_revision_and_isolation(tmp_path, monkeypatch):
     assert app.state.vayu.notes_store.list_notes(account_id="user_b") == []
 
     _grant_notes(client, owner)
+    _grant_notes(client, owner, "user_b")
+    _grant_notes(client, owner, "user_c")
     first = client.post(
         "/notes",
         headers={**user_b, "Idempotency-Key": "lab-once"},
@@ -144,7 +149,8 @@ def test_notes_ask_follow_up_ambiguity_and_stale_approval(tmp_path, monkeypatch)
     owner = _pair(client, OWNER_KEY)
     user_b = _pair(client, USER_B_KEY)
     user_c = _pair(client, USER_C_KEY)
-    _grant_notes(client, owner)
+    _grant_notes(client, owner, "user_b")
+    _grant_notes(client, owner, "user_c")
 
     note_12 = client.post(
         "/notes", headers=user_b, json={"title": "Lab", "content": "Sample 7 used 12 mL"}
@@ -272,7 +278,7 @@ def test_notes_stop_after_save_and_resume_without_duplicate(tmp_path, monkeypatc
     app, client = _make_client(tmp_path, monkeypatch)
     owner = _pair(client, OWNER_KEY)
     user_b = _pair(client, USER_B_KEY)
-    _grant_notes(client, owner)
+    _grant_notes(client, owner, "user_b")
     saved = client.post(
         "/notes",
         headers=user_b,

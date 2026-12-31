@@ -57,6 +57,9 @@ def test_status_lists_implemented_providers_without_claiming_inference(client):
     assert by_id["anthropic"]["status"] == "not_configured"
     assert by_id["nvidia"]["discoverability"] == "not_checked"
     assert by_id["groq"]["status"] == "not_implemented"
+    assert by_id["groq"]["inference"] == "not_implemented"
+    assert gemini["discoverability"] == "not_checked"
+    assert gemini["modality"] == "not_checked"
     assert "secret" not in str(body).lower()
 
 
@@ -68,6 +71,22 @@ def test_unconfigured_check_is_not_reported_as_bad_credentials(client):
     assert checked["configuration"] == "not_configured"
     assert checked["inference"] == "not_run"
     assert checked["model"] != "vayu-local-rules-v1"
+    assert checked["discoverability"] == "not_checked"
+    assert checked["modality"] == "not_checked"
+    denied = client.post(
+        "/providers/check",
+        json={"provider": "gemini", "simulated_status": 403},
+    ).json()
+    unauthorized = client.post(
+        "/providers/check",
+        json={"provider": "gemini", "simulated_status": 401},
+    ).json()
+    assert denied["error_kind"] == "entitlement_denied"
+    assert denied["entitlement"] == "denied"
+    assert denied["authentication"] == "not_checked"
+    assert unauthorized["error_kind"] == "invalid_credentials"
+    assert unauthorized["authentication"] == "failed"
+    assert unauthorized["entitlement"] == "not_checked"
 
 
 def test_forbidden_status_is_entitlement_not_model_failure():

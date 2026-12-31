@@ -801,6 +801,9 @@ class AgentOrchestrator:
         if task is None:
             raise KeyError(f"Task '{task_id}' not found.")
         if task.status != TaskStatus.AWAITING_CONFIRMATION:
+            # A replay after revocation must show the same denial and must not run again.
+            if task.status == TaskStatus.FAILED and "is not granted" in (task.summary or ""):
+                return task
             raise ValueError(f"Task '{task_id}' is not awaiting confirmation.")
 
         # Input on a PC always needs the exact approval that was shown.
@@ -979,7 +982,8 @@ class AgentOrchestrator:
         # Step 10: Pattern detection for proactive routine suggestion
         suggestion = (
             self.memory.record_pattern(task.normalized_input, account_id=task.account_id)
-            if not had_failure and self.memory.permissions["memory.patterns"].granted
+            if not had_failure
+            and self.memory.permission_granted("memory.patterns", task.account_id)
             else None
         )
 
@@ -1360,6 +1364,19 @@ class AgentOrchestrator:
             if device_id in t.devices and t.status in open_states
         ]
 
+    def drop_revoked_desktop_jobs(self, account_id: str) -> list[TaskSession]:
+        """Stop work that lost its grant before the PC picked it up."""
+        changed = []
+        for job in self.tools.desktop.drop_unclaimed(account_id):
+            task = self.finish_desktop_job(
+                job,
+                "failed",
+                "Permission 'desktop.control' is not granted. Nothing ran.",
+            )
+            if task:
+                changed.append(task)
+        return changed
+
     def expire_desktop_jobs(self) -> list[TaskSession]:
         changed = []
         for job in self.tools.desktop.expired():
@@ -1397,7 +1414,7 @@ class AgentOrchestrator:
         params = proposal.parameters
 
         if action == "list_events":
-            self.tools._require_permission("calendar.events")
+            self.tools._require_permission("calendar.events", task.account_id)
             return ToolExecutionResult(
                 True,
                 " • ".join(
@@ -1459,7 +1476,8 @@ class AgentOrchestrator:
             )
         if action == "browse_research":
             return self.tools.browse_research(
-                url=str(params.get("url", proposal.target_domain or ""))
+                url=str(params.get("url", proposal.target_domain or "")),
+                account_id=task.account_id,
             )
         if action == "calculate":
             from vayu_engine.tools.calculator import CalculatorError, safe_calculate
@@ -1768,8 +1786,7 @@ class AgentOrchestrator:
                 artifacts={"note_id": cite["note_id"], "revision": cite["revision"]},
             )
         if action == "update_personal_note":
-            grant = self.memory.permissions.get("files.sandbox")
-            if grant is None or not grant.granted:
+            if not self.memory.permission_granted("files.sandbox", task.account_id):
                 return ToolExecutionResult(False, "permission_required")
             note_id = str(params.get("note_id") or "")
             expected = params.get("expected_revision")
@@ -1832,8 +1849,7 @@ class AgentOrchestrator:
             )
             return ToolExecutionResult(True, summary, artifacts={"count": len(items)})
 
-        grant = self.memory.permissions.get("calendar.events")
-        if grant is None or not grant.granted:
+        if not self.memory.permission_granted("calendar.events", task.account_id):
             return ToolExecutionResult(False, "permission_required", artifacts={"effect": "none"})
 
         if action == "create_reminder":

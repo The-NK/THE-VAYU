@@ -1,0 +1,32 @@
+# Secret setup guide
+
+Configuration names only. This file contains no secret values.
+
+## Server names
+
+| Name | Where it lives | Purpose |
+|---|---|---|
+| `VAYU_PAIRING_KEY` | Server environment | Owner pairing secret. Rotate this to end sessions. |
+| `VAYU_ENCRYPTION_KEY` | Server environment | Stable Fernet key for encrypted local stores. |
+| `VAYU_SECONDARY_KEYS` | Server environment | Optional `account:key` entries for non-owner accounts. |
+| `VAYU_DATA_DIR` | Server environment | Directory for encrypted memory, notes, vault and checkpoints. |
+| Provider keys | Owner vault or server environment | Never placed in a client build. |
+
+Clients receive a session token after pairing. They do not receive provider keys or the encryption key.
+
+## Missing key
+
+Production startup refuses to run when `VAYU_ENCRYPTION_KEY` or `VAYU_PAIRING_KEY` is missing. A development profile may create a local key file once and reuse that same file on the next start. An existing encrypted store opened with a different key fails closed. The ciphertext is left unchanged.
+
+## Rotation and recovery
+
+1. Copy the data directory to a disposable location.
+2. Keep the original `VAYU_ENCRYPTION_KEY` with that copy until the copy has been read back.
+3. Open the copy with the original key and confirm notes, grants and pending review state.
+4. A wrong key must fail and must not rewrite the store.
+5. Replacing the Fernet key in place locks the old ciphertext. Recovery uses the matching key and the matching backup.
+6. Rotate `VAYU_PAIRING_KEY` separately when sessions must end. That rotation does not replace the encryption key.
+
+## Rollback
+
+Restore a disposable copy. Compatible checkpoint schema version 1 reloads pending review without dispatching desktop jobs, because jobs are memory-only. An incompatible checkpoint schema leaves the service degraded and does not rewrite the checkpoint bytes.

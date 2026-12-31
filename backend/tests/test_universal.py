@@ -316,7 +316,14 @@ def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     b_hdr = _pair(client, USER_B_KEY)
     c_hdr = _pair(client, USER_C_KEY)
     owner_hdr = _pair(client, OWNER_KEY)
-    assert client.patch("/permissions/files.sandbox", headers=owner_hdr, json={"granted": True}).status_code == 200
+    assert (
+        client.patch(
+            "/permissions/files.sandbox",
+            headers=owner_hdr,
+            json={"granted": True, "account_id": "user_b"},
+        ).status_code
+        == 200
+    )
 
     created = client.post(
         "/notes", headers=b_hdr, json={"title": "Private B", "content": "alpha private project note", "tags": ["work"]}

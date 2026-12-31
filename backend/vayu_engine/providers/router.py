@@ -61,6 +61,8 @@ class ProviderCheckResult:
     entitlement: str = "not_checked"
     inference: str = "not_run"
     task_quality: str = "not_run"
+    discoverability: str = "not_checked"
+    modality: str = "not_checked"
 
 
 @dataclass
@@ -348,6 +350,8 @@ class ProviderRouter:
                 entitlement="not_applicable",
                 inference="local_rules",
                 task_quality="not_run",
+                discoverability="local",
+                modality="text",
             )
             self._last_checks[target] = result
             return result
@@ -555,7 +559,7 @@ class ProviderRouter:
                     "discoverability": "not_implemented",
                     "authentication": "not_implemented",
                     "entitlement": "not_implemented",
-                    "inference": "not_run",
+                    "inference": "not_implemented",
                     "modality": "not_implemented",
                     "task_quality": "not_run",
                 }

@@ -166,6 +166,14 @@ def test_calendar_events_stay_with_the_creating_account(tmp_path, monkeypatch):
     owner = _pair(client, OWNER_KEY)
     user_b = _pair(client, USER_B_KEY)
     assert client.patch("/permissions/calendar.events", headers=owner, json={"granted": True}).status_code == 200
+    assert (
+        client.patch(
+            "/permissions/calendar.events",
+            headers=owner,
+            json={"granted": True, "account_id": "user_b"},
+        ).status_code
+        == 200
+    )
 
     created = client.post(
         "/commands",

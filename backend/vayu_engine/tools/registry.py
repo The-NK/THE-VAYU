@@ -69,9 +69,8 @@ class ToolRegistry:
         self.account_sandboxes[account] = box
         return box
 
-    def _require_permission(self, permission_id: str) -> None:
-        grant = self.memory.permissions.get(permission_id)
-        if grant is None or not grant.granted:
+    def _require_permission(self, permission_id: str, account_id: str = "owner") -> None:
+        if not self.memory.permission_granted(permission_id, account_id):
             raise PermissionError(
                 f"Permission '{permission_id}' is not granted. Enable it in Settings & Permissions."
             )
@@ -87,7 +86,7 @@ class ToolRegistry:
         authorised_at: float | None = None,
         only: str | None = None,
     ) -> ToolExecutionResult:
-        self._require_permission("desktop.control")
+        self._require_permission("desktop.control", account_id)
         try:
             job = self.desktop.enqueue(
                 account_id=account_id,
@@ -121,7 +120,7 @@ class ToolRegistry:
         attendees: list[str] | None = None,
         account_id: str = "owner",
     ) -> ToolExecutionResult:
-        self._require_permission("calendar.events")
+        self._require_permission("calendar.events", account_id)
         event_id = f"evt_{uuid.uuid4().hex[:10]}"
         event = {
             "event_id": event_id,
@@ -146,17 +145,14 @@ class ToolRegistry:
         )
 
     def delete_calendar_event(self, event_id: str, account_id: str = "owner") -> ToolExecutionResult:
-        self._require_permission("calendar.events")
         existing = self.calendar_events.get(event_id)
         if existing is None or existing.get("account_id", "owner") != account_id:
-            existing = None
-        else:
-            self.calendar_events.pop(event_id, None)
-        if existing is None:
             return ToolExecutionResult(
                 success=False,
                 summary=f"Calendar event '{event_id}' was not found.",
             )
+        self._require_permission("calendar.events", account_id)
+        self.calendar_events.pop(event_id, None)
 
         def undo() -> str:
             self.calendar_events[event_id] = existing
@@ -176,7 +172,7 @@ class ToolRegistry:
         moves: list[tuple[str, str]],
         account_id: str = "owner",
     ) -> ToolExecutionResult:
-        self._require_permission("files.sandbox")
+        self._require_permission("files.sandbox", account_id)
         sandbox = self.sandbox_for_account(account_id)
         if not moves:
             return ToolExecutionResult(False, "No file moves specified. Nothing changed.")
@@ -215,7 +211,7 @@ class ToolRegistry:
     def create_sandbox_note(
         self, *, relative_path: str, content: str, account_id: str = "owner"
     ) -> ToolExecutionResult:
-        self._require_permission("files.sandbox")
+        self._require_permission("files.sandbox", account_id)
         sandbox = self.sandbox_for_account(account_id)
         res = sandbox.execute_with_retry(lambda: sandbox.write_file(relative_path, content))
         return ToolExecutionResult(
@@ -229,7 +225,7 @@ class ToolRegistry:
     def delete_sandbox_file(
         self, *, relative_path: str, account_id: str = "owner"
     ) -> ToolExecutionResult:
-        self._require_permission("files.sandbox")
+        self._require_permission("files.sandbox", account_id)
         sandbox = self.sandbox_for_account(account_id)
         res = sandbox.execute_with_retry(lambda: sandbox.soft_delete_file(relative_path))
         return ToolExecutionResult(
@@ -243,7 +239,7 @@ class ToolRegistry:
     def list_sandbox_files(
         self, relative_dir: str = ".", account_id: str = "owner"
     ) -> ToolExecutionResult:
-        self._require_permission("files.sandbox")
+        self._require_permission("files.sandbox", account_id)
         res = self.sandbox_for_account(account_id).list_files(relative_dir)
         return ToolExecutionResult(
             success=res.success,
@@ -255,7 +251,7 @@ class ToolRegistry:
     def read_sandbox_file(
         self, *, relative_path: str, account_id: str = "owner"
     ) -> ToolExecutionResult:
-        self._require_permission("files.sandbox")
+        self._require_permission("files.sandbox", account_id)
         res = self.sandbox_for_account(account_id).read_file(relative_path)
         return ToolExecutionResult(
             success=res.success,
@@ -264,8 +260,8 @@ class ToolRegistry:
             artifacts=res.data or {},
         )
 
-    def browse_research(self, *, url: str) -> ToolExecutionResult:
-        self._require_permission("browser.research")
+    def browse_research(self, *, url: str, account_id: str = "owner") -> ToolExecutionResult:
+        self._require_permission("browser.research", account_id)
         validated = self.sandbox.validate_url(url)
         return ToolExecutionResult(
             success=True,

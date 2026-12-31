@@ -148,6 +148,20 @@ class DesktopBroker:
             raise ValueError("job_not_claimed")
         return self._jobs.pop(job_id)
 
+    def drop_unclaimed(self, account_id: str) -> list[DesktopJob]:
+        """Remove jobs this account has not started. Claimed jobs stay and receive stop."""
+        dropped = [
+            job
+            for job in self._jobs.values()
+            if job.account_id == account_id and job.claimed_at is None
+        ]
+        for job in dropped:
+            del self._jobs[job.job_id]
+        for job in self._jobs.values():
+            if job.account_id == account_id and job.claimed_at is not None:
+                job.stop = True
+        return dropped
+
     def cancel(self, task_id: str) -> bool:
         """Drop queued work. Returns True when the PC had already started it."""
         started = False

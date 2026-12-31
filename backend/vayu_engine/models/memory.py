@@ -124,6 +124,8 @@ class MemoryStore:
         self.projects: dict[str, ProjectState] = {}
         self.routines: dict[str, Routine] = {}
         self.permissions: dict[str, PermissionGrant] = self._default_permissions()
+        # Owner grants stay in `permissions`. Other accounts start denied and never inherit them.
+        self.account_permissions: dict[str, dict[str, PermissionGrant]] = {}
         self.pattern_counts: dict[str, int] = {}
         self.memory_flags: dict[str, bool] = {"owner": True}
 
@@ -403,10 +405,27 @@ class MemoryStore:
         return True
 
     # --- Permissions ---
-    def set_permission(self, permission_id: str, granted: bool) -> PermissionGrant:
-        if permission_id not in self.permissions:
+    def grants_for(self, account_id: str = "owner") -> dict[str, PermissionGrant]:
+        account = (account_id or "owner").strip() or "owner"
+        if account == "owner":
+            return self.permissions
+        existing = self.account_permissions.get(account)
+        if existing is None:
+            existing = self._default_permissions()
+            self.account_permissions[account] = existing
+        return existing
+
+    def permission_granted(self, permission_id: str, account_id: str = "owner") -> bool:
+        grant = self.grants_for(account_id).get(permission_id)
+        return bool(grant and grant.granted)
+
+    def set_permission(
+        self, permission_id: str, granted: bool, account_id: str = "owner"
+    ) -> PermissionGrant:
+        grants = self.grants_for(account_id)
+        if permission_id not in grants:
             raise KeyError(f"Unknown permission '{permission_id}'.")
-        perm = self.permissions[permission_id]
+        perm = grants[permission_id]
         perm.granted = granted
         perm.updated_at = datetime.now(UTC).isoformat()
         self._save()
@@ -439,7 +458,7 @@ class MemoryStore:
             "contacts": [c.model_dump() for c in self.contacts.values() if c.account_id == account_id],
             "projects": [p.model_dump() for p in self.projects.values() if p.account_id == account_id],
             "routines": [r.model_dump() for r in self.routines.values() if r.account_id == account_id],
-            "permissions": [p.model_dump() for p in self.permissions.values()] if account_id == "owner" else [],
+            "permissions": [p.model_dump() for p in self.grants_for(account_id).values()],
         }
 
     def delete_all_memory(self, account_id: str = "owner") -> None:
@@ -480,6 +499,10 @@ class MemoryStore:
             },
             "routines": {k: v.model_dump() for k, v in self.routines.items()},
             "permissions": {k: v.model_dump() for k, v in self.permissions.items()},
+            "account_permissions": {
+                account: {k: v.model_dump() for k, v in grants.items()}
+                for account, grants in self.account_permissions.items()
+            },
             "pattern_counts": self.pattern_counts,
         }
         temp = self.db_path.with_suffix(".tmp")
@@ -526,6 +549,16 @@ class MemoryStore:
 
         for k, v in raw.get("permissions", {}).items():
             self.permissions[k] = PermissionGrant.model_validate(v)
+        loaded_accounts = raw.get("account_permissions")
+        if isinstance(loaded_accounts, dict):
+            for account, grants in loaded_accounts.items():
+                if not isinstance(grants, dict) or str(account) == "owner":
+                    continue
+                restored = self._default_permissions()
+                for key, value in grants.items():
+                    if key in restored:
+                        restored[key] = PermissionGrant.model_validate(value)
+                self.account_permissions[str(account)] = restored
 
         self.pattern_counts = {
             (key if "\n" in key else self._slot("owner", key)): count
