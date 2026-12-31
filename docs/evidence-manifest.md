@@ -1,3 +1,35 @@
+# Research, PDF and percentage checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Backend tests on `ce8f586` passed 311.
+
+| Check | Current observation |
+|---|---|
+| AT-166 docs | Fetching `https://docs.python.org/3/` returned retrieved and the Python 3 documentation title. A Wikipedia query for pathlib official documentation returned insufficient evidence |
+| AT-167 statistics | A required general-search census query returned unavailable and zero evidence |
+| AT-168 freshness | A 7-day Python query returned insufficient evidence. The same query without that window returned pages dated 18 December 2026 and 14 October 2026 |
+| AT-169 ambiguity | Mercury returned the Mercury and Mercury (planet) pages. The answer used the first page, a defunct truck company |
+| AT-172 PDF | The first fetch of the public dummy PDF returned retrieved with garbled text. After the parser change, the same URL returned one page and `Dummy PDF file`. An independent pypdf read returned the same sentence |
+| AT-173 missing | An invalid host returned retrieval_status inaccessible |
+| AT-175 local | A loopback HTTPS fetch returned 403. A public redirect toward loopback returned blocked |
+| AT-176 size | A 1024-byte cap on the Python documentation page returned oversized. Health stayed 200 |
+| AT-178 cancel | Cancel returned cancelled and kept the earlier evidence count |
+| AT-179 isolation | The other account read of an owner research id returned 403. The owner read returned the same id |
+| AT-180 claim | A proposed 420 ms answer was flagged unverified and left in the answer text |
+| AT-181 cache | A later Python query with a one-day freshness window returned cached false |
+| AT-182 filter | A docs.python.org domain filter returned insufficient evidence and zero items |
+| AT-183 search and post | A plan to research and post stayed one unsupported step marked allow |
+| AT-184 skill | A bad manifest returned 422. The catalog still listed 10 skills and did not include the bad id |
+| AT-185 unknown tool | An imaginary tool command returned failed Unsupported command |
+| AT-186 read only | Ask mode kept Write note buy coffee read-only |
+| AT-188 mixed plan | A research, summarize and draft plan stayed one step marked allow |
+| AT-190 math | Before the change, percentage phrases stayed read-only and the assist route returned syntax_error. After the change, `What is 15% of 80` completed as `15% of 80 = 12`, and assist returned 12. `What is 2 + 2` still completed as 4 |
+| AT-191 education | Education assist still returned an illustrative template and no worked sum |
+| AT-192 totals | Grouped CSV totals were north 15 and south 7 |
+| AT-193 missing | A blank value was counted missing. A mixed column was flagged and the text value was left out of the total |
+| AT-197 video | An mp4 export returned 422 and wrote no file |
+
+---
+
 # Provider, search and layout checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. The 2997 historical IDs remain unique and present in the Diamond 10 master. AX counts stay VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.

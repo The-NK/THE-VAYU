@@ -1,3 +1,36 @@
+# Research, PDF and percentage checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `ce8f586`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+PDF retrieval now reads content streams and ToUnicode maps, and it no longer treats compressed bytes as page text. Percent phrases such as `15% of 80` now calculate to 12.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- A public dummy PDF first returned garbled text. After the parser change it returned `Dummy PDF file`, matching an independent pypdf read.
+- Percentage phrases now complete as 12. Education assist still returns a template.
+- Official Python documentation opened. A required general search stayed unavailable.
+- A 7-day freshness window dropped older Python pages. A Mercury query used the first of two pages.
+- Research cancel kept earlier evidence. The other account could not read an owner research record.
+- Grouped CSV totals matched. A mixed column was flagged. An mp4 export wrote no file.
+- Backend tests on `ce8f586` passed 311.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- A research comparison returned sources. The matching plan step did not create a draft.
+- Review controls can sit below a narrow scaled viewport until the page is scrolled. AX-11.3 stayed open.
+- A Wikipedia question about the capital of France returned unrelated first hits.
+- A proposed wrong number was flagged and left in the answer text.
+- Education and quiz assist still return templates.
+- The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+
+---
+
 # Provider, search and layout checks · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
