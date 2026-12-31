@@ -250,14 +250,41 @@ class NotesAndConversationsStore:
         conv["updated_at"] = _now_iso()
         return dict(conv)
 
+    @_transaction
+    def delete_conversation(self, conversation_id: str, *, account_id: str) -> bool:
+        conv = self._conversations.get(conversation_id)
+        if not conv or conv["account_id"] != account_id:
+            raise KeyError("conversation_not_found")
+        del self._conversations[conversation_id]
+        return True
+
     @_read
     def list_conversations(
-        self, *, account_id: str, include_archived: bool = False
+        self,
+        *,
+        account_id: str,
+        include_archived: bool = False,
+        query: str = "",
+        folder: str = "",
+        updated_after: str = "",
     ) -> list[dict[str, Any]]:
-        items = [
-            c
-            for c in self._conversations.values()
-            if c["account_id"] == account_id and (include_archived or not c["archived"])
-        ]
+        needle = query.strip().lower()
+        folder_needle = folder.strip().lower()
+        after = updated_after.strip()
+        items = []
+        for conv in self._conversations.values():
+            if conv["account_id"] != account_id:
+                continue
+            if not include_archived and conv["archived"]:
+                continue
+            title = conv["title"].lower()
+            folder_name = conv["folder"].lower()
+            if needle and needle not in title and needle not in folder_name:
+                continue
+            if folder_needle and conv["folder"].lower() != folder_needle:
+                continue
+            if after and str(conv.get("updated_at") or "") < after:
+                continue
+            items.append(conv)
         items.sort(key=lambda c: (not c["pinned"], c["updated_at"]), reverse=False)
         return [dict(c) for c in items]

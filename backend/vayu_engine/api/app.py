@@ -1421,11 +1421,63 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     @app.get("/conversations")
     def api_list_conversations(
-        request: Request, include_archived: bool = Query(False)
+        request: Request,
+        include_archived: bool = Query(False),
+        q: str = Query("", max_length=120),
+        folder: str = Query("", max_length=48),
+        updated_after: str = Query("", max_length=40),
     ) -> list[dict[str, Any]]:
         return runtime.notes_store.list_conversations(
-            account_id=req_account(request), include_archived=include_archived
+            account_id=req_account(request),
+            include_archived=include_archived,
+            query=q,
+            folder=folder,
+            updated_after=updated_after,
         )
+
+    @app.get("/history/search")
+    def api_search_history(
+        request: Request,
+        q: str = Query("", max_length=120),
+        folder: str = Query("", max_length=48),
+        include_archived: bool = Query(False),
+    ) -> dict[str, Any]:
+        acct = req_account(request)
+        conversations = runtime.notes_store.list_conversations(
+            account_id=acct,
+            include_archived=include_archived,
+            query=q,
+            folder=folder,
+        )
+        notes = runtime.notes_store.list_notes(account_id=acct, query=q)
+        needle = q.strip().lower()
+        tasks = [t for t in runtime.orchestrator.tasks.values() if t.account_id == acct]
+        if needle:
+            tasks = [
+                t
+                for t in tasks
+                if needle in t.normalized_input.lower() or needle in t.summary.lower()
+            ]
+        empty = not conversations and not notes and not tasks
+        return {
+            "conversations": conversations,
+            "notes": [
+                {"note_id": n["note_id"], "title": n["title"], "revision": n["revision"]}
+                for n in notes
+            ],
+            "tasks": [
+                {"task_id": t.task_id, "status": t.status.value, "summary": t.summary[:180]}
+                for t in reversed(tasks)
+            ],
+            "filters": {
+                "q": q,
+                "folder": folder,
+                "include_archived": include_archived,
+            },
+            "alternative_filters": (
+                ["clear q", "include archived conversations", "search notes"] if empty else []
+            ),
+        }
 
     @app.post("/conversations")
     def api_create_conversation(req: ConversationCreateRequest, request: Request) -> dict[str, Any]:
@@ -1450,6 +1502,16 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(404, "conversation_not_found") from exc
         except PermissionError as exc:
             raise HTTPException(403, "forbidden") from exc
+
+    @app.delete("/conversations/{conversation_id}")
+    def api_delete_conversation(conversation_id: str, request: Request) -> dict[str, bool]:
+        try:
+            runtime.notes_store.delete_conversation(
+                conversation_id, account_id=req_account(request)
+            )
+            return {"deleted": True}
+        except KeyError as exc:
+            raise HTTPException(404, "conversation_not_found") from exc
 
     @app.get("/schedules")
     def api_list_schedules(request: Request) -> list[dict[str, Any]]:
@@ -2230,7 +2292,12 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.get("/tasks", response_model=list[TaskSession])
-    def list_tasks(request: Request, q: str = Query("", max_length=120)) -> list[TaskSession]:
+    def list_tasks(
+        request: Request,
+        q: str = Query("", max_length=120),
+        offset: int = Query(0, ge=0),
+        limit: int = Query(0, ge=0, le=200),
+    ) -> list[TaskSession]:
         acct = req_account(request)
         expire_desktop_jobs()
         items = [t for t in runtime.orchestrator.tasks.values() if t.account_id == acct]
@@ -2241,7 +2308,10 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 for t in items
                 if needle in t.normalized_input.lower() or needle in t.summary.lower()
             ]
-        return list(reversed(items))
+        ordered = list(reversed(items))
+        if limit:
+            return ordered[offset : offset + limit]
+        return ordered[offset:]
 
     @app.get("/tasks/{task_id}", response_model=TaskSession)
     def get_task(task_id: str, request: Request) -> TaskSession:

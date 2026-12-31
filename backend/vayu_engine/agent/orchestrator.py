@@ -66,6 +66,8 @@ READ_ONLY_ACTIONS = frozenset(
         "select_personal_note",
         "list_reminders",
         "clarify_reminder",
+        "clarify_referent",
+        "unverified_answer",
     }
 )
 
@@ -1508,6 +1510,13 @@ class AgentOrchestrator:
         }:
             return self._run_notes_action(action, params, task)
 
+        if action in {"clarify_referent", "unverified_answer"}:
+            return ToolExecutionResult(
+                True,
+                str(params.get("prompt") or proposal.summary),
+                artifacts={"effect": "none"},
+            )
+
         if action in {
             "list_reminders",
             "clarify_reminder",
@@ -2036,6 +2045,17 @@ class AgentOrchestrator:
                     parameters={"expression": expr},
                 )
             ], ctx
+        if follow_calc:
+            return [
+                ActionProposal(
+                    action_type="clarify_referent",
+                    summary="Which earlier calculation should that follow-up use? Nothing ran.",
+                    raw_utterance=raw_input,
+                    parameters={
+                        "prompt": "Which earlier calculation should that follow-up use? Nothing ran."
+                    },
+                )
+            ], ctx
 
         calc_match = re.fullmatch(
             r"(?:calculate|compute|calc|what\s+is)\s+([0-9+\-*/().%\s,sqrtabminxound]+)",
@@ -2050,6 +2070,26 @@ class AgentOrchestrator:
                     summary=f"Calculate {expr}",
                     raw_utterance=raw_input,
                     parameters={"expression": expr},
+                )
+            ], ctx
+
+        if re.fullmatch(
+            r"(?:what|who|when|where|why|how|which)\b.+\??|[^?]+\?",
+            text,
+            flags=re.IGNORECASE,
+        ) and not any(op in text for op in "+-*/%"):
+            return [
+                ActionProposal(
+                    action_type="unverified_answer",
+                    summary=(
+                        "That answer is not verified. No source was retrieved and nothing ran."
+                    ),
+                    raw_utterance=raw_input,
+                    parameters={
+                        "prompt": (
+                            "That answer is not verified. No source was retrieved and nothing ran."
+                        )
+                    },
                 )
             ], ctx
 
@@ -2281,6 +2321,23 @@ class AgentOrchestrator:
                     summary=f"Research {url}",
                     raw_utterance=raw_input,
                     parameters={"url": url},
+                )
+            ], ctx
+
+        unclear = re.fullmatch(
+            r"(?:please\s+)?(?:change|update|edit|delete|remove|move|open|close|rename)\s+(?:it|that|this|them)",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if unclear and not any(
+            ctx.get(key) for key in ("last_note", "last_note_id", "last_event_title", "last_recipient")
+        ):
+            return [
+                ActionProposal(
+                    action_type="clarify_referent",
+                    summary="Which item should that command change? Nothing ran.",
+                    raw_utterance=raw_input,
+                    parameters={"prompt": "Which item should that command change? Nothing ran."},
                 )
             ], ctx
 
