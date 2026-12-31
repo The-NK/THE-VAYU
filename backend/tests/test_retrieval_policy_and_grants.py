@@ -1333,3 +1333,39 @@ def test_answer_workflow_conversion_styles_and_missing_inputs(world):
     assert creative["rendered_media_created"] is False
     factual = owner.post("/answer/assist", json={"task": "math", "prompt": "What is 2 + 2?"}).json()
     assert factual["result"] == "4"
+
+
+def test_tabular_analysis_recipe_isolation_and_bounds(world):
+    _cfg, _app, owner, _other, user = world
+    csv_text = "dept,amount_usd\nEng,100\nEng,250\nSales,\nSales,abc\nEng,100\nEng,10\n"
+    analyzed = owner.post(
+        "/data/analyze",
+        json={"content": csv_text, "group_by": "dept", "value_col": "amount_usd"},
+    ).json()
+    assert analyzed["missing_counts"]["amount_usd"] == 1
+    assert "amount_usd" in analyzed["mixed_type_columns"]
+    assert analyzed["duplicate_rows"] == 1
+    assert analyzed["grouped_totals"]["Eng"] == "460"
+    assert analyzed["units"]["amount_usd"] == "usd"
+    assert analyzed["raw_preview"][0] == ["Eng", "100"]
+    assert analyzed["corrected"] is False
+    assert analyzed["recipe"]
+    assert analyzed["grouped_percentages"]["Eng"]
+    assert user.get(f"/data/analyses/{analyzed['analysis_id']}").status_code == 404
+    assert owner.get(f"/data/analyses/{analyzed['analysis_id']}").status_code == 200
+    malformed = owner.post(
+        "/data/analyze",
+        json={"content": "dept,amount_usd\nEng,100\nSales\n"},
+    ).json()
+    assert malformed["malformed_rows"] == 1
+    assert malformed["corrected"] is False
+    rows = "name,amount_usd\n" + "\n".join(f"r{index},{index}" for index in range(80))
+    bounded = owner.post("/data/analyze", json={"content": rows}).json()
+    assert bounded["row_count"] == 80
+    assert bounded["summaries"]["amount_usd"]["total"] == "3160"
+    chart = owner.post(
+        "/data/chart",
+        json={"title": "Spend", "labels": ["Eng", "Sales"], "values": [460, 0], "unit": "USD"},
+    ).json()
+    assert "USD" in chart["svg"]
+    assert chart["zero_baseline"] is True

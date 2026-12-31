@@ -520,6 +520,7 @@ class VayuRuntime:
     notes_store: NotesAndConversationsStore
     sqlite: SQLiteDurableStore
     file_ops: BulkFileOperationManager
+    analyses: dict[str, dict[str, Any]]
 
 
 def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
@@ -582,6 +583,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         notes_store=notes_store,
         sqlite=sqlite,
         file_ops=file_ops,
+        analyses={},
     )
 
 
@@ -1381,11 +1383,23 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(422, str(exc)) from exc
 
     @app.post("/data/analyze")
-    def api_data_analyze(req: DataAnalyzeRequest) -> dict[str, Any]:
+    def api_data_analyze(req: DataAnalyzeRequest, request: Request) -> dict[str, Any]:
         try:
-            return analyze_csv(req.content, group_by=req.group_by, value_col=req.value_col)
+            result = analyze_csv(req.content, group_by=req.group_by, value_col=req.value_col)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+        analysis_id = f"an_{uuid.uuid4().hex[:10]}"
+        result["analysis_id"] = analysis_id
+        result["account_id"] = req_account(request)
+        runtime.analyses[analysis_id] = result
+        return result
+
+    @app.get("/data/analyses/{analysis_id}")
+    def api_get_analysis(analysis_id: str, request: Request) -> dict[str, Any]:
+        record = runtime.analyses.get(analysis_id)
+        if not record or record.get("account_id") != req_account(request):
+            raise HTTPException(404, "analysis_not_found")
+        return record
 
     @app.post("/data/chart")
     def api_data_chart(req: DataChartRequest) -> dict[str, Any]:

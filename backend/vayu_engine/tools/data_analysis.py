@@ -163,6 +163,18 @@ def analyze_csv(
             if val is not None:
                 buckets[label] += val
         grouped = {k: _fmt_dec(v) for k, v in sorted(buckets.items())}
+    grouped_percentages: dict[str, str] = {}
+    if grouped:
+        total = sum((Decimal(value) for value in grouped.values()), Decimal(0))
+        if total != 0:
+            grouped_percentages = {
+                key: _fmt_dec((Decimal(value) / total) * Decimal(100)) for key, value in grouped.items()
+            }
+    units = {}
+    for header in headers:
+        if "_" in header:
+            units[header] = header.rsplit("_", 1)[-1]
+    raw_preview = [list(row) for row in data_rows[:5]]
 
     return {
         "row_count": len(data_rows),
@@ -175,10 +187,21 @@ def analyze_csv(
         "summaries": summaries,
         "outliers": outliers,
         "grouped_totals": grouped,
+        "grouped_percentages": grouped_percentages,
+        "units": units,
+        "raw_preview": raw_preview,
+        "corrected": False,
         "warnings": warnings,
         "transformations": [
             "Blank/null/NA cells counted in missing_counts and NOT imputed.",
             "Numeric aggregations computed with exact Decimal arithmetic.",
+            "Raw cell values were preserved. Missing values were not filled.",
+        ],
+        "recipe": [
+            "Read the header row.",
+            "Count missing duplicate and malformed rows without filling them.",
+            "Sum numeric cells with Decimal arithmetic.",
+            "Group totals and percentages only from numeric cells.",
         ],
     }
 
