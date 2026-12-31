@@ -581,9 +581,24 @@ class OwnerCredentialVault:
             elif simulated_status == 408:
                 status = "timeout"
                 msg = f"Provider check timed out for {rec['provider']}."
+            elif simulated_status == 400:
+                status = "malformed_response"
+                msg = (
+                    f"Provider rejected the check as malformed for {rec['provider']}. "
+                    "This is not an authentication failure."
+                )
+            elif 500 <= simulated_status <= 599:
+                status = "service_unavailable"
+                msg = (
+                    f"Provider returned a server error for {rec['provider']}. "
+                    "This is not an authentication failure."
+                )
             else:
-                status = f"http_{simulated_status}"
-                msg = f"Provider check returned HTTP {simulated_status} for {rec['provider']}."
+                status = "malformed_response"
+                msg = (
+                    f"Provider check returned an unclassified client error for {rec['provider']}. "
+                    "This is not an authentication failure."
+                )
         else:
             msg = f"Offline validation passed for {rec['provider']} ({rec['masked_hint']}); no paid API call executed."
             ok = False

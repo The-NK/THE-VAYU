@@ -308,10 +308,18 @@ class ProviderRouter:
             kind = ProviderErrorKind.UNSUPPORTED_MODEL
             cooldown = None
             msg = "Provider reported an unsupported model. This is not an authentication failure."
-        else:
+        elif status_code == 400:
+            kind = ProviderErrorKind.MALFORMED_RESPONSE
+            cooldown = None
+            msg = "Provider rejected the request as malformed. This is not an authentication failure."
+        elif 500 <= status_code <= 599:
             kind = ProviderErrorKind.SERVICE_UNAVAILABLE
             cooldown = None
-            msg = "Provider returned an unexpected error."
+            msg = "Provider returned a server error. This is not an authentication failure."
+        else:
+            kind = ProviderErrorKind.MALFORMED_RESPONSE
+            cooldown = None
+            msg = "Provider returned an unclassified client error. This is not an authentication failure."
 
         if cooldown is not None:
             # Never retry earlier than the provider wait. Add a small bounded jitter.
@@ -371,7 +379,7 @@ class ProviderRouter:
         configured = self.provider_configured(target)
         discoverability, modality = self._reported_capability(target)
 
-        if target in {"groq", "xai", "mistral"}:
+        if target in {"anthropic", "openrouter", "groq", "xai", "mistral"}:
             result = ProviderCheckResult(
                 provider=target,
                 model="not_set",
@@ -645,19 +653,23 @@ class ProviderRouter:
             self._provider_row("deterministic_local", "Local Deterministic Engine", "local_only"),
             self._provider_row("openai_compatible", "OpenAI-Compatible API", "cloud"),
             self._provider_row("gemini", "Google Gemini API", "cloud"),
-            self._provider_row("anthropic", "Anthropic API", "cloud"),
             self._provider_row("nvidia", "NVIDIA API", "cloud"),
-            self._provider_row("openrouter", "OpenRouter API", "cloud"),
         ]
-        for missing in ("groq", "xai", "mistral"):
+        for missing, label in (
+            ("anthropic", "Anthropic API"),
+            ("openrouter", "OpenRouter API"),
+            ("groq", "groq"),
+            ("xai", "xai"),
+            ("mistral", "mistral"),
+        ):
             providers.append(
                 {
                     "id": missing,
-                    "label": missing,
+                    "label": label,
                     "model": "not_set",
                     "status": "not_implemented",
                     "egress": "cloud",
-                    "configured": False,
+                    "configured": self.provider_configured(missing),
                     "configuration": "not_implemented",
                     "discoverability": "not_implemented",
                     "authentication": "not_implemented",

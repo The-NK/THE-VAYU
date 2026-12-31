@@ -54,7 +54,9 @@ def test_status_lists_implemented_providers_without_claiming_inference(client):
     assert gemini["entitlement"] == "not_checked"
     assert gemini["inference"] == "not_run"
     assert gemini["status"] == "not_configured"
-    assert by_id["anthropic"]["status"] == "not_configured"
+    assert by_id["anthropic"]["status"] == "not_implemented"
+    assert by_id["anthropic"]["inference"] == "not_implemented"
+    assert by_id["openrouter"]["status"] == "not_implemented"
     assert by_id["nvidia"]["discoverability"] == "discovery_only"
     assert by_id["groq"]["status"] == "not_implemented"
     assert by_id["groq"]["inference"] == "not_implemented"
@@ -219,3 +221,48 @@ def test_quota_exhaustion_saves_command_without_executing(tmp_path: Path, monkey
     assert restored.status_code == 200
     assert restored.json()["status"] == "blocked"
     assert restored.json()["context_snapshot"]["quota_checkpoint"] is True
+
+
+def test_unimplemented_provider_stays_unimplemented_when_a_key_is_stored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    key = secrets.token_urlsafe(32)
+    monkeypatch.setenv("VAYU_PAIRING_KEY", key)
+    app = create_app(VayuConfig(data_dir=tmp_path, encryption_key=Fernet.generate_key().decode("ascii")))
+    client = TestClient(app)
+    token = client.post("/pair", headers={"Authorization": f"Bearer {key}"}).json()["token"]
+    client.headers["Authorization"] = f"Bearer {token}"
+    secret = "sk-anthropic-syn-key-7788"
+    created = client.post(
+        "/owner/credentials",
+        json={"provider": "anthropic", "label": "unused", "secret_value": secret},
+    )
+    assert created.status_code == 200
+    app.state.vayu.providers.sync_configured_from_vault(app.state.vayu.vault)
+    status = client.get("/providers/status").json()
+    anthropic = next(row for row in status["providers"] if row["id"] == "anthropic")
+    assert anthropic["configured"] is True
+    assert anthropic["status"] == "not_implemented"
+    assert anthropic["inference"] == "not_implemented"
+    checked = client.post(
+        "/providers/check",
+        json={"provider": "anthropic", "simulated_status": 401},
+    ).json()
+    assert checked["status"] == "not_implemented"
+    assert checked["error_kind"] == "not_implemented"
+    assert checked["authentication"] == "not_implemented"
+    assert secret not in str(status) + str(checked)
+
+
+def test_malformed_and_server_errors_stay_distinct_from_credentials():
+    router = ProviderRouter()
+    malformed, _, malformed_msg = router.classify_http_error(400, provider="gemini", model="gemini-2.5-flash")
+    server, _, server_msg = router.classify_http_error(500, provider="gemini", model="gemini-2.5-flash")
+    unauthorized, _, _ = router.classify_http_error(401, provider="gemini", model="gemini-2.5-flash")
+    denied, _, _ = router.classify_http_error(403, provider="gemini", model="gemini-2.5-flash")
+    assert malformed.value == "malformed_response"
+    assert server.value == "service_unavailable"
+    assert unauthorized.value == "invalid_credentials"
+    assert denied.value == "entitlement_denied"
+    assert "authentication" in malformed_msg.lower()
+    assert "authentication" in server_msg.lower()

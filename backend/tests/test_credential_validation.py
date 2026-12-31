@@ -33,12 +33,33 @@ def test_credential_validation_omits_secret_values(tmp_path: Path, monkeypatch: 
         f"/owner/credentials/{credential_id}/test",
         json={"simulated_status": 401},
     )
+    forbidden = owner.post(
+        f"/owner/credentials/{credential_id}/test",
+        json={"simulated_status": 403},
+    )
+    malformed = owner.post(
+        f"/owner/credentials/{credential_id}/test",
+        json={"simulated_status": 400},
+    )
+    server = owner.post(
+        f"/owner/credentials/{credential_id}/test",
+        json={"simulated_status": 500},
+    )
     assert offline.status_code == 200
     assert denied.status_code == 200
+    assert forbidden.status_code == 200
+    assert malformed.status_code == 200
+    assert server.status_code == 200
     assert offline.json()["status"] == "configured_unverified"
     assert denied.json()["status"] == "invalid_credentials"
+    assert forbidden.json()["status"] == "entitlement_denied"
+    assert malformed.json()["status"] == "malformed_response"
+    assert server.json()["status"] == "service_unavailable"
     assert SECRET not in offline.text
     assert SECRET not in denied.text
+    assert SECRET not in forbidden.text
+    assert SECRET not in malformed.text
+    assert SECRET not in server.text
     audit = owner.get("/owner/audit")
     assert audit.status_code == 200
     assert SECRET not in audit.text
