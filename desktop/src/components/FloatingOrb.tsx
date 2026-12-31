@@ -317,8 +317,10 @@ export function FloatingOrb({
             onPositionChange(clampOrbPosition({ x: nx, y: ny }));
           }}
           onPointerUp={() => {
-            const wasMove = dragRef.current.moved;
             dragRef.current.active = false;
+          }}
+          onClick={() => {
+            const wasMove = dragRef.current.moved;
             dragRef.current.moved = false;
             if (!wasMove) setExpanded(!expanded);
           }}

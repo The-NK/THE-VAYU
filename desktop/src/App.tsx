@@ -218,7 +218,8 @@ export function App() {
   useEffect(() => {
     document.documentElement.dir = settings.rtl ? "rtl" : "ltr";
     document.documentElement.lang = settings.displayLocale === "ar-XA" ? "ar" : "en";
-  }, [settings.rtl, settings.displayLocale]);
+    document.documentElement.setAttribute("data-text-scale", String(settings.textScale));
+  }, [settings.rtl, settings.displayLocale, settings.textScale]);
 
   useEffect(() => {
     if (!paired) return;
@@ -598,6 +599,8 @@ export function App() {
       pcEnabled: pcControl.status?.enabled ?? false,
       dark,
       reducedMotion: settings.reducedMotion,
+      textScale: settings.textScale,
+      highContrast: settings.highContrast,
     },
     (action) => {
       if (!paired) return;

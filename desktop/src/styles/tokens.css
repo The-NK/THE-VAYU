@@ -31,11 +31,13 @@
   --density-gap: 8px;
 }
 
-[data-text-scale="115"] {
+[data-text-scale="115"],
+html[data-text-scale="115"] {
   --text-scale: 1.15;
 }
 
-[data-text-scale="130"] {
+[data-text-scale="130"],
+html[data-text-scale="130"] {
   --text-scale: 1.3;
 }
 
