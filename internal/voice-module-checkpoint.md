@@ -4,6 +4,7 @@ Release stays **NOT READY**. This file is the Agent A voice, speech, and cancell
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
 - Reset head: `5f1245a462b1083eedc16fc39dc54fc7745e8c94` (`origin/cursor/native-product-agent-a-be14`)
+- Continuation commit: `47c1f838af5bae594e056b258a1ffe83e401ffe7`
 - Earlier voice commits were already integrated on that head, including language mapping, stale-callback guards, client research-query abort, and Escape abort of an in-flight research wait.
 - Agent B head observed: `origin/cursor/intelligence-backend-3fc5` at `b041bd71b5a5fc7f2028ad101a3efc9c426cc133`
 - Wake stays off
@@ -65,4 +66,4 @@ Stand-in cases filled drafts or research panels only. They did not use a microph
 
 ## Resume action
 
-Resume on `cursor/voice-speech-cancel-be14` in `C:\agent\worktrees\a-voice-be14`. From `desktop`, run `node voice_gates.mjs` with Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B. After Agent B exposes an in-flight research id and keeps cancel reachable during the provider wait, wire `ResearchPanel` to that id. Until then, keep client abort and late-result ignore only.
+Resume on `cursor/voice-speech-cancel-be14` at `47c1f838af5bae594e056b258a1ffe83e401ffe7` in `C:\agent\worktrees\a-voice-be14`. From `desktop`, run `node voice_gates.mjs` with Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B. After Agent B exposes an in-flight research id and keeps cancel reachable during the provider wait, wire `ResearchPanel` to that id. Until then, keep client abort and late-result ignore only.
