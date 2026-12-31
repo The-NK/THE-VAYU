@@ -1,3 +1,14 @@
+# Notes isolation and an unsupported slide export · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Notes search | The owner search returned the owner's note. The second account search for the same phrase returned an empty list |
+| Slide export | PPTX returned 422 and the limitation text. No pptx file was written |
+
+---
+
 # Data totals, quality flags and a workbook · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
