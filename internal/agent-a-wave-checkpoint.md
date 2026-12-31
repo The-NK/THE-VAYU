@@ -19,3 +19,5 @@ The installed Windows app can resume a DPAPI-protected session after restart. Th
 ## What is still open
 
 Android device or emulator evidence, Docker, a second display, a microphone, screen readers, a real lock screen, installed Stop certification, and Agent B research cancel during a provider wait.
+
+The module continuation integrated Android overlay and session repairs, desktop stale-session checks, voice language and client cancel repairs, and history isolation. The UI worktree failed the diamond 320px Assistant click and was not integrated. Windows recovery was still unfinished when this note was written.

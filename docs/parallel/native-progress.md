@@ -85,6 +85,28 @@ Needed from Agent B, not implemented here: expose the in-flight research id befo
 - Installed Study space, installed Stop latency, publisher signing, and physical Android lifecycle remain open
 - Research cancel during a provider wait remains blocked on Agent B
 
+## Module continuation
+
+This continuation started from `15545af3e2d6541476aa8da484b68fcda4d6efb8`. The run event log still contains only the pull-request creation event. It contains no quota, timeout, or kill event. The earlier handoff ended while most parallel rows were still `NOT_RUN`.
+
+Integrated after independent reruns:
+
+- History search matches task text, summary, and timestamp. An unmatched search shows “No matching commands.” A task whose `account_id` differs from the signed-in account is hidden.
+- Disconnect drops late task, reminder, permission, and session replies, and resets search, status filter, and private-preview hide.
+- Voice gates: 42 stand-in cases passed, including separate Hinglish dictation and Escape stopping a held research wait. Wake stayed off. No microphone.
+- Browser client: Hinglish is a separate speech-language option. `desktop/boundaries.mjs` passed denied capture, cancel, approval, undo, history filter, and logout.
+- Security stand-in tests: `security_client.mjs` 8 passed, `security_native.mjs` 4 passed. Session-state suite: 17 passed on rerun. One earlier rerun failed the first case on a 5 second navigation timeout.
+- Android unit tests: 80 tests, 0 failures, 1 skipped after overlay protection, encrypted session restore, overlay-grant explanation, follow-disconnect labeling, task restore, and Hide. Device behavior was not observed. The APK was not installed.
+
+Not integrated:
+
+- Premium UI commits `2283e1c` and `2988e00` stay off this branch. Diamond against the UI worktree client at `http://127.0.0.1:1420` failed the 320px Assistant click because the collapsed orb intercepted the button.
+- Windows native recovery is still in progress on its worktree.
+
+## Agent B interface, rechecked
+
+Agent B head is now `ef8f82e47ed926ae3e051991fea47d26fa65e51f`. `ResearchEngine.query` still creates a cancel flag, then stores `_records` only when the query returns. `cancel()` still raises `research_not_found` when the record is absent. The request lock still wraps authenticated routes other than `/voice/transcribe`. The desktop can abort its own wait. That does not cancel the provider.
+
 ## Next independent action
 
-Agent C can inspect `449f26795fbfc7e8568e06ffdd370d2e7886a034` and this checkpoint. Release stays **NOT READY**.
+Finish the Windows package, repair the 320px orb intercept before integrating the UI commits, and leave device certification open. Agent C can inspect this branch. Release stays **NOT READY**.

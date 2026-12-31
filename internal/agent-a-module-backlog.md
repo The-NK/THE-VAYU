@@ -20,7 +20,14 @@ Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT RE
 - PC control starts disabled after process start
 - Wake stays off
 
+## Continuation status
+
+- Android, voice, and security slices were integrated after independent reruns. Device overlay behavior remains unobserved.
+- UI commits are held back after a diamond 320px failure: the collapsed orb intercepted the Assistant button.
+- Windows recovery is still unfinished.
+
 ## External blockers
 
 - Android runtime, Docker, second display, microphone, NVDA, TalkBack, real lock screen
-- Agent B in-flight research cancel
+- Agent B in-flight research cancel. Rechecked on `ef8f82e`: cancel still requires a stored record, and the live query stores that record when it returns.
+

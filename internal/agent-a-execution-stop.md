@@ -16,4 +16,4 @@ This record uses observed evidence only. Release stays **NOT READY**.
 - Branch: `cursor/native-product-agent-a-be14`
 - PR: https://github.com/The-NK/THE-VAYU/pull/10
 - Head at the start of this continuation: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Immediate resume action: finish the five module packages, integrate validated commits, rerun the tests those changes affect, and update PR #10.
+- Immediate resume action: finish the Windows package, fix the reproduced 320px orb intercept before integrating UI commits, rerun the tests those changes affect, and update PR #10.
