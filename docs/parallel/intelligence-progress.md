@@ -366,12 +366,18 @@ A Slack message draft stayed awaiting confirmation and named recipient Ravi. Con
 
 Tested source SHA: df4839e60e3f5f03a930a410b93f0cdba83eebd4. Verification: ruff clean; pytest **397 passed**; contract check 1125/1125 and 280/280. Pytest digest dcefa3cb4672d74b6b06322d0d54c5e466c230a225c8905f6119b0ec6b15a42. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2079, IMPLEMENTED_NOT_VERIFIED 274, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 31
+
+Owner adapter contracts marked local inference authorized and groq unsupported. Catalog entries recorded metadata source and date. Cloud capability metadata stayed unverified. Owner disabled one model one provider and the low category. Local fallback stayed enabled. Catalog refresh returned offline and guessed false. Capabilities listed a catalog and set omnipotent false. Calculate routed to the local model and used one calculator step. A two-step plan listed typed stages. User B could not reuse the owner calculation from the same session id. A grant command failed and files.sandbox stayed ungranted. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized.
+
+Tested source SHA: 58d8892ba8792f8436b6553d7ed6c5a009c2c945. Verification: ruff clean; pytest **398 passed**; contract check 1125/1125 and 280/280. Pytest digest 7eadedcf829e358afb78118dd9adccec931cd2a770bde88b87f9caea3e0560d9. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2068, IMPLEMENTED_NOT_VERIFIED 285, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
-```
+`
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
-```
+`
 
-Rollback: reset `cursor/intelligence-backend-3fc5` to `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not merge.
+Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
