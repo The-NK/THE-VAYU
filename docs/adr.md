@@ -33,3 +33,27 @@
 - **Context**: Vayu must work reliably offline without paid credentials while cleanly supporting optional configured providers, classifying errors, and avoiding quota retry storms.
 - **Decision**: Introduce `ProviderRouter` defaulting to `deterministic_local` (zero external egress). Optional providers (`openai_compatible`, `gemini`) stay `not_configured` unless env credentials are present. Classify 401/403 (`invalid_credentials`), 429 (`rate_limited` with `Retry-After`), shared `project/model` quota exhaustion (`quota_exhausted` cooldown), 503 (`service_unavailable` bounded backoff), timeout, and `malformed_response`.
 - **Consequences**: No hidden API calls, no credential exposure in client bundles or logs, honest retryable errors, and measured p50/p95 latency tracking.
+
+## ADR-006: SQLite schema 2 upgrade and disposable rollback
+- **Context**: Durable schedules need additive columns without rewriting a schema 1 database in place as the only copy.
+- **Decision**: Open a schema 1 database, add the missing schedule columns, and record schema version 2. Backup restore accepts schema 1 or 2. A pre-upgrade copy can be restored on a disposable path and then upgraded again.
+- **Consequences**: A legacy schedule survives the upgrade. An unsupported backup schema is refused and the live database stays unchanged.
+- **Reversibility**: Restore the pre-upgrade copy onto a separate file. Do not overwrite an open database file on Windows.
+
+## ADR-007: Explicit cross-device plan handoff
+- **Context**: A second paired device could start a plan created on another device without a handoff.
+- **Decision**: `POST /tasks/{task_id}/execute` from a different device returns 409 `handoff_required` unless the request sets `handoff` true. The originating device can still execute its own plan.
+- **Consequences**: A silent cross-device execute writes nothing. An explicit handoff can continue the same task id.
+- **Reversibility**: Clients that omit `handoff` keep the stricter refusal. The originating device path stays unchanged.
+
+## ADR-008: Encrypted composer drafts and telemetry opt-out
+- **Context**: A failed or disconnected command must not discard the user's unsent text, and optional telemetry must stay off unless a real pathway exists.
+- **Decision**: Store drafts in `drafts.enc` per account and session. `GET /telemetry` reports disabled and unsent. Enabling telemetry returns 409 `telemetry_not_implemented`.
+- **Consequences**: Another account cannot read the draft. Restart returns the saved draft. No optional telemetry is retained.
+- **Reversibility**: Delete `drafts.enc` to clear drafts and the opt-out record. Notes, memory, and the task checkpoint stay separate.
+
+## ADR-009: Read-only storage refusal and held backup
+- **Context**: Marking only the main SQLite file read-only could still allow a schedule write through WAL sidecar files. A backup taken during review could replace the artifact under inspection.
+- **Decision**: Schedule creation refuses the write when the database, WAL, shared-memory file, or data directory is not writable, and returns 503 `storage_unavailable`. `POST /state/backup` returns 409 `backup_held_for_review` when checkpoint recovery is required, integrity fails, or `backup_hold` is set.
+- **Consequences**: A read-only store does not accept a new schedule. A held backup does not export a new blob.
+- **Reversibility**: Restore write permission on the database files, or clear `backup_hold`, and backup export works again.

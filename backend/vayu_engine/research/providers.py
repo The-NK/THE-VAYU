@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Protocol
 
 from vayu_engine.research.search import (
     ResearchSecurityError,
@@ -107,6 +107,15 @@ def normalize_search_results(
             }
         )
     return {"items": valid, "rejected_malformed": rejected}
+
+
+class SearchProvider(Protocol):
+    provider_id: str
+    scope: str
+
+    def search(self, req: SearchRequest, *, api_key: str, timeout_seconds: float = 8.0) -> list[dict[str, Any]]:
+        """Return normalized search records from one documented provider API."""
+        ...
 
 
 class TavilySearchAdapter:

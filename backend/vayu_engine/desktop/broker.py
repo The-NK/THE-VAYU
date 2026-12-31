@@ -10,7 +10,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
 PRESENCE_SECONDS = 10.0
 QUEUE_SECONDS = 20.0
@@ -40,6 +40,26 @@ class DesktopJob:
     claimed_at: float | None = None
     stop: bool = False
     job_id: str = field(default_factory=lambda: f"job_{uuid.uuid4().hex}")
+
+
+class DesktopControlAdapter(Protocol):
+    def online(self, account_id: str) -> list[str]:
+        """Return device ids currently present for one account."""
+        ...
+
+    def enqueue(
+        self,
+        *,
+        account_id: str,
+        task_id: str,
+        step_id: str,
+        action: str,
+        params: dict[str, Any],
+        authorised_at: float | None = None,
+        only: str | None = None,
+    ) -> DesktopJob:
+        """Queue one approved desktop action for the account PC."""
+        ...
 
 
 class DesktopBroker:
