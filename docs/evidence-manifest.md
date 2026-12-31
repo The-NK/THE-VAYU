@@ -1,3 +1,17 @@
+# Browser copy, privacy and research controls · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Browser checks used Edge.
+
+| Check | Current observation |
+|---|---|
+| AT-217 | After `Hide private previews`, the answer `9 + 9 = 18` was no longer visible |
+| AT-224 | `15% of 80 = 12` stayed visible at 390 px and document scroll stayed 390. A long table fixture was not rendered |
+| AT-225 | Copy placed `15% of 80 = 12` on the clipboard. The clipboard text did not contain the word Copy |
+| AT-226 | A research query showed source text. No source-drawer button and no links were present |
+| AX-10.4 recheck | The successful desktop container job for `5c8b48d` copied `orb.html` into the builder and copied `/app/dist` into nginx. The log still did not list files inside the finished image |
+
+---
+
 # Coding review and release boundary checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses.
