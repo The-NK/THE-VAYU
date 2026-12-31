@@ -1,3 +1,20 @@
+# Voice lifecycle, correction and intent checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. The voice lifecycle used Edge's synthetic microphone, not a physical device.
+
+| Check | Current observation |
+|---|---|
+| R25 lifecycle | Stop, pagehide, mute and unmount each ended the synthetic track and left microphone inactive |
+| R27 playback | Voice settings listed Microsoft David, Mark and Zira. Test playback showed `Playback interrupted. Text remains available.` |
+| R28 correction | Changing the Slack recipient from Maya to Nora showed Recipient Nora, plan version 2, and a different approval id |
+| R29 follow-up | After `2 + 2 = 4`, `and 3 more` stayed read-only and did not calculate a follow-up result |
+| R29 missing | `Remind me` and `send it` both failed as unsupported commands |
+| R29 injection | The injection fixture returned quarantined. The response did not contain the pairing key |
+| R30 registry | Capabilities listed sandbox, calendar, microphone and browser research as permission required. Messaging and desktop control were unavailable |
+| R30 unsupported | `Delete every file on the disk` failed as an unsupported command. Plan mode left `Write note buy coffee` planned |
+
+---
+
 # Privacy, layout, history and reminder checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. This was a browser layout. No assistive technology and no microphone were used.
