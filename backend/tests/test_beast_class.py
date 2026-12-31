@@ -425,7 +425,11 @@ def test_at237_at238_at239_bulk_file_ops_collision_and_rollback(tmp_path, monkey
     )
 
     # Rollback restores exact original state
-    rb = client.post("/files/bulk/rollback", headers=user_hdr, json={"batch_id": batch_id})
+    rb = client.post(
+        "/files/bulk/rollback",
+        headers=user_hdr,
+        json={"batch_id": batch_id, "confirmed": True},
+    )
     assert rb.status_code == 200 and rb.json()["status"] == "rolled_back"
     assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA_CONTENT"
     assert (root / "beta.txt").read_text(encoding="utf-8") == "BETA_CONTENT"

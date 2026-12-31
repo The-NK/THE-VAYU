@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import socket
 import urllib.error
 import urllib.request
@@ -1695,7 +1696,10 @@ def test_authorized_file_ops_preview_conflicts_and_rollback(world):
     ).json()
     assert (root / "docs" / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
     assert (root / "docs" / "keep.txt").read_text(encoding="utf-8") == "KEEP"
-    rolled = owner.post("/files/bulk/rollback", json={"batch_id": executed["batch_id"]}).json()
+    rolled = owner.post(
+        "/files/bulk/rollback",
+        json={"batch_id": executed["batch_id"], "confirmed": True},
+    ).json()
     assert rolled["status"] == "rolled_back"
     assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
     assert user.get("/files/list").json()["items"] == []
@@ -2504,3 +2508,143 @@ def test_task_execution_keeps_approval_and_verification_bounds(world):
     ).json()
     assert message["status"] == "awaiting_confirmation"
     assert "sent" not in (message.get("summary") or "").lower()
+
+
+def test_bulk_files_stay_authorized_hashed_and_reversible(world, monkeypatch):
+    _cfg, app, owner, _other, user = world
+    root = app.state.vayu.config.data_dir / "file_grants" / hashlib.sha256(b"owner").hexdigest()
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "alpha.txt").write_text("ALPHA", encoding="utf-8")
+    (root / "Beta.txt").write_text("BETA", encoding="utf-8")
+    (root / "keep.txt").write_text("KEEP", encoding="utf-8")
+    outside = app.state.vayu.config.data_dir / "outside.txt"
+    outside.write_text("OUT", encoding="utf-8")
+    listed = owner.get("/files/list").json()
+    assert "alpha.txt" in [item["relpath"] for item in listed["items"]]
+    assert user.get("/files/list").json()["items"] == []
+    preview = owner.post(
+        "/files/bulk/preview",
+        json={"operations": [{"op": "rename", "source": "alpha.txt", "destination": "gamma.txt"}]},
+    ).json()
+    assert preview["items"][0]["source"] == "alpha.txt"
+    assert preview["items"][0]["destination"] == "gamma.txt"
+    assert preview["items"][0]["source_sha256"]
+    assert preview["items"][0]["destination_sha256"] is None
+    assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
+    assert not (root / "gamma.txt").exists()
+    case = owner.post(
+        "/files/bulk/preview",
+        json={"operations": [{"op": "rename", "source": "alpha.txt", "destination": "beta.txt"}]},
+    ).json()
+    assert case["ready_to_execute"] is False
+    assert "collision" in case["conflicts"][0]["detail"].lower()
+    nfc = "caf\u00e9.txt"
+    (root / nfc).write_text("CAFE", encoding="utf-8")
+    uni = owner.post(
+        "/files/bulk/preview",
+        json={
+            "operations": [
+                {
+                    "op": "rename",
+                    "source": "alpha.txt",
+                    "destination": "cafe\u0301.txt",
+                }
+            ]
+        },
+    ).json()
+    assert uni["ready_to_execute"] is False
+    reserved = owner.post(
+        "/files/bulk/preview",
+        json={"operations": [{"op": "rename", "source": "alpha.txt", "destination": "CON"}]},
+    ).json()
+    assert reserved["ready_to_execute"] is False
+    traversal = owner.post(
+        "/files/bulk/preview",
+        json={"operations": [{"op": "rename", "source": "alpha.txt", "destination": "../outside.txt"}]},
+    ).json()
+    assert traversal["ready_to_execute"] is False
+    link = root / "escape"
+    link.symlink_to(app.state.vayu.config.data_dir, target_is_directory=True)
+    escaped = owner.post(
+        "/files/bulk/preview",
+        json={"operations": [{"op": "rename", "source": "alpha.txt", "destination": "escape/outside.txt"}]},
+    ).json()
+    assert escaped["ready_to_execute"] is False
+    assert outside.read_text(encoding="utf-8") == "OUT"
+    collide = owner.post(
+        "/files/bulk/preview",
+        json={"operations": [{"op": "rename", "source": "alpha.txt", "destination": "keep.txt"}]},
+    ).json()
+    assert collide["ready_to_execute"] is False
+    assert (root / "keep.txt").read_text(encoding="utf-8") == "KEEP"
+    (root / "alpha.txt").write_text("CHANGED", encoding="utf-8")
+    changed = owner.post(
+        "/files/bulk/execute",
+        json={
+            "plan_id": preview["plan_id"],
+            "approval_id": preview["approval_id"],
+            "payload_hash": preview["payload_hash"],
+        },
+    )
+    assert changed.status_code == 409
+    assert changed.json()["detail"] == "source_changed_preview_again"
+    assert not (root / "gamma.txt").exists()
+    (root / "alpha.txt").write_text("ALPHA", encoding="utf-8")
+    (root / "delta.txt").write_text("DELTA", encoding="utf-8")
+    batch_preview = owner.post(
+        "/files/bulk/preview",
+        json={
+            "operations": [
+                {"op": "rename", "source": "alpha.txt", "destination": "gamma.txt"},
+                {"op": "rename", "source": "delta.txt", "destination": "epsilon.txt"},
+            ]
+        },
+    ).json()
+    link_impl = os.link
+
+    def deny_second(src, dst, **kwargs):
+        if Path(dst).name == "epsilon.txt":
+            raise PermissionError
+        return link_impl(src, dst, **kwargs)
+
+    monkeypatch.setattr(os, "link", deny_second)
+    partial = owner.post(
+        "/files/bulk/execute",
+        json={
+            "plan_id": batch_preview["plan_id"],
+            "approval_id": batch_preview["approval_id"],
+            "payload_hash": batch_preview["payload_hash"],
+        },
+    )
+    assert partial.status_code == 409
+    detail = partial.json()["detail"]
+    assert detail["status"] == "rolled_back"
+    assert detail["placed"] >= 1
+    assert detail["unresolved"] == "[]"
+    assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
+    assert (root / "delta.txt").read_text(encoding="utf-8") == "DELTA"
+    monkeypatch.setattr(os, "link", link_impl)
+    fresh = owner.post(
+        "/files/bulk/preview",
+        json={"operations": [{"op": "rename", "source": "alpha.txt", "destination": "gamma.txt"}]},
+    ).json()
+    executed = owner.post(
+        "/files/bulk/execute",
+        json={
+            "plan_id": fresh["plan_id"],
+            "approval_id": fresh["approval_id"],
+            "payload_hash": fresh["payload_hash"],
+        },
+    ).json()
+    assert executed["status"] == "completed"
+    assert executed["moved_count"] == 1
+    refused = owner.post("/files/bulk/rollback", json={"batch_id": executed["batch_id"]})
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == "rollback_confirmation_required"
+    assert (root / "gamma.txt").read_text(encoding="utf-8") == "ALPHA"
+    rolled = owner.post(
+        "/files/bulk/rollback",
+        json={"batch_id": executed["batch_id"], "confirmed": True},
+    ).json()
+    assert rolled["status"] == "rolled_back"
+    assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
