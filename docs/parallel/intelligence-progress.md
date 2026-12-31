@@ -420,6 +420,12 @@ A todo create returned a stable id and open status. Completing it kept the same 
 
 Tested source SHA: e81878187c8202af752bfa4d539700452960c35e. Verification: ruff clean; pytest **406 passed**; contract check 1125/1125 and 280/280. Pytest digest 4e84b30b5f6c60fe0de4a8b1a1d9c4c5d2b551f2bfbcdde463508f019e252c5a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1990, IMPLEMENTED_NOT_VERIFIED 363, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 40
+
+A plan without dates asked which dates to use and returned no schedule. A plan listed tasks dependencies materials and estimated minutes. A date that matched an owner calendar event required review. A plan over the minute constraint returned a shorter alternative. Revising tasks kept the stored decision and marked tasks completed and cancelled. A booking action returned 403. A reminder was created only after the plan authorized it. User B could not read the owner plan. One earlier full run skipped a live documentation fetch; the recapture passed every test.
+
+Tested source SHA: d6da21e9afc970e14b20632a09fddacec8464e5e. Verification: ruff clean; pytest **407 passed**; contract check 1125/1125 and 280/280. Pytest digest 35c10b3905679d7781362c56fd10a29845dc4769e41b887d5bf0e4c4f000cc2a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1981, IMPLEMENTED_NOT_VERIFIED 372, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
