@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `025c8c45324db5dd7c9c110d9aa92c34d7dab753`
+- Tested source SHA: `71344a231a2788f4a1189e2332a62dc8f5c45a74`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -552,9 +552,15 @@ Diagnostics reported schema version 2 with applied versions 1 and 2 and recovery
 
 Tested source SHA: 025c8c45324db5dd7c9c110d9aa92c34d7dab753. Verification: ruff clean; pytest **428 passed**; contract check 1125/1125 and 280/280. Pytest digest 9a45c445c3841255e9de2782a4481295b1f23ae6249c431b3c6e0efb8911ca71. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1798, IMPLEMENTED_NOT_VERIFIED 554, VERIFIED 26, BLOCKED 2. Joint R157 rows stay open for Agent C retest. Release stays **NOT READY**.
 
+## Repair wave 62
+
+Backend and desktop Dockerfiles and both compose files were read. Docker was not installed on this runner. The backend image starts the FastAPI app and binds PORT or VAYU_PORT. Render health path is /health and compose keys stay placeholders. The desktop image serves the static bundle through nginx. render.yaml names singapore and keeps auto deploy off. The staging plan states the free Render blueprint lacks durable storage and records a zero incremental spend ceiling. A restarted local engine reloaded the owner note. Staging compose is named vayu-staging and the inspected files omitted SRIT. Secret setup lists required names without values. Distinct synthetic accounts were used. Health returned ok and a foreign origin returned 403. Pairing revoke returned 401 on the next notes read. Image publish stays limited to main. R159.06 stays BLOCKED because live provider calls were not authorized and staging was not deployed. R47.01 still needs a container build inspect. R159.05 still needs a staging TLS host check.
+
+Tested source SHA: 71344a231a2788f4a1189e2332a62dc8f5c45a74. Verification: ruff clean; pytest **430 passed**; contract check 1125/1125 and 280/280. Pytest digest a7c4f8a79b8107c9837c675bac28cfaa05119d7b9b2ea94713a00495f888b108. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1780, IMPLEMENTED_NOT_VERIFIED 571, VERIFIED 26, BLOCKED 3. Release stays **NOT READY**.
+
 ## Next executable action
 
-Continue remaining offline staging and isolation rows that do not deploy. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
+Continue remaining offline Render inspection and release-evidence rows that do not deploy. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R157.08 stays open because a disk-full condition was not induced. R159.06 stays BLOCKED because live provider calls were not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
 
 `
 cd backend && python -m pytest -q tests/test_retrieval_policy_and_grants.py
