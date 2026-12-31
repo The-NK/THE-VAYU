@@ -153,8 +153,89 @@ class FollowAndTaskRestoreTest {
             savedSessionToken = "live-token",
             savedSessionId = "reconnectsession"
         )
-        delay(400)
+        delay(ClientRecovery.TASK_LIST_RETRY_DELAY_MS * ClientRecovery.TASK_LIST_RETRY_LIMIT + 400)
         assertTrue(model.uiState.value.recentTasks.isEmpty())
         assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun failedTaskListRetryRestoresTheInFlightTaskWithoutInventingCompletion() = runBlocking {
+        var listReads = 0
+        var taskReads = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/tasks" -> {
+                        listReads += 1
+                        if (listReads == 1) {
+                            MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        } else {
+                            MockResponse().setBody("[${taskBody("executing", "Sent to your PC.")}]")
+                        }
+                    }
+                    path == "/tasks/t1" -> {
+                        taskReads += 1
+                        if (taskReads < 2) MockResponse().setBody(taskBody("executing", "Sent to your PC."))
+                        else MockResponse().setBody(taskBody("completed", "Opened Notepad."))
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(
+            repository = VayuRepository().apply { use(endpoint()) },
+            savedSessionToken = "live-token",
+            savedSessionId = "reconnectsession"
+        )
+        delay(80)
+        assertTrue(model.uiState.value.recentTasks.isEmpty())
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.none { it.taskId == "t1" }) delay(20)
+        }
+        assertEquals(TaskStage.EXECUTING, model.uiState.value.recentTasks.single().status)
+        assertNotEquals("Opened Notepad.", model.uiState.value.recentTasks.single().summary)
+        withTimeout(15_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.COMPLETED) delay(20)
+        }
+        assertEquals("Opened Notepad.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(listReads >= 2)
+    }
+
+    @Test
+    fun staleTaskListRetryAfterSignOutDoesNotApply() = runBlocking {
+        val firstList = java.util.concurrent.CountDownLatch(1)
+        var listReads = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/tasks" -> {
+                        listReads += 1
+                        if (listReads == 1) {
+                            firstList.countDown()
+                            MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        } else {
+                            MockResponse().setBody("[${taskBody("completed", "Opened Notepad.")}]")
+                        }
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(
+            repository = VayuRepository().apply { use(endpoint()) },
+            savedSessionToken = "live-token",
+            savedSessionId = "reconnectsession"
+        )
+        assertTrue(firstList.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        model.forgetEngine()
+        delay(ClientRecovery.TASK_LIST_RETRY_DELAY_MS * ClientRecovery.TASK_LIST_RETRY_LIMIT + 400)
+        assertTrue(model.uiState.value.recentTasks.none { it.taskId == "t1" })
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+        assertTrue(!model.uiState.value.paired)
     }
 }

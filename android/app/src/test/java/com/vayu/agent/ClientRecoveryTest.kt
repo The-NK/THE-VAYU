@@ -35,6 +35,15 @@ class ClientRecoveryTest {
         assertFalse(ClientRecovery.isFollowDisconnect("Opened Notepad."))
     }
 
+    @Test
+    fun taskListRestoreRetriesOnlyWhileTheSameSessionStaysLive() {
+        assertTrue(ClientRecovery.shouldRetryTaskListRestore(1, sessionLive = true, paired = true))
+        assertTrue(ClientRecovery.shouldRetryTaskListRestore(2, sessionLive = true, paired = true))
+        assertFalse(ClientRecovery.shouldRetryTaskListRestore(3, sessionLive = true, paired = true))
+        assertFalse(ClientRecovery.shouldRetryTaskListRestore(1, sessionLive = false, paired = true))
+        assertFalse(ClientRecovery.shouldRetryTaskListRestore(1, sessionLive = true, paired = false))
+    }
+
     private fun task(id: String, status: TaskStage) = TaskFeedItem(
         taskId = id,
         userInput = "study",

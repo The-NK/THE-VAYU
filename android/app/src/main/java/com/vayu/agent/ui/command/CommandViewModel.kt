@@ -20,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class VayuUiState(
@@ -95,20 +96,40 @@ class CommandViewModel(
     }
 
     private suspend fun restoreEngineTasks(started: Int) {
-        val tasks = repository.fetchTasks() ?: return
-        if (!live(started) || !repository.paired()) return
-        val current = _uiState.value.recentTasks
-        val fromEngine = tasks.map { incoming ->
-            val local = current.find { it.taskId == incoming.taskId }
-            if (ClientRecovery.keepExisting(local, incoming)) local!! else incoming
+        var failedAttempts = 0
+        while (live(started) && repository.paired()) {
+            val tasks = repository.fetchTasks()
+            if (!live(started) || !repository.paired()) return
+            if (tasks != null) {
+                applyRestoredTasks(tasks, started)
+                return
+            }
+            failedAttempts += 1
+            if (!ClientRecovery.shouldRetryTaskListRestore(failedAttempts, live(started), repository.paired())) {
+                return
+            }
+            delay(ClientRecovery.TASK_LIST_RETRY_DELAY_MS)
         }
-        val localOnly = current.filter { local -> fromEngine.none { it.taskId == local.taskId } }
-        val merged = (fromEngine + localOnly).take(25)
-        _uiState.value = _uiState.value.copy(
-            recentTasks = merged,
-            activeTask = merged.firstOrNull() ?: _uiState.value.activeTask
-        )
-        merged.filter { it.status == TaskStage.EXECUTING || it.checking }.forEach { task ->
+    }
+
+    private fun applyRestoredTasks(tasks: List<TaskFeedItem>, started: Int) {
+        if (!live(started) || !repository.paired()) return
+        var restoredInFlight = emptyList<TaskFeedItem>()
+        _uiState.update { state ->
+            val current = state.recentTasks
+            val fromEngine = tasks.map { incoming ->
+                val local = current.find { it.taskId == incoming.taskId }
+                if (ClientRecovery.keepExisting(local, incoming)) local!! else incoming
+            }
+            val localOnly = current.filter { local -> fromEngine.none { it.taskId == local.taskId } }
+            val merged = (fromEngine + localOnly).take(25)
+            restoredInFlight = merged.filter { it.status == TaskStage.EXECUTING || it.checking }
+            state.copy(
+                recentTasks = merged,
+                activeTask = merged.firstOrNull() ?: state.activeTask
+            )
+        }
+        restoredInFlight.forEach { task ->
             viewModelScope.launch { follow(task, started) }
         }
     }
@@ -393,15 +414,21 @@ class CommandViewModel(
             if (next == null) {
                 missed += 1
                 if (ClientRecovery.shouldLabelFollowDisconnect(missed)) {
-                    _uiState.value = _uiState.value.copy(
-                        statusBanner = ClientRecovery.followDisconnectMessage()
-                    )
+                    _uiState.update { state ->
+                        state.copy(statusBanner = ClientRecovery.followDisconnectMessage())
+                    }
                 }
                 continue
             }
             missed = 0
             if (ClientRecovery.isFollowDisconnect(_uiState.value.statusBanner)) {
-                _uiState.value = _uiState.value.copy(statusBanner = null)
+                _uiState.update { state ->
+                    if (ClientRecovery.isFollowDisconnect(state.statusBanner)) {
+                        state.copy(statusBanner = null)
+                    } else {
+                        state
+                    }
+                }
             }
             task = next
             replaceTask(task)
@@ -564,11 +591,13 @@ class CommandViewModel(
             val routines = repository.fetchRoutines()
             val memory = repository.fetchMemorySummary()
             if (!live(started)) return@launch
-            _uiState.value = _uiState.value.copy(
-                permissions = perms,
-                routines = routines,
-                memoryItems = memory
-            )
+            _uiState.update { state ->
+                state.copy(
+                    permissions = perms,
+                    routines = routines,
+                    memoryItems = memory
+                )
+            }
             refreshAuditAndSecurity(started)
             restoreEngineTasks(started)
         }
@@ -584,10 +613,12 @@ class CommandViewModel(
             _uiState.value = signedOut(ClientRecovery.sessionExpiredMessage()).copy(commandInput = draft)
             return
         }
-        _uiState.value = _uiState.value.copy(
-            auditEntries = audit,
-            securityStatus = security
-        )
+        _uiState.update { state ->
+            state.copy(
+                auditEntries = audit,
+                securityStatus = security
+            )
+        }
     }
 
     override fun onCleared() {

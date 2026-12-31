@@ -37,4 +37,13 @@ object ClientRecovery {
 
     fun isFollowDisconnect(banner: String?): Boolean =
         banner == followDisconnectMessage()
+
+    const val TASK_LIST_RETRY_LIMIT = 3
+    const val TASK_LIST_RETRY_DELAY_MS = 400L
+
+    fun shouldRetryTaskListRestore(
+        failedAttempts: Int,
+        sessionLive: Boolean,
+        paired: Boolean
+    ): Boolean = sessionLive && paired && failedAttempts < TASK_LIST_RETRY_LIMIT
 }
