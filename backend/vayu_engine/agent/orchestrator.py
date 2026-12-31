@@ -829,6 +829,9 @@ class AgentOrchestrator:
                     task.updated_at = datetime.now(UTC).isoformat()
                     return task
                 outcome = AuditOutcome.EXECUTED if exec_res.success else AuditOutcome.FAILED
+                if exec_res.stopped:
+                    outcome = AuditOutcome.CANCELLED
+                    exec_res.summary = layouts.say(self._layout_language(task), "stopped")
                 if not exec_res.success:
                     had_failure = True
 
@@ -847,6 +850,8 @@ class AgentOrchestrator:
                     metadata=exec_res.artifacts,
                 )
                 step.status = "completed" if exec_res.success else "failed"
+                if exec_res.stopped:
+                    step.status = "cancelled"
                 step.result_summary = exec_res.summary
                 step.audit_entry_id = entry.entry_id
                 summaries.append(exec_res.summary)
@@ -888,6 +893,8 @@ class AgentOrchestrator:
         )
 
         task.status = TaskStatus.FAILED if had_failure else TaskStatus.COMPLETED
+        if any(s.status == "cancelled" for s in task.steps):
+            task.status = TaskStatus.CANCELLED
         task.summary = " ".join(summaries)
         task.reversible_entry_ids = reversible_ids
         task.routine_suggestion = suggestion

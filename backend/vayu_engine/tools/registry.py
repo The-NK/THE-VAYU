@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from vayu_engine.desktop.broker import DesktopBroker, DesktopUnavailable
+from vayu_engine.desktop.broker import DesktopBroker, DesktopStopped, DesktopUnavailable
 from vayu_engine.models.memory import MemoryStore
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxResult
 
@@ -25,6 +25,8 @@ class ToolExecutionResult:
     artifacts: dict[str, Any] = field(default_factory=dict)
     # The step was handed to a PC. Its real result arrives later.
     pending: bool = False
+    # The person stopped it on the PC before it ran.
+    stopped: bool = False
 
 
 class ToolRegistry:
@@ -65,7 +67,7 @@ class ToolRegistry:
                 authorised_at=authorised_at,
             )
         except DesktopUnavailable as exc:
-            return ToolExecutionResult(False, str(exc))
+            return ToolExecutionResult(False, str(exc), stopped=isinstance(exc, DesktopStopped))
         return ToolExecutionResult(True, "Waiting for your PC.", pending=True)
 
     def send_message(

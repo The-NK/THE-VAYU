@@ -21,6 +21,10 @@ class DesktopUnavailable(RuntimeError):
     """No single PC is ready to take work for this account."""
 
 
+class DesktopStopped(DesktopUnavailable):
+    """The person turned PC control off after this work was approved."""
+
+
 @dataclass
 class DesktopJob:
     task_id: str
@@ -43,6 +47,7 @@ class DesktopBroker:
         # (account_id, device_id) -> last poll
         self._seen: dict[tuple[str, str], float] = {}
         self._jobs: dict[str, DesktopJob] = {}
+        self._turned_off: dict[str, float] = {}
 
     def _present(self, account_id: str, device_id: str) -> bool:
         seen = self._seen.get((account_id, device_id))
@@ -62,6 +67,9 @@ class DesktopBroker:
         authorised_at: float | None = None,
     ) -> DesktopJob:
         devices = self.online(account_id)
+        turned_off = self._turned_off.get(account_id, float("-inf"))
+        if not devices and authorised_at is not None and turned_off >= authorised_at:
+            raise DesktopStopped("PC control was turned off on your PC, so the rest didn’t run.")
         if not devices:
             raise DesktopUnavailable(
                 "Your PC isn’t connected. Open Vayu on the PC and turn on PC control. Nothing ran."
@@ -105,7 +113,8 @@ class DesktopBroker:
         return None, False
 
     def leave(self, account_id: str, device_id: str) -> None:
-        self._seen.pop((account_id, device_id), None)
+        if self._seen.pop((account_id, device_id), None) is not None:
+            self._turned_off[account_id] = self._clock()
 
     def finish(self, job_id: str, account_id: str, device_id: str) -> DesktopJob:
         job = self._jobs.get(job_id)

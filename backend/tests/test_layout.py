@@ -400,6 +400,27 @@ def test_a_lost_reply_is_checked_and_never_repeated(world, ran):
     assert pc.poll() is None and pc.moves == {"edge": int(ran), "notes": 0}
 
 
+def test_turning_pc_control_off_between_the_moves_reads_as_a_stop(world):
+    phone, make_pc, _, now, _ = world
+    pc = make_pc()
+    task = review(phone, pc)
+    approve(phone, task)
+    job = pc.poll()
+    now[0] += 1
+    pc.client.post("/desktop/poll", json={"enabled": False})
+    pc.reply(job, pc.run(job))
+    ended = get(phone, task)
+    assert ended["status"] == "cancelled" and ended["undoable"]
+    assert [s["status"] for s in ended["steps"]] == ["completed", "completed", "cancelled"]
+    assert "PC control ఆపారు" in ended["summary"]
+    pc.poll()
+    assert pc.poll() is None and pc.moves == {"edge": 1, "notes": 0}
+    # Work asked for after that is not blamed on the old Stop.
+    pc.client.post("/desktop/poll", json={"enabled": False})
+    now[0] += 1
+    assert "isn’t connected" in say(phone, "set up my study space")["summary"]
+
+
 def test_a_refused_check_leaves_the_result_uncertain(world):
     phone, make_pc, _, now, _ = world
     pc = make_pc()
