@@ -10,6 +10,11 @@ Configuration names only. This file contains no secret values.
 | `VAYU_ENCRYPTION_KEY` | Server environment | Stable Fernet key for encrypted local stores. |
 | `VAYU_SECONDARY_KEYS` | Server environment | Optional `account:key` entries for non-owner accounts. |
 | `VAYU_DATA_DIR` | Server environment | Directory for encrypted memory, notes, vault and checkpoints. |
+| `VAYU_CORS_ORIGINS` | Server environment | Exact client origins. Staging uses `http://tauri.localhost`. |
+| `VAYU_STAGE_IMAGE` | Staging host environment | Verified local image ID. Not a secret. |
+| `VAYU_STAGE_VOLUME` | Staging host environment | Dedicated volume name. Not a secret. |
+| `VAYU_STAGE_IP` | Staging host environment | Approved private interface address. Not a secret. |
+| `VAYU_STAGE_HOST` | Staging host environment | Certificate DNS name. Not a secret. |
 | Provider keys | Owner vault or server environment | Never placed in a client build. |
 
 Clients receive a session token after pairing. They do not receive provider keys or the encryption key.
@@ -37,4 +42,4 @@ Restore a disposable copy. Compatible checkpoint schema version 1 reloads pendin
 
 ## Retention and recovery limits
 
-Notes, memory, calendar, reminders and the task checkpoint stay until the owner deletes them or replaces the data directory. This build does not expire those records on a timer. Desktop jobs live only in memory and disappear on restart. A failed checkpoint write marks the service degraded and later commands are refused until recovery. Recovery time was not measured on this machine. Migration is limited to checkpoint schema version 1. An incompatible schema is left unchanged.
+Notes, memory, calendar, reminders and the task checkpoint stay until the owner deletes them or replaces the data directory. This build does not expire those records on a timer. Desktop jobs live only in memory and disappear on restart. A failed checkpoint write marks the service degraded and later commands are refused until recovery. Recovery time was not measured on this machine. Checkpoint migration accepts schema version 1. SQLite backup restore accepts schema versions 1 and 2. An incompatible schema is left unchanged.
