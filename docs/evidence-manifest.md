@@ -1,3 +1,22 @@
+# Replay, schedule and inspect checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `13e446a`.
+
+| Check | Current observation |
+|---|---|
+| AT-345 note | `Write note interrupt-check` completed and saved one sandbox note. A later execute of that completed task returned 400. A second identical write saved a second note |
+| AT-358 revise | The revised copy left the original unchanged and returned a different copy digest |
+| AT-359 missing project | Inspecting a missing project returned `exists` false and an empty file list |
+| AT-360 run | Inspect action `run` on a missing project returned `exists` false. It did not report an unsupported action |
+| AT-364 cancel | After cancel, a due tick returned count 0 |
+| AT-367 models | The model list returned only `vayu-local-rules-v1`, marked available, with vision false |
+| AT-343 usage | Owner usage reported `is_estimate` true and estimated spend 0.0 |
+| AT-372 fetch | A fetch of `https://example.com/` with a 1024-byte cap returned inaccessible because certificate verification failed. The byte cap was not reached on this run |
+| AT-373 replay | Confirming a Slack review returned failed. Reusing that confirmation returned 400 because the task was no longer awaiting confirmation |
+| AT-375 restore | A secondary account restore of an owner backup returned 403 `owner_required` |
+
+---
+
 # Inventory, capability and onboarding checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `13e446a`.

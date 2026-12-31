@@ -1,3 +1,30 @@
+# Replay, schedule and inspect checks · NOT READY
+
+Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `13e446a`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+No product code changed in this record.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 84, FAILED 0, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 5, NOT_RUN 18.
+
+- A completed note task could not be executed again. A second identical write saved a second note.
+- A cancelled schedule did not fire. A secondary account could not restore an owner backup.
+- Reusing a Slack confirmation returned 400. The first confirmation returned failed.
+- The model list still contained only the local engine.
+
+## Known gaps
+
+- 18 AX gates are still unrun. 5 implemented gates still need a recheck.
+- Inspect action `run` on a missing project returned a missing-workspace result instead of an unsupported-action error.
+- A repeated note command wrote a second file.
+- The emulator stayed offline. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this record.
+
+---
+
 # Inventory, capability and onboarding checks · NOT READY
 
 Tested revision: this certification record, on `cursor/native-desktop-control-31a3`. The code under test is `13e446a`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
