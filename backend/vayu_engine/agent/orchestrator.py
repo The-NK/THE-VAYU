@@ -224,7 +224,41 @@ class AgentOrchestrator:
                 progress=progress,
             )
         self._from_device(task, device_id)
+        self._bound_context(task)
         return task
+
+    def _bound_context(self, task: TaskSession, *, limit: int = 8) -> None:
+        """Keep a short session window and a non-invented summary of omitted turns."""
+        key = self._notes_ctx_key(task.account_id, task.session_id)
+        ctx = dict(self.session_context.get(key, {}))
+        turns = [dict(item) for item in ctx.get("turns") or [] if isinstance(item, dict)]
+        turns.append(
+            {
+                "task_id": task.task_id,
+                "status": task.status.value,
+                "text": (task.normalized_input or task.raw_input or "")[:160],
+            }
+        )
+        omitted = int(ctx.get("omitted_turns") or 0)
+        if len(turns) > limit:
+            omitted += len(turns) - limit
+            turns = turns[-limit:]
+        ctx["turns"] = turns
+        ctx["omitted_turns"] = omitted
+        ctx["context_summary"] = (
+            f"{omitted} earlier turns omitted. {len(turns)} recent turns retained."
+            if omitted
+            else f"{len(turns)} turns retained."
+        )
+        self.session_context[key] = ctx
+        snapshot = dict(task.context_snapshot)
+        snapshot["context_window"] = {
+            "limit": limit,
+            "retained": len(turns),
+            "omitted_turns": omitted,
+            "summary": ctx["context_summary"],
+        }
+        task.context_snapshot = snapshot
 
     @staticmethod
     def _from_device(task: TaskSession, device_id: str | None) -> None:
@@ -307,8 +341,20 @@ class AgentOrchestrator:
             return task
 
         # Step 3: Resolve intent using context + memory (account-scoped key)
-        if progress:
-            progress("Thinking")
+        if progress and not progress("Thinking"):
+            task = TaskSession(
+                session_id=session_id,
+                account_id=account_id,
+                mode=mode,
+                origin_device=device,
+                active_device=device,
+                raw_input=raw_input,
+                normalized_input=normalized_input,
+                status=TaskStatus.CANCELLED,
+                summary="Cancelled before planning. Nothing ran.",
+            )
+            self.tasks[task.task_id] = task
+            return task
         ctx_key = f"{account_id}:{session_id}"
         prior_ctx = self.session_context.get(ctx_key, {})
         proposals, updated_ctx = self._plan_actions(
