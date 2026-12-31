@@ -42,7 +42,7 @@ These need the Windows app, built with `npx @tauri-apps/cli@2 build` in `desktop
 
 **PC control.** In **Permissions**, the owner grants **PC control**, then selects **Turn on** in the app. It turns off each time the app closes. Vayu can open, arrange and close apps, scroll, click and type. Typing, clicking and closing always ask first. `Esc` stops the current action, `Ctrl+Alt+X` stops it and turns PC control off, and `Ctrl+Alt+V` opens the floating control. Other apps must be allowed one by one. Command shells, administration tools, password managers and payment buttons stay blocked.
 
-**Study space.** Say or type "set up my study space", or the same in Telugu or Hindi, to put a browser and Notepad side by side. Vayu shows the plan first. You can choose between matching windows, swap sides, approve, stop and undo. If a reply is lost, **Verify current state** asks the PC what happened and never repeats the move.
+**Study space.** Say or type "set up my study space", or the same in Telugu or Hindi, to put a browser and Notepad side by side. Vayu shows the plan first. You can choose between matching windows, swap sides, approve, stop and undo. If a reply is lost, **Verify current state** asks the PC what happened and never repeats the move. Undo still works after Vayu closes and opens again, once you connect and turn PC control on. A window you moved yourself stays where it is.
 
 **Phone over HTTPS.** Set `VAYU_PAIRING_KEY`, then start the engine with `python -m vayu_engine.serve --lan` from `backend`. The app shows a QR code and a separate one-time code. The phone trusts only the certificate named in that link, so nothing is installed in Windows or Android. Without `--lan`, the engine is reachable only from this PC.
 

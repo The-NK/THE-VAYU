@@ -1,3 +1,39 @@
+# Undo after the desktop app closes · NOT READY
+
+Tested revision: `8003a5f`, on `cursor/native-desktop-control-31a3`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+- **Undo survives closing Vayu.** The PC writes each move to a file beside its settings before the window moves. After the app opens again, Undo still works for windows that stayed open. A window you moved yourself is left alone.
+- **A damaged record is not trusted.** The bad file is set aside. Undo does not move a window from it, and a missing receipt is not reported as "never ran".
+- **Button text stays readable** while a button changes. `supreme_e2e` passed 4 of 4 runs on this revision.
+
+Closing Vayu still signs it out and turns PC control off. Open it, connect again, and turn PC control on before Undo. If the saved record cannot be read, the earlier run name is gone, so the engine says the PC is not connected and moves nothing.
+
+## What was checked
+
+Windows Server 2022 virtual machine. These are separate from the kit calculations.
+
+- Backend: 305 passed, ruff clean.
+- Rust: 17 unit tests, including reopening a saved record, dropping one damaged receipt, and a leftover write.
+- Native live tests: 11 of 11. In 100 stops, the last letter arrived within 65 ms in 95 of them. The longest was 129 ms.
+- Installed app, positions read by a separate program: after a Telugu layout, quit and reopen, Undo put Edge and Notepad back. After reopen, a Notepad moved by hand stayed put and Edge went back. After the record was damaged while Vayu was closed, Undo moved nothing.
+- Browser: `session_state` 16 cases, `smoke`, `boundaries`, `beast_e2e`, `diamond_e2e`, and `supreme_e2e` 4 of 4.
+- `field_checks.py`: 350 of 350. Comparison only, not product evidence.
+
+Installer SHA-256 `2033d69dad45219a77a3f080d36f09703fd0e10eb0891fdfefe31fa9362b25a99f`. Release exe `21aa146dad08d287cc27a95359d0c49a18714fe3f8358cc13e48a9ad3939b617`. Installed exe `5ce643f2b52ab756d494e6011f660f08b55aa2f589311c75eae0566c18a765d1`. The installer patches the exe, so those two exe hashes differ.
+
+Not observed here: a physical PC, phone, microphone, second monitor, NVDA, TalkBack, or a real lock. Killing Vayu between a move and its reply, then reopening it, was not repeated on the installed app. The live test reopened the saved record in the same process.
+
+## Known gaps
+
+- A complete command such as "move Notepad to the right" still runs without a review when no review is open.
+- If a window is moved away and back while Vayu is closed, and it ends where Vayu left it, Undo cannot see that it was touched.
+- A window handle reused by the same process could still match an old receipt.
+- The floating panel, two English Undo lines, suggestion counts and `/audit` are unchanged.
+
+---
+
 # Study space window layout and sign-in fixes · NOT READY
 
 Tested revision: `d9414ee`, on `cursor/native-desktop-control-31a3`. Later commits change documents only. It is not merged and nothing is deployed. No paid inference was used. [What was checked](docs/evidence-manifest.md) keeps unit, browser, native and comparison results apart.

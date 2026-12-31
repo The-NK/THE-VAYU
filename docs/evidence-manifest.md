@@ -1,3 +1,47 @@
+# Undo after the desktop app closes · 30 December 2026
+
+Revision `8003a5f`, Windows Server 2022 virtual machine, one 1024x768 monitor, no sound device. Unit, browser, native and comparison results stay separate. No physical-device evidence.
+
+## Unit and simulated
+
+| Check | Result |
+|---|---|
+| Backend `pytest` and `ruff` | 305 passed, ruff clean. The PC in these tests is simulated |
+| Rust unit tests | 17 passed. Three of them reopen a saved move record |
+| Android unit tests | Not run on this machine. CI runs them for each commit |
+
+## Browser
+
+| Check | Result |
+|---|---|
+| `session_state.mjs` | All 16 cases passed, including an old result staying history after sign-in |
+| `smoke`, `boundaries`, `beast_e2e`, `diamond_e2e` | Passed |
+| `supreme_e2e` | Passed 4 of 4. The earlier contrast failure was the button background fading while the text colour had already changed |
+
+## Native Windows
+
+`live/live.ps1` passed 11 of 11. The new case reopens the saved record, undoes the move, leaves a window that was moved by hand, and refuses a damaged record without calling the move undone. Stop fence, 100 runs: last letter p50 15 ms, p95 65 ms, max 129 ms. The limit is 100 ms at the 95th percentile.
+
+Installed app, after the Telugu layout. A separate program recorded positions.
+
+| Case | What the separate program saw |
+|---|---|
+| Quit Vayu after the layout, open it, connect, turn PC control on, Undo | Edge and Notepad went back to 60,40 and 470,90 |
+| Quit, move Notepad by hand, open Vayu, Undo | Notepad stayed where the hand left it. Edge went back |
+| Quit, damage `moves.json`, open Vayu, Undo | Neither window moved. The damaged file was set aside. The engine said the earlier PC run was not connected, because that name was only in the damaged file |
+
+Installer SHA-256 `2033d69dad45219a77a3f080d36f09703fd0e10eb0891fdfefe31fa9362b25a99f`. Release exe `21aa146dad08d287cc27a95359d0c49a18714fe3f8358cc13e48a9ad3939b617`. Installed exe `5ce643f2b52ab756d494e6011f660f08b55aa2f589311c75eae0566c18a765d1`.
+
+## Comparison
+
+`field_checks.py` matched 350 of 350. This is not product evidence and does not change the ledger.
+
+## Ledger
+
+No status changed. BX-024 stays PARTIAL.
+
+---
+
 # Study space window layout and sign-in fixes · 30 December 2026
 
 Revision `d9414ee`, on a Windows Server 2022 virtual machine with one 1024x768 monitor and no sound device. The four kinds of evidence below are separate and must not be added together. There is no physical-device evidence in this section.
