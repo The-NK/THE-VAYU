@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -97,4 +99,51 @@ def test_cancelled_progress_writes_nothing(world):
     assert task.status.value == "cancelled"
     assert "Nothing ran" in task.summary or "cancelled" in task.summary.lower()
     assert owner.get("/notes").json() == before
+    assert list(Path(cfg.data_dir).rglob("*.md")) == []
+
+
+def test_closing_the_command_stream_cancels_before_the_write(world):
+    cfg, app, owner, _user = world
+    owner.patch("/permissions/files.sandbox", json={"granted": True})
+    original = app.state.vayu.orchestrator.submit_command
+    entered = threading.Event()
+    closed = threading.Event()
+
+    def delayed(**kwargs):
+        progress = kwargs.get("progress")
+
+        def wrapped(message: str) -> bool:
+            ok = True if progress is None else bool(progress(message))
+            if message == "Thinking":
+                entered.set()
+                closed.wait(2)
+            return ok
+
+        kwargs["progress"] = wrapped
+        return original(**kwargs)
+
+    app.state.vayu.orchestrator.submit_command = delayed
+    lines: list[str] = []
+
+    def reader() -> None:
+        with owner.stream(
+            "POST",
+            "/commands/stream",
+            json={"text": "Write note stream-cancel", "mode": "agent"},
+        ) as response:
+            for line in response.iter_lines():
+                lines.append(line)
+                break
+        closed.set()
+
+    worker = threading.Thread(target=reader)
+    worker.start()
+    assert entered.wait(2)
+    worker.join(3)
+    time.sleep(0.4)
+    assert lines == ['{"phase": "Thinking"}']
+    assert owner.get("/notes").json() == []
+    tasks = owner.get("/tasks").json()
+    assert tasks[-1]["status"] == "cancelled"
+    assert "cancelled" in tasks[-1]["summary"].lower()
     assert list(Path(cfg.data_dir).rglob("*.md")) == []
