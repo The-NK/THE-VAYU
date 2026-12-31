@@ -16,6 +16,7 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
@@ -132,6 +133,21 @@ def reminder_utc(value: str, timezone: str) -> str:
         return convert_reminder_utc(value, timezone)
     except ReminderTimeError as exc:
         raise HTTPException(422, exc.code) from exc
+
+
+def _reminder_quiet(local_dt: datetime, quiet_start: str | None, quiet_end: str | None) -> bool:
+    if not quiet_start or not quiet_end:
+        return False
+    start_h, start_m = (int(part) for part in quiet_start.split(":", 1))
+    end_h, end_m = (int(part) for part in quiet_end.split(":", 1))
+    current = local_dt.hour * 60 + local_dt.minute
+    start = start_h * 60 + start_m
+    end = end_h * 60 + end_m
+    if start == end:
+        return False
+    if start < end:
+        return start <= current < end
+    return current >= start or current < end
 
 
 class ReminderRequest(Input):
@@ -460,6 +476,21 @@ class ScheduleCreateRequest(BaseModel):
     interval_minutes: int = Field(default=60, ge=1, le=10080)
     start_at_utc: str = Field(min_length=10, max_length=64)
     end_at_utc: str | None = Field(default=None, max_length=64)
+    private: StrictBool = False
+    external_action: StrictBool = False
+    authorized_external: StrictBool = False
+
+
+class SchedulePreferenceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    quiet_start: str | None = Field(default=None, max_length=5)
+    quiet_end: str | None = Field(default=None, max_length=5)
+    timezone: str = Field(default="UTC", max_length=64)
+
+
+class ReminderTickRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    now_utc: str = Field(min_length=10, max_length=64)
 
 
 class SchedulePatchRequest(BaseModel):
@@ -1901,20 +1932,70 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(404, "conversation_not_found") from exc
 
+    def schedule_view(item: dict[str, Any]) -> dict[str, Any]:
+        view = dict(item)
+        view["private"] = bool(view.get("private"))
+        view["external_action"] = bool(view.get("external_action"))
+        view["authorized_external"] = bool(view.get("authorized_external"))
+        view["condition_met"] = bool(view.get("condition_met"))
+        try:
+            zone = ZoneInfo(str(view["timezone"]))
+            nxt = datetime.fromisoformat(str(view["next_run_utc"]))
+            if nxt.tzinfo is None:
+                nxt = nxt.replace(tzinfo=UTC)
+            view["next_run_local"] = nxt.astimezone(zone).isoformat()
+        except (ValueError, ZoneInfoNotFoundError):
+            view["next_run_local"] = view["next_run_utc"]
+        return view
+
+    @app.get("/schedule-preferences")
+    def api_get_schedule_preferences(request: Request) -> dict[str, Any]:
+        return runtime.sqlite.get_schedule_preferences(account_id=req_account(request))
+
+    @app.put("/schedule-preferences")
+    def api_put_schedule_preferences(req: SchedulePreferenceRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.sqlite.set_schedule_preferences(
+                account_id=req_account(request),
+                quiet_start=req.quiet_start,
+                quiet_end=req.quiet_end,
+                timezone=req.timezone,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.get("/schedules")
     def api_list_schedules(request: Request) -> list[dict[str, Any]]:
-        return runtime.sqlite.list_schedules(account_id=req_account(request))
+        return [schedule_view(item) for item in runtime.sqlite.list_schedules(account_id=req_account(request))]
 
     @app.post("/schedules")
     def api_create_schedule(req: ScheduleCreateRequest, request: Request) -> dict[str, Any]:
-        return runtime.sqlite.create_schedule(
-            account_id=req_account(request),
-            title=req.title,
-            timezone=req.timezone,
-            interval_minutes=req.interval_minutes,
-            start_at_utc=req.start_at_utc,
-            end_at_utc=req.end_at_utc,
-        )
+        try:
+            created = runtime.sqlite.create_schedule(
+                account_id=req_account(request),
+                title=req.title,
+                timezone=req.timezone,
+                interval_minutes=req.interval_minutes,
+                start_at_utc=req.start_at_utc,
+                end_at_utc=req.end_at_utc,
+                private=req.private,
+                external_action=req.external_action,
+                authorized_external=req.authorized_external,
+            )
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return schedule_view(created)
+
+    @app.post("/schedules/{schedule_id}/condition")
+    def api_schedule_condition(schedule_id: str, request: Request) -> dict[str, Any]:
+        try:
+            return schedule_view(
+                runtime.sqlite.mark_schedule_condition(schedule_id, account_id=req_account(request))
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "schedule_not_found") from exc
 
     @app.patch("/schedules/{schedule_id}")
     def api_patch_schedule(schedule_id: str, req: SchedulePatchRequest, request: Request) -> dict[str, Any]:
@@ -2581,13 +2662,63 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         persist_state()
         return item
 
+    def reminder_view(item: dict[str, Any]) -> dict[str, Any]:
+        view = dict(item)
+        view.setdefault("delivery", "durable_in_app")
+        view.setdefault("delivery_state", "pending")
+        view["task_completed"] = view.get("status") == "completed"
+        try:
+            zone = ZoneInfo(str(view["timezone"]))
+            due = datetime.fromisoformat(str(view["due_at_utc"]))
+            if due.tzinfo is None:
+                due = due.replace(tzinfo=UTC)
+            view["due_at_local"] = due.astimezone(zone).isoformat()
+        except (KeyError, ValueError, ZoneInfoNotFoundError):
+            view["due_at_local"] = view.get("due_at_utc")
+        return view
+
     @app.get("/reminders")
     def list_reminders(request: Request) -> list[dict[str, Any]]:
         acct = req_account(request)
         return sorted(
-            [r for r in reminders.values() if r["account_id"] == acct],
+            [reminder_view(r) for r in reminders.values() if r["account_id"] == acct],
             key=lambda r: r["due_at_utc"],
         )
+
+    @app.post("/reminders/tick")
+    def tick_reminders(req: ReminderTickRequest, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        now_dt = datetime.fromisoformat(req.now_utc)
+        if now_dt.tzinfo is None:
+            now_dt = now_dt.replace(tzinfo=UTC)
+        prefs = runtime.sqlite.get_schedule_preferences(account_id=acct)
+        delivered: list[dict[str, Any]] = []
+        for rid, item in list(reminders.items()):
+            if item.get("account_id") != acct or item.get("status") != "scheduled":
+                continue
+            due = datetime.fromisoformat(str(item["due_at_utc"]))
+            if due.tzinfo is None:
+                due = due.replace(tzinfo=UTC)
+            if now_dt < due or item.get("delivery_state") in {"due", "suppressed_quiet_hours"}:
+                continue
+            zone = ZoneInfo(str(prefs.get("timezone") or item.get("timezone") or "UTC"))
+            quiet = _reminder_quiet(now_dt.astimezone(zone), prefs.get("quiet_start"), prefs.get("quiet_end"))
+            updated = dict(item)
+            updated["delivery_state"] = "suppressed_quiet_hours" if quiet else "due"
+            updated["task_completed"] = False
+            reminders[rid] = updated
+            message = "Private reminder" if updated.get("private", True) or quiet else updated["title"]
+            delivered.append(
+                {
+                    "reminder_id": rid,
+                    "delivery_state": updated["delivery_state"],
+                    "task_completed": False,
+                    "notification_message": message,
+                }
+            )
+        if delivered:
+            persist_state()
+        return {"delivered": delivered, "count": len(delivered)}
 
     @app.post("/reminders")
     def create_reminder(req: ReminderRequest, request: Request) -> dict[str, Any]:
@@ -2611,7 +2742,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     req.title.strip(), due_utc, req.timezone, req.private
                 ):
                     raise HTTPException(409, "key_reused")
-                return existing
+                return reminder_view(existing)
         rid = f"rem_{uuid.uuid4().hex[:10]}"
         item = {
             "reminder_id": rid,
@@ -2625,10 +2756,12 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "idempotency_key": req.idempotency_key,
             "created_at": datetime.now(UTC).isoformat(),
             "delivery": "durable_in_app",
+            "delivery_state": "pending",
+            "task_completed": False,
         }
         reminders[rid] = item
         persist_state()
-        return item
+        return reminder_view(item)
 
     @app.patch("/reminders/{reminder_id}")
     def update_reminder(
@@ -2658,7 +2791,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             item["private"] = req.private
         reminders[reminder_id] = item
         persist_state()
-        return item
+        return reminder_view(item)
 
     @app.delete("/reminders/{reminder_id}")
     def delete_reminder(reminder_id: str, request: Request) -> dict[str, bool]:

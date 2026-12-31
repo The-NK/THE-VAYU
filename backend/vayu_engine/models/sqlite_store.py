@@ -9,12 +9,40 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from cryptography.fernet import Fernet, InvalidToken
 
 
 def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def _schedule_instant(value: str, timezone: str) -> str:
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is not None:
+        return parsed.astimezone(UTC).isoformat()
+    from vayu_engine.tools.reminder_time import ReminderTimeError, reminder_utc
+
+    try:
+        return reminder_utc(value, timezone)
+    except ReminderTimeError as exc:
+        raise ValueError(exc.code) from exc
+
+
+def _in_quiet_hours(local_dt: datetime, quiet_start: str | None, quiet_end: str | None) -> bool:
+    if not quiet_start or not quiet_end:
+        return False
+    start_h, start_m = (int(part) for part in quiet_start.split(":", 1))
+    end_h, end_m = (int(part) for part in quiet_end.split(":", 1))
+    current = local_dt.hour * 60 + local_dt.minute
+    start = start_h * 60 + start_m
+    end = end_h * 60 + end_m
+    if start == end:
+        return False
+    if start < end:
+        return start <= current < end
+    return current >= start or current < end
 
 
 class SQLiteIntegrityError(RuntimeError):
@@ -107,6 +135,23 @@ class SQLiteDurableStore:
                 "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)",
                 (self.SCHEMA_VERSION, _now_iso()),
             )
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(schedules)")}
+            for name, decl in (
+                ("private", "INTEGER NOT NULL DEFAULT 0"),
+                ("external_action", "INTEGER NOT NULL DEFAULT 0"),
+                ("authorized_external", "INTEGER NOT NULL DEFAULT 0"),
+                ("condition_met", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                if name not in columns:
+                    conn.execute(f"ALTER TABLE schedules ADD COLUMN {name} {decl}")
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS schedule_preferences (
+                    account_id TEXT PRIMARY KEY,
+                    quiet_start TEXT,
+                    quiet_end TEXT,
+                    timezone TEXT NOT NULL DEFAULT 'UTC'
+                )"""
+            )
             conn.commit()
 
     def verify_integrity(self) -> bool:
@@ -140,15 +185,38 @@ class SQLiteDurableStore:
         interval_minutes: int,
         start_at_utc: str,
         end_at_utc: str | None = None,
+        private: bool = False,
+        external_action: bool = False,
+        authorized_external: bool = False,
     ) -> dict[str, Any]:
+        try:
+            ZoneInfo(timezone)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError("invalid_datetime_or_timezone") from exc
+        if external_action and not authorized_external:
+            raise PermissionError("external_authorization_required")
+        start_utc = _schedule_instant(start_at_utc, timezone)
+        end_utc = _schedule_instant(end_at_utc, timezone) if end_at_utc else None
         sid = f"sch_{uuid.uuid4().hex[:10]}"
         now = _now_iso()
         with self._connect() as conn:
             conn.execute(
                 """INSERT INTO schedules
-                (schedule_id, account_id, title, timezone, interval_minutes, next_run_utc, end_at_utc, status, run_count, last_run_slot, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 0, NULL, ?)""",
-                (sid, account_id, title.strip()[:120], timezone, max(1, interval_minutes), start_at_utc, end_at_utc, now),
+                (schedule_id, account_id, title, timezone, interval_minutes, next_run_utc, end_at_utc, status, run_count, last_run_slot, created_at, private, external_action, authorized_external, condition_met)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 0, NULL, ?, ?, ?, ?, 0)""",
+                (
+                    sid,
+                    account_id,
+                    title.strip()[:120],
+                    timezone,
+                    max(1, interval_minutes),
+                    start_utc,
+                    end_utc,
+                    now,
+                    int(private),
+                    int(external_action),
+                    int(authorized_external),
+                ),
             )
             conn.commit()
         return self.get_schedule(sid, account_id=account_id)
@@ -183,8 +251,52 @@ class SQLiteDurableStore:
             conn.commit()
         return True
 
+    def set_schedule_preferences(
+        self,
+        *,
+        account_id: str,
+        quiet_start: str | None,
+        quiet_end: str | None,
+        timezone: str,
+    ) -> dict[str, Any]:
+        try:
+            ZoneInfo(timezone)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError("invalid_datetime_or_timezone") from exc
+        with self._connect() as conn:
+            conn.execute(
+                """INSERT INTO schedule_preferences (account_id, quiet_start, quiet_end, timezone)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(account_id) DO UPDATE SET
+                    quiet_start = excluded.quiet_start,
+                    quiet_end = excluded.quiet_end,
+                    timezone = excluded.timezone""",
+                (account_id, quiet_start, quiet_end, timezone),
+            )
+            conn.commit()
+        return self.get_schedule_preferences(account_id=account_id)
+
+    def get_schedule_preferences(self, *, account_id: str) -> dict[str, Any]:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM schedule_preferences WHERE account_id = ?", (account_id,)
+            ).fetchone()
+        if not row:
+            return {"account_id": account_id, "quiet_start": None, "quiet_end": None, "timezone": "UTC"}
+        return dict(row)
+
+    def mark_schedule_condition(self, schedule_id: str, *, account_id: str) -> dict[str, Any]:
+        self.get_schedule(schedule_id, account_id=account_id)
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE schedules SET condition_met = 1, status = 'expired' WHERE schedule_id = ?",
+                (schedule_id,),
+            )
+            conn.commit()
+        return self.get_schedule(schedule_id, account_id=account_id)
+
     def tick_schedules(self, *, now_utc: str, account_id: str | None = None) -> list[dict[str, Any]]:
-        """Execute due schedules once per slot, respecting end_at expiry and cancelled status."""
+        """Fire each due schedule once. Missed slots collapse to one catch-up."""
         now_dt = datetime.fromisoformat(now_utc)
         if now_dt.tzinfo is None:
             now_dt = now_dt.replace(tzinfo=UTC)
@@ -194,9 +306,24 @@ class SQLiteDurableStore:
                 rows = conn.execute(
                     "SELECT * FROM schedules WHERE status = 'active' AND account_id = ?", (account_id,)
                 ).fetchall()
+                prefs = {
+                    account_id: conn.execute(
+                        "SELECT * FROM schedule_preferences WHERE account_id = ?", (account_id,)
+                    ).fetchone()
+                }
             else:
                 rows = conn.execute("SELECT * FROM schedules WHERE status = 'active'").fetchall()
+                prefs = {
+                    row["account_id"]: row
+                    for row in conn.execute("SELECT * FROM schedule_preferences").fetchall()
+                }
             for row in rows:
+                if row["condition_met"]:
+                    conn.execute(
+                        "UPDATE schedules SET status = 'expired' WHERE schedule_id = ?",
+                        (row["schedule_id"],),
+                    )
+                    continue
                 next_dt = datetime.fromisoformat(row["next_run_utc"])
                 if next_dt.tzinfo is None:
                     next_dt = next_dt.replace(tzinfo=UTC)
@@ -206,17 +333,55 @@ class SQLiteDurableStore:
                 if end_dt and now_dt > end_dt:
                     conn.execute("UPDATE schedules SET status = 'expired' WHERE schedule_id = ?", (row["schedule_id"],))
                     continue
-                if now_dt >= next_dt:
-                    slot = next_dt.isoformat()
-                    if row["last_run_slot"] == slot:
-                        continue
-                    nxt = (next_dt + timedelta(minutes=int(row["interval_minutes"]))).isoformat()
-                    new_status = "expired" if (end_dt and datetime.fromisoformat(nxt) > end_dt) else "active"
-                    conn.execute(
-                        "UPDATE schedules SET run_count = run_count + 1, last_run_slot = ?, next_run_utc = ?, status = ? WHERE schedule_id = ?",
-                        (slot, nxt, new_status, row["schedule_id"]),
+                if now_dt < next_dt:
+                    continue
+                interval = timedelta(minutes=int(row["interval_minutes"]))
+                slot_dt = next_dt
+                missed = 0
+                while slot_dt + interval <= now_dt:
+                    slot_dt = slot_dt + interval
+                    missed += 1
+                slot = slot_dt.isoformat()
+                if row["last_run_slot"] == slot:
+                    continue
+                nxt_dt = slot_dt + interval
+                while nxt_dt <= now_dt:
+                    nxt_dt = nxt_dt + interval
+                nxt = nxt_dt.isoformat()
+                new_status = "expired" if (end_dt and nxt_dt > end_dt) else "active"
+                conn.execute(
+                    "UPDATE schedules SET run_count = run_count + 1, last_run_slot = ?, next_run_utc = ?, status = ? WHERE schedule_id = ?",
+                    (slot, nxt, new_status, row["schedule_id"]),
+                )
+                zone = ZoneInfo(row["timezone"])
+                pref = prefs.get(row["account_id"])
+                quiet_zone = ZoneInfo(pref["timezone"]) if pref and pref["timezone"] else zone
+                quiet = bool(
+                    pref
+                    and _in_quiet_hours(
+                        now_dt.astimezone(quiet_zone), pref["quiet_start"], pref["quiet_end"]
                     )
-                    fired.append({"schedule_id": row["schedule_id"], "slot": slot, "next_run_utc": nxt, "status": new_status})
+                )
+                private = bool(row["private"])
+                delivery = "suppressed_quiet_hours" if quiet else "due"
+                message = "Private reminder" if private or quiet else row["title"]
+                fired.append(
+                    {
+                        "schedule_id": row["schedule_id"],
+                        "execution_id": f"{row['schedule_id']}:{slot}",
+                        "slot": slot,
+                        "next_run_utc": nxt,
+                        "next_run_local": nxt_dt.astimezone(zone).isoformat(),
+                        "status": new_status,
+                        "missed_slots": missed,
+                        "recovery_policy": "one_catch_up",
+                        "delivery": delivery,
+                        "task_completed": False,
+                        "notification_message": message,
+                        "external_action": bool(row["external_action"]),
+                        "external_send": False,
+                    }
+                )
             conn.commit()
         return fired
 
