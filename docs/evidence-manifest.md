@@ -1,3 +1,16 @@
+# Settings search · 30 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed.
+
+| Check | Current observation |
+|---|---|
+| Unfiltered | Settings listed General, Voice, Appearance, Floating assistant, AI, Owner AI Vault, Tools and devices, Privacy, Accessibility and About |
+| Font | Searching font left only Appearance |
+| Text scale | Searching text scale left no section |
+| Pairing | Searching pairing left Tools and devices. The pairing key was not shown |
+
+---
+
 # Attachment inspect · 30 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed.
