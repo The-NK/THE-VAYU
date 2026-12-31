@@ -390,6 +390,12 @@ Research answers now include an outline a short answer grouped facts a conflict 
 
 Tested source SHA: af8872790d1733e25140c5d86f2200d2bd3fd0d2. Verification: ruff clean; pytest **401 passed**; contract check 1125/1125 and 280/280. Pytest digest ee3dc558e5611692e07cd36ffdbd17b9aab172c73de8a1767405e5485b317876. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2026, IMPLEMENTED_NOT_VERIFIED 327, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 35
+
+Math education and creative answer tasks each returned a result. Convert 2 km to m returned 2000. A conversion without a value asked for inputs and invented nothing. Beginner and concise styles returned distinct help. Education help marked measured evidence false and returned a worked example and a check. A current question required a source and invented no current fact. R86.05 stays open because the answer text stayed in English. R86.09 stays open because human review of question fixtures was not done.
+
+Tested source SHA: ac6ce2329b846f32c9528fb69ca236a72f8519c3. Verification: ruff clean; pytest **402 passed**; contract check 1125/1125 and 280/280. Pytest digest ec2ab1d34e41a8e9ed6939a328f244fded4f9186ec1ccf282f8f503a35fc027b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2019, IMPLEMENTED_NOT_VERIFIED 334, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
