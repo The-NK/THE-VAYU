@@ -11,16 +11,16 @@ AX-03.1,NOT_RUN,A research-and-draft workflow was not run as a native task in th
 AX-03.2,NOT_RUN,External send was not exercised.
 AX-03.3,NOT_RUN,A changed recipient or file was not exercised.
 AX-03.4,NOT_RUN,A delayed adapter acknowledgement was not exercised.
-AX-04.1,VERIFIED,With one Notepad allowed the command moved it once to the right half. Edge stayed put. History recorded ALLOW_SAFE_ACTION.
+AX-04.1,VERIFIED,On the rebuilt install one Notepad was moved from the middle to the right half. Edge stayed put. History recorded ALLOW_SAFE_ACTION.
 AX-04.2,VERIFIED,Typing hello in Notepad asked first. The observer saw no window change.
-AX-04.3,NOT_RUN,Revocation during a queued job was recorded on an earlier install and was not repeated on this binary.
-AX-04.4,NOT_RUN,Policy after a service restart was not compared field by field.
+AX-04.3,VERIFIED,A phone approved a study layout and was then revoked. The replay returned 401. The observer saw no window move. The task was cancelled and no further action ran.
+AX-04.4,VERIFIED,files.sandbox was granted with scope storage.sandbox. After the engine restarted the same id, scope, granted flag and updated_at were read back. Messaging stayed off.
 AX-05.1,NOT_RUN,Approval replay from a second device was not repeated on this binary.
 AX-05.2,NOT_RUN,A plan edit after approval was not repeated on this binary.
 AX-05.3,NOT_RUN,Cancel of a queued plan was not repeated on this binary.
 AX-05.4,VERIFIED,Killing the app after the first move left the reply missing. Verify did not repeat the move. Notepad stayed put.
 AX-06.1,VERIFIED,Two windows titled notes.txt were offered separately. The second moved and the first kept its rectangle.
-AX-06.2,FAILED,The chosen Notepad was closed and a window with the same title opened. The replacement was not moved. The same approval still moved Edge.
+AX-06.2,VERIFIED,On the rebuilt install the chosen Notepad was closed and the same title opened again. The approval failed. The replacement, the other Notepad and Edge stayed where they were.
 AX-06.3,BLOCKED,This machine has one monitor. A display change was not applied.
 AX-06.4,BLOCKED,A real lock screen was not available. A covered desktop was only a stand-in on an earlier install.
 AX-07.1,VERIFIED,Five written study forms each moved Edge and one Notepad then Undo restored both. The observer recorded the rectangles.
@@ -39,7 +39,7 @@ AX-10.1,NOT_RUN,The floating control over another app was not rechecked on this 
 AX-10.2,NOT_RUN,Drag and snap across a restart was not rechecked.
 AX-10.3,NOT_RUN,Native rendering of visual settings was not rechecked.
 AX-10.4,IMPLEMENTED_NOT_VERIFIED,The Windows installer built. A clean container build of orb assets was not run.
-AX-11.1,IMPLEMENTED_NOT_VERIFIED,supreme_e2e passed 4 times and once missed a live Wikipedia domain. Contrast frames were not recaptured for this binary.
+AX-11.1,IMPLEMENTED_NOT_VERIFIED,supreme_e2e passed twice on this tree, including an opened Wikipedia citation. Contrast frames were not recaptured for this binary.
 AX-11.2,NOT_RUN,Keyboard reach of Stop was not rechecked.
 AX-11.3,NOT_RUN,Text scaling was not rechecked.
 AX-11.4,BLOCKED,NVDA and TalkBack were not available.
@@ -68,7 +68,7 @@ AX-17.2,NOT_RUN,Provider fallback was not run.
 AX-17.3,NOT_RUN,Shared capacity exhaustion was not run.
 AX-17.4,VERIFIED,No paid provider was called. Spending stayed unused.
 AX-18.1,NOT_RUN,A hostile page instruction was not injected in this pass.
-AX-18.2,FAILED,One supreme_e2e run did not show wikipedia.org in the live research panel. Four later runs did.
+AX-18.2,VERIFIED,Two supreme_e2e runs opened the cited Wikipedia page and found the quoted passage in that page. A search snippet is no longer kept as the citation.
 AX-18.3,NOT_RUN,A search outage was not induced in this pass.
 AX-18.4,NOT_RUN,insufficient_evidence was not rechecked.
 AX-19.1,NOT_RUN,field_checks matched 350 calculations. That is kit comparison and is not product evidence.
@@ -110,12 +110,12 @@ AX-27.4,BLOCKED,No physical phone was available.
 AX-28.1,IMPLEMENTED_NOT_VERIFIED,This ledger cites the runs above. The historical CSV was not re-sampled.
 AX-28.2,VERIFIED,Physical and live-provider gaps are not counted as passes.
 AX-28.3,VERIFIED,Kit checks field calculations and product runs are recorded separately.
-AX-28.4,VERIFIED,The closed-window failure and the Wikipedia miss each have a next step in HANDOFF.md.
+AX-28.4,VERIFIED,The closed-window failure and the Wikipedia citation miss were fixed and rechecked. Remaining open rows stay listed in HANDOFF.md.
 AX-29.1,VERIFIED,Missing microphone evidence did not stop the window checks.
 AX-29.2,BLOCKED,No Android emulator was available so the APK was not installed.
 AX-29.3,VERIFIED,Each blocked row names the missing device or approval.
 AX-29.4,VERIFIED,Release stays NOT READY.
 AX-30.1,VERIFIED,HANDOFF.md and the evidence manifest name ba033b6 and the installed hashes.
 AX-30.2,IMPLEMENTED_NOT_VERIFIED,HANDOFF.md lists what was checked and what remains.
-AX-30.3,VERIFIED,Installer release exe and installed exe SHA-256 values were recorded after the rebuild.
+AX-30.3,VERIFIED,Installer SHA-256 25BF2543F8F698D34E6EF5F5020A4427DA7D1AB8B9E8C619ACA97600C36D4430. Release exe BFAAC7502830887609C3D11FA6653D50941425CE00BD096EA57F69AC1CE7BAE3. Installed exe BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413.
 AX-30.4,VERIFIED,Mandatory physical microphone monitor and phone evidence is absent so the release stays NOT READY.

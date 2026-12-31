@@ -1,3 +1,23 @@
+# Closed layout window and opened citations · 30 December 2026
+
+Parent revision `1d8699d`. Windows Server 2022 virtual machine, one 1024x768 monitor. Unit, browser, native and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. FAILED is 0. VERIFIED 42. NOT_RUN 55.
+
+| Check | Result |
+|---|---|
+| Backend pytest and ruff | 307 passed, ruff clean |
+| Native live tests | 14 of 14 on the passing rerun. Stop p95 was 119 ms once, then 62 ms |
+| Installed closed window | The replacement was not moved. Edge and the other Notepad stayed |
+| Installed study layout | Edge and one Notepad moved. Undo restored both |
+| Routine move | One Notepad moved to the right half. History recorded ALLOW_SAFE_ACTION |
+| Typing | Asked first. Nothing moved |
+| Revoked approval | Replay returned 401. Nothing moved |
+| Permission restart | files.sandbox kept scope storage.sandbox and the same updated time |
+| supreme_e2e | Passed twice. The cited passage was found in the reopened Wikipedia page |
+
+Installer SHA-256 `25BF2543F8F698D34E6EF5F5020A4427DA7D1AB8B9E8C619ACA97600C36D4430`. Release exe `BFAAC7502830887609C3D11FA6653D50941425CE00BD096EA57F69AC1CE7BAE3`. Installed exe `BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413`.
+
+---
+
 # Lost move receipt after the desktop app stops · 30 December 2026
 
 Revision `ba033b6`. The parent is `26e8547`. Windows Server 2022 virtual machine, one 1024x768 monitor, no sound device. Unit, browser, native and comparison results stay separate. No physical-device evidence. Current AX statuses are in `docs/ax-current.csv`. Kit results are not product evidence.

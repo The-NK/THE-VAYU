@@ -1098,8 +1098,9 @@ class AgentOrchestrator:
             return task
         task.status = TaskStatus.AWAITING_CONFIRMATION
         if task.layout.open_question is None:
+            keep = [t.chosen.window for t in task.layout.targets if t.chosen]
             for target in task.layout.targets:
-                proposal = layouts.place_proposal(target, task.raw_input)
+                proposal = layouts.place_proposal(target, task.raw_input, keep)
                 decision = self.policy.evaluate(proposal)
                 step = PlannedStep(
                     proposal=proposal, decision=decision, status="awaiting_confirmation"

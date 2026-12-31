@@ -423,18 +423,21 @@ def look_proposal(layout: Layout, raw: str) -> ActionProposal:
     )
 
 
-def place_proposal(target: Target, raw: str) -> ActionProposal:
+def place_proposal(target: Target, raw: str, keep: list[str] | None = None) -> ActionProposal:
     assert target.chosen is not None
+    parameters = {
+        "app": target.chosen.app,
+        "window": target.chosen.window,
+        "side": target.side,
+    }
+    if keep:
+        parameters["keep"] = keep
     return ActionProposal(
         action_type=PLACE,
         target_app=target.chosen.app,
         summary=f"Move {target.chosen.app} to the {target.side} half on your PC",
         raw_utterance=raw,
-        parameters={
-            "app": target.chosen.app,
-            "window": target.chosen.window,
-            "side": target.side,
-        },
+        parameters=parameters,
     )
 
 

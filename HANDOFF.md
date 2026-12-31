@@ -1,3 +1,35 @@
+# Closed layout window and opened citations · NOT READY
+
+Parent revision: `1d8699d`, on `cursor/native-desktop-control-31a3`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+A layout approval now names every chosen window. If one of those windows has closed, nothing moves, and a new window with the same title is not used.
+
+A research citation now quotes a passage from the opened document. A search snippet alone is not kept. The research request waits long enough to open those pages. The Wikipedia page used here is larger than the old 512 KiB read limit, so a cited page can be opened up to 2 MB.
+
+Routine window positioning still runs inside the enabled PC policy. Typing still asks first.
+
+## What was checked
+
+Windows Server 2022 virtual machine, one 1024x768 monitor. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. FAILED rows are now 0. VERIFIED 42, IMPLEMENTED_NOT_VERIFIED 10, BLOCKED 13, NOT_RUN 55.
+
+- Backend: 307 passed, ruff clean.
+- Rust: 18 unit tests. Native live tests: 14 of 14 on the passing rerun. The first stop-latency run missed the 100 ms bar at p95 119 ms. The rerun was p95 62 ms.
+- Installed app: closing the chosen Notepad and opening the same title moved nothing. A study layout still moved Edge and one Notepad, and Undo put both back. One Notepad moved to the right half without a review. Typing asked first. Revoking the phone after approval left the windows unmoved. A granted sandbox permission kept the same scope and time after the engine restarted.
+- Browser: `supreme_e2e` passed twice. Each run reopened the cited Wikipedia page and found the quoted passage.
+
+Installer SHA-256 `25BF2543F8F698D34E6EF5F5020A4427DA7D1AB8B9E8C619ACA97600C36D4430`. Release exe `BFAAC7502830887609C3D11FA6653D50941425CE00BD096EA57F69AC1CE7BAE3`. Installed exe `BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413`.
+
+## Known gaps
+
+- While a study review is open, "move the selected Notes window to the right" rewrites the plan to swap sides.
+- If a window is moved away and back while Vayu is closed, and it ends where Vayu left it, Undo cannot see that it was touched.
+- 55 AX gates are still unrun. 10 implemented gates still need a recheck. 13 stay blocked for missing devices or spend approval.
+- Not observed here: a physical PC, phone, microphone, second monitor, NVDA, TalkBack, or a real lock.
+
+---
+
 # Lost move receipt after the desktop app stops · NOT READY
 
 Tested revision: `ba033b6`, on `cursor/native-desktop-control-31a3`. The parent is `26e8547`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

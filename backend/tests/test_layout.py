@@ -57,7 +57,8 @@ class FakePC:
             }
         if job["action"] == "desktop_place":
             name = self.tokens.get(params["window"])
-            if name is None or step in self.receipts:
+            kept = params.get("keep") or []
+            if name is None or step in self.receipts or any(token not in self.tokens for token in kept):
                 return {"outcome": "failed", "detail": "Review it again."}
             self.where[name] = params["side"]
             self.moves[name] += 1
@@ -139,6 +140,34 @@ def review(phone, pc, text=TELUGU):
     task = say(phone, text)
     assert pc.step()["action"] == "desktop_look"
     return get(phone, task)
+
+
+def test_a_window_closed_after_review_moves_nothing(world):
+    phone, make_pc, *_ = world
+    pc = make_pc(edge="Microsoft Edge", notes="Notepad", other="Notepad")
+    task = review(phone, pc, "Set up my study space")
+    notes = task["layout"]["targets"][1]
+    if task["approval_id"] is None:
+        task = phone.patch(
+            f"/tasks/{task['task_id']}/plan",
+            json={"parameters": {"window": notes["choices"][0]["window"]}},
+        ).json()
+    assert approve(phone, task).status_code == 200
+    chosen = task["steps"][2]["proposal"]["parameters"]["window"]
+    assert chosen in task["steps"][1]["proposal"]["parameters"]["keep"]
+    # The chosen notes window closes after the review. A new window with the same app is not that window.
+    gone = pc.tokens.pop(chosen)
+    del pc.where[gone]
+    pc.where["replacement"] = "middle"
+    pc.app["replacement"] = "Notepad"
+    pc.moves["replacement"] = 0
+    pc.restores["replacement"] = 0
+    job = pc.step()
+    assert job["action"] == "desktop_place"
+    done = get(phone, task)
+    assert done["status"] == "failed"
+    assert pc.moves["edge"] == 0 and pc.moves["replacement"] == 0
+    assert pc.where["edge"] == "middle"
 
 
 def test_telugu_request_corrected_approved_and_undone(world):

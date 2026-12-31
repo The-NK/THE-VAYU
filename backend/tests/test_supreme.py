@@ -377,6 +377,68 @@ def test_wikipedia_errors_are_not_reported_as_no_results(tmp_path, monkeypatch, 
     assert data["evidence"] == []
 
 
+def test_a_search_snippet_is_not_cited_until_the_document_opens(tmp_path, monkeypatch):
+    app, client = _make_client(tmp_path, monkeypatch)
+    _, user_hdr = _pair(client, USER_B_KEY)
+
+    class _Wiki:
+        def search(self, query, *, limit=4):
+            return [
+                {
+                    "title": "Python (programming language)",
+                    "url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+                    "domain": "en.wikipedia.org",
+                    "snippet": "Search snippet that only repeats Python programming language.",
+                    "published_at": "2026-01-01T00:00:00+00:00",
+                    "source_id": "wiki:1",
+                    "trust_tier": "public_encyclopedia",
+                }
+            ]
+
+    class _Open:
+        def fetch(self, url, *, max_bytes_override=None):
+            return {
+                "retrieval_status": "retrieved",
+                "url": url,
+                "final_url": url,
+                "retrieved_at": "2026-12-30T00:00:00+00:00",
+                "published_at": "2026-12-01T00:00:00+00:00",
+                "sections": [
+                    {
+                        "text": "Python is a high-level programming language whose design emphasizes code readability.",
+                    }
+                ],
+                "main_text": "Python is a high-level programming language whose design emphasizes code readability.",
+            }
+
+    class _Closed:
+        def fetch(self, url, *, max_bytes_override=None):
+            return {"retrieval_status": "inaccessible", "error": "timed out", "url": url}
+
+    research = app.state.vayu.research
+    research.live_provider = _Wiki()
+    research.retriever = _Open()
+    opened = client.post(
+        "/research/query",
+        headers=user_hdr,
+        json={"query": "Python programming language", "force_refresh": True},
+    ).json()
+    assert opened["status"] == "completed"
+    assert opened["evidence"][0]["retrieval_status"] == "opened"
+    assert "high-level programming language" in opened["evidence"][0]["snippet"]
+    assert "Search snippet" not in opened["evidence"][0]["snippet"]
+
+    research.retriever = _Closed()
+    closed = client.post(
+        "/research/query",
+        headers=user_hdr,
+        json={"query": "Python programming language", "force_refresh": True},
+    ).json()
+    assert closed["status"] == "inaccessible"
+    assert closed["evidence"] == []
+    assert closed["inaccessible"][0]["retrieval_status"] == "inaccessible"
+
+
 def test_at131_at132_live_wikipedia_research(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
     _, user_hdr = _pair(client, USER_B_KEY)
@@ -395,6 +457,20 @@ def test_at131_at132_live_wikipedia_research(tmp_path, monkeypatch):
     first = data["evidence"][0]
     assert first["url"].startswith("https://en.wikipedia.org/wiki/")
     assert first["published_at"]
+    assert first["retrieval_status"] == "opened"
+    assert first.get("discovery_snippet")
+    opened = client.post(
+        "/research/fetch-url",
+        headers=user_hdr,
+        json={"url": first["url"], "max_bytes": 2_000_000},
+    ).json()
+    if opened.get("retrieval_status") != "retrieved":
+        pytest.skip("Cited Wikipedia document temporarily unreachable")
+    opened_text = " ".join(
+        [opened.get("main_text") or ""]
+        + [str(section.get("text") or "") for section in opened.get("sections") or []]
+    )
+    assert first["snippet"][:60] in opened_text
     assert "answer" in data and "evidence" in data
 
     # Cache hit scoped per account

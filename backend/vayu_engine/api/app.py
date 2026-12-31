@@ -273,7 +273,7 @@ class BulkFileRollbackRequest(BaseModel):
 class FetchUrlRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     url: str = Field(min_length=8, max_length=500)
-    max_bytes: int | None = Field(default=None, ge=1024, le=1048576)
+    max_bytes: int | None = Field(default=None, ge=1024, le=2_000_000)
 
 
 class UpdateResearchSourcesRequest(BaseModel):
@@ -501,8 +501,8 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     vault = OwnerCredentialVault(cfg.data_dir / "owner_credentials.enc", memory._fernet)
     vault.discover_env_credentials(actor_role="owner")
     providers.sync_configured_from_vault(vault)
-    research = ResearchEngine(vault=vault)
     retriever = PublicSourceRetriever()
+    research = ResearchEngine(vault=vault, retriever=retriever)
     skills = SkillRegistry()
     notes_store = NotesAndConversationsStore(cfg.data_dir / "notes.enc", memory._fernet)
     sqlite = SQLiteDurableStore(cfg.data_dir / "vayu_state.db", memory._fernet)

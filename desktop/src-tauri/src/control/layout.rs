@@ -234,6 +234,9 @@ fn whole_by_default() -> bool {
 const FILE_LIMIT: u64 = 1_000_000;
 
 static OFFERS: Mutex<Vec<Offer>> = Mutex::new(Vec::new());
+/// Windows named in the last look. A place uses up the offer, and the name stays so a later
+/// move in the same layout can still see that the window is the one that was reviewed.
+static NAMED: Mutex<Vec<(String, Identity)>> = Mutex::new(Vec::new());
 static BOOK: Mutex<Option<Book>> = Mutex::new(None);
 
 /// Milliseconds since Windows started. Written with the record so a later reader can see when it was saved.
@@ -450,6 +453,7 @@ fn update(step: &str, state: State, after: RECT) {
 /// security prompt, or has PC control turned off.
 pub fn forget_offers() {
     hold(&OFFERS).clear();
+    hold(&NAMED).clear();
 }
 
 /// Notes which placed windows the person has since moved. Runs a few times a second.
@@ -598,6 +602,10 @@ pub fn look(targets: &[String], allowed: &[String], stop: &Stop) -> Step<Report>
         screens,
         windows,
     };
+    *hold(&NAMED) = offers
+        .iter()
+        .map(|offer| (offer.token.clone(), offer.window))
+        .collect();
     *hold(&OFFERS) = offers;
     let mut report = Report::new(Outcome::Done, "Looked at the open windows. Nothing moved.");
     report.seen = Some(seen);
@@ -642,10 +650,17 @@ fn remember(hwnd: HWND) -> Option<Before> {
     }
 }
 
+fn still_offered(token: &str) -> bool {
+    hold(&NAMED)
+        .iter()
+        .any(|(name, window)| name == token && window.alive())
+}
+
 pub fn place(
     app: &str,
     token: &str,
     side: Side,
+    keep: &[String],
     allowed: &[String],
     ticket: &Ticket,
     stop: &Stop,
@@ -654,6 +669,10 @@ pub fn place(
     // Without its saved record, the move could not be undone after Vayu closes.
     if !with_book(|b| saved(b)) {
         return fail("Vayu couldn’t open its record of moves. Nothing moved.");
+    }
+    // A layout is one approval. A window that closed after the review cancels the whole move.
+    if keep.iter().any(|other| !still_offered(other)) {
+        return fail("The windows may have changed since you reviewed them. Ask again.");
     }
     let repeated =
         with_book(|b| b.closed.contains(step) || b.receipts.iter().any(|r| r.step == step));

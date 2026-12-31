@@ -40,7 +40,7 @@ ALLOWED_CONTENT_TYPES = frozenset(
         "application/pdf",
     }
 )
-DEFAULT_MAX_BYTES = 524_288  # 512 KiB
+DEFAULT_MAX_BYTES = 2_000_000  # public pages such as Wikipedia exceed 512 KiB
 DEFAULT_MAX_REDIRECTS = 3
 MAX_DECOMPRESSED_BYTES = 2 * 1024 * 1024  # 2 MiB
 MAX_DECOMPRESS_RATIO = 20.0
@@ -219,13 +219,15 @@ def parse_html_document(raw_html: str, base_url: str = "https://example.org") ->
     parser.close()
     title = sanitize_html_text(" ".join(parser.title_parts)) or "Untitled page"
     text_blocks = [s["text"] for s in parser.sections if s["text"]]
-    main_text = " ".join(text_blocks)[:4000]
+    # Short lines are usually navigation. A citation needs a paragraph from the page.
+    prose = [text for text in text_blocks if len(text) >= 80]
+    main_text = " ".join(prose or text_blocks)[:4000]
     inj = detect_prompt_injection(f"{title} {main_text}")
     return {
         "title": title,
         "published_at": parser.published_at,
         "modified_at": parser.modified_at,
-        "sections": parser.sections[:40],
+        "sections": [s for s in parser.sections if s.get("text")][:80],
         "main_text": main_text,
         "links": parser.links,
         "quarantined": bool(inj),

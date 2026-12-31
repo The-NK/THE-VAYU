@@ -124,6 +124,9 @@ pub enum Action {
         app: String,
         window: String,
         side: Side,
+        /// Other windows in the same approved layout. If one is gone, nothing moves.
+        #[serde(default)]
+        keep: Vec<String>,
     },
     /// Puts back the window that `step` moved.
     DesktopUnplace {

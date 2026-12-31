@@ -860,3 +860,53 @@ fn live_11_an_unfinished_receipt_is_settled_from_the_window() {
     super::layout::reset_book();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_12_a_closed_layout_window_moves_nothing() {
+    let first = fixture(&[]);
+    let second = fixture(&[]);
+    let seen = look(r#"["Vayu Fixture"]"#);
+    assert!(seen.len() >= 2, "two fixture windows");
+    let keep: Vec<String> = seen.iter().map(|row| row.0.clone()).collect();
+    let target = seen[0].0.clone();
+    let start = first.rect();
+    drop(second);
+    std::thread::sleep(Duration::from_millis(400));
+    let keep_json = keep
+        .iter()
+        .map(|token| format!("\"{token}\""))
+        .collect::<Vec<_>>()
+        .join(",");
+    let report = go(&format!(
+        r#"{{"action":"desktop_place","params":{{"app":"Vayu Fixture","window":"{target}","side":"left","keep":[{keep_json}]}}}}"#
+    ));
+    assert_eq!(report.outcome, Outcome::Failed, "{}", report.detail);
+    assert_eq!(first.rect(), start, "the remaining window moved");
+    drop(first);
+}
+
+#[test]
+#[ignore = "needs an interactive desktop"]
+fn live_13_a_layout_still_moves_the_second_reviewed_window() {
+    let web = fixture(&[]);
+    let notes = Win::start("notepad.exe", &[]);
+    notes.nudge(-40, 20);
+    let seen = look(BOTH);
+    let keep = seen
+        .iter()
+        .map(|row| format!("\"{}\"", row.0))
+        .collect::<Vec<_>>()
+        .join(",");
+    let first = go(&format!(
+        r#"{{"action":"desktop_place","params":{{"app":"Vayu Fixture","window":"{}","side":"right","keep":[{keep}]}}}}"#,
+        seen[0].0
+    ));
+    assert_eq!(first.outcome, Outcome::Done, "{}", first.detail);
+    let second = go(&format!(
+        r#"{{"action":"desktop_place","params":{{"app":"Notepad","window":"{}","side":"left","keep":[{keep}]}}}}"#,
+        seen[1].0
+    ));
+    assert_eq!(second.outcome, Outcome::Done, "{}", second.detail);
+    assert!(web.fills(Side::Right) && notes.fills(Side::Left));
+}

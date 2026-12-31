@@ -391,12 +391,14 @@ export const vayuApi = {
   }) =>
     request<ResearchResult>("/research/query", {
       method: "POST",
+      signal: AbortSignal.timeout(60000),
       body: JSON.stringify(payload),
     }),
   researchProviders: () => request<ResearchProviderCapabilities>("/research/providers"),
   researchFetchUrl: (url: string) =>
     request<FetchedUrlResult>("/research/fetch-url", {
       method: "POST",
+      signal: AbortSignal.timeout(30000),
       body: JSON.stringify({ url }),
     }),
   researchUpdateSources: (

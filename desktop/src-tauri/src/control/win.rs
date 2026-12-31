@@ -751,9 +751,12 @@ fn execute(action: Action, ticket: &Ticket, allowed: &[String], stop: &Stop) -> 
     }
     match &action {
         Action::DesktopLook { targets } => return layout::look(targets, allowed, stop),
-        Action::DesktopPlace { app, window, side } => {
-            return layout::place(app, window, *side, allowed, ticket, stop)
-        }
+        Action::DesktopPlace {
+            app,
+            window,
+            side,
+            keep,
+        } => return layout::place(app, window, *side, keep, allowed, ticket, stop),
         Action::DesktopUnplace { app, step } => {
             return layout::unplace(app, step, allowed, ticket, stop)
         }

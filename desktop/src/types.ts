@@ -303,6 +303,8 @@ export interface ResearchEvidence {
   domain: string;
   snippet: string;
   published_at: string;
+  retrieved_at?: string;
+  retrieval_status?: string;
   source_id: string;
   trust_tier: string;
   quarantined: boolean;

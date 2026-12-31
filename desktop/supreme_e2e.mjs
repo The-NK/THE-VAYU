@@ -139,7 +139,32 @@ try {
   await page.getByLabel("Domain filter").fill("wikipedia.org");
   await page.getByLabel("Research query").fill("Python programming language");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.getByText(/Retrieved evidence \(\d+\)/).waitFor();
+  await page.getByText(/Retrieved evidence \([1-9]\d*\)/).waitFor({ timeout: 45000 });
+  const citation = page.locator(".evidence-list article").first();
+  await citation.waitFor();
+  const passage = (await citation.locator("p").first().innerText()).trim();
+  const sourceUrl = await citation.getByRole("link", { name: /Source/ }).getAttribute("href");
+  assert.ok(sourceUrl && sourceUrl.includes("wikipedia.org"), "Citation must point at the Wikipedia document");
+  assert.ok(passage.length >= 80, "Citation must quote a passage from the opened document");
+  const ownerPair = await fetch(`${ENGINE}/pair`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${OWNER_KEY}` },
+  });
+  const ownerToken = (await ownerPair.json()).token;
+  const opened = await fetch(`${ENGINE}/research/fetch-url`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${ownerToken}` },
+    body: JSON.stringify({ url: sourceUrl, max_bytes: 2000000 }),
+  });
+  assert.equal(opened.status, 200);
+  const openedDoc = await opened.json();
+  assert.equal(openedDoc.retrieval_status, "retrieved", openedDoc.error || "Cited document did not open");
+  const openedText = `${openedDoc.title || ""} ${openedDoc.main_text || ""} ${(openedDoc.sections || []).map((s) => s.text || "").join(" ")}`;
+  const needle = passage.replace(/\s+/g, " ").slice(0, 80);
+  assert.ok(
+    openedText.replace(/\s+/g, " ").includes(needle),
+    "The cited passage must appear in the reopened document",
+  );
   const resText = await page.locator(".research-panel").innerText();
   assert.ok(resText.includes("Answer"), "Distinct Answer section expected");
   assert.ok(resText.includes("Retrieved evidence"), "Distinct Retrieved evidence section expected");
