@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `4aa5c54a0a084d7cb1c4ce2a456aceed220b076d`
+- Tested source SHA: `f8950eb0b091366dfbac79eb986bf85aef6e8787`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -479,6 +479,12 @@ Tested source SHA: c83f49a56077bae7382d1fa6f0ddea60f02591f1. Verification: ruff 
 Conflict fixture claim links named both sources. Evidence kept publication date retrieval time and a content hash. The mirror fixture labeled the original source and the mirror host separately. The conflict answer said Conflicting sources and did not pick one figure. Pin and exclude created revision 2. Excluding Source B marked only that claim affected. The injection fixture stayed quarantined. An opened citation quote stayed within 240 characters. The research artifact export included the citation URL and evidence hash.
 
 Tested source SHA: 4aa5c54a0a084d7cb1c4ce2a456aceed220b076d. Verification: ruff clean; pytest **416 passed**; contract check 1125/1125 and 280/280. Pytest digest f2198c1f92db78dd96392497381de5da478762b547f2d2d01657567823415541. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1906, IMPLEMENTED_NOT_VERIFIED 446, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
+
+## Repair wave 50
+
+A non-owner credential write and delete returned 403. An expired owner session needed reauthentication before a credential write. Create and list stayed masked. A repeated gemini secret was refused as a duplicate. Discovery of a numbered openai key stored provider metadata without the secret. An http Tavily endpoint was refused before send. An unknown provider returned 422. An ask response omitted stored secrets. A failed replacement kept the previous gemini secret and a simulated 200 promoted the replacement.
+
+Tested source SHA: f8950eb0b091366dfbac79eb986bf85aef6e8787. Verification: ruff clean; pytest **417 passed**; contract check 1125/1125 and 280/280. Pytest digest c6df65d8e572fdbdff6e4bad9a91a65fe4196f08a96ecd033af41706966bb77b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1897, IMPLEMENTED_NOT_VERIFIED 455, VERIFIED 26, BLOCKED 2. Release stays **NOT READY**.
 
 ## Next executable action
 
