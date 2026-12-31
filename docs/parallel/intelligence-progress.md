@@ -432,6 +432,12 @@ Authorized file listing filtered text files and returned metadata only. The sens
 
 Tested source SHA: 424da8de40d6457554b4228192e6d777bcdd6731. Verification: ruff clean; pytest **408 passed**; contract check 1125/1125 and 280/280. Pytest digest b9132607d47a52767351548e61dbf55fa5507d82f5ec3c5bc29f41a3a1bd4660. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1974, IMPLEMENTED_NOT_VERIFIED 379, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
+## Repair wave 42
+
+Document revision wrote a separate copy and left the original unchanged. The copy kept the quoted sentence table citation footnote and image marker. The response listed line counts and the Brief heading. A revision that dropped the quote listed that omission. R109.05 stays open because personal-data redaction was not requested. R109.08 stays open because no visual layout review tool ran.
+
+Tested source SHA: 1db37ea43bd9fb6d4c2050d4ebe99bfac95b2c59. Verification: ruff clean; pytest **409 passed**; contract check 1125/1125 and 280/280. Pytest digest b5ac1dce966b6b2fe20b94f3101a96e462a6292483a9bb6b955844698f3b41ea. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1967, IMPLEMENTED_NOT_VERIFIED 386, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+
 ## Next executable action
 
 Continue remaining offline provider and security rows. Live providers, reminder UI, AX-21.3 delayed reply, native window observation and Agent C retest stay open. R42.08 stays open because restart does not resume an unfinished desktop stage. R36.04 stays open because this TestClient run did not observe TLS. R37.08 stays BLOCKED until a previous compatible schema exists. R72.06 stays open because no messaging provider verified an external send. R58.02 stays open because cloud capability metadata is unverified. R58.07 stays open because live catalog refresh was not authorized. Share delivery permissions remain unimplemented. Coding execution stays refused because no isolated runner is present.
