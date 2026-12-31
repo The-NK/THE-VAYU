@@ -1,3 +1,35 @@
+# Speech file, edit, undo and remaining blocker checks · 31 December 2026
+
+Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. No microphone, physical phone, NVDA, TalkBack or second monitor was used. The emulator stayed `emulator-5554 offline`.
+
+| Check | Current observation |
+|---|---|
+| AT-028 | A 16 kHz noisy synthetic clip transcribed to empty text. No confidence was returned and the audio was not stored. No command ran |
+| AT-029 | The command field was edited from a Ravi Slack draft to a Maya Slack draft before send. The review showed Maya and not Ravi. This was typed text, not a speech transcript |
+| AT-030 | Earlier Test playback left the text available after interruption. A spoken barge-in was not run |
+| AT-074 | An approved sandbox delete completed, removed `notes/undo.txt`, and reported undoable false. Undo returned 409 and the file was not restored |
+| AT-097 | The installed desktop binary was not replaced. The earlier clean-target installer hash still differs from the recorded clean hash |
+| AT-098 | The emulator stayed offline. The APK was not installed |
+| AT-104 | Owner reauthentication aging was started and had not finished when this record was written |
+| AT-174 | The research fixtures do not include a result missing URL or title |
+| AT-281 | `npm run build` on `e7bb5f4` produced `dist/index.html` SHA-256 `ca2bb1fd9438f743c82a5a56a59f20b3dc76810e0573980d486cc3df97bb7298` and `dist/orb.html` SHA-256 `4070654e62a3c7ccaacd440db6117421306ea163b5b69a151e585ecdf73b6a62`. This was not a fresh checkout build |
+| AT-303 | `english.tar.gz` was absent from the desktop public folder and the build. Offline browser transcription was not run |
+| AT-022, AT-023, AT-026, AT-031, AT-157, AT-206, AT-268, AT-288, AT-289, AT-290, AT-291, AT-292, AT-305, AT-306 | These need an active microphone or scripted capture. No microphone is present |
+| AT-035 | Slack review has no Approve plan control, so a recipient change after approval was not run |
+| AT-047, AT-098, AT-154, AT-156, AT-159, AT-208, AT-274, AT-299, AT-300, AT-301, AT-320, AT-321, AT-322, AT-327 | These need an online Android device. The emulator stayed offline |
+| AT-048, AT-050, AT-153, AT-155, AT-207, AT-296, AT-297, AT-314, AT-315, AT-316, AT-317, AT-318, AT-319 | These need the current native package installed or a native window. The installed app was not replaced |
+| AT-053 | A lost native acknowledgement needs the PC bridge. Notepad was left open and live tests were not rerun |
+| AT-076 | Slack approval is preview-only, so an exact approved recipient payload was not executed |
+| AT-158, AT-209, AT-275, AT-326 | NVDA was not used |
+| AT-160, AT-161, AT-211, AT-381, AT-382 | Staging was not deployed |
+| AT-266 | No approval-commit fault injector was available |
+| AT-284, AT-285, AT-286 | No pack download or removal control was exercised |
+| AT-298 | No unsupported-CPU fixture was available |
+| AT-302, AT-304, AT-309, AT-310 | Browser voice decode needs the missing Vosk model or a microphone |
+| AT-379 | A multi-hour session was not run. The 30-command memory sample is recorded under AT-101 |
+
+---
+
 # Voice settings, reminder privacy and memory checks · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. Code under test is `239a36a`. These observations do not change historical AT statuses. Browser checks used Edge. No microphone was used.
