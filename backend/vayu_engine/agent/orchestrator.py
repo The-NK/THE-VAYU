@@ -211,7 +211,7 @@ class AgentOrchestrator:
     ) -> TaskSession:
         """Execute steps 1-12 for a voice or text command respecting Ask/Plan/Agent modes."""
         started = time.perf_counter()
-        contact_names = [c.name for c in self.memory.contacts.values()]
+        contact_names = [c.name for c in self.memory.contacts.values() if c.account_id == account_id]
 
         # Step 1 & 2: Receive and transcribe/normalize
         if audio_bytes is not None:
@@ -250,6 +250,7 @@ class AgentOrchestrator:
             normalized_input=normalized_input,
             raw_input=raw_input,
             prior_ctx=prior_ctx,
+            account_id=account_id,
         )
 
         # Step 4: Policy evaluation on every planned step
@@ -903,7 +904,7 @@ class AgentOrchestrator:
 
         # Step 10: Pattern detection for proactive routine suggestion
         suggestion = (
-            self.memory.record_pattern(task.normalized_input)
+            self.memory.record_pattern(task.normalized_input, account_id=task.account_id)
             if not had_failure and self.memory.permissions["memory.patterns"].granted
             else None
         )
@@ -1403,6 +1404,7 @@ class AgentOrchestrator:
         normalized_input: str,
         raw_input: str,
         prior_ctx: dict[str, Any],
+        account_id: str = "owner",
     ) -> tuple[list[ActionProposal], dict[str, Any]]:
         text = normalized_input.strip()
         lower = text.lower()
@@ -1418,7 +1420,7 @@ class AgentOrchestrator:
             plan = []
             for part in parts:
                 actions, ctx = self._plan_actions(
-                    normalized_input=part, raw_input=part, prior_ctx=ctx
+                    normalized_input=part, raw_input=part, prior_ctx=ctx, account_id=account_id
                 )
                 plan.extend(actions)
             # A layout pauses for a review of what the PC finds, so it can't be one step of many.
@@ -1456,7 +1458,7 @@ class AgentOrchestrator:
         if sta_match:
             q_part, del_part = sta_match.group(1).strip(), sta_match.group(2).strip()
             del_actions, ctx = self._plan_actions(
-                normalized_input=del_part, raw_input=del_part, prior_ctx=ctx
+                normalized_input=del_part, raw_input=del_part, prior_ctx=ctx, account_id=account_id
             )
             return [
                 ActionProposal(
@@ -1606,7 +1608,7 @@ class AgentOrchestrator:
         )
         if msg_match:
             recipient = msg_match.group(1).strip()
-            matches = self.memory.find_contacts(recipient)
+            matches = self.memory.find_contacts(recipient, account_id=account_id)
             contact = matches[0] if matches else None
             channel = msg_match.group(2) or (
                 contact.preferred_channel.title() if contact else "WhatsApp"

@@ -168,6 +168,26 @@ def export_xlsx(
 
     numeric_cols: dict[int, Decimal] = {}
     has_non_num: set[int] = set()
+    for c_idx, header in enumerate(headers):
+        saw_number = False
+        bad_row = None
+        for r_idx, row in enumerate(rows, start=2):
+            raw_val = row[c_idx] if c_idx < len(row) else ""
+            if isinstance(raw_val, (int, float, Decimal)) and not isinstance(raw_val, bool):
+                saw_number = True
+                continue
+            text = str(raw_val).strip() if raw_val is not None else ""
+            if not text:
+                continue
+            try:
+                Decimal(text)
+                saw_number = True
+            except InvalidOperation:
+                bad_row = r_idx
+        if saw_number and bad_row is not None:
+            raise ValueError(
+                f"Invalid numeric field '{header}' on row {bad_row}. No spreadsheet was written."
+            )
     for r_idx, row in enumerate(rows, start=2):
         cells: list[str] = []
         for c_idx in range(len(headers)):

@@ -289,6 +289,23 @@ def test_at172_at194_at195_at196_at197_real_exporters(tmp_path, monkeypatch):
     assert bad.status_code == 422
     assert not (app.state.vayu.sandbox.workspace_dir / "out/video.mp4").exists()
 
+    kept = app.state.vayu.sandbox.workspace_dir / "out/totals.xlsx"
+    before = kept.read_bytes()
+    mixed = client.post(
+        "/artifacts/export",
+        headers=hdr,
+        json={
+            "format": "xlsx",
+            "relative_path": "out/mixed",
+            "headers": ["Item", "Cost"],
+            "rows": [["Pads", 2], ["Pens", "two"]],
+        },
+    )
+    assert mixed.status_code == 422
+    assert "Cost" in mixed.json()["detail"] and "row 3" in mixed.json()["detail"]
+    assert not (app.state.vayu.sandbox.workspace_dir / "out/mixed.xlsx").exists()
+    assert kept.read_bytes() == before
+
 
 def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)

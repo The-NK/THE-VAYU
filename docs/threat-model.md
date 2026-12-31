@@ -29,7 +29,7 @@ Vayu is a single-owner (with optional secondary test-account isolation) private 
 
 ## Multi-Account & Device Isolation
 - Sessions bind to `(account_id, device_id)`.
-- Every read/write/search on tasks, reminders, memory, and device lists is filtered by `account_id`.
+- Every read/write/search on tasks, reminders, memory, routines, and device lists is filtered by `account_id`. Listing or changing a permission requires the owner. A mixed numeric spreadsheet column is rejected before a file is written.
 - Revoking a device via `DELETE /devices/{device_id}` immediately invalidates all session tokens for that device.
 
 ## Residual Risks & Open Gates

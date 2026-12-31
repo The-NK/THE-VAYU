@@ -1,3 +1,33 @@
+# Spreadsheet rejection and account isolation · NOT READY
+
+Tested code is the commit that follows `002f327` on `cursor/native-desktop-control-31a3`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.
+
+## What changed
+
+A spreadsheet column that mixes numbers with a non-number is rejected. The error names the field and the row, and no file is written.
+
+Memory, routines, and permission changes are scoped to the signed-in account. A second account cannot read or wipe the owner's saved preferences, and cannot grant a permission.
+
+## What was checked
+
+Windows Server 2022 virtual machine. Current AX rows are in `docs/ax-current.csv`. Historical PARTIAL and UNREVIEWED labels were not changed. VERIFIED 58, FAILED 2, BLOCKED 13, IMPLEMENTED_NOT_VERIFIED 7, NOT_RUN 40.
+
+- Backend: 308 passed, ruff clean.
+- File grant: collisions, a stopped three-file move, a symlink, and undo after replacement were observed on disposable files.
+- Research: a sparse Wikipedia query stayed insufficient_evidence. A live query opened two citations. The injection fixture was quarantined.
+- Phrases: all 2000 public utterances were sent in ask mode. The product did not return route, intent, or argument. That row is FAILED.
+- Calculations: the kit matched 350. The product has no adapter for those fixture groups. That row is FAILED.
+- Android: the debug APK rebuilt. The emulator needs hardware acceleration, and the software run stayed offline.
+
+## Known gaps
+
+- AX-12.1 and AX-19.1 failed on this pass.
+- 40 AX gates are still unrun. 7 implemented gates still need a recheck.
+- The emulator did not boot. No physical phone, microphone, second monitor, NVDA, or TalkBack was used.
+- The installed desktop binary was not rebuilt for this commit.
+
+---
+
 # Closed layout window and opened citations · NOT READY
 
 Tested revision: `adb9a7f`, on `cursor/native-desktop-control-31a3`. The parent is `1d8699d`. It is not merged and nothing is deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

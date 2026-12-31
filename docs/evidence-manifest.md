@@ -1,3 +1,20 @@
+# Spreadsheet rejection and account isolation · 30 December 2026
+
+Code after `002f327`. Windows Server 2022 virtual machine. Unit, API, file, and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. VERIFIED 58. FAILED 2. NOT_RUN 40.
+
+| Check | Result |
+|---|---|
+| Backend pytest and ruff | 308 passed, ruff clean |
+| Mixed spreadsheet | 422, qty on row 3, no new file, earlier sheet unchanged |
+| Account isolation | User B could not read or wipe the owner preference, and could not grant a permission |
+| File recovery | A worker stopped after the second link. Recovery restored the three original files |
+| Research | Sparse query insufficient_evidence. Live query opened two citations |
+| Phrases | 2000 of 2000 answered. Route, intent, and argument were absent. AX-12.1 FAILED |
+| Calculations | Kit 350 of 350. Product adapter absent. AX-19.1 FAILED |
+| Android emulator | Image installed. Boot stayed offline without hardware acceleration |
+
+---
+
 # Closed layout window and opened citations · 30 December 2026
 
 Revision `adb9a7f`. The parent is `1d8699d`. Windows Server 2022 virtual machine, one 1024x768 monitor. Unit, browser, native and comparison results stay separate. Current AX statuses are in `docs/ax-current.csv`. FAILED is 0. VERIFIED 42. NOT_RUN 55.

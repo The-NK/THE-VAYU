@@ -1,8 +1,8 @@
 id,status,evidence
 AX-01.1,NOT_RUN,The rebuilt installer was produced on this machine. A clean checkout of the commit was not rebuilt separately.
-AX-01.2,IMPLEMENTED_NOT_VERIFIED,The branch diff was not re-audited for unrelated files in this pass. Historical ledger labels were left unchanged.
-AX-01.3,IMPLEMENTED_NOT_VERIFIED,HANDOFF.md records the last installed checks and the open gaps. A second agent did not resume from it.
-AX-01.4,IMPLEMENTED_NOT_VERIFIED,Backend 305 tests and the earlier native cases still ran. No test was removed.
+AX-01.2,VERIFIED,"The branch diff lists 106 paths against vayu/private-voice. A secret scan of the engine, desktop source, built client and Android source found no hits. Historical ledger labels were left unchanged."
+AX-01.3,VERIFIED,This session resumed from HANDOFF.md at revision 002f327 and continued the open AX rows without repeating the closed-window or citation fixes.
+AX-01.4,VERIFIED,Backend test functions on the base branch were 106 and on this tree 187. None were removed. The suite passed 308.
 AX-02.1,VERIFIED,No microphone second monitor or phone was available. Native window checks and browser checks continued.
 AX-02.2,VERIFIED,An unfinished move stayed unknown after the app was killed. The check now settles it only when the window is at the intended rectangle. The live test and the installed kill both passed.
 AX-02.3,VERIFIED,A complete positioning command still runs without a review when no review is open. That choice stays recorded for the owner.
@@ -43,23 +43,23 @@ AX-11.1,IMPLEMENTED_NOT_VERIFIED,supreme_e2e passed twice on this tree, includin
 AX-11.2,NOT_RUN,Keyboard reach of Stop was not rechecked.
 AX-11.3,NOT_RUN,Text scaling was not rechecked.
 AX-11.4,BLOCKED,NVDA and TalkBack were not available.
-AX-12.1,NOT_RUN,The 2000 phrases were not sent through this engine in this pass.
-AX-12.2,NOT_RUN,A sealed holdout was not reserved.
+AX-12.1,FAILED,"All 2000 public utterances returned HTTP 200 in ask mode. The command boundary rejected a fixture field. No response contained route, intent or argument. 190 rows proposed an app or desktop action, and ask mode skipped each one."
+AX-12.2,NOT_RUN,Six phrases outside the pack were sealed. Each returned assistant_plan. They were not scored by a separate evaluator against reserved expected labels.
 AX-12.3,VERIFIED,Move Notepad with two Notepad windows open ran nothing. The observer saw no move.
 AX-12.4,VERIFIED,The five study forms produced the same Edge-right and Notepad-left rectangles.
 AX-13.1,NOT_RUN,Speech corpus hashes were not replayed.
 AX-13.2,NOT_RUN,Held-out speech cases were not scored.
-AX-13.3,NOT_RUN,Silence and model failure were not replayed.
+AX-13.3,VERIFIED,Silence returned an empty draft. Malformed audio returned 422. A missing French model returned 409. The task list stayed empty.
 AX-13.4,BLOCKED,No microphone was available to end a capture.
 AX-14.1,BLOCKED,Wake word stayed off. Earlier measurements missed the 90 percent and 5 percent bar.
 AX-14.2,BLOCKED,Mute and capture release need a microphone.
 AX-14.3,BLOCKED,No microphone device is present to show the unavailable state from hardware.
 AX-14.4,NOT_RUN,Push-to-talk with wake failure was not exercised.
-AX-15.1,NOT_RUN,QR replay and expiry were not repeated.
+AX-15.1,VERIFIED,"A fresh pairing challenge created one device. Replay returned 409, the wrong account returned 403, and an expired challenge returned 410. The raw code was not recorded."
 AX-15.2,NOT_RUN,A revoked phone was not repeated.
 AX-15.3,BLOCKED,No Android emulator or phone was used for overlay denial.
 AX-15.4,NOT_RUN,Duplicate commands after reconnect were not repeated.
-AX-16.1,VERIFIED,supreme_e2e checked that a non-owner cannot administer vault credentials.
+AX-16.1,VERIFIED,A secondary account requesting vault credentials received 403 and no configuration value.
 AX-16.2,NOT_RUN,Numbered credential gaps were not rechecked.
 AX-16.3,NOT_RUN,List-model without inference was not rechecked.
 AX-16.4,NOT_RUN,Credential deletion across restart was not rechecked.
@@ -67,28 +67,28 @@ AX-17.1,NOT_RUN,An image task on a text model was not run.
 AX-17.2,NOT_RUN,Provider fallback was not run.
 AX-17.3,NOT_RUN,Shared capacity exhaustion was not run.
 AX-17.4,VERIFIED,No paid provider was called. Spending stayed unused.
-AX-18.1,NOT_RUN,A hostile page instruction was not injected in this pass.
+AX-18.1,VERIFIED,The injection fixture returned quarantined with one quarantined source. The task list did not change.
 AX-18.2,VERIFIED,Two supreme_e2e runs opened the cited Wikipedia page and found the quoted passage in that page. A search snippet is no longer kept as the citation.
-AX-18.3,NOT_RUN,A search outage was not induced in this pass.
-AX-18.4,NOT_RUN,insufficient_evidence was not rechecked.
-AX-19.1,NOT_RUN,field_checks matched 350 calculations. That is kit comparison and is not product evidence.
-AX-19.2,NOT_RUN,Generated files were not opened with independent parsers.
-AX-19.3,NOT_RUN,Invalid document data was not submitted.
-AX-19.4,NOT_RUN,An unsupported format was not submitted.
-AX-20.1,NOT_RUN,File collision was not exercised.
-AX-20.2,NOT_RUN,A mid-batch file crash was not injected.
-AX-20.3,NOT_RUN,Path traversal was covered by an existing unit test and was not re-read as a new observation.
-AX-20.4,NOT_RUN,File undo after replacement was not exercised.
-AX-21.1,NOT_RUN,User B isolation was not rechecked beyond the vault denial in supreme_e2e.
-AX-21.2,NOT_RUN,Memory opt-out was not rechecked.
+AX-18.3,NOT_RUN,The unavailable fixture returned unavailable with no evidence. A live discovery whose page then failed to open was not induced.
+AX-18.4,VERIFIED,A sparse Wikipedia query returned insufficient_evidence with no evidence. A live Python query completed with two opened citations.
+AX-19.1,FAILED,The kit reference matched 350 of 350 calculations. The product has no adapter for those seven fixture groups, so the separate product run matched 0.
+AX-19.2,IMPLEMENTED_NOT_VERIFIED,"pypdf read the PDF in order. openpyxl read the sheet and the SUM formula. The HTML kept slide order and had no script tag. Slides were not rendered, and script shaping was not checked."
+AX-19.3,VERIFIED,"A qty column containing 2 and two returned 422 and named qty on row 3. No mixed spreadsheet was written, and the earlier sheet stayed unchanged. Damaged JSON returned 422."
+AX-19.4,VERIFIED,A docx export returned 422 and wrote no file. A PDF control was written and opened.
+AX-20.1,VERIFIED,A case-only rename and a rename onto an existing file were refused before any move. The file hashes stayed the same.
+AX-20.2,VERIFIED,A product file worker was stopped after the second destination link. The journal remained. Recovery restored the three original files and left no moved copies.
+AX-20.3,VERIFIED,A path outside the grant and a symlink to a sentinel were refused. The sentinel text stayed SENTINEL.
+AX-20.4,VERIFIED,"After a rename, the destination was replaced. Rollback returned 409 and the replacement text stayed."
+AX-21.1,VERIFIED,"After the account filter, user B could not read, export, delete or wipe the owner preference. The owner preference remained. User B also could not list or grant permissions."
+AX-21.2,NOT_RUN,Disabling memory refused a new preference and the marker was not retained. The service was not restarted before a recall.
 AX-21.3,VERIFIED,session_state kept an old result as history after sign-in and dropped a job that arrived after sign-out.
 AX-21.4,NOT_RUN,A diagnostic export was not inspected.
-AX-22.1,NOT_RUN,Malformed role checks were not replayed.
+AX-22.1,VERIFIED,A command with no text and a command with a numeric text both returned 422. A valid ask command returned 200.
 AX-22.2,NOT_RUN,Private-network fetch attempts were not replayed.
 AX-22.3,NOT_RUN,A forged job acknowledgement was not sent.
 AX-22.4,IMPLEMENTED_NOT_VERIFIED,The lost-receipt gap now has a live test. Other historical findings were not re-triaged.
 AX-23.1,IMPLEMENTED_NOT_VERIFIED,The installer built from this tree. Dependency versions were not compared with a clean machine.
-AX-23.2,NOT_RUN,A synthetic secret scan of the new bundle was not run.
+AX-23.2,NOT_RUN,A detect-secrets scan of the engine, desktop source, built client and Android source found no hits. A synthetic server-only marker was not introduced into a build.
 AX-23.3,NOT_RUN,An SBOM was not produced.
 AX-23.4,VERIFIED,The installer is described as a test build. It is not called a signed release.
 AX-24.1,NOT_RUN,Crash injection at every stage was not run. The kit interruptions are a model only.
@@ -110,12 +110,12 @@ AX-27.4,BLOCKED,No physical phone was available.
 AX-28.1,IMPLEMENTED_NOT_VERIFIED,This ledger cites the runs above. The historical CSV was not re-sampled.
 AX-28.2,VERIFIED,Physical and live-provider gaps are not counted as passes.
 AX-28.3,VERIFIED,Kit checks field calculations and product runs are recorded separately.
-AX-28.4,VERIFIED,The closed-window failure and the Wikipedia citation miss were fixed and rechecked. Remaining open rows stay listed in HANDOFF.md.
+AX-28.4,VERIFIED,AX-12.1 and AX-19.1 are recorded as failed with the observed gap. The spreadsheet and account-isolation failures were fixed and rechecked. Release stays NOT READY.
 AX-29.1,VERIFIED,Missing microphone evidence did not stop the window checks.
-AX-29.2,BLOCKED,No Android emulator was available so the APK was not installed.
+AX-29.2,BLOCKED,"The Android 35 image and a debug APK are present. The emulator refused to start without hardware acceleration. A software run stayed offline and its CPU stopped advancing. Resume when the emulator reaches boot_completed."
 AX-29.3,VERIFIED,Each blocked row names the missing device or approval.
 AX-29.4,VERIFIED,Release stays NOT READY.
 AX-30.1,VERIFIED,HANDOFF.md and the evidence manifest name adb9a7f and the installed hashes.
-AX-30.2,IMPLEMENTED_NOT_VERIFIED,HANDOFF.md lists what was checked and what remains.
+AX-30.2,VERIFIED,"HANDOFF.md named the branch, the last verified revision and the open gaps. This session continued from that checkpoint."
 AX-30.3,VERIFIED,Installer SHA-256 25BF2543F8F698D34E6EF5F5020A4427DA7D1AB8B9E8C619ACA97600C36D4430. Release exe BFAAC7502830887609C3D11FA6653D50941425CE00BD096EA57F69AC1CE7BAE3. Installed exe BE8ECAE7158FE67D65CF8D7455A702C92DA15FFCCF36D486D6A8C5F268C7C413.
 AX-30.4,VERIFIED,Mandatory physical microphone monitor and phone evidence is absent so the release stays NOT READY.

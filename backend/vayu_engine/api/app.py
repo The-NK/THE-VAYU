@@ -690,13 +690,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return {"cleared": True}
 
     @app.delete("/memory/{collection}/{key}")
-    def forget(collection: str, key: str):
+    def forget(collection: str, key: str, request: Request):
         fn = {
             "preferences": runtime.memory.delete_preference,
             "contacts": runtime.memory.delete_contact,
             "projects": runtime.memory.delete_project,
         }.get(collection)
-        if not fn or not fn(key):
+        if not fn or not fn(key, account_id=req_account(request)):
             raise HTTPException(404, "unknown_record")
         return {"deleted": True}
 
@@ -1513,7 +1513,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "request_id": getattr(request.state, "request_id", ""),
             "checkpoint_ok": app.state.checkpoint_ok,
             "sqlite_integrity_ok": runtime.sqlite.verify_integrity(),
-            "memory_enabled": runtime.memory.memory_enabled,
+            "memory_enabled": runtime.memory.enabled_for(acct),
             "task_count": len(acct_tasks),
             "reminder_count": sum(1 for r in reminders.values() if r["account_id"] == acct),
             "calendar_event_count": len(runtime.tools.calendar_events),
@@ -2039,23 +2039,23 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/memory")
-    def get_memory() -> dict[str, Any]:
-        return runtime.memory.export_all()
+    def get_memory(request: Request) -> dict[str, Any]:
+        return runtime.memory.export_all(req_account(request))
 
     @app.get("/memory/export")
-    def export_memory() -> dict[str, Any]:
-        return runtime.memory.export_all()
+    def export_memory(request: Request) -> dict[str, Any]:
+        return runtime.memory.export_all(req_account(request))
 
     @app.patch("/memory/settings")
-    def update_memory_settings(req: MemorySettingsRequest) -> dict[str, bool]:
-        enabled = runtime.memory.set_memory_enabled(req.enabled)
+    def update_memory_settings(req: MemorySettingsRequest, request: Request) -> dict[str, bool]:
+        enabled = runtime.memory.set_memory_enabled(req.enabled, account_id=req_account(request))
         return {"memory_enabled": enabled}
 
     @app.post("/memory/preferences")
-    def set_preference(req: PreferenceRequest) -> dict[str, Any]:
+    def set_preference(req: PreferenceRequest, request: Request) -> dict[str, Any]:
         try:
             return runtime.memory.set_preference(
-                req.key, req.value, is_sensitive=req.is_sensitive
+                req.key, req.value, is_sensitive=req.is_sensitive, account_id=req_account(request)
             ).model_dump()
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -2063,13 +2063,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     @app.post("/memory/contacts")
-    def upsert_contact(req: ContactRequest) -> dict[str, Any]:
+    def upsert_contact(req: ContactRequest, request: Request) -> dict[str, Any]:
         try:
             return runtime.memory.upsert_contact(
                 name=req.name,
                 preferred_channel=req.preferred_channel,
                 handle=req.handle,
                 relationship_notes=req.relationship_notes,
+                account_id=req_account(request),
             ).model_dump()
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -2077,59 +2078,64 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     @app.post("/memory/projects")
-    def upsert_project(req: ProjectRequest) -> dict[str, Any]:
+    def upsert_project(req: ProjectRequest, request: Request) -> dict[str, Any]:
         try:
             return runtime.memory.upsert_project(
                 name=req.name,
                 status=req.status,
                 workspace_folder=req.workspace_folder,
                 summary=req.summary,
+                account_id=req_account(request),
             ).model_dump()
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.delete("/memory")
-    def wipe_memory() -> dict[str, str]:
-        runtime.memory.delete_all_memory()
+    def wipe_memory(request: Request) -> dict[str, str]:
+        runtime.memory.delete_all_memory(req_account(request))
         return {"status": "wiped"}
 
     @app.get("/routines", response_model=list[Routine])
-    def list_routines() -> list[Routine]:
-        return list(runtime.memory.routines.values())
+    def list_routines(request: Request) -> list[Routine]:
+        account_id = req_account(request)
+        return [routine for routine in runtime.memory.routines.values() if routine.account_id == account_id]
 
     @app.post("/routines", response_model=Routine)
-    def create_routine(req: CreateRoutineRequest) -> Routine:
+    def create_routine(req: CreateRoutineRequest, request: Request) -> Routine:
         try:
             return runtime.memory.create_routine(
                 name=req.name,
                 trigger=req.trigger,
                 command_template=req.command_template,
                 suggested_by_vayu=req.suggested_by_vayu,
+                account_id=req_account(request),
             )
         except CredentialStorageForbiddenError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.patch("/routines/{routine_id}", response_model=Routine)
-    def update_routine(routine_id: str, req: UpdateRoutineRequest) -> Routine:
+    def update_routine(routine_id: str, req: UpdateRoutineRequest, request: Request) -> Routine:
         try:
-            return runtime.memory.update_routine_status(routine_id, req.status)
+            return runtime.memory.update_routine_status(
+                routine_id, req.status, account_id=req_account(request)
+            )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.delete("/routines/{routine_id}")
-    def delete_routine(routine_id: str) -> dict[str, bool]:
-        return {"deleted": runtime.memory.delete_routine(routine_id)}
+    def delete_routine(routine_id: str, request: Request) -> dict[str, bool]:
+        return {"deleted": runtime.memory.delete_routine(routine_id, account_id=req_account(request))}
 
     @app.get("/permissions")
-    def list_permissions() -> list[dict[str, Any]]:
+    def list_permissions(request: Request) -> list[dict[str, Any]]:
+        app.state.require_owner(request)
         return [p.model_dump() for p in runtime.memory.permissions.values()]
 
     @app.patch("/permissions/{permission_id}")
     def update_permission(
         permission_id: str, req: UpdatePermissionRequest, request: Request
     ) -> dict[str, Any]:
-        if permission_id == "desktop.control":
-            app.state.require_owner(request)
+        app.state.require_owner(request)
         try:
             return runtime.memory.set_permission(permission_id, req.granted).model_dump()
         except KeyError as exc:

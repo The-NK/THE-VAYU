@@ -36,7 +36,7 @@ def test_memory_encrypts_sensitive_fields_and_supports_export_and_wipe(tmp_path:
     reloaded = MemoryStore(db_path)
     assert reloaded.get_preference("home_city").value == "Bengaluru"
     assert reloaded.find_contact("Maya").handle == "@maya.design"
-    assert reloaded.projects["horizon"].summary == "Confidential Q1 launch checklist"
+    assert reloaded.export_all()["projects"][0]["summary"] == "Confidential Q1 launch checklist"
 
     exported = reloaded.export_all()
     assert len(exported["contacts"]) == 1

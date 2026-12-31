@@ -51,6 +51,7 @@ def assert_no_credentials(text: str) -> None:
 
 class UserPreference(BaseModel):
     pref_id: str = Field(default_factory=lambda: f"pref_{uuid.uuid4().hex[:10]}")
+    account_id: str = "owner"
     key: str
     value: str
     is_sensitive: bool = False
@@ -59,6 +60,7 @@ class UserPreference(BaseModel):
 
 class ContactNote(BaseModel):
     contact_id: str = Field(default_factory=lambda: f"cnt_{uuid.uuid4().hex[:10]}")
+    account_id: str = "owner"
     name: str
     preferred_channel: str = "whatsapp"
     handle: str = ""
@@ -68,6 +70,7 @@ class ContactNote(BaseModel):
 
 class ProjectState(BaseModel):
     project_id: str = Field(default_factory=lambda: f"prj_{uuid.uuid4().hex[:10]}")
+    account_id: str = "owner"
     name: str
     status: str = "active"
     workspace_folder: str = ""
@@ -82,6 +85,7 @@ class RoutineStatus(str, Enum):
 
 class Routine(BaseModel):
     routine_id: str = Field(default_factory=lambda: f"rtn_{uuid.uuid4().hex[:10]}")
+    account_id: str = "owner"
     name: str
     trigger: str  # e.g. "daily 08:30", "weekdays 18:00", "on_arrive_home"
     command_template: str
@@ -121,12 +125,27 @@ class MemoryStore:
         self.routines: dict[str, Routine] = {}
         self.permissions: dict[str, PermissionGrant] = self._default_permissions()
         self.pattern_counts: dict[str, int] = {}
-        self.memory_enabled: bool = True
+        self.memory_flags: dict[str, bool] = {"owner": True}
 
         if self.db_path.exists():
             self._load()
         else:
             self._save()
+
+    @property
+    def memory_enabled(self) -> bool:
+        return self.memory_flags.get("owner", True)
+
+    @memory_enabled.setter
+    def memory_enabled(self, enabled: bool) -> None:
+        self.memory_flags["owner"] = bool(enabled)
+
+    def enabled_for(self, account_id: str) -> bool:
+        return self.memory_flags.get(account_id, True)
+
+    @staticmethod
+    def _slot(account_id: str, key: str) -> str:
+        return f"{account_id}\n{key}"
 
     @staticmethod
     def _resolve_key(data_dir: Path, provided_key: str | None) -> bytes:
@@ -216,25 +235,28 @@ class MemoryStore:
         return {p.permission_id: p for p in defaults}
 
     # --- Preferences ---
-    def set_memory_enabled(self, enabled: bool) -> bool:
-        self.memory_enabled = bool(enabled)
+    def set_memory_enabled(self, enabled: bool, account_id: str = "owner") -> bool:
+        self.memory_flags[account_id] = bool(enabled)
         self._save()
-        return self.memory_enabled
+        return self.memory_flags[account_id]
 
-    def set_preference(self, key: str, value: str, is_sensitive: bool = False) -> UserPreference:
+    def set_preference(
+        self, key: str, value: str, is_sensitive: bool = False, account_id: str = "owner"
+    ) -> UserPreference:
         assert_no_credentials(f"{key} {value}")
-        if not self.memory_enabled and key.strip().lower() not in self.preferences:
+        slot = self._slot(account_id, key.strip().lower())
+        if not self.enabled_for(account_id) and slot not in self.preferences:
             raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new preferences.")
-        pref = UserPreference(key=key.strip(), value=value.strip(), is_sensitive=is_sensitive)
-        self.preferences[pref.key.lower()] = pref
+        pref = UserPreference(account_id=account_id, key=key.strip(), value=value.strip(), is_sensitive=is_sensitive)
+        self.preferences[slot] = pref
         self._save()
         return pref
 
-    def get_preference(self, key: str) -> UserPreference | None:
-        return self.preferences.get(key.strip().lower())
+    def get_preference(self, key: str, account_id: str = "owner") -> UserPreference | None:
+        return self.preferences.get(self._slot(account_id, key.strip().lower()))
 
-    def delete_preference(self, key: str) -> bool:
-        removed = self.preferences.pop(key.strip().lower(), None)
+    def delete_preference(self, key: str, account_id: str = "owner") -> bool:
+        removed = self.preferences.pop(self._slot(account_id, key.strip().lower()), None)
         if removed:
             self._save()
             return True
@@ -248,50 +270,58 @@ class MemoryStore:
         preferred_channel: str = "whatsapp",
         handle: str = "",
         relationship_notes: str = "",
+        account_id: str = "owner",
     ) -> ContactNote:
         assert_no_credentials(f"{name} {preferred_channel} {handle} {relationship_notes}")
         clean_name = name.strip()
         clean_channel = preferred_channel.strip().lower()
         clean_handle = handle.strip()
-        if not self.memory_enabled:
+        if not self.enabled_for(account_id):
             raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new contacts.")
         # Allow distinct contacts with the same display name if handles differ (disambiguation).
         existing_key = None
         for k, existing in self.contacts.items():
-            if existing.name.lower() == clean_name.lower() and (
+            if existing.account_id == account_id and existing.name.lower() == clean_name.lower() and (
                 not clean_handle or existing.handle.lower() == clean_handle.lower()
             ):
                 existing_key = k
                 break
         contact = ContactNote(
+            account_id=account_id,
             name=clean_name,
             preferred_channel=clean_channel,
             handle=clean_handle,
             relationship_notes=relationship_notes.strip(),
         )
+        plain = clean_name.lower()
+        owned = self._slot(account_id, plain)
         storage_key = existing_key or (
-            clean_name.lower()
-            if clean_name.lower() not in self.contacts
-            else f"{clean_name.lower()}::{contact.contact_id}"
+            owned if owned not in self.contacts else self._slot(account_id, f"{plain}::{contact.contact_id}")
         )
         self.contacts[storage_key] = contact
         self._save()
         return contact
 
-    def find_contact(self, name: str) -> ContactNote | None:
-        matches = self.find_contacts(name)
+    def find_contact(self, name: str, account_id: str = "owner") -> ContactNote | None:
+        matches = self.find_contacts(name, account_id=account_id)
         return matches[0] if matches else None
 
-    def find_contacts(self, name: str) -> list[ContactNote]:
+    def find_contacts(self, name: str, account_id: str = "owner") -> list[ContactNote]:
         target = name.strip().lower()
-        return [c for c in self.contacts.values() if c.name.lower() == target]
+        return [
+            c for c in self.contacts.values() if c.account_id == account_id and c.name.lower() == target
+        ]
 
-    def delete_contact(self, name: str) -> bool:
+    def delete_contact(self, name: str, account_id: str = "owner") -> bool:
         target = name.strip().lower()
-        removed = self.contacts.pop(target, None)
+        removed = self.contacts.pop(self._slot(account_id, target), None)
         if not removed:
             match_key = next(
-                (k for k, c in self.contacts.items() if c.name.lower() == target or c.contact_id == name),
+                (
+                    k
+                    for k, c in self.contacts.items()
+                    if c.account_id == account_id and (c.name.lower() == target or c.contact_id == name)
+                ),
                 None,
             )
             if match_key:
@@ -303,21 +333,28 @@ class MemoryStore:
 
     # --- Projects ---
     def upsert_project(
-        self, *, name: str, status: str = "active", workspace_folder: str = "", summary: str = ""
+        self,
+        *,
+        name: str,
+        status: str = "active",
+        workspace_folder: str = "",
+        summary: str = "",
+        account_id: str = "owner",
     ) -> ProjectState:
         assert_no_credentials(f"{name} {status} {workspace_folder} {summary}")
         proj = ProjectState(
+            account_id=account_id,
             name=name.strip(),
             status=status.strip(),
             workspace_folder=workspace_folder.strip(),
             summary=summary.strip(),
         )
-        self.projects[proj.name.lower()] = proj
+        self.projects[self._slot(account_id, proj.name.lower())] = proj
         self._save()
         return proj
 
-    def delete_project(self, name: str) -> bool:
-        removed = self.projects.pop(name.strip().lower(), None)
+    def delete_project(self, name: str, account_id: str = "owner") -> bool:
+        removed = self.projects.pop(self._slot(account_id, name.strip().lower()), None)
         if removed:
             self._save()
             return True
@@ -331,9 +368,11 @@ class MemoryStore:
         trigger: str,
         command_template: str,
         suggested_by_vayu: bool = False,
+        account_id: str = "owner",
     ) -> Routine:
         assert_no_credentials(f"{name} {trigger} {command_template}")
         routine = Routine(
+            account_id=account_id,
             name=name.strip(),
             trigger=trigger.strip(),
             command_template=command_template.strip(),
@@ -343,19 +382,21 @@ class MemoryStore:
         self._save()
         return routine
 
-    def update_routine_status(self, routine_id: str, status: RoutineStatus) -> Routine:
-        if routine_id not in self.routines:
+    def update_routine_status(self, routine_id: str, status: RoutineStatus, account_id: str = "owner") -> Routine:
+        routine = self.routines.get(routine_id)
+        if routine is None or routine.account_id != account_id:
             raise KeyError(f"Routine '{routine_id}' not found.")
-        self.routines[routine_id].status = status
+        routine.status = status
         self._save()
-        return self.routines[routine_id]
+        return routine
 
-    def delete_routine(self, routine_id: str) -> bool:
-        removed = self.routines.pop(routine_id, None)
-        if removed:
-            self._save()
-            return True
-        return False
+    def delete_routine(self, routine_id: str, account_id: str = "owner") -> bool:
+        routine = self.routines.get(routine_id)
+        if routine is None or routine.account_id != account_id:
+            return False
+        del self.routines[routine_id]
+        self._save()
+        return True
 
     # --- Permissions ---
     def set_permission(self, permission_id: str, granted: bool) -> PermissionGrant:
@@ -368,9 +409,9 @@ class MemoryStore:
         return perm
 
     # --- Proactive Pattern Detection ---
-    def record_pattern(self, normalized_intent: str) -> RoutineSuggestion | None:
-        key = normalized_intent.strip().lower()
-        if not key:
+    def record_pattern(self, normalized_intent: str, account_id: str = "owner") -> RoutineSuggestion | None:
+        key = self._slot(account_id, normalized_intent.strip().lower())
+        if not normalized_intent.strip():
             return None
         count = self.pattern_counts.get(key, 0) + 1
         self.pattern_counts[key] = count
@@ -385,30 +426,32 @@ class MemoryStore:
         return None
 
     # --- Export & Wipe ---
-    def export_all(self) -> dict[str, Any]:
+    def export_all(self, account_id: str = "owner") -> dict[str, Any]:
         return {
             "schema_version": 1,
             "exported_at": datetime.now(UTC).isoformat(),
-            "memory_enabled": self.memory_enabled,
-            "preferences": [p.model_dump() for p in self.preferences.values()],
-            "contacts": [c.model_dump() for c in self.contacts.values()],
-            "projects": [p.model_dump() for p in self.projects.values()],
-            "routines": [r.model_dump() for r in self.routines.values()],
-            "permissions": [p.model_dump() for p in self.permissions.values()],
+            "memory_enabled": self.enabled_for(account_id),
+            "preferences": [p.model_dump() for p in self.preferences.values() if p.account_id == account_id],
+            "contacts": [c.model_dump() for c in self.contacts.values() if c.account_id == account_id],
+            "projects": [p.model_dump() for p in self.projects.values() if p.account_id == account_id],
+            "routines": [r.model_dump() for r in self.routines.values() if r.account_id == account_id],
+            "permissions": [p.model_dump() for p in self.permissions.values()] if account_id == "owner" else [],
         }
 
-    def delete_all_memory(self) -> None:
-        self.preferences.clear()
-        self.contacts.clear()
-        self.projects.clear()
-        self.routines.clear()
-        self.pattern_counts.clear()
+    def delete_all_memory(self, account_id: str = "owner") -> None:
+        self.preferences = {k: v for k, v in self.preferences.items() if v.account_id != account_id}
+        self.contacts = {k: v for k, v in self.contacts.items() if v.account_id != account_id}
+        self.projects = {k: v for k, v in self.projects.items() if v.account_id != account_id}
+        self.routines = {k: v for k, v in self.routines.items() if v.account_id != account_id}
+        prefix = account_id + "\n"
+        self.pattern_counts = {k: v for k, v in self.pattern_counts.items() if not k.startswith(prefix)}
         self._save()
 
     # --- Persistence with Field-Level Encryption ---
     def _save(self) -> None:
         payload = {
             "memory_enabled": self.memory_enabled,
+            "memory_flags": self.memory_flags,
             "preferences": {
                 k: {
                     **v.model_dump(),
@@ -443,31 +486,47 @@ class MemoryStore:
         data = self.db_path.read_bytes()
         legacy = data.lstrip().startswith(b"{")
         raw = json.loads(data if legacy else self._fernet.decrypt(data))
-        self.memory_enabled = bool(raw.get("memory_enabled", True))
+        flags = raw.get("memory_flags")
+        if isinstance(flags, dict):
+            self.memory_flags = {str(name): bool(value) for name, value in flags.items()}
+        else:
+            self.memory_flags = {"owner": bool(raw.get("memory_enabled", True))}
         for k, v in raw.get("preferences", {}).items():
             item = dict(v)
+            item["account_id"] = item.get("account_id") or "owner"
             if item.get("is_sensitive"):
                 item["value"] = self._decrypt(item["value"])
-            self.preferences[k] = UserPreference.model_validate(item)
+            pref = UserPreference.model_validate(item)
+            self.preferences[self._slot(pref.account_id, pref.key.lower())] = pref
 
         for k, v in raw.get("contacts", {}).items():
             item = dict(v)
+            item["account_id"] = item.get("account_id") or "owner"
             item["handle"] = self._decrypt(item.get("handle", ""))
             item["relationship_notes"] = self._decrypt(item.get("relationship_notes", ""))
-            self.contacts[k] = ContactNote.model_validate(item)
+            contact = ContactNote.model_validate(item)
+            logical = k.split("\n", 1)[-1]
+            self.contacts[self._slot(contact.account_id, logical)] = contact
 
         for k, v in raw.get("projects", {}).items():
             item = dict(v)
+            item["account_id"] = item.get("account_id") or "owner"
             item["summary"] = self._decrypt(item.get("summary", ""))
-            self.projects[k] = ProjectState.model_validate(item)
+            project = ProjectState.model_validate(item)
+            self.projects[self._slot(project.account_id, project.name.lower())] = project
 
         for k, v in raw.get("routines", {}).items():
-            self.routines[k] = Routine.model_validate(v)
+            item = dict(v)
+            item["account_id"] = item.get("account_id") or "owner"
+            self.routines[k] = Routine.model_validate(item)
 
         for k, v in raw.get("permissions", {}).items():
             self.permissions[k] = PermissionGrant.model_validate(v)
 
-        self.pattern_counts = dict(raw.get("pattern_counts", {}))
+        self.pattern_counts = {
+            (key if "\n" in key else self._slot("owner", key)): count
+            for key, count in dict(raw.get("pattern_counts", {})).items()
+        }
         if legacy:
             self.pattern_counts.clear()
             self._save()
