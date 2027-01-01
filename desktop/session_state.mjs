@@ -1460,6 +1460,62 @@ const cases = {
     await t.context.close();
   },
 
+  async "Agent stays behind confirmation and does not raise a lower mode"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByText("Policy-gated actions", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Agent");
+    t.state.next = () => task("agent-1", "awaiting_confirmation", {
+      mode: "agent",
+      normalized_input: "open notes",
+      summary: "Open Notes needs a look.",
+      approval_id: "apr_agent-1",
+      approval_digest: "d",
+      approval_expires_at: new Date(Date.now() + 5 * 60000).toISOString(),
+      steps: [{
+        step_id: "s1",
+        status: "pending",
+        proposal: { action_type: "open_app", summary: "Open Notes", target_app: "Notes" },
+        decision: { verdict: "require_confirmation", risk_level: "medium", reason: "Needs a look.", rule_id: "r1" },
+      }],
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const agentCard = t.page.locator("article.task-card").filter({ hasText: "open notes" });
+    await agentCard.getByText("Agent", { exact: true }).waitFor();
+    await agentCard.getByText("Consequence: Needs a look.", { exact: true }).waitFor();
+    await agentCard.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+    assert.equal(t.state.streams?.at(-1)?.mode, "agent");
+    assert.equal(t.state.sent.some((item) => item[0] === "confirm" || item[0] === "execute"), false);
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    await t.page.getByRole("status").filter({ hasText: "Ask applies after this task finishes." }).waitFor();
+    assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Agent");
+    t.state.tasks.a = [task("agent-1", "cancelled", { mode: "agent", normalized_input: "open notes" })];
+    t.state.next = () => task("agent-1", "cancelled", { mode: "agent" });
+    await agentCard.getByRole("button", { name: "Cancel", exact: true }).click();
+    await t.page.getByLabel("Refresh").click();
+    await t.page.waitForFunction(() => document.querySelector('[aria-label="Composer mode"]')?.textContent === "Ask");
+    t.state.next = () => task("raised-1", "awaiting_confirmation", {
+      mode: "agent",
+      normalized_input: "what is saved",
+      summary: "A raised result.",
+      approval_id: "apr_raised-1",
+      approval_digest: "d",
+      approval_expires_at: new Date(Date.now() + 5 * 60000).toISOString(),
+      steps: [{ step_id: "s1", status: "pending" }],
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("what is saved");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("The result used Agent. Your selected mode stayed Ask.", { exact: true }).waitFor();
+    assert.equal(t.state.streams?.at(-1)?.mode, "ask");
+    assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Ask");
+    assert.equal(t.state.sent.some((item) => item[0] === "confirm" && item[1]?.approved !== false), false);
+    const raised = t.page.locator("article.task-card").filter({ hasText: "what is saved" });
+    await raised.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+    await raised.getByText("No tool result yet.", { exact: false }).first().waitFor();
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {

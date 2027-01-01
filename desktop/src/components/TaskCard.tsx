@@ -80,15 +80,15 @@ export function TaskCard({
   );
   const [editingRecipient, setEditingRecipient] = useState(false);
   const [recipientDraft, setRecipientDraft] = useState(
-    task.steps[0]?.proposal.recipient || "",
+    task.steps[0]?.proposal?.recipient || "",
   );
   const [copied, setCopied] = useState(false);
 
   const isMessage = task.steps.some(
-    (s) => s.proposal.action_type === "send_message",
+    (s) => s.proposal?.action_type === "send_message",
   );
   const hasAmbiguous = task.steps.some((s) =>
-    Boolean(s.proposal.parameters?.ambiguous_contacts),
+    Boolean(s.proposal?.parameters?.ambiguous_contacts),
   );
   const openChoice = task.layout?.targets.find((t) => !t.chosen);
   const mode = task.mode || "agent";
@@ -203,24 +203,24 @@ export function TaskCard({
           <ol>
             {task.steps.map((s) => (
               <li key={s.step_id}>
-                <strong>{s.proposal.summary}</strong>
-                {s.proposal.recipient && (
+                <strong>{s.proposal?.summary || copy.taskNoToolResult}</strong>
+                {s.proposal?.recipient && (
                   <span>{fillCopy(copy.taskRecipient, { name: s.proposal.recipient })}</span>
                 )}
-                {s.proposal.target_app && (
+                {s.proposal?.target_app && (
                   <span>{fillCopy(copy.taskTarget, { target: s.proposal.target_app })}</span>
                 )}
-                {s.proposal.target_path && (
+                {s.proposal?.target_path && (
                   <span>{fillCopy(copy.taskPath, { path: s.proposal.target_path })}</span>
                 )}
-                <span>{fillCopy(copy.taskAction, { action: s.proposal.action_type })}</span>
-                {safePayload(s.proposal.parameters) && (
-                  <span>{fillCopy(copy.taskPayload, { payload: safePayload(s.proposal.parameters) })}</span>
+                <span>{fillCopy(copy.taskAction, { action: s.proposal?.action_type || copy.taskNoToolResult })}</span>
+                {safePayload(s.proposal?.parameters) && (
+                  <span>{fillCopy(copy.taskPayload, { payload: safePayload(s.proposal?.parameters) })}</span>
                 )}
                 {s.decision?.reason && (
                   <span>{fillCopy(copy.taskConsequence, { reason: s.decision.reason })}</span>
                 )}
-                {s.proposal.action_type === "send_message" && (
+                {s.proposal?.action_type === "send_message" && (
                   <span role="status">{copy.taskExternalConsequence}</span>
                 )}
               </li>
@@ -323,8 +323,8 @@ export function TaskCard({
             {task.steps.map((s) => (
               <li key={s.step_id}>
                 <span className="step-status">{s.status}</span>{" "}
-                <strong>{s.proposal.action_type}</strong> —{" "}
-                {s.result_summary || s.proposal.summary}
+                <strong>{s.proposal?.action_type || copy.taskNoToolResult}</strong> —{" "}
+                {s.result_summary || s.proposal?.summary || copy.taskNoToolResult}
                 <div className="vayu-muted">
                   {fillCopy(copy.taskRuleRisk, {
                     rule: s.decision?.rule_id || "",
@@ -411,7 +411,7 @@ export function TaskCard({
         {isLatest &&
           task.status === "completed" &&
           task.reversible_entry_ids.length > 0 &&
-          task.steps.at(-1)?.proposal.action_type === "create_note" && (
+          task.steps.at(-1)?.proposal?.action_type === "create_note" && (
             <button type="button" onClick={onDeleteThatNote}>
               {copy.taskDeleteNote}
             </button>

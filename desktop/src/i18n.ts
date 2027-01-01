@@ -548,6 +548,8 @@ export interface Copy {
   ideaSearch: string;
   modeHelpAsk: string;
   modeHelpPlan: string;
+  modeHelpAgent: string;
+  modeNotUpgraded: string;
   modeHelpQuick: string;
   modeHelpReview: string;
   noResearchHosts: string;
@@ -1146,6 +1148,8 @@ const en: Copy = {
   ideaSearch: "Search the web",
   modeHelpAsk: "Read-only answers",
   modeHelpPlan: "Proposal only · no mutation",
+  modeHelpAgent: "Policy-gated actions",
+  modeNotUpgraded: "The result used {returned}. Your selected mode stayed {requested}.",
   modeHelpQuick: "List events · Show my calendar · Open Maps, Calendar or YouTube",
   modeHelpReview: "Review before sending",
   noResearchHosts: "None",
@@ -1746,6 +1750,8 @@ const enXA: Copy = {
   ideaSearch: "[Sèàrch thè wèb]",
   modeHelpAsk: "[Rèàd-önlý ànswèrs]",
   modeHelpPlan: "[Pröpösàl önlý · nö mütàtîön]",
+  modeHelpAgent: "[Pölîcý-gàtèd àctîöns]",
+  modeNotUpgraded: "[Thè rèsült üsèd {returned}. Ýöür sèlèctèd mödè stàyèd {requested}.]",
   modeHelpQuick: "[Lîst èvènts · Shöw mý càlèndàr · Öpèn Màps, Càlèndàr ör ÝöüTübè]",
   modeHelpReview: "[Rèvîèw bèförè sèndîng]",
   noResearchHosts: "[Nönè]",
@@ -2342,6 +2348,8 @@ const arXA: Copy = {
   ideaSearch: "ابحث في الويب",
   modeHelpAsk: "إجابات للقراءة فقط",
   modeHelpPlan: "اقتراح فقط · بلا تغيير",
+  modeHelpAgent: "إجراءات مقيدة بالسياسة",
+  modeNotUpgraded: "استخدمت النتيجة {returned}. بقي وضعك المحدد {requested}.",
   modeHelpQuick: "اعرض الأحداث · أظهر تقويمي · افتح الخرائط أو التقويم أو يوتيوب",
   modeHelpReview: "راجع قبل الإرسال",
   noResearchHosts: "لا يوجد",

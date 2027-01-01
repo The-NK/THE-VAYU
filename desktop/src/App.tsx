@@ -802,9 +802,17 @@ export function App() {
         if (mine !== signIn.current) return;
         retry.current = { text: "", id: "" };
         editingCorrection.current = false;
-      recognized.current = "";
-      setReviewingCorrection(false);
-      setHistory((old) => answered(old, result.task));
+        recognized.current = "";
+        setReviewingCorrection(false);
+        setHistory((old) => answered(old, result.task));
+        const returned = result.task.mode;
+        const rank = { ask: 0, research: 0, plan: 1, agent: 2 };
+        if (returned && (rank[returned] ?? 0) > (rank[requestMode] ?? 0)) {
+          notice(fillCopy(copy.modeNotUpgraded, {
+            returned: modeName(returned),
+            requested: modeName(requestMode),
+          }));
+        }
         measure(
           result.engine +
             " ms engine · " +
@@ -1380,9 +1388,11 @@ export function App() {
                     ? copy.modeHelpAsk
                     : mode === "plan"
                       ? copy.modeHelpPlan
-                      : voice.lang === "quick"
-                        ? copy.modeHelpQuick
-                        : copy.modeHelpReview}
+                      : mode === "agent"
+                        ? copy.modeHelpAgent
+                        : voice.lang === "quick"
+                          ? copy.modeHelpQuick
+                          : copy.modeHelpReview}
                 </small>
                 <span className="grow" />
                 <kbd>{copy.composerShortcuts}</kbd>
