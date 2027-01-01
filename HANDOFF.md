@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `1fa232dfef22569c1fa921b566e4bf857b6d9c73`. Appearance checks covered Light, Dark, and System, OS theme changes, text scale, density, contrast, reduced motion, focus rings, selected settings, reload persistence, and 130% overflow. Session-state passed 70. R16.01, R16.02, R16.03, R16.04, R16.05, R16.06, R16.08, and R16.09 are `IMPLEMENTED_NOT_VERIFIED`. R16.07 stays `NOT_RUN` because secondary color contrast was not fully measured. Agent A now has 1279 `NOT_RUN`, 99 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: R16.07, then hardware-independent voice and provider rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `95d70c13ddf43c171a97244cf1e660ae6aa54dc7`. Shell text, muted help text, and the selected settings button stayed at or above 4.5:1 in light and dark, with high contrast off and on. No custom color input was present. Session-state passed 71. R16.07 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1278 `NOT_RUN`, 100 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: provider settings and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 

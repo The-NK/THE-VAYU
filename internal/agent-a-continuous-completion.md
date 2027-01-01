@@ -162,6 +162,10 @@ Product `ab7c3408d1a31089ca8a6eee0493504ff277aae2` makes each of the 13 displaye
 
 Evidence `1fa232dfef22569c1fa921b566e4bf857b6d9c73` checked Light, Dark, and System, OS theme retention, text scale, density, reduced motion, focus and selected states, appearance reload, and 130% overflow. Session-state passed 70. R16.01, R16.02, R16.03, R16.04, R16.05, R16.06, R16.08, and R16.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R16.07 stays `NOT_RUN` because secondary color contrast was not fully measured. Agent A: 1279 `NOT_RUN`, 99 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Secondary contrast
+
+Evidence `95d70c13ddf43c171a97244cf1e660ae6aa54dc7` measured shell text, muted help text, and the selected settings button at or above 4.5:1 in light and dark, with high contrast off and on. No custom color input was present. Session-state passed 71. R16.07 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1278 `NOT_RUN`, 100 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is R16.07 secondary contrast, then provider settings. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is provider settings. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
