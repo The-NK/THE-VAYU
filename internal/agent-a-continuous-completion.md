@@ -194,6 +194,10 @@ Product `df34e95dcbdfa367c864997a7e17f08d9be790be` asks which contact, replaces 
 
 Product `b99b7536f358364fc538632fa085f5555a85e0bb` returns command-palette focus to the opener and follows an OS reduced-motion preference. Session-state checked roles, repeated keyboard order, dialog focus, 130 percent labels, focus contrast, status text, and a typed command. Session-state passed 78. Security-client passed 45. R21.01, R21.02, R21.03, R21.04, R21.05, R21.06, R21.07, and R21.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R21.09 stays `NOT_RUN`. Agent A: 1229 `NOT_RUN`, 149 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Responsive layout
+
+Product `688e9147780ca1c46cc1bb01bab25b9579b1feb4` keeps destinations and the composer reachable across checked window sizes, uses safe-area insets, formats reminder times with the display language, and keeps speech language independent. Session-state passed 79. Security-client passed 45. R22.01, R22.02, R22.03, R22.04, R22.06, R22.07, R22.08, and R22.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R22.05 stays `NOT_RUN`. Agent A: 1221 `NOT_RUN`, 157 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is responsive layout. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is the owner dashboard. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `688e9147780ca1c46cc1bb01bab25b9579b1feb4`. Phone, landscape, tablet, and desktop viewports kept the six destinations, Command, and Send reachable. Reminder times follow the display language. Speech language stayed independent of display language. Session-state passed 79. Security-client passed 45. R22.01, R22.02, R22.03, R22.04, R22.06, R22.07, R22.08, and R22.09 are `IMPLEMENTED_NOT_VERIFIED`. R22.05 stays `NOT_RUN`. Agent A now has 1221 `NOT_RUN`, 157 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: owner dashboard and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `b99b7536f358364fc538632fa085f5555a85e0bb`. The command palette returns focus to its opener after Escape. An OS reduced-motion preference is followed even when the saved toggle is off. Session-state checked roles, repeated keyboard order, dialog focus, 130 percent labels, focus contrast, status text, and a typed command. Session-state passed 78. Security-client passed 45. R21.01, R21.02, R21.03, R21.04, R21.05, R21.06, R21.07, and R21.08 are `IMPLEMENTED_NOT_VERIFIED`. R21.09 stays `NOT_RUN`. Agent A now has 1229 `NOT_RUN`, 149 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: responsive layout and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
