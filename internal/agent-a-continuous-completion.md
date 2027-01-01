@@ -278,6 +278,10 @@ Product `e921e557c1e7f21a3a8cd068ad2219766b9becf5` constrains Tauri command inpu
 
 Product `37077466873fcd42ec895df0a53bcacf02ba0cbe` refuses foreign native navigation. Session-state passed 94. Security-client passed 45. Cargo GNU passed 69 and ignored 38. R33.06, R34.04, and R34.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1134 `NOT_RUN`, 244 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Contrast, hit targets, and local profile
+
+Product `a5e221a7a7794f78634f7dddc24793a93fa1daa5` keeps disabled text readable. Session-state passed 97. Security-client passed 45. Android unit tests: 169/0/1. R03.08, R04.07, and R44.02 moved to `IMPLEMENTED_NOT_VERIFIED`. R44.01 and R44.03 stay `NOT_RUN`. Agent A: 1131 `NOT_RUN`, 247 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

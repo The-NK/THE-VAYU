@@ -102,7 +102,7 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | User documentation | R51.01, R51.02, R51.04, R51.08 | IMPLEMENTED_NOT_VERIFIED from docs/user-quick-start.md. R51.05 stays NOT_RUN. |
 | Capability boundaries | R02.01, R02.06 | IMPLEMENTED_NOT_VERIFIED from docs/capability-boundaries.md. |
 | Architecture | R02.02 | IMPLEMENTED_NOT_VERIFIED from the capability note. Native runtime soundness was not retested. |
-| Visual system | R03.01, R03.02, R03.03, R03.04, R03.05, R03.06, R03.07, R03.09, R04.01, R04.02, R04.03, R04.04, R04.05, R04.06, R04.08, R04.09 | IMPLEMENTED_NOT_VERIFIED. R03.08 and R04.07 stay NOT_RUN. |
+| Visual system | R03.01, R03.02, R03.03, R03.04, R03.05, R03.06, R03.07, R03.08, R03.09, R04.01, R04.02, R04.03, R04.04, R04.05, R04.06, R04.07, R04.08, R04.09 | IMPLEMENTED_NOT_VERIFIED. Android device rendering and native windows were not observed. |
 | Browser experience | R34.01, R34.02, R34.07, R34.08 | IMPLEMENTED_NOT_VERIFIED from session-state. R34.03, R34.04, R34.05, R34.06, and R34.09 stay NOT_RUN. |
 | Speech output | R27.01, R27.02, R27.03, R27.05, R27.06, R27.07 | IMPLEMENTED_NOT_VERIFIED from session-state. R27.04, R27.08, and R27.09 stay NOT_RUN. Audible playback was not measured. |
 | Device last seen and revoke | R35.06, R35.08 | IMPLEMENTED_NOT_VERIFIED from session-state. No phone completed pairing. |
@@ -118,12 +118,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Frontend lint | R49.01 | IMPLEMENTED_NOT_VERIFIED. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Remote GitHub Actions were not triggered. |
 | Tauri command boundary | R33.01, R33.02 | IMPLEMENTED_NOT_VERIFIED. Cargo GNU passed 68 and ignored 38. Native window was not launched. |
 | Mute, bridge, and engine binding | R33.06, R34.04, R34.06 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 94. Physical microphone, native webview, and actual backend were not observed. |
+| Contrast, hit targets, and local profile | R03.08, R04.07, R44.02 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 97. Android unit tests 169/0/1. R44.01 and R44.03 stay NOT_RUN. Android device rendering and native windows were not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | R04.07, R03.08, R44.02, then other Agent A lead rows that do not need a device | Mute, bridge, and engine binding are recorded. Native tray and phone pairing stay open. | Browser, unit, or build |
+| 1 | Remaining executable rows | R44.04, R44.05, R44.06, R44.07, R64.01, R64.02, R64.03, R64.04, R64.05, R64.06, R64.08, R64.09, then other Agent A lead rows that do not need a device | Contrast, hit targets, and the local profile are recorded. Native tray and phone pairing stay open. | Browser, unit, or build |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |

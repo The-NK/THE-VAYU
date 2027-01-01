@@ -323,6 +323,10 @@ Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops the previous micro
 
 Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resumes it, and releases the microphone on Stop and page hide. Session-state passed 88. Security-client passed 45. R25.01, R25.02, R25.03, and R25.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The stand-in stream is not a physical microphone.
 
+## Contrast, hit targets, and local profile
+
+Product head `a5e221a7a7794f78634f7dddc24793a93fa1daa5` keeps disabled and busy text on the secondary token. Session-state passed 97. Security-client passed 45. Android unit tests: 169/0/1, including the contrast token check. Light and dark text stayed at least 4.5:1, visible controls stayed hittable, and one Edge sample recorded 24 frames at p50 16 ms and p95 17 ms, heap 11999372 bytes, TaskDuration 0.03433 s, and ScriptDuration 0.015714 s. Production bundle `index-DfeFJg5s.js` is 182.73 kB. R03.08, R04.07, and R44.02 moved to `IMPLEMENTED_NOT_VERIFIED`. R44.01 and R44.03 stay `NOT_RUN`. Agent A now has 1131 `NOT_RUN`, 247 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Android device rendering, native windows, and representative-device startup were not observed.
+
 ## Mute, bridge, and engine binding
 
 Product head `37077466873fcd42ec895df0a53bcacf02ba0cbe` refuses native navigation away from the app origin. Session-state passed 94. Security-client passed 45. Cargo GNU passed 69 and ignored 38. Muting stopped a stand-in capture, a browser page could not call the native bridge, and pairing refused a remote plain HTTP engine without contacting it. R33.06, R34.04, and R34.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1134 `NOT_RUN`, 244 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The physical microphone, native webview, and actual backend were not observed.

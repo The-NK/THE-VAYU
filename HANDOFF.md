@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `a5e221a7a7794f78634f7dddc24793a93fa1daa5`. Disabled and busy text now uses the secondary color. Light and dark contrast stayed at least 4.5:1, visible controls stayed hittable, and one Edge sample recorded frame timing, heap, and CPU after palette use. Session-state passed 97. Security-client passed 45. Android unit tests: 169/0/1. Production bundle `index-DfeFJg5s.js` is 182.73 kB. R03.08, R04.07, and R44.02 moved to `IMPLEMENTED_NOT_VERIFIED`. R44.01 and R44.03 stay `NOT_RUN`. Agent A now has 1131 `NOT_RUN`, 247 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `37077466873fcd42ec895df0a53bcacf02ba0cbe`. Native navigation stays on the app origin. Muting stopped stand-in capture, a browser page could not call the native bridge, and remote plain HTTP pairing was refused. Session-state passed 94. Security-client passed 45. Cargo GNU passed 69 and ignored 38. R33.06, R34.04, and R34.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1134 `NOT_RUN`, 244 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
