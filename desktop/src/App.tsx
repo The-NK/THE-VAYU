@@ -86,6 +86,10 @@ const landscape = (
 
 type Tab = "command" | "live" | "audit" | "memory" | "security" | "settings";
 
+function safeAuditText(value: string) {
+  return value.replace(/\b(password|secret|token|credential|api[_-]?key)\s*[:=]\s*\S+/gi, "$1=[hidden]");
+}
+
 function reminderTime(item: ReminderItem) {
   const instant = new Date(item.due_at_utc);
   try {
@@ -1692,9 +1696,9 @@ export function App() {
                 >
                   <div>
                     <span className="vayu-pill">{entry.outcome}</span>{" "}
-                    <strong style={{ marginLeft: 8 }}>{entry.summary}</strong>
+                    <strong style={{ marginLeft: 8 }}>{safeAuditText(entry.summary)}</strong>
                     <div className="vayu-muted" style={{ marginTop: 4 }}>
-                      {entry.reason} · {entry.device}
+                      {entry.action_type} · {entry.verdict} · {safeAuditText(entry.reason)} · {entry.device}
                     </div>
                   </div>
                   {entry.reversible && (

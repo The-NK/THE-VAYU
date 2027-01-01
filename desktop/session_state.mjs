@@ -111,7 +111,8 @@ function fakeEngine(state) {
       if (state.diagnosticsFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = state.diagnostics ?? { version: "test", environment: "stand-in", request_id: "r1", checkpoint_ok: true, memory_enabled: true, task_count: 0, reminder_count: 0, calendar_event_count: 0, paired_device_count: 0, secrets_exposed: false, provider: {} };
     }
-    else if (["/reminders", "/audit"].includes(path)) body = [];
+    else if (path === "/reminders") body = [];
+    else if (path === "/audit") body = state.audit ?? [];
     else if (path === "/session/me") body = { account_id: state.account, role: "owner", scopes: [] };
     else if (path.endsWith("/cancel")) body = task(path.split("/")[2], "cancelled");
     else if (method === "PATCH" && /^\/tasks\/.+\/plan$/.test(path)) {
@@ -1799,6 +1800,30 @@ const cases = {
     assert.equal(t.state.sent.at(-1)[0], "plan");
     assert.equal(t.state.sent.at(-1)[1].recipient, "Alex");
     assert.equal(t.state.sent.some((item) => item[0] === "confirm"), false);
+    await t.context.close();
+  },
+
+  async "activity records the decision and hides a secret"() {
+    const t = await open({ a: [] });
+    t.state.audit = [{
+      entry_id: "aud_1",
+      timestamp: "2026-12-30T10:00:00Z",
+      device: "desktop",
+      action_type: "open_app",
+      summary: "Opened Notes. token=super-secret-value",
+      verdict: "allow",
+      risk_level: "low",
+      outcome: "approved",
+      reason: "User approved. password=hunter2",
+      reversible: false,
+    }];
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Activity", exact: true }).click();
+    await t.page.getByText("approved", { exact: true }).waitFor();
+    await t.page.getByText("Opened Notes. token=[hidden]", { exact: true }).waitFor();
+    await t.page.getByText("open_app · allow · User approved. password=[hidden] · desktop", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("super-secret-value", { exact: false }).count(), 0);
+    assert.equal(await t.page.getByText("hunter2", { exact: false }).count(), 0);
     await t.context.close();
   },
 
