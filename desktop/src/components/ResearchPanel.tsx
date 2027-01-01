@@ -14,11 +14,235 @@ import {
   XCircle,
 } from "lucide-react";
 import { sessionAuthorization, sessionEpoch, sessionToken, vayuApi } from "../api/client";
+import { displayLocale } from "../voice";
 import type {
   FetchedUrlResult,
   ResearchProviderCapabilities,
   ResearchResult,
 } from "../types";
+
+type ResearchCopy = {
+  groundedResearch: string;
+  heading: string;
+  ssrfBadge: string;
+  providerAvailability: string;
+  webSearchEnabled: string;
+  webSearchOff: string;
+  researchQuery: string;
+  queryPlaceholder: string;
+  researchPreset: string;
+  quick: string;
+  standard: string;
+  deep: string;
+  domainFilter: string;
+  domainPlaceholder: string;
+  freshnessFilter: string;
+  anyDate: string;
+  last30: string;
+  lastYear: string;
+  search: string;
+  cancel: string;
+  publicUrl: string;
+  urlPlaceholder: string;
+  reading: string;
+  readUrl: string;
+  urlPreview: string;
+  close: string;
+  answer: string;
+  revision: string;
+  cached: string;
+  conflict: string;
+  outline: string;
+  note: string;
+  retrievedEvidence: string;
+  hideDrawer: string;
+  showDrawer: string;
+  resynthesize: string;
+  noCitations: string;
+  evidenceDrawer: string;
+  opened: string;
+  pinned: string;
+  excluded: string;
+  quarantined: string;
+  published: string;
+  openedAt: string;
+  pin: string;
+  unpin: string;
+  include: string;
+  exclude: string;
+  source: string;
+  stopNotice: string;
+  unavailableNotice: string;
+};
+
+const RESEARCH_EN: ResearchCopy = {
+  groundedResearch: "Grounded Research",
+  heading: "Grounded live research",
+  ssrfBadge: "SSRF-guarded · HTTPS only",
+  providerAvailability: "Search provider availability",
+  webSearchEnabled: "General web search enabled",
+  webSearchOff: "General web search: not configured",
+  researchQuery: "Research query",
+  queryPlaceholder: "Search verified sources (e.g. Python programming language)",
+  researchPreset: "Research preset",
+  quick: "Quick (2)",
+  standard: "Standard (4)",
+  deep: "Deep (outline)",
+  domainFilter: "Domain filter",
+  domainPlaceholder: "Domain (e.g. wikipedia.org)",
+  freshnessFilter: "Freshness filter",
+  anyDate: "Any date",
+  last30: "Last 30 days",
+  lastYear: "Last year",
+  search: "Search",
+  cancel: "Cancel",
+  publicUrl: "Public HTTPS URL",
+  urlPlaceholder: "Or read a public HTTPS doc URL directly (e.g. https://docs.python.org/3/)",
+  reading: "Reading…",
+  readUrl: "Read URL",
+  urlPreview: "Retrieved URL preview",
+  close: "Close",
+  answer: "Answer",
+  revision: "rev",
+  cached: "cached",
+  conflict: "conflict detected",
+  outline: "Outline:",
+  note: "Note:",
+  retrievedEvidence: "Retrieved evidence",
+  hideDrawer: "Hide evidence drawer",
+  showDrawer: "Show evidence drawer",
+  resynthesize: "Re-synthesize",
+  noCitations: "No verified citations returned.",
+  evidenceDrawer: "Evidence drawer",
+  opened: "opened",
+  pinned: "pinned",
+  excluded: "excluded",
+  quarantined: "quarantined",
+  published: "Published:",
+  openedAt: "Opened:",
+  pin: "Pin",
+  unpin: "Unpin",
+  include: "Include",
+  exclude: "Exclude",
+  source: "Source",
+  stopNotice: "Stopped waiting. A late result will be ignored.",
+  unavailableNotice: "Search provider unavailable. No fabricated answer generated.",
+};
+
+const RESEARCH_COPY: Record<string, ResearchCopy> = {
+  en: RESEARCH_EN,
+  "en-XA": {
+    groundedResearch: "[Gröündèd Rèsèàrch]",
+    heading: "[Gröündèd lîvè rèsèàrch]",
+    ssrfBadge: "[SSRF-güàrdèd · HTTPS önlý]",
+    providerAvailability: "[Sèàrch prövîdèr àvàîlàbîlîtý]",
+    webSearchEnabled: "[Gènèràl wèb sèàrch ènàblèd]",
+    webSearchOff: "[Gènèràl wèb sèàrch: nöt cönfîgürèd]",
+    researchQuery: "[Rèsèàrch qüèrý]",
+    queryPlaceholder: "[Sèàrch vèrîfîèd söürcès (è.g. Pýthön prögràmmîng làngüàgè)]",
+    researchPreset: "[Rèsèàrch prèsèt]",
+    quick: "[Qüìck (2)]",
+    standard: "[Stàndàrd (4)]",
+    deep: "[Dèèp (öütlînè)]",
+    domainFilter: "[Dömàîn fîltèr]",
+    domainPlaceholder: "[Dömàîn (è.g. wîkîpèdîà.örg)]",
+    freshnessFilter: "[Frèshnèss fîltèr]",
+    anyDate: "[Àný dàtè]",
+    last30: "[Làst 30 dàýs]",
+    lastYear: "[Làst ýèàr]",
+    search: "[Sèàrch nöw]",
+    cancel: "[Càncèl wàît]",
+    publicUrl: "[Püblîc HTTPS URL]",
+    urlPlaceholder: "[Ör rèàd à püblîc HTTPS döc URL dîrèctlý]",
+    reading: "[Rèàdîng…]",
+    readUrl: "[Rèàd URL nöw]",
+    urlPreview: "[Rètrîèvèd URL prèvîèw]",
+    close: "[Clösè]",
+    answer: "[Ànswèr]",
+    revision: "[rèv]",
+    cached: "[càchèd]",
+    conflict: "[cönflîct dètèctèd]",
+    outline: "[Öütlînè:]",
+    note: "[Nötè:]",
+    retrievedEvidence: "[Rètrîèvèd èvîdèncè]",
+    hideDrawer: "[Hîdè èvîdèncè dràwèr]",
+    showDrawer: "[Shöw èvîdèncè dràwèr]",
+    resynthesize: "[Rè-sýnthèsîzè]",
+    noCitations: "[Nö vèrîfîèd cîtàtîöns rètürnèd.]",
+    evidenceDrawer: "[Èvîdèncè dràwèr]",
+    opened: "[öpènèd]",
+    pinned: "[pînnèd]",
+    excluded: "[èxclüdèd]",
+    quarantined: "[qüàràntînèd]",
+    published: "[Püblîshèd:]",
+    openedAt: "[Öpènèd:]",
+    pin: "[Pîn]",
+    unpin: "[Ünpîn]",
+    include: "[Înclüdè]",
+    exclude: "[Èxclüdè]",
+    source: "[Söürcè]",
+    stopNotice: "[Stöppèd wàîtîng. À làtè rèsült wîll bè îgnörèd.]",
+    unavailableNotice: "[Sèàrch prövîdèr ünàvàîlàblè. Nö fàbrîcàtèd ànswèr gènèràtèd.]",
+  },
+  // Layout-test catalog text, not a verified translation.
+  "ar-XA": {
+    groundedResearch: "بحث موثق",
+    heading: "بحث مباشر موثق",
+    ssrfBadge: "محمي من SSRF · HTTPS فقط",
+    providerAvailability: "توفر مزود البحث",
+    webSearchEnabled: "بحث الويب العام مفعّل",
+    webSearchOff: "بحث الويب العام: غير مضبوط",
+    researchQuery: "استعلام البحث",
+    queryPlaceholder: "ابحث في مصادر موثقة",
+    researchPreset: "إعداد البحث",
+    quick: "سريع (2)",
+    standard: "قياسي (4)",
+    deep: "عميق (مخطط)",
+    domainFilter: "مرشح النطاق",
+    domainPlaceholder: "النطاق",
+    freshnessFilter: "مرشح الحداثة",
+    anyDate: "أي تاريخ",
+    last30: "آخر 30 يوماً",
+    lastYear: "العام الماضي",
+    search: "بحث",
+    cancel: "إلغاء الانتظار",
+    publicUrl: "رابط HTTPS عام",
+    urlPlaceholder: "أو اقرأ رابط مستند HTTPS عام مباشرة",
+    reading: "جارٍ القراءة…",
+    readUrl: "قراءة الرابط",
+    urlPreview: "معاينة الرابط المسترجع",
+    close: "إغلاق",
+    answer: "الإجابة",
+    revision: "مراجعة",
+    cached: "مخزن",
+    conflict: "تعارض مكتشف",
+    outline: "المخطط:",
+    note: "ملاحظة:",
+    retrievedEvidence: "الأدلة المسترجعة",
+    hideDrawer: "إخفاء درج الأدلة",
+    showDrawer: "إظهار درج الأدلة",
+    resynthesize: "إعادة الصياغة",
+    noCitations: "لم تُرجع استشهادات موثقة.",
+    evidenceDrawer: "درج الأدلة",
+    opened: "مفتوح",
+    pinned: "مثبت",
+    excluded: "مستبعد",
+    quarantined: "معزول",
+    published: "نُشر:",
+    openedAt: "فُتح:",
+    pin: "تثبيت",
+    unpin: "إلغاء التثبيت",
+    include: "تضمين",
+    exclude: "استبعاد",
+    source: "المصدر",
+    stopNotice: "توقف الانتظار. سيتم تجاهل النتيجة المتأخرة.",
+    unavailableNotice: "مزود البحث غير متاح. لم يتم إنشاء إجابة مختلقة.",
+  },
+};
+
+function researchCopy() {
+  return RESEARCH_COPY[displayLocale()] || RESEARCH_EN;
+}
 
 const FILTER_KEY = "vayu.research.filters.v1";
 const ENGINE = import.meta.env.VITE_VAYU_ENGINE_URL || "http://127.0.0.1:8420";
@@ -147,6 +371,7 @@ interface Props {
 }
 
 export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
+  const copy = researchCopy();
   const [query, setQuery] = useState(initialQuery);
   const [preset, setPreset] = useState<"quick" | "standard" | "deep">("standard");
   const [domainFilter, setDomainFilter] = useState(() => {
@@ -243,7 +468,7 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
       setExcludedIds(res.excluded_source_ids || []);
       setDrawerOpen(true);
       if (res.status === "unavailable") {
-        onNotice("Search provider unavailable. No fabricated answer generated.");
+        onNotice(researchCopy().unavailableNotice);
       }
     } catch (err) {
       if (gen !== searchGen.current || abort.signal.aborted || isAbort(err)) return;
@@ -334,26 +559,26 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
       synthAbort.current?.abort();
       synthAbort.current = null;
     }
-    onNotice("Stopped waiting. A late result will be ignored.");
+    onNotice(researchCopy().stopNotice);
   }
 
   return (
-    <section className="vayu-card research-panel" aria-label="Grounded Research">
+    <section className="vayu-card research-panel" aria-label={copy.groundedResearch}>
       <div className="row" style={{ marginBottom: 4 }}>
         <Globe aria-hidden="true" />
-        <h2 style={{ margin: 0 }}>Grounded live research</h2>
+        <h2 style={{ margin: 0 }}>{copy.heading}</h2>
         <span className="grow" />
-        <span className="badge">SSRF-guarded · HTTPS only</span>
+        <span className="badge">{copy.ssrfBadge}</span>
       </div>
 
       {caps && (
-        <div className="review-box" role="status" aria-label="Search provider availability">
+        <div className="review-box" role="status" aria-label={copy.providerAvailability}>
           <div className="row">
             <Info aria-hidden="true" />
             <strong>
               {caps.general_web_search_enabled
-                ? "General web search enabled"
-                : "General web search: not configured"}
+                ? copy.webSearchEnabled
+                : copy.webSearchOff}
             </strong>
             <span className="badge">{caps.active_scope.replaceAll("_", " ")}</span>
           </div>
@@ -369,45 +594,45 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
         <div className="row">
           <input
             type="search"
-            aria-label="Research query"
-            placeholder="Search verified sources (e.g. Python programming language)"
+            aria-label={copy.researchQuery}
+            placeholder={copy.queryPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             required
             style={{ flex: 1 }}
           />
           <select
-            aria-label="Research preset"
+            aria-label={copy.researchPreset}
             value={preset}
             onChange={(e) => setPreset(e.target.value as "quick" | "standard" | "deep")}
           >
-            <option value="quick">Quick (2)</option>
-            <option value="standard">Standard (4)</option>
-            <option value="deep">Deep (outline)</option>
+            <option value="quick">{copy.quick}</option>
+            <option value="standard">{copy.standard}</option>
+            <option value="deep">{copy.deep}</option>
           </select>
           <input
             type="text"
-            aria-label="Domain filter"
-            placeholder="Domain (e.g. wikipedia.org)"
+            aria-label={copy.domainFilter}
+            placeholder={copy.domainPlaceholder}
             value={domainFilter}
             onChange={(e) => setDomainFilter(e.target.value)}
             style={{ width: 165 }}
           />
           <select
-            aria-label="Freshness filter"
+            aria-label={copy.freshnessFilter}
             value={freshnessDays}
             onChange={(e) => setFreshnessDays(e.target.value)}
           >
-            <option value="">Any date</option>
-            <option value="30">Last 30 days</option>
-            <option value="365">Last year</option>
+            <option value="">{copy.anyDate}</option>
+            <option value="30">{copy.last30}</option>
+            <option value="365">{copy.lastYear}</option>
           </select>
           <button type="submit" className="primary" disabled={loading}>
-            Search
+            {copy.search}
           </button>
           {loading && (
             <button type="button" onClick={cancelActive}>
-              <Square aria-hidden="true" /> Cancel
+              <Square aria-hidden="true" /> {copy.cancel}
             </button>
           )}
         </div>
@@ -418,26 +643,26 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
           <Link2 aria-hidden="true" />
           <input
             type="url"
-            aria-label="Public HTTPS URL"
-            placeholder="Or read a public HTTPS doc URL directly (e.g. https://docs.python.org/3/)"
+            aria-label={copy.publicUrl}
+            placeholder={copy.urlPlaceholder}
             value={directUrl}
             onChange={(e) => setDirectUrl(e.target.value)}
             style={{ flex: 1 }}
           />
           <button type="submit" disabled={fetchingUrl || !directUrl.trim()}>
-            {fetchingUrl ? "Reading…" : "Read URL"}
+            {fetchingUrl ? copy.reading : copy.readUrl}
           </button>
         </div>
       </form>
 
       {fetchedDoc && (
-        <div className="review-box" aria-label="Retrieved URL preview">
+        <div className="review-box" aria-label={copy.urlPreview}>
           <div className="row">
             <strong>{fetchedDoc.title || fetchedDoc.url}</strong>
             <span className="badge">{fetchedDoc.retrieval_status}</span>
             <span className="grow" />
             <button type="button" onClick={() => setFetchedDoc(null)}>
-              Close
+              {copy.close}
             </button>
           </div>
           {fetchedDoc.error ? (
@@ -457,28 +682,28 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
               ) : (
                 <AlertTriangle aria-hidden="true" />
               )}
-              <strong>Answer</strong>
+              <strong>{copy.answer}</strong>
               <span className="badge">{result.status}</span>
-              <span className="badge">rev {result.revision_id || 1}</span>
-              {result.cached && <span className="badge">cached</span>}
-              {result.conflict_detected && <span className="badge">conflict detected</span>}
+              <span className="badge">{copy.revision} {result.revision_id || 1}</span>
+              {result.cached && <span className="badge">{copy.cached}</span>}
+              {result.conflict_detected && <span className="badge">{copy.conflict}</span>}
             </div>
             <p>{result.answer.text}</p>
             {result.outline && result.outline.length > 0 && (
               <div className="vayu-muted" style={{ fontSize: 12 }}>
-                <strong>Outline:</strong> {result.outline.join(" · ")}
+                <strong>{copy.outline}</strong> {result.outline.join(" · ")}
               </div>
             )}
             {result.uncertainty_note && (
               <p className="vayu-muted">
-                <strong>Note:</strong> {result.uncertainty_note}
+                <strong>{copy.note}</strong> {result.uncertainty_note}
               </p>
             )}
           </div>
 
           <div className="row" style={{ marginTop: 12 }}>
             <h3 style={{ margin: 0 }}>
-              Retrieved evidence ({result.evidence.length})
+              {copy.retrievedEvidence} ({result.evidence.length})
             </h3>
             <span className="grow" />
             <button
@@ -487,22 +712,22 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
               onClick={() => setDrawerOpen((v) => !v)}
             >
               {drawerOpen ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-              {drawerOpen ? "Hide evidence drawer" : "Show evidence drawer"}
+              {drawerOpen ? copy.hideDrawer : copy.showDrawer}
             </button>
             <button
               type="button"
               disabled={loading}
               onClick={() => void resynthesize(pinnedIds, excludedIds)}
             >
-              <RefreshCw aria-hidden="true" /> Re-synthesize
+              <RefreshCw aria-hidden="true" /> {copy.resynthesize}
             </button>
           </div>
 
           {drawerOpen && (
             result.evidence.length === 0 ? (
-              <p className="vayu-muted">No verified citations returned.</p>
+              <p className="vayu-muted">{copy.noCitations}</p>
             ) : (
-              <div className="evidence-list" aria-label="Evidence drawer">
+              <div className="evidence-list" aria-label={copy.evidenceDrawer}>
                 {result.evidence.map((ev, idx) => {
                   const sid = ev.source_id || String(idx);
                   const isPinned = pinnedIds.includes(sid);
@@ -517,16 +742,16 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
                         <strong>{ev.title}</strong>
                         <span className="grow" />
                         <span className="badge">{ev.domain}</span>
-                        {ev.retrieval_status === "opened" && <span className="badge">opened</span>}
-                        {isPinned && <span className="badge">pinned</span>}
-                        {isExcluded && <span className="badge">excluded</span>}
-                        {ev.quarantined && <span className="badge">quarantined</span>}
+                        {ev.retrieval_status === "opened" && <span className="badge">{copy.opened}</span>}
+                        {isPinned && <span className="badge">{copy.pinned}</span>}
+                        {isExcluded && <span className="badge">{copy.excluded}</span>}
+                        {ev.quarantined && <span className="badge">{copy.quarantined}</span>}
                       </div>
                       <p className="vayu-muted">{ev.snippet}</p>
                       <div className="row" style={{ fontSize: 12 }}>
-                        <span>Published: {new Date(ev.published_at).toLocaleDateString()}</span>
+                        <span>{copy.published} {new Date(ev.published_at).toLocaleDateString()}</span>
                         {ev.retrieved_at && (
-                          <span>Opened: {new Date(ev.retrieved_at).toLocaleString()}</span>
+                          <span>{copy.openedAt} {new Date(ev.retrieved_at).toLocaleString()}</span>
                         )}
                         <button
                           type="button"
@@ -539,7 +764,7 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
                             setExcludedIds(nextE);
                           }}
                         >
-                          <Pin aria-hidden="true" /> {isPinned ? "Unpin" : "Pin"}
+                          <Pin aria-hidden="true" /> {isPinned ? copy.unpin : copy.pin}
                         </button>
                         <button
                           type="button"
@@ -552,11 +777,11 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
                             setPinnedIds(nextP);
                           }}
                         >
-                          <XCircle aria-hidden="true" /> {isExcluded ? "Include" : "Exclude"}
+                          <XCircle aria-hidden="true" /> {isExcluded ? copy.include : copy.exclude}
                         </button>
                         <span className="grow" />
                         <a href={ev.url} target="_blank" rel="noreferrer">
-                          Source <ExternalLink aria-hidden="true" />
+                          {copy.source} <ExternalLink aria-hidden="true" />
                         </a>
                       </div>
                     </article>

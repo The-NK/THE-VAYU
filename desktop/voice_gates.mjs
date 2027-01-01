@@ -1495,6 +1495,79 @@ try {
   }
 
   {
+    let release;
+    const hold = new Promise((r) => {
+      release = r;
+    });
+    const extra = {
+      holdResearch: hold,
+      researchResult: {
+        research_id: "res_locale",
+        query: "stub",
+        source_mode: "live_wikipedia",
+        status: "unavailable",
+        filters: { domain: "", freshness_days: null },
+        answer: {
+          text: "unavailable research answer",
+          grounded: false,
+          claim_verification: { verified_numbers: [], unverified_numbers: [] },
+        },
+        evidence: [],
+        conflict_detected: false,
+        injection_quarantined_count: 0,
+        retrieved_at: "2026-12-31T00:00:00Z",
+        cached: false,
+      },
+      cancelPosts: 0,
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").waitFor();
+    await page.getByRole("button", { name: "Read URL", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByLabel("Display language").selectOption("en-XA");
+    await page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
+    await page.getByRole("button", { name: "[Rèsèàrch (wèb)]", exact: true }).click();
+    await page.getByLabel("[Rèsèàrch qüèrý]").waitFor();
+    assert.equal(await page.getByLabel("Research query").count(), 0);
+    await page.getByLabel("[Rèsèàrch qüèrý]").fill("locale query");
+    await page.getByRole("button", { name: "[Sèàrch nöw]", exact: true }).click();
+    await page.getByRole("button", { name: "[Càncèl wàît]", exact: true }).click();
+    await page.getByRole("alert").waitFor();
+    assert.equal(
+      await page.getByRole("alert").innerText(),
+      "[Stöppèd wàîtîng. À làtè rèsült wîll bè îgnörèd.]",
+    );
+    release();
+    extra.holdResearch = null;
+    await page.getByLabel("[Rèsèàrch qüèrý]").fill("unavailable query");
+    await page.getByRole("button", { name: "[Sèàrch nöw]", exact: true }).click();
+    await page.getByRole("alert").filter({
+      hasText: "[Sèàrch prövîdèr ünàvàîlàblè. Nö fàbrîcàtèd ànswèr gènèràtèd.]",
+    }).waitFor();
+    await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+    await page.getByLabel("[Dîsplày làngüàgè]").selectOption("ar-XA");
+    await page.getByRole("button", { name: "المساعد", exact: true }).click();
+    await page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "بحث", exact: true }).click();
+    await page.getByLabel("استعلام البحث").waitFor();
+    assert.equal(await page.getByLabel("Research query").count(), 0);
+    await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
+    await page.getByLabel("لغة العرض").selectOption("en");
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").waitFor();
+    await page.getByRole("button", { name: "Read URL", exact: true }).waitFor();
+    assert.equal(extra.cancelPosts, 0);
+    passed.push("display locale changes research labels and stop notices");
+    await page.close();
+  }
+
+  {
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on("dialog", (d) => d.accept());
