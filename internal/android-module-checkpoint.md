@@ -4,9 +4,9 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 
 - Worker branch: `cursor/android-overlay-lifecycle-be14`
 - Worktree: `C:\agent\worktrees\a-android-be14`
-- Inspected head: `1ccbe2dbd6cbdf7215c13d19cb7d310327a384b3`
+- Inspected head: `f8633335d6adf09015b2f9848de827f6ac269992`
 - Base commit: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Package: A6 Android lifecycle
+- Package: A7 Android lifecycle
 - AT-306 inspection commit: `9bcde3f9df757d88bd2122d8b38ba9876e9dadcf`
 - Permission/follow session product commit: `1f61b111f1a672a7a205d27ef0b5fef358936279`
 - Routines/memory failed-read product commit: `912bea6153fd0294a847c9259a972bedecfd7bfd`
@@ -41,6 +41,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 - A lost `/commands` reply stays an honest unverified stub; a later successful retry drops that stub
 - An unreadable cancel, undo, window choice, verify, command, confirmation, plan, task read, or task list keeps shown work
 - An unreadable command stays the `offline_` `UNCERTAIN` stub
+- An unreadable `/memory` or `/security/status` body keeps shown memory and security status
 
 ## Prioritized backlog
 
@@ -59,7 +60,8 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 | P1 | A19 | R139.05 | On `cd96abe`, a lost `/commands` reply built an `offline_` `UNCERTAIN` stub. That stub did not clear a previously shown card and did not invent completion. A later successful retry of the same command left the invented stub beside the engine result. | Failed-reply stub kept as the honest unverified result. Fixed in `35ec8c5`: retry now drops the stub for that command. |
 | P1 | A20 | R139.05 | On `72b8ee6`, a 200 cancel, undo, window choice, or verify body with no `task_id` or `status` was parsed as a failed task with an empty id. `update()` then prepended that invented card. | Integrated before A5. Those replies now require HTTP success plus a task id and status. |
 | P1 | A21 | R139.05 | On `7f9e2ca`, `submitCommand`, `fetchTask`, `fetchTasks`, `resolveConfirmation`, and `executePlan` still called `parseTaskSession()` directly. A 200 body with no task id became a failed card with an empty id. | Integrated before A6. Those paths now require a named task id and status. An unreadable command stays the `offline_` `UNCERTAIN` stub. |
-| P1 | A22 | R139.05 | On `1ccbe2d`, a successful `/memory` body of `{}` became an empty list, and a successful `/security/status` body of `{}` became a default dashboard. `refreshDashboard()` and `refreshAuditAndSecurity()` then replaced shown memory and security status because the result was not null. | Fixed in this slice. An unreadable or incomplete successful body keeps the shown state. A successful empty memory list that names the memory arrays still clears the list. A 401 still signs out. |
+| P1 | A22 | R139.05 | On `1ccbe2d`, a successful `/memory` body of `{}` became an empty list, and a successful `/security/status` body of `{}` became a default dashboard. | Integrated before A7. An unreadable or incomplete successful body keeps the shown state. |
+| P1 | A23 | R19.03, R29.09, R139.05 | On `f863333`, `pair()` stored a blank or whitespace session token, and `paired()` was true whenever `sessionToken` was not null. The UI then claimed a live session. | Fixed in this slice. A missing or blank token does not claim paired. A 401 or rejected pairing stays unpaired. A valid non-empty token still pairs. |
 | P1 | A4 | R10.06, EXEC-176 | Overlay placement ignored density, insets, IME, rotation, and drag. | Fixed in `6d0e012` in code. Drag/rotation still need a device. |
 | P1 | A5 | R139.03, R139.04 | Show/Stop used background-unsafe `startService`. | Fixed in `6d0e012`. Device observation remains open. |
 | P1 | A6 | R10.02, R139.01 | Overlay grant jumped to system settings with no in-context explanation. | Fixed in `6b29577`. Dialog appearance needs a device. |
@@ -69,23 +71,25 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 | P2 | A9 | R10.03 | Overlay had Stop, not a separate Hide that keeps the service. | Fixed in `63430fe`. Device observation remains open. |
 | P2 | A10 | R10.09, R32.07, R139.09, AT-046..049, AT-156 | Device/emulator overlay traces are unobserved. | Blocked: no usable Android virtualization on this VM |
 
-## A6 inspection on `1ccbe2d`
+## A7 inspection on `f863333`
 
-Worktree was already clean at `1ccbe2dbd6cbdf7215c13d19cb7d310327a384b3`. No further reset was required.
+Worktree was already clean at `f8633335d6adf09015b2f9848de827f6ac269992`. No further reset was required.
 
-### Failed reads already kept shown state
+### Missing token, 401, and a valid token
 
-A disconnect during `GET /memory` or `GET /security/status` already returned null. `refreshDashboard()` kept the previously shown memory list, and `refreshAuditAndSecurity()` kept the previously shown security dashboard. A 401 on those reads still dropped the token in the HTTPS interceptor. `refreshDashboard()` then signed out.
+A successful pairing body of `{}` already failed before storing a token, because `getValue("token")` threw and `pair()` returned `UNREACHABLE`. The repository stayed unpaired.
 
-### Genuine unreadable-success defect
+A 401 pairing reply still threw in the HTTPS interceptor before the body was stored. `pair()` returned `REJECTED`, and the repository stayed unpaired even when the 401 body named a token.
 
-`readMemorySummary()` treated a missing `preferences`, `contacts`, or `projects` key as an empty contribution. A successful body of `{}` therefore returned an empty list, not null. `refreshDashboard()` wrote that empty list and cleared the previously shown memory item.
+A valid non-empty token still returned `PAIRED` and made `paired()` true.
 
-`readSecurityStatus()` defaulted missing fields to false and zero. A successful body of `{}` therefore returned `SecurityDashboardUi()` with `sandboxActive=false`, `memoryEncrypted=false`, `hardBlocksActive=0`, and `blockedAttemptsLogged=0`. `refreshAuditAndSecurity()` wrote that dashboard and replaced the previously shown true and nonzero values.
+### Genuine blank-token defect
 
-Inspection tests on the unrepaired tree failed in both of those cases. A successful empty memory body that named `preferences`, `contacts`, and `projects` as empty arrays still cleared the list, which remains the correct empty-engine result. A 401 memory body of `{}` still signed out.
+`pair()` stored `obj.getValue("token").jsonPrimitive.content` with no trim or empty check. `paired()` returned true whenever `sessionToken` was not null. An empty string is not null, so a successful body `{"token":""}` or `{"token":"   "}` stored a blank token, returned `PAIRED`, and left `paired()` true. `CommandViewModel.pair()` then set the UI paired and refreshed the dashboard.
 
-Repair: `readMemorySummary()` now returns null unless the successful body names at least one memory array. `readSecurityStatus()` now returns null unless the successful body names sandbox, encryption, hard-block, and blocked-attempt fields. An unreadable or incomplete successful body keeps the shown state. A later complete read can still replace it.
+Inspection tests on the unrepaired tree failed for the blank token, the whitespace token, and the UI blank-token case.
+
+Repair: `pair()` now trims the token and returns `REJECTED` without storing it when the trimmed value is empty. `paired()` is true only for a non-blank token. A valid non-empty token is stored after trim and still pairs.
 
 ## AT-306 inspection kept
 
@@ -99,16 +103,16 @@ No product change for listening. Capture still cannot survive a hidden main wind
 
 Decision: do not add a notification action that stops listening. Listening cannot start while `MainActivity` is not visible, and any capture that began in the main window is cancelled as soon as that window hides. AT-306 was not marked verified. Device microphone evidence was not collected. Device evidence stays blocked.
 
-Files inspected this slice: `VayuRepository.kt`, `CommandViewModel.kt`, `MainActivity.kt`, `SessionRestoreTest.kt`.
+Files inspected this slice: `VayuRepository.kt`, `CommandViewModel.kt`, `MainActivity.kt`, `EnginePairingTest.kt`.
 
 ## Tests
 
 Command: `android\gradlew.bat testDebugUnitTest --offline --rerun-tasks` in `C:\agent\worktrees\a-android-be14`
 
-- Result after this slice: **133 tests, 0 failures, 1 skipped** (`EnginePairingTest.liveEngine` without `VAYU_LIVE_LINK`)
-- Existing 129 tests preserved, including the expected liveEngine skip
+- Result after this slice: **139 tests, 0 failures, 1 skipped** (`EnginePairingTest.liveEngine` without `VAYU_LIVE_LINK`)
+- Existing 133 tests preserved, including the expected liveEngine skip
 - The existing 15 second follow-disconnect wait was not changed. `prolongedFollowDisconnectIsLabeledAndLaterUsesTheEngineResult` passed
-- New coverage this slice: a successful `/memory` body of `{}` keeps shown memory; named empty memory arrays may clear the list; a successful `/security/status` body of `{}` keeps the shown dashboard; a 401 memory read still signs out
+- New coverage this slice: blank and whitespace pairing tokens stay unpaired; a missing token stays unpaired; a 401 pairing stays unpaired; a valid non-empty token still pairs; a blank token leaves the UI unpaired
 - AT-306 finding kept. No overlay Stop-listening action was added.
 
 Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and device were not re-probed.
@@ -121,4 +125,4 @@ Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and de
 
 ## Resume
 
-Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding: capture still ends in `MainActivity.onStop()`. Hardware-independent A6 repair on `1ccbe2d` rejects an unreadable `/memory` or `/security/status` body so shown memory and security status stay. Remaining work is device observation (A10) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime. Release stays **NOT READY**.
+Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding: capture still ends in `MainActivity.onStop()`. Hardware-independent A7 repair on `f863333` rejects a missing or blank pairing token so the client does not claim a live session. Remaining work is device observation (A10) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime. Release stays **NOT READY**.

@@ -613,4 +613,68 @@ class EnginePairingTest {
             println("${done.status} $command -> ${done.summary}")
         }
     }
+
+    @Test
+    fun blankPairingTokenDoesNotClaimALiveSession() {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setBody("""{"token":""}"""))
+        val repository = VayuRepository().apply { use(endpoint()) }
+        val result = runBlocking { repository.pair("code", "owner") }
+        assertNotEquals(PairResult.PAIRED, result)
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun whitespacePairingTokenDoesNotClaimALiveSession() {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setBody("""{"token":"   "}"""))
+        val repository = VayuRepository().apply { use(endpoint()) }
+        val result = runBlocking { repository.pair("code", "owner") }
+        assertNotEquals(PairResult.PAIRED, result)
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun missingPairingTokenDoesNotClaimALiveSession() {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setBody("{}"))
+        val repository = VayuRepository().apply { use(endpoint()) }
+        val result = runBlocking { repository.pair("code", "owner") }
+        assertNotEquals(PairResult.PAIRED, result)
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun rejectedPairingStaysUnpaired() {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"token":"should-not-store"}"""))
+        val repository = VayuRepository().apply { use(endpoint()) }
+        assertEquals(PairResult.REJECTED, runBlocking { repository.pair("code", "owner") })
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun validNonEmptyTokenStillPairs() {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setBody("""{"token":"live-token"}"""))
+        val repository = VayuRepository().apply { use(endpoint()) }
+        assertEquals(PairResult.PAIRED, runBlocking { repository.pair("code", "owner") })
+        assertTrue(repository.paired())
+        assertEquals("live-token", repository.sessionForStore())
+    }
+
+    @Test
+    fun blankPairingTokenLeavesTheUiUnpaired() = runBlocking {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setBody("""{"token":""}"""))
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (model.uiState.value.isThinking) delay(20) }
+        assertFalse(model.uiState.value.paired)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+    }
 }

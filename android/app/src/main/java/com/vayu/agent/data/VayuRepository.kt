@@ -59,7 +59,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
     private val json = Json { ignoreUnknownKeys = true }
     private val mediaJson = "application/json; charset=utf-8".toMediaType()
 
-    fun paired() = sessionToken != null
+    fun paired() = !sessionToken.isNullOrBlank()
 
     /** Token kept only for encrypted reconnect storage. Never a pairing code. */
     internal fun sessionForStore(): String? = sessionToken
@@ -153,7 +153,12 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             active.client.newCall(request).execute().use { response ->
                 val obj = json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
                 if (!current(started)) return@withContext PairResult.UNREACHABLE
-                sessionToken = obj.getValue("token").jsonPrimitive.content
+                val token = obj["token"]?.jsonPrimitive?.content?.trim().orEmpty()
+                if (token.isEmpty()) {
+                    sessionToken = null
+                    return@withContext PairResult.REJECTED
+                }
+                sessionToken = token
                 PairResult.PAIRED
             }
         } catch (e: RejectedException) {
