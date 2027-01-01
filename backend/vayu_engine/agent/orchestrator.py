@@ -1376,6 +1376,8 @@ class AgentOrchestrator:
             self._claim_execution(task, device_id=task.execution_owner)
             task.status = TaskStatus.EXECUTING
             return self._execute_task_steps(task)
+        if task.status == TaskStatus.AWAITING_CONFIRMATION:
+            return task
         if task.status not in {TaskStatus.UNCERTAIN, TaskStatus.COMPLETED, TaskStatus.FAILED}:
             raise ValueError("task_not_resumable")
         verified = self.verify_task(task_id=task_id)
