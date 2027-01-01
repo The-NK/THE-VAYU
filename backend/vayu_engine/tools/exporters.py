@@ -33,6 +33,29 @@ def _pdf_escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
+def _paginate_pdf_lines(lines: list[str], headings: set[str], per_page: int = 44) -> list[list[str]]:
+    """Keep a section heading with the line that follows it."""
+    pages: list[list[str]] = []
+    current: list[str] = []
+    index = 0
+    while index < len(lines):
+        current.append(lines[index])
+        index += 1
+        if len(current) < per_page:
+            continue
+        if current[-1] in headings and index < len(lines):
+            moved = current.pop()
+            if current:
+                pages.append(current)
+            current = [moved]
+        else:
+            pages.append(current)
+            current = []
+    if current:
+        pages.append(current)
+    return pages or [[]]
+
+
 def export_pdf(
     sandbox: SandboxExecutor,
     *,
@@ -101,7 +124,8 @@ def export_pdf(
             if any(not ch.isprintable() or ord(ch)>255 for ch in normalized):
                 raise ValueError("This PDF font cannot render the supplied text. Export UTF-8 Markdown instead.")
             lines.extend(textwrap.wrap(normalized,width=76,break_on_hyphens=False) or [""])
-    page_texts = [lines[i:i+44] for i in range(0,len(lines),44)]
+    headings = {sec["heading"] for sec in rendered_sections if sec["heading"]}
+    page_texts = _paginate_pdf_lines(lines, headings)
     if len(page_texts) > 10:
         raise ValueError("PDF exceeds 10 pages. Split the report into smaller sections.")
 
@@ -259,7 +283,8 @@ def _export_unicode_pdf(
             if any(not ch.isprintable() and not ch.isspace() for ch in normalized):
                 raise ValueError("This PDF font cannot render the supplied text. Export UTF-8 Markdown instead.")
             lines.extend(_wrap_unicode_lines(normalized))
-    page_texts = [lines[i : i + 44] for i in range(0, len(lines), 44)]
+    headings = {sec["heading"] for sec in rendered_sections if sec["heading"]}
+    page_texts = _paginate_pdf_lines(lines, headings)
     if len(page_texts) > 10:
         raise ValueError("PDF exceeds 10 pages. Split the report into smaller sections.")
 
