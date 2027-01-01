@@ -230,6 +230,10 @@ Product `1b6f429343b3883017d37be171400e178f25f676` uses shared visual tokens, th
 
 Product `de36845f612ebf2956daadec9f3aaf9f076092df` labels missing native capabilities on a browser page. Session-state passed 85. Security-client passed 45. R34.01, R34.02, R34.07, and R34.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R34.03, R34.04, R34.05, R34.06, and R34.09 stay `NOT_RUN`. Agent A: 1176 `NOT_RUN`, 202 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Speech, revoke, and Android requirements
+
+Product `1ef8db7a3d26bd4150abcdcfef7e71ea47cba99f` queues speech by sentence, asks before device revoke, and documents the Android minimum. Session-state passed 86. Security-client passed 45. Android unit tests: 168/0/1. R27.01, R27.02, R27.03, R27.05, R27.06, R27.07, R32.09, R35.06, and R35.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R27.04, R27.08, and R27.09 stay `NOT_RUN`. Agent A: 1167 `NOT_RUN`, 211 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `1ef8db7a3d26bd4150abcdcfef7e71ea47cba99f`. Speech is queued by sentence, Stop cancels playback, mute and a missing voice leave the text readable, device revoke asks first, and the quick start records the Android minimum. Session-state passed 86. Security-client passed 45. Android unit tests: 168/0/1. R27.04, R27.08, and R27.09 stay `NOT_RUN`. Agent A now has 1167 `NOT_RUN`, 211 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `de36845f612ebf2956daadec9f3aaf9f076092df`. A browser page without the native bridge can chat, start stand-in dictation, label missing tray and PC control, keep typing after microphone denial, and return to pairing after reload or session expiry. Session-state passed 85. Security-client passed 45. R34.03, R34.04, R34.05, R34.06, and R34.09 stay `NOT_RUN`. Agent A now has 1176 `NOT_RUN`, 202 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
