@@ -1617,8 +1617,8 @@ Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modif
 
 1. Stay on `cursor/intelligence-backend-3fc5` at or after `0dd3bd4bcecfc2b5964691152338609d2b8f80d8`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-5. Next offline package is WQ-249 through WQ-255, the multilingual PDF gate. Do not mark shaping verified without rendered page inspection.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
+5. Next offline package is WQ-249 through WQ-255, the multilingual PDF gate. Do not mark shaping verified without rendered page inspection.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
