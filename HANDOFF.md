@@ -1,3 +1,23 @@
+# Agent A virtualization recovery · NOT READY
+
+The owner asked to resume after the nested-virtualization rebuild. Work stayed on the recovery branch. Nothing was merged and nothing was deployed. Release stays **NOT READY**.
+
+- Branch: `cursor/native-product-agent-a-be14`
+- PR: https://github.com/The-NK/THE-VAYU/pull/10
+- Pause head resumed from: `88a1f9615c83a2f95c0ad2a8e259c0745faeb4a2`
+- Product head: `963a84c044083b937b761b5a2a9ba888f8193673`
+- Recovery record: `internal/agent-a-virtualization-recovery.md`
+
+The rebuilt VM still does not expose virtualization extensions. Firmware virtualization is false, VMX and SLAT are false, and the Android emulator refused to boot: `x86_64 emulation currently requires hardware acceleration`. `adb` listed no device. The debug APK was built and not installed. Docker Desktop installed, but `docker info` did not return a daemon. WSL is not installed. The session is not elevated.
+
+Android unit tests were rerun on the restored SDK: 163 tests, 0 failures, 1 skip. Cargo was rerun with the GNU toolchain because `link.exe` is still absent: 59 passed, 38 ignored. Session-state first run after the empty-state change hit the 5000 ms first-case timeout; the immediate rerun passed 32. The timeout was not raised. Security-client passed 45. Voice gates passed 58. Wake stayed off. Diamond passed, bundle `index-DGIixkT4.js`.
+
+Seven Agent A rows moved from `NOT_RUN` to `IMPLEMENTED_NOT_VERIFIED`: AT-017, AT-040, R12.04, R12.05, R12.07, R12.08, and R74.02. Agent A now has 1346 `NOT_RUN`, 32 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. AX-27.1 stays `BLOCKED`. Agent C acceptance is not claimed.
+
+Next independently achievable work remains tray labels, Android inspection, and the next native defect. Do not replace the installed app, enable wake, or treat the emulator failure as device evidence.
+
+---
+
 # Agent A safe pause for nested virtualization rebuild · NOT READY
 
 The owner asked to stop and save a recoverable checkpoint before the environment is rebuilt for nested virtualization. Work stopped on the recovery branch. Nothing was merged and nothing was deployed. Release stays **NOT READY**.

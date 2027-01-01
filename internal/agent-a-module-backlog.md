@@ -144,6 +144,10 @@ Completed after `e566dc8`:
 - W16 `ac288a5`: failed always-on-top restore rolls visibility back. Cargo: 59 passed, 0 failed, 38 ignored.
 - U19 `3cb1ab9`: owner-vault and remaining assistant labels. Diamond passed, bundle `index-CU_yeMhi.js`.
 
+## Virtualization recovery
+
+Pause head `88a1f96` was confirmed. Emulator acceleration is still unavailable. Product head `963a84c` shows the R74.02 empty states. Ledger counts are now Agent A 1346 `NOT_RUN`, 32 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. Continue A16, U20, and W17. Do not install the APK while no emulator is running.
+
 ## Nested virtualization rebuild pause
 
 Product head `c854c26bc2d1d5d8ddd2b382269887bd9fd5a0d4` holds mode changes until a safe boundary. Session-state passed 31. The ledger was not updated after that commit. Resume from `internal/agent-a-pause-checkpoint.md`. Do not start the packages below until the owner asks.
