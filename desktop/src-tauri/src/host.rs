@@ -473,7 +473,8 @@ fn settle(app: &AppHandle) {
     } else {
         snap_to_edge(now_place, size, MARGIN, display.area)
     };
-    if (place.x, place.y) != (now.x, now.y) {
+    let moved = (place.x, place.y) != (now.x, now.y);
+    if moved {
         let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
     }
     let saved = lock(&host.saved);
@@ -483,11 +484,18 @@ fn settle(app: &AppHandle) {
         || saved.orb_free != free
     {
         drop(saved);
-        let _ = host.update(|s| {
-            s.orb = Some(place);
-            s.orb_display = Some(display.id.clone());
-            s.orb_free = free;
-        });
+        if host
+            .update(|s| {
+                s.orb = Some(place);
+                s.orb_display = Some(display.id.clone());
+                s.orb_free = free;
+            })
+            .is_err()
+            && moved
+        {
+            let back = window_place_after_failed_save(now_place, true, place);
+            let _ = orb.set_position(tauri::PhysicalPosition::new(back.x, back.y));
+        }
     }
 }
 
@@ -521,15 +529,48 @@ fn restore_place(app: &AppHandle, orb: &WebviewWindow) {
     } else {
         place
     };
+    let before = orb
+        .outer_position()
+        .ok()
+        .map(|p| OrbPosition { x: p.x, y: p.y });
     let _ = orb.set_position(tauri::PhysicalPosition::new(origin.x, origin.y));
     let current = lock(&host.saved);
     if current.orb != Some(place) || current.orb_display != id || current.orb_free != free {
         drop(current);
-        let _ = host.update(|s| {
-            s.orb = Some(place);
-            s.orb_display = id;
-            s.orb_free = free;
-        });
+        if host
+            .update(|s| {
+                s.orb = Some(place);
+                s.orb_display = id;
+                s.orb_free = free;
+            })
+            .is_err()
+        {
+            if let Some(before) = before {
+                let moved = (before.x, before.y) != (origin.x, origin.y);
+                let back = window_place_after_failed_save(
+                    before,
+                    moved,
+                    OrbPosition {
+                        x: origin.x,
+                        y: origin.y,
+                    },
+                );
+                let _ = orb.set_position(tauri::PhysicalPosition::new(back.x, back.y));
+            }
+        }
+    }
+}
+
+/// After a failed place save, keep the window where it was before that move.
+fn window_place_after_failed_save(
+    before: OrbPosition,
+    moved: bool,
+    after: OrbPosition,
+) -> OrbPosition {
+    if moved {
+        before
+    } else {
+        after
     }
 }
 
@@ -1289,6 +1330,47 @@ mod tests {
         let loaded = read_saved_file(&file);
         assert_eq!(loaded.orb, Some(place));
         assert!(loaded.orb_free);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_place_save_keeps_the_previous_saved_place() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-place-fail-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let blocker = dir.join("not-a-dir");
+        std::fs::write(&blocker, b"x").unwrap();
+        let previous = OrbPosition { x: 16, y: 120 };
+        let host = test_host(
+            blocker.join("native.json"),
+            Saved {
+                orb: Some(previous),
+                orb_display: Some("primary".into()),
+                orb_free: false,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        host.update(|s| {
+            s.orb = Some(OrbPosition { x: 400, y: 300 });
+            s.orb_display = Some("primary".into());
+        })
+        .unwrap_err();
+        let saved = lock(&host.saved);
+        assert_eq!(saved.orb, Some(previous));
+        assert!(!saved.orb_free);
+        drop(saved);
+        let before = OrbPosition { x: 400, y: 300 };
+        let after = OrbPosition { x: 16, y: 300 };
+        assert_eq!(
+            window_place_after_failed_save(before, true, after),
+            before
+        );
+        assert_eq!(
+            window_place_after_failed_save(before, false, after),
+            after
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

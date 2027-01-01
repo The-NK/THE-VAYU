@@ -4,15 +4,15 @@ Release stays **NOT READY**. This file is the Agent A Windows-module checkpoint 
 
 - Worktree: `C:\agent\worktrees\a-windows-be14`
 - Branch: `cursor/windows-native-recovery-be14`
-- Inspected head: `1ccbe2dbd6cbdf7215c13d19cb7d310327a384b3`
-- Package: W6
+- Inspected head: `f8633335d6adf09015b2f9848de827f6ac269992`
+- Package: W7
 - Coordinator checkout left untouched by this worker: `C:\agent\repos\THE-VAYU`
 - Ownership: `desktop/src-tauri/**` plus this checkpoint
 - Push: not requested and not done
 
 ## Worktree
 
-The worktree was reset to `cursor/windows-native-recovery-be14` at `1ccbe2dbd6cbdf7215c13d19cb7d310327a384b3` and was clean before this inspection.
+The worktree was reset to `cursor/windows-native-recovery-be14` at `f8633335d6adf09015b2f9848de827f6ac269992` and was clean before this inspection. The W6 visibility and always-on-top restore is already on this head.
 
 ## Environment blockers recorded, not re-probed
 
@@ -31,22 +31,23 @@ The worktree was reset to `cursor/windows-native-recovery-be14` at `1ccbe2dbd6cb
 - Presentation-mode private-preview hiding
 - Failed `native.json` save that restores the previous in-memory setting
 - Failed keyboard-place save that restores `free_place` from saved `orb_free` and returns the save error
+- Failed overlay visibility or always-on-top save that restores the window to the last saved flags
 
 ## Inspection finding
 
-A genuine hardware-independent defect was found and fixed in the overlay visibility and always-on-top save path.
+A genuine hardware-independent defect was found and fixed in the settle and restore place-save path.
 
-Inspected `set_orb_visible` and `orb_on_top` in `desktop/src-tauri/src/host.rs`, including `Host::update`, `pc_status`, the tray overlay toggle, and the orb close handler.
+Inspected `settle` and `restore_place` in `desktop/src-tauri/src/host.rs`, including the window move, the ignored `Host::update` result, and the last saved place.
 
-- **Defect.** Source showed the orb window, hid it, or set always-on-top before `Host::update` saved the new flag. A failed save already restored the previous in-memory flag and returned `"This PC couldn’t save the setting."`, and it did not announce a new status. The window had already changed. A later `pc_status` read then reported the previous saved `orb_visible` or `orb_on_top` while the window still had the unsaved value.
-- **Fix.** A failed visibility or always-on-top save still returns that error. After the in-memory rollback, the orb window is put back to the last saved visibility and always-on-top values. A failed save on the locked-desktop visibility path restores the previous `lock_hidden` flag and does not change the window. The native orb window was not observed.
-- **Unit coverage.** A failed save without a live window keeps the previous `orb_visible` and `orb_on_top` values, and `pc_status` reports those saved flags. Window restore itself needs a live orb window and was not observed.
+- **Defect.** Source moved the orb window and then ignored a failed `Host::update`. `Host::update` already rolled memory back to the last saved place. The window stayed at the new place. A failed settle or restore save therefore left the window away from the last saved place.
+- **Fix.** After a failed place save, the window is put back to the position it had before that failed move. A settle that did not move the window leaves it where it is. The W6 visibility and always-on-top restore is unchanged. The native orb window was not observed.
+- **Unit coverage.** A failed save without a live window keeps the previous saved place. The helper that chooses the pre-move place after a failed save is covered without a live window. Window restore itself needs a live orb window and was not observed.
 
 ## Tests
 
 | Check | Result |
 | --- | --- |
-| `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop` | **49 passed, 0 failed, 38 ignored** |
+| `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop` | **50 passed, 0 failed, 38 ignored** |
 | Live suite | Not run. Typing, click, Undo, and Stop behavior were not changed. |
 | `live_9` gate | Still `assert!(fence[94] <= 100)`. Not weakened. |
 
@@ -57,7 +58,7 @@ Inspected `set_orb_visible` and `orb_on_top` in `desktop/src-tauri/src/host.rs`,
 | Blocked | AT-155 hardware multi-monitor | Second display required. Do not re-probe this VM. |
 | Blocked | AT-306 physical microphone | Needs a microphone. Do not re-probe. |
 | Blocked | Real lock screen and real presentation mode | Do not trigger on this VM. |
-| Blocked | Installed observation of overlay visibility and always-on-top after a failed save | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
+| Blocked | Installed observation of settle and restore after a failed place save | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
 | Note | `OrbState` is unused | Warning existed before this work. |
 
 ## Resume
