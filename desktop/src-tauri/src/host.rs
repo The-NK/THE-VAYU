@@ -181,17 +181,30 @@ impl Host {
 
     fn update(&self, change: impl FnOnce(&mut Saved)) -> Result<(), String> {
         let mut saved = lock(&self.saved);
+        let previous = saved.clone();
         change(&mut saved);
-        let raw = serde_json::to_vec_pretty(&*saved).map_err(|e| e.to_string())?;
-        let write = || -> std::io::Result<()> {
+        let write = || -> Result<(), String> {
+            let raw = serde_json::to_vec_pretty(&*saved).map_err(|e| e.to_string())?;
             if let Some(dir) = self.file.parent() {
-                std::fs::create_dir_all(dir)?;
+                std::fs::create_dir_all(dir)
+                    .map_err(|_| "This PC couldn’t save the setting.".to_string())?;
             }
             let next = self.file.with_extension("tmp");
-            std::fs::write(&next, &raw)?;
+            std::fs::write(&next, &raw)
+                .map_err(|_| "This PC couldn’t save the setting.".to_string())?;
             std::fs::rename(&next, &self.file)
+                .map_err(|_| "This PC couldn’t save the setting.".to_string())
         };
-        write().map_err(|_| "This PC couldn’t save the setting.".to_string())
+        match write() {
+            Ok(()) => Ok(()),
+            Err(err) => {
+                // Keep memory aligned with the last successful save so a later
+                // status read reports the setting that is still on disk.
+                *saved = previous;
+                let _ = std::fs::remove_file(self.file.with_extension("tmp"));
+                Err(err)
+            }
+        }
     }
 
     fn status(&self) -> Status {
@@ -594,12 +607,12 @@ pub fn orb_reset(app: AppHandle) -> Result<(), String> {
     if host.expanded.load(Ordering::SeqCst) {
         return Err("Close the floating panel first.".into());
     }
-    host.free_place.store(false, Ordering::SeqCst);
     host.update(|s| {
         s.orb = None;
         s.orb_display = None;
         s.orb_free = false;
     })?;
+    host.free_place.store(false, Ordering::SeqCst);
     restore_place(&app, &orb);
     Ok(())
 }
@@ -1052,6 +1065,73 @@ mod tests {
         assert!(dir.join("native.unreadable.json").exists());
         assert!(file.exists());
         assert!(!dir.join("native.tmp").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn test_host(file: PathBuf, saved: Saved) -> Host {
+        Host {
+            file,
+            saved: Mutex::new(saved),
+            enabled: AtomicBool::new(false),
+            running: Mutex::new(()),
+            finished: Mutex::new(VecDeque::new()),
+            expanded: AtomicBool::new(false),
+            dragging: AtomicBool::new(false),
+            drag_origin: Mutex::new(None),
+            free_place: AtomicBool::new(false),
+            lock_hidden: AtomicBool::new(false),
+            presenting: AtomicBool::new(false),
+            moved_at: Mutex::new(None),
+            key_errors: Mutex::new(Vec::new()),
+            ticks: AtomicU64::new(0),
+        }
+    }
+
+    #[test]
+    fn a_failed_settings_save_keeps_the_previous_in_memory_setting() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-save-fail-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let blocker = dir.join("not-a-dir");
+        std::fs::write(&blocker, b"x").unwrap();
+        let host = test_host(
+            blocker.join("native.json"),
+            Saved {
+                orb_visible: true,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        let err = host
+            .update(|s| {
+                s.orb_visible = false;
+                s.allowed_apps.push("notepad".into());
+                s.open_key = OPEN_KEYS[1].into();
+            })
+            .unwrap_err();
+        assert_eq!(err, "This PC couldn’t save the setting.");
+        let saved = lock(&host.saved);
+        assert!(saved.orb_visible);
+        assert!(saved.allowed_apps.is_empty());
+        assert_eq!(saved.open_key, OPEN_KEYS[0]);
+        drop(saved);
+        assert!(!blocker.join("native.json").exists());
+        assert!(!blocker.join("native.tmp").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_successful_settings_save_keeps_the_new_in_memory_setting() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-save-ok-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("native.json");
+        let host = test_host(file.clone(), Saved::default());
+        host.update(|s| s.orb_visible = false).unwrap();
+        assert!(!lock(&host.saved).orb_visible);
+        let saved = read_saved_file(&file);
+        assert!(!saved.orb_visible);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
