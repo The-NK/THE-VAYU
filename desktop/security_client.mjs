@@ -312,6 +312,85 @@ const cases = {
     });
   },
 
+  async "preference, forget, wipe, reminder, permission, and audit-reverse mutations after sign-out fail closed and do not call the engine"() {
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json({});
+    };
+    client.adoptSession("token-a");
+    client.endSession();
+    await assert.rejects(client.vayuApi.preference("theme", "dark"), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.forget("preferences", "theme"), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.wipeMemory(), (err) => err.code === 401);
+    await assert.rejects(
+      client.vayuApi.createReminder({
+        title: "from-a",
+        due_at: "2026-01-01T00:00:00Z",
+        timezone: "UTC",
+      }),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(
+      client.vayuApi.updatePermission("desktop.control", true),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(client.vayuApi.reverseAudit("entry-a"), (err) => err.code === 401);
+    assert.equal(called, 0);
+  },
+
+  async "preference, forget, wipe, reminder, permission, and audit-reverse bodies that arrive after a newer sign-in are discarded"() {
+    const late = {
+      "/memory/preferences": { pref_id: "pref-a", key: "theme", value: "from-a" },
+      "/memory/preferences/theme": { deleted: true, key: "from-a" },
+      "/memory": { status: "from-a" },
+      "/reminders": { reminder_id: "rem-a", title: "from-a" },
+      "/permissions/desktop.control": { permission_id: "desktop.control", granted: true },
+      "/audit/entry-a/reverse": { entry_id: "entry-a", reversed: true, note: "from-a" },
+    };
+    const current = {
+      "/memory/preferences": { pref_id: "pref-b", key: "theme", value: "from-b" },
+      "/memory/preferences/theme": { deleted: true, key: "from-b" },
+      "/memory": { status: "from-b" },
+      "/reminders": { reminder_id: "rem-b", title: "from-b" },
+      "/permissions/desktop.control": { permission_id: "desktop.control", granted: false },
+      "/audit/entry-a/reverse": { entry_id: "entry-a", reversed: true, note: "from-b" },
+    };
+    const writes = [
+      [() => client.vayuApi.preference("theme", "dark"), "/memory/preferences"],
+      [() => client.vayuApi.forget("preferences", "theme"), "/memory/preferences/theme"],
+      [() => client.vayuApi.wipeMemory(), "/memory"],
+      [
+        () =>
+          client.vayuApi.createReminder({
+            title: "from-b",
+            due_at: "2026-01-01T00:00:00Z",
+            timezone: "UTC",
+          }),
+        "/reminders",
+      ],
+      [() => client.vayuApi.updatePermission("desktop.control", false), "/permissions/desktop.control"],
+      [() => client.vayuApi.reverseAudit("entry-a"), "/audit/entry-a/reverse"],
+    ];
+    for (const [start, path] of writes) {
+      const wait = deferred();
+      globalThis.fetch = async (url, init) => {
+        if (String(init.headers.Authorization).includes("token-a"))
+          return { ok: true, status: 200, json: () => wait.promise };
+        assert.equal(new URL(url).pathname, path);
+        return json(current[path]);
+      };
+      client.adoptSession("token-a");
+      const pending = start();
+      await Promise.resolve();
+      client.adoptSession("token-b");
+      wait.resolve(late[path]);
+      await assert.rejects(pending, (err) => err.name === "AbortError");
+      assert.equal(client.sessionToken(), "token-b");
+      assert.deepEqual(await start(), current[path]);
+    }
+  },
+
   async "a GET retry after the session changes does not use the next sign-in"() {
     const seen = [];
     globalThis.fetch = async (_url, init) => {
