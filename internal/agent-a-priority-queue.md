@@ -19,6 +19,7 @@ Product checkpoint: `ea91fd544f396a0877470e6b9c1e3ec4cc2f003f`.
 Product checkpoint: `0811c949ccd3ae5fc7b3923c97ba8ac171b97742`.
 Evidence checkpoint: `7d337dfa1729786512c5ba66d89c775e3a558c65`.
 Product checkpoint: `b218aec9f8dc81b66d8d99dfef694bf2383e50ee`.
+Product checkpoint: `6e840c023379886c9dc184569f79e1415be765aa`.
 
 ## Done on this pass
 
@@ -57,13 +58,15 @@ Product checkpoint: `b218aec9f8dc81b66d8d99dfef694bf2383e50ee`.
 | Elapsed time and step evidence | R13.04, R13.05, R13.06 | IMPLEMENTED_NOT_VERIFIED from session-state. |
 | Disconnect history | R13.07 | IMPLEMENTED_NOT_VERIFIED from session-state. |
 | Verification evidence | R13.08 | IMPLEMENTED_NOT_VERIFIED from session-state. Stand-in audit id only. |
+| Approval binding | R14.02, R14.03, R14.06, R14.08 | IMPLEMENTED_NOT_VERIFIED from session-state. Replay protection was not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Confirmation recovery | R14.02, R14.03, R14.04 | Confirmation details are visible. Deliberate approval, expiry, and edit invalidation still need a direct check. | Browser session-state |
-| 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
+| 1 | Edit invalidation | R14.04 | A recipient or parameter edit should invalidate the previous approval. | Browser session-state |
+| 2 | Decision logging | R14.09 | The decision and outcome should be recorded without secrets. | Browser session-state |
+| 3 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked
 

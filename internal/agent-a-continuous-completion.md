@@ -134,6 +134,10 @@ Product `0811c949ccd3ae5fc7b3923c97ba8ac171b97742` labels elapsed time, hides st
 
 Evidence `7d337dfa1729786512c5ba66d89c775e3a558c65` kept task history visible across a transient disconnect. Product `b218aec9f8dc81b66d8d99dfef694bf2383e50ee` shows the stand-in audit id after verification. Session-state passed 63. R13.07 and R13.08 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1302 `NOT_RUN`, 76 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Approval binding
+
+Product `6e840c023379886c9dc184569f79e1415be765aa` leaves Approve plan unfocused, binds a click to the approval id, digest, and plan version, and disables an expired or unbound approval. Session-state passed 64. Security-client passed 45. R14.02, R14.03, R14.06, and R14.08 moved to `IMPLEMENTED_NOT_VERIFIED`. Replay protection was not observed. Agent A: 1298 `NOT_RUN`, 80 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is confirmation recovery.
+Continue from the latest pushed head. Next eligible modules are edit invalidation and decision logging.

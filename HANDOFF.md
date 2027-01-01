@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `6e840c023379886c9dc184569f79e1415be765aa`. Approve plan stays unfocused, a click sends the approval id, digest, and plan version, and an expired or unbound approval cannot be approved. Session-state passed 64. Security-client passed 45. R14.02, R14.03, R14.06, and R14.08 are `IMPLEMENTED_NOT_VERIFIED`. Replay protection was not observed. Agent A now has 1298 `NOT_RUN`, 80 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: edit invalidation, remaining confirmation logging, and the other hardware-independent Agent A rows.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `b218aec9f8dc81b66d8d99dfef694bf2383e50ee`. Task history stayed visible across a transient disconnect. Verify current state then showed Evidence aud_place_1. Session-state passed 63. R13.07 and R13.08 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1302 `NOT_RUN`, 76 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: confirmation recovery, remaining R14 rows, and the other hardware-independent Agent A rows.
 
 The previous checkpoint remains below.
