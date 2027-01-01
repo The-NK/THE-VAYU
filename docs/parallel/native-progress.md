@@ -323,6 +323,10 @@ Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops the previous micro
 
 Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resumes it, and releases the microphone on Stop and page hide. Session-state passed 88. Security-client passed 45. R25.01, R25.02, R25.03, and R25.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The stand-in stream is not a physical microphone.
 
+## Same prompt and missing capability
+
+Product head `a37886b1337b09b4c72ef616580674329ce1fcf2` refuses an offline command and keeps the draft. Session-state passed 106. Security-client passed 45. The prompt open notes stayed read-only in Ask and waited for approval in Agent. A missing capability, microphone permission, and offline connection failed without executing. R12.09 and R31.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R34.05 stays `NOT_RUN`. Agent A now has 1109 `NOT_RUN`, 269 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine side effects and native connectivity were not observed.
+
 ## Stop, polling, and bounded activity
 
 Product head `c2191c65d6ab93b677239b8e3481e3a24920fc06` keeps at most 100 activity rows. Session-state passed 104. Security-client passed 45. One browser sample showed the first phase in 55 ms and Stop in 41 ms. Idle polling stayed quiet, a running task polled, and a held command at 390px kept Working visible. R44.04, R44.05, R44.06, and R44.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R44.01, R44.03, R44.08, and R44.09 stay `NOT_RUN`. Agent A now has 1111 `NOT_RUN`, 267 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. These are browser samples, not device budgets.

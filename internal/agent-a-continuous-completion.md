@@ -294,6 +294,10 @@ Product `2e1cda5eb01e5a5adecca65b94298b94a2b29cf7` shows the searched query and 
 
 Product `c2191c65d6ab93b677239b8e3481e3a24920fc06` bounds activity and checks stop, poll, and slow loading. Session-state passed 104. Security-client passed 45. R44.04, R44.05, R44.06, and R44.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R44.01, R44.03, R44.08, and R44.09 stay `NOT_RUN`. Agent A: 1111 `NOT_RUN`, 267 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Same prompt and missing capability
+
+Product `a37886b1337b09b4c72ef616580674329ce1fcf2` refuses an offline command. Session-state passed 106. Security-client passed 45. R12.09 and R31.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R34.05 stays `NOT_RUN`. Agent A: 1109 `NOT_RUN`, 269 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
