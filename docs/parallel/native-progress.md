@@ -323,6 +323,10 @@ Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops the previous micro
 
 Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resumes it, and releases the microphone on Stop and page hide. Session-state passed 88. Security-client passed 45. R25.01, R25.02, R25.03, and R25.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The stand-in stream is not a physical microphone.
 
+## Mute, bridge, and engine binding
+
+Product head `37077466873fcd42ec895df0a53bcacf02ba0cbe` refuses native navigation away from the app origin. Session-state passed 94. Security-client passed 45. Cargo GNU passed 69 and ignored 38. Muting stopped a stand-in capture, a browser page could not call the native bridge, and pairing refused a remote plain HTTP engine without contacting it. R33.06, R34.04, and R34.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1134 `NOT_RUN`, 244 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The physical microphone, native webview, and actual backend were not observed.
+
 ## Tauri command boundary
 
 Product head `e921e557c1e7f21a3a8cd068ad2219766b9becf5` rejects unconstrained tray locale, command text, work-area size, drag point, and keyboard step, and limits the native connect policy to the local engine. Cargo GNU passed 68 and ignored 38. R33.01 and R33.02 moved to `IMPLEMENTED_NOT_VERIFIED`. R33.03 through R33.08 stay `NOT_RUN`. Agent A now has 1137 `NOT_RUN`, 241 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The native window was not launched.

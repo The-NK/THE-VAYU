@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `37077466873fcd42ec895df0a53bcacf02ba0cbe`. Native navigation stays on the app origin. Muting stopped stand-in capture, a browser page could not call the native bridge, and remote plain HTTP pairing was refused. Session-state passed 94. Security-client passed 45. Cargo GNU passed 69 and ignored 38. R33.06, R34.04, and R34.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1134 `NOT_RUN`, 244 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `e921e557c1e7f21a3a8cd068ad2219766b9becf5`. Tauri commands now reject unconstrained locale, text, size, drag, and keyboard-step inputs. The native connect policy no longer allows open `https:` or `wss:`. Cargo GNU passed 68 and ignored 38. R33.01 and R33.02 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1137 `NOT_RUN`, 241 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The native window was not launched. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

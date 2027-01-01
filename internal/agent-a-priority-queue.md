@@ -117,12 +117,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Native unit checks | R49.03 | IMPLEMENTED_NOT_VERIFIED. Ignored live tests are not successful verification. |
 | Frontend lint | R49.01 | IMPLEMENTED_NOT_VERIFIED. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Remote GitHub Actions were not triggered. |
 | Tauri command boundary | R33.01, R33.02 | IMPLEMENTED_NOT_VERIFIED. Cargo GNU passed 68 and ignored 38. Native window was not launched. |
+| Mute, bridge, and engine binding | R33.06, R34.04, R34.06 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 94. Physical microphone, native webview, and actual backend were not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | R34.04, R34.06, R33.06, then other Agent A lead rows that do not need a device | Tauri command bounds are recorded. Native tray and phone pairing stay open. | Browser, unit, or build |
+| 1 | Remaining executable rows | R04.07, R03.08, R44.02, then other Agent A lead rows that do not need a device | Mute, bridge, and engine binding are recorded. Native tray and phone pairing stay open. | Browser, unit, or build |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
