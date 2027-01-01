@@ -777,9 +777,15 @@ pub fn orb_nudge(app: AppHandle, dx: i32, dy: i32) -> Result<OrbPosition, String
         MARGIN,
         &screens,
     );
+    let before = OrbPosition { x: now.x, y: now.y };
     orb.set_position(tauri::PhysicalPosition::new(place.x, place.y))
         .map_err(|e| e.to_string())?;
-    persist_nudge(&host, place, display)?;
+    if let Err(err) = persist_nudge(&host, place, display) {
+        let moved = (before.x, before.y) != (place.x, place.y);
+        let back = window_place_after_failed_save(before, moved, place);
+        let _ = orb.set_position(tauri::PhysicalPosition::new(back.x, back.y));
+        return Err(err);
+    }
     Ok(place)
 }
 
@@ -1310,6 +1316,15 @@ mod tests {
         assert_eq!(saved.orb, Some(previous));
         assert!(saved.orb_free);
         drop(saved);
+        let nudged = OrbPosition { x: 200, y: 120 };
+        assert_eq!(
+            window_place_after_failed_save(previous, true, nudged),
+            previous
+        );
+        assert_eq!(
+            window_place_after_failed_save(previous, false, previous),
+            previous
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

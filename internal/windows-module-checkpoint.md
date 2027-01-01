@@ -4,15 +4,15 @@ Release stays **NOT READY**. This file is the Agent A Windows-module checkpoint 
 
 - Worktree: `C:\agent\worktrees\a-windows-be14`
 - Branch: `cursor/windows-native-recovery-be14`
-- Inspected head: `f8633335d6adf09015b2f9848de827f6ac269992`
-- Package: W7
+- Inspected head: `1bca8c15a74346fe3652fd2bdb55bb1b7dec1372`
+- Package: W8
 - Coordinator checkout left untouched by this worker: `C:\agent\repos\THE-VAYU`
 - Ownership: `desktop/src-tauri/**` plus this checkpoint
 - Push: not requested and not done
 
 ## Worktree
 
-The worktree was reset to `cursor/windows-native-recovery-be14` at `f8633335d6adf09015b2f9848de827f6ac269992` and was clean before this inspection. The W6 visibility and always-on-top restore is already on this head.
+The worktree was reset to `cursor/windows-native-recovery-be14` at `1bca8c15a74346fe3652fd2bdb55bb1b7dec1372` and was clean before this inspection. The W7 settle and restore place-save window restore is already on this head.
 
 ## Environment blockers recorded, not re-probed
 
@@ -32,16 +32,17 @@ The worktree was reset to `cursor/windows-native-recovery-be14` at `f8633335d6ad
 - Failed `native.json` save that restores the previous in-memory setting
 - Failed keyboard-place save that restores `free_place` from saved `orb_free` and returns the save error
 - Failed overlay visibility or always-on-top save that restores the window to the last saved flags
+- Failed settle or restore place save that puts the window back to the position it had before that failed move
 
 ## Inspection finding
 
-A genuine hardware-independent defect was found and fixed in the settle and restore place-save path.
+A genuine hardware-independent defect was found and fixed in the keyboard nudge save path.
 
-Inspected `settle` and `restore_place` in `desktop/src-tauri/src/host.rs`, including the window move, the ignored `Host::update` result, and the last saved place.
+Inspected `orb_nudge` and `persist_nudge` in `desktop/src-tauri/src/host.rs`, including the window move, the place save, and the last saved `orb_free`.
 
-- **Defect.** Source moved the orb window and then ignored a failed `Host::update`. `Host::update` already rolled memory back to the last saved place. The window stayed at the new place. A failed settle or restore save therefore left the window away from the last saved place.
-- **Fix.** After a failed place save, the window is put back to the position it had before that failed move. A settle that did not move the window leaves it where it is. The W6 visibility and always-on-top restore is unchanged. The native orb window was not observed.
-- **Unit coverage.** A failed save without a live window keeps the previous saved place. The helper that chooses the pre-move place after a failed save is covered without a live window. Window restore itself needs a live orb window and was not observed.
+- **Defect.** Source moved the orb window and then saved the place. A failed `persist_nudge` restored `free_place` from the last saved `orb_free` and returned the save error. The window stayed at the unsaved nudged place.
+- **Fix.** After a failed keyboard-place save, the window is put back to the position it had before that nudge. `persist_nudge` still restores `free_place` from the saved flag and returns the save error. The W4 `free_place` restore and the W7 settle and restore window restore are unchanged. The native orb window was not observed.
+- **Unit coverage.** A failed keyboard save without a live window keeps the previous saved place and restores `free_place`. The helper that chooses the pre-nudge place after a failed save is covered without a live window. Window restore itself needs a live orb window and was not observed.
 
 ## Tests
 
@@ -58,7 +59,7 @@ Inspected `settle` and `restore_place` in `desktop/src-tauri/src/host.rs`, inclu
 | Blocked | AT-155 hardware multi-monitor | Second display required. Do not re-probe this VM. |
 | Blocked | AT-306 physical microphone | Needs a microphone. Do not re-probe. |
 | Blocked | Real lock screen and real presentation mode | Do not trigger on this VM. |
-| Blocked | Installed observation of settle and restore after a failed place save | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
+| Blocked | Installed observation of keyboard nudge after a failed place save | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
 | Note | `OrbState` is unused | Warning existed before this work. |
 
 ## Resume
