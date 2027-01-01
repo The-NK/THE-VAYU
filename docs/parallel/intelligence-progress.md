@@ -1511,15 +1511,23 @@ CE-061 stays open because the PDF exporter does not embed an image. CE-066 stays
 
 The runner environment listed no provider key names. Numbered OpenAI keys kept the gap, skipped the duplicate secret, and showed only masked hints. A shared project quota cooled the peer model and left the other project available. The Render blueprint names the Vayu engine and keeps secret values out of the file. Deployment docs name the pairing, encryption, CORS, search, and data path settings without example secrets. A fixture research brief exported a verified PDF that kept the documentation URL. The sheet total was 10, the chart kept both months, and the slide deck included those values. The draft said nothing was sent, the send waited for confirmation, and the purchase was refused.
 
-Tested source SHA: d25e6ccf4f811de7c4348009faa2cd3244b0fc87. Verification: ruff clean; pytest **932 passed**; contract check 1125/1125 and 280/280. Pytest digest `3cbbabf6d488e3c40db091e623514c10772cf68063ee2763939d862c27f5540b`. Evidence class INTEGRATION, with REVIEW for the blueprint and deployment-doc rows. Ledger after this wave: NOT_RUN 1023, IMPLEMENTED_NOT_VERIFIED 1324, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+Tested source SHA: d25e6ccf4f811de7c4348009faa2cd3244b0fc87. Verification: ruff clean; pytest **932 passed**; contract check 1125/1125 and 280/280. Pytest digest `3cbbabf6d488e3c40db091e623514c10772cf68063ee2763939d862c27f5540b`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1023, IMPLEMENTED_NOT_VERIFIED 1324, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
 
 CE-126 stays open because the owner catalog does not record a license field. CE-061 stays open because the PDF exporter does not embed an image. CE-066 stays open for workbook reference formulas. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
+## Repair wave 177
+
+The default workbook still emitted only the sum formula. With references enabled, independent recalculation matched the total, the relative copy, and the absolute share, and the zero-division cells stayed visible as errors. A command-like amount was refused and wrote no file. The locale workbook kept the INR amount and the date as typed values, kept the Telugu labels, and the independent display used a dot for `en-IN` and a comma for `de-DE`. A schema upgrade kept the note, the waiting task, the consumed approval, and the legacy schedule, and the pre-upgrade copy recovered those rows. The owner catalog recorded license, quota, context, and enabled status, while the cloud model capability stayed unverified. The Render blueprint and the deployment note keep inference on an external provider or the local rules engine and name no GPU. The release ledger gate also required the earlier blueprint rows to use the integration evidence class.
+
+Tested source SHA: 7f2aa24c2dae65311361523d68132cc147fb22e6. Verification: ruff clean; pytest **937 passed**; contract check 1125/1125 and 280/280. Pytest digest `54f7f1bd79717f7bf9c3eee1f241c9eb8e16e88597e5ff573f490d9fbe0171e4`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1018, IMPLEMENTED_NOT_VERIFIED 1329, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-061 stays open because the PDF exporter does not embed an image. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `d25e6ccf4f811de7c4348009faa2cd3244b0fc87`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `7f2aa24c2dae65311361523d68132cc147fb22e6`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
