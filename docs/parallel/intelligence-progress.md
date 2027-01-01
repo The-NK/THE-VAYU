@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `cdbdfb98e1c67e5f2c0b6b85d61762dedc157174`
+- Tested source SHA: `5a7f42b5113878404b0ae14cdbf3ac4f82337e57`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -928,9 +928,16 @@ An opened workbook recomputed the Cost total as 5. Long slide text was split and
 
 Tested source SHA: cdbdfb98e1c67e5f2c0b6b85d61762dedc157174. Verification: ruff clean; pytest **595 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 9986a4d22388c691d5c5ed24e37c77eb2c21e4238806dcb352a55931aee04d55. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1408, IMPLEMENTED_NOT_VERIFIED 940, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
+
+## Repair wave 123
+
+Two contacts named Maya on Slack asked which recipient to use and sent no message. Ask mode skipped a note write. Plan mode showed a two-step file organization and left the sandbox unchanged. Agent mode without the files grant explained the missing permission. Cancel before confirmation sent nothing. A password-like memory value was rejected. An injection fixture ran no command. An untrusted WebSocket origin was denied. A cross-user task read returned 404. An oversized command returned 413. A beginner math tutor check returned 42 with steps and an example. A controlled 429 research fixture stayed blocked. A snippet-only answer said the page was not opened. Conflicting reports kept both years and links. Excluding one source removed its figure from the new answer. An ordinary account could not register a credential. An invalid replacement left the working credential enabled. A vision route stayed unsupported. Repeated 503 fallback kept the original model and stopped after two attempts. A spend preview showed the cost limit before any paid request. Shared quota entered cooldown with no retry storm. Unknown pricing blocked a reservation. Changing a recipient invalidated the prior approval. A deploy plan said the connector was unavailable. Preview and download digests matched revision 2. A docx export wrote no file. A formula-like cell stayed inert. The mean used the numeric count and left the blank unfilled. An unsupported slide number was marked unverified. Regenerating one slide left the other slide unchanged. A static audit named the add defect. A secret in a patch was redacted. A Kolkata schedule kept 09:30 and explained the stored timezone. A cancelled recurrence fired nothing later. A zip bomb attachment was rejected. A second execute wrote no second note. The contract check kept 1125 requirements and 280 scenarios. AT-150 stays NOT_RUN. AT-337 stays NOT_RUN because no private custom provider URL path was configured. Native file rows AT-237 through AT-239 stay NOT_RUN. The six blocked deployment and live-search rows stay BLOCKED.
+
+Tested source SHA: 5a7f42b5113878404b0ae14cdbf3ac4f82337e57. Verification: ruff clean; pytest **619 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest ea91a1c02d4480e64135b35c1fedba95d7ec3c1206c1c61bcb757597f09ea74a. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1370, IMPLEMENTED_NOT_VERIFIED 978, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
 ## Resume instructions
 
-Continue remaining offline Agent B rows from AT-164. Do not merge, deploy, publish, or modify Agent A's branch.
+Continue remaining offline Agent B rows from AT-001 and the later open acceptance items. Do not merge, deploy, publish, or modify Agent A's branch.
 
 1. Stay on `cursor/intelligence-backend-3fc5`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
