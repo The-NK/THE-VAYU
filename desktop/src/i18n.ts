@@ -546,6 +546,22 @@ export interface Copy {
   shareLinkPrompt: string;
   openInNewTab: string;
   composerShortcuts: string;
+  composerStatus: string;
+  modelStatusUnavailable: string;
+  modelStatus: string;
+  deviceThisSession: string;
+  pcControlOn: string;
+  pcControlOff: string;
+  noMatchingSettings: string;
+  capabilityUnavailable: string;
+  taskRetry: string;
+  taskRetryNeedsSend: string;
+  taskBranch: string;
+  deviceStatusUnavailable: string;
+  devicePairedCount: string;
+  providerStatusUnavailable: string;
+  noToolsListed: string;
+  composerNoPairedDevice: string;
 }
 
 const en: Copy = {
@@ -1103,6 +1119,22 @@ const en: Copy = {
   shareLinkPrompt: "Share this address with an external site?",
   openInNewTab: "Open in new tab",
   composerShortcuts: "Enter · Shift+Enter newline · Ctrl/⌘K · Shift+P",
+  composerStatus: "Composer status",
+  modelStatusUnavailable: "Model status unavailable",
+  modelStatus: "Model {model}",
+  deviceThisSession: "This session",
+  pcControlOn: "PC control on",
+  pcControlOff: "PC control off",
+  noMatchingSettings: "No matching settings.",
+  capabilityUnavailable: "Capability inventory is unavailable.",
+  taskRetry: "Retry",
+  taskRetryNeedsSend: "Send again only after you review this action.",
+  taskBranch: "Branch",
+  deviceStatusUnavailable: "Device status unavailable",
+  devicePairedCount: "{count} paired devices",
+  providerStatusUnavailable: "Provider status is unavailable.",
+  noToolsListed: "No tools are listed.",
+  composerNoPairedDevice: "No paired device",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -1662,6 +1694,22 @@ const enXA: Copy = {
   shareLinkPrompt: "[Shàrè thîs àddrèss wîth àn èxtèrnàl sîtè?]",
   openInNewTab: "[Öpèn în nèw tàb]",
   composerShortcuts: "[Èntèr · Shîft+Èntèr nèwlînè · Ctrl/⌘K · Shîft+P]",
+  composerStatus: "[Cömpösèr stàtüs]",
+  modelStatusUnavailable: "[Mödèl stàtüs ünàvàîlàblè]",
+  modelStatus: "[Mödèl {model}]",
+  deviceThisSession: "[Thîs sèssîön]",
+  pcControlOn: "[PC cöntröl ön]",
+  pcControlOff: "[PC cöntröl öff]",
+  noMatchingSettings: "[Nö màtchîng sèttîngs.]",
+  capabilityUnavailable: "[Càpàbîlîtý învèntörý îs ünàvàîlàblè.]",
+  taskRetry: "[Rètrý]",
+  taskRetryNeedsSend: "[Sènd àgàîn önlý àftèr ýöü rèvîèw thîs àctîön.]",
+  taskBranch: "[Brànch]",
+  deviceStatusUnavailable: "[Dèvîcè stàtüs ünàvàîlàblè]",
+  devicePairedCount: "[{count} pàîrèd dèvîcès]",
+  providerStatusUnavailable: "[Prövîdèr stàtüs îs ünàvàîlàblè.]",
+  noToolsListed: "[Nö töols àrè lîstèd.]",
+  composerNoPairedDevice: "[Nö pàîrèd dèvîcè]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -2217,6 +2265,22 @@ const arXA: Copy = {
   shareLinkPrompt: "مشاركة هذا العنوان مع موقع خارجي؟",
   openInNewTab: "فتح في تبويب جديد",
   composerShortcuts: "Enter · Shift+Enter سطر جديد · Ctrl/⌘K · Shift+P",
+  composerStatus: "حالة المحرر",
+  modelStatusUnavailable: "حالة النموذج غير متاحة",
+  modelStatus: "النموذج {model}",
+  deviceThisSession: "هذه الجلسة",
+  pcControlOn: "التحكم بالحاسوب يعمل",
+  pcControlOff: "التحكم بالحاسوب متوقف",
+  noMatchingSettings: "لا توجد إعدادات مطابقة.",
+  capabilityUnavailable: "جرد القدرات غير متاح.",
+  taskRetry: "إعادة المحاولة",
+  taskRetryNeedsSend: "أعد الإرسال فقط بعد مراجعة هذا الإجراء.",
+  taskBranch: "فرع",
+  deviceStatusUnavailable: "حالة الجهاز غير متاحة",
+  devicePairedCount: "{count} أجهزة مرتبطة",
+  providerStatusUnavailable: "حالة المزود غير متاحة.",
+  noToolsListed: "لا توجد أدوات مدرجة.",
+  composerNoPairedDevice: "لا يوجد جهاز مرتبط",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

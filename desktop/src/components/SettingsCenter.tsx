@@ -65,6 +65,29 @@ const BASE_SECTIONS: Array<[Section, keyof Copy, typeof Sliders, string]> = [
   ["about", "settingsAbout", Info, "version diagnostics health request about"],
 ];
 
+const SECTION_FIELDS: Record<Section, Array<keyof Copy>> = {
+  general: ["displayLanguage", "defaultAgentMode", "defaultMode"],
+  voice: ["speechLanguage", "microphoneInput", "outputDevice", "microphoneTest"],
+  appearance: ["theme", "density", "textScale", "highContrast"],
+  floating: ["alwaysOnTop"],
+  ai: ["activeProvider"],
+  tools: ["capabilityInventory", "pairedDevices"],
+  privacy: ["enableDurableMemory"],
+  accessibility: ["highContrast", "theme", "density", "textScale"],
+  about: [],
+  owner: [],
+};
+
+function sectionSearchText(copy: Copy, key: keyof Copy, keywords: string, fields: Array<keyof Copy>) {
+  return [sectionLabel(copy, key), keywords, ...fields.map((field) => String(copy[field]))]
+    .join(" ")
+    .toLowerCase();
+}
+
+function looksLikeSecret(query: string) {
+  return query.length >= 24 && !/\s/.test(query);
+}
+
 function sectionLabel(copy: Copy, key: keyof Copy) {
   return String(copy[key]);
 }
@@ -140,6 +163,8 @@ export function SettingsCenter({
     };
   }, [challenge, section]);
   const [capabilities, setCapabilities] = useState<CapabilityTable | null>(null);
+  const [capabilityRead, setCapabilityRead] = useState<"pending" | "ready" | "failed">("pending");
+  const [providerRead, setProviderRead] = useState<"pending" | "ready" | "failed">("pending");
   const [diagnostics, setDiagnostics] = useState<DiagnosticsSnapshot | null>(null);
 
   const allSections: Array<[Section, keyof Copy, typeof Sliders, string]> =
@@ -152,16 +177,34 @@ export function SettingsCenter({
       : BASE_SECTIONS;
 
   const q = navSearch.trim().toLowerCase();
-  const visibleSections = q
-    ? allSections.filter(([, key, , kw]) => sectionLabel(copy, key).toLowerCase().includes(q) || kw.includes(q))
-    : allSections;
+  const visibleSections = q && !looksLikeSecret(q)
+    ? allSections.filter(([id, key, , kw]) => sectionSearchText(copy, key, kw, SECTION_FIELDS[id]).includes(q))
+    : q
+      ? []
+      : allSections;
 
   useEffect(() => {
     if (section === "ai") {
-      vayuApi.getProviders().then(setProviders).catch(() => {});
+      setProviders(null);
+      setProviderRead("pending");
+      vayuApi.getProviders().then((status) => {
+        setProviders(status);
+        setProviderRead("ready");
+      }).catch(() => {
+        setProviders(null);
+        setProviderRead("failed");
+      });
     } else if (section === "tools") {
       vayuApi.listDevices().then(setPairedDevices).catch(() => {});
-      vayuApi.getCapabilities().then(setCapabilities).catch(() => {});
+      setCapabilities(null);
+      setCapabilityRead("pending");
+      vayuApi.getCapabilities().then((table) => {
+        setCapabilities(table);
+        setCapabilityRead("ready");
+      }).catch(() => {
+        setCapabilities(null);
+        setCapabilityRead("failed");
+      });
     } else if (section === "about") {
       vayuApi.getDiagnostics().then(setDiagnostics).catch(() => {});
     }
@@ -243,6 +286,9 @@ export function SettingsCenter({
           value={navSearch}
           onChange={(e) => setNavSearch(e.target.value)}
         />
+        {q && visibleSections.length === 0 && (
+          <p className="vayu-muted" role="status">{copy.noMatchingSettings}</p>
+        )}
         {visibleSections.map(([id, key, Icon]) => (
           <button
             key={id}
@@ -761,7 +807,9 @@ export function SettingsCenter({
                 )}
               </div>
             ) : (
-              <p className="vayu-muted">{copy.loadingProvider}</p>
+              <p className="vayu-muted" role="status">
+                {providerRead === "failed" ? copy.providerStatusUnavailable : copy.loadingProvider}
+              </p>
             )}
           </>
         )}
@@ -824,6 +872,12 @@ export function SettingsCenter({
               </div>
             ))}
             <h3>{copy.capabilityInventory}</h3>
+            {capabilityRead === "failed" && (
+              <p className="vayu-muted" role="status">{copy.capabilityUnavailable}</p>
+            )}
+            {capabilityRead === "ready" && (capabilities?.tools.length ?? 0) === 0 && (
+              <p className="vayu-muted" role="status">{copy.noToolsListed}</p>
+            )}
             {capabilities?.tools.map((t) => (
               <div className="setting-row" key={t.id}>
                 <div>

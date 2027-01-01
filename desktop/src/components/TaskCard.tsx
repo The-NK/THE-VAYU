@@ -27,6 +27,8 @@ interface Props {
   locale: DisplayLocale;
   onSpeak: (text: string) => void;
   onEditDraft: (text: string) => void;
+  onRetry: (text: string, mode: "ask" | "plan" | "agent" | "research") => void;
+  onBranch: (text: string) => void;
   onApprove: (task: TaskSession) => void;
   onDecline: (task: TaskSession) => void;
   onExecutePlan: (taskId: string) => void;
@@ -48,6 +50,8 @@ export function TaskCard({
   locale,
   onSpeak,
   onEditDraft,
+  onRetry,
+  onBranch,
   onApprove,
   onDecline,
   onExecutePlan,
@@ -309,6 +313,26 @@ export function TaskCard({
         <button type="button" onClick={() => onEditDraft(task.normalized_input)}>
           {copy.taskEdit}
         </button>
+        <button type="button" onClick={() => onBranch(task.normalized_input)}>
+          {copy.taskBranch}
+        </button>
+        {isLatest && (task.status === "failed" || task.status === "cancelled") && (
+          task.mode === "ask" || task.mode === "research" ? (
+            !task.undoable && task.reversible_entry_ids.length === 0 ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onRetry(task.normalized_input, task.mode === "research" ? "research" : "ask")}
+              >
+                {copy.taskRetry}
+              </button>
+            ) : (
+              <span role="status">{copy.taskRetryNeedsSend}</span>
+            )
+          ) : (
+            <span role="status">{copy.taskRetryNeedsSend}</span>
+          )
+        )}
         {task.steps.length > 0 && (
           <button
             type="button"

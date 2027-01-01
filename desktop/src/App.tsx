@@ -38,6 +38,7 @@ import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from ".
 import type {
   AuditEntry,
   MemoryExport,
+  PairedDevice,
   PermissionGrant,
   ReminderItem,
   Routine,
@@ -105,6 +106,9 @@ export function App() {
   const [engineModes, setEngineModes] = useState<
     { id: string; label: string; status: string; reason?: string | null }[]
   >([]);
+  const [activeModel, setActiveModel] = useState<string | null>(null);
+  const [modelKnown, setModelKnown] = useState(false);
+  const [pairedDevices, setPairedDevices] = useState<PairedDevice[] | null>(null);
   const [input, setInput] = useState("");
   const [history, setHistory] = useState(NO_WORK);
   const { tasks } = history;
@@ -164,6 +168,9 @@ export function App() {
     if (!paired) {
       engineSpeech.current = { known: false, languages: [] };
       setEngineLanguages([]);
+      setActiveModel(null);
+      setModelKnown(false);
+      setPairedDevices(null);
       return;
     }
     const mine = signIn.current;
@@ -176,6 +183,25 @@ export function App() {
       setEngineModes(table.modes ?? []);
     } catch {
       // Keep the last known snapshot if this refresh fails.
+    }
+    try {
+      const providers = await vayuApi.getProviders();
+      if (mine !== signIn.current) return;
+      const model = typeof providers.active_model === "string" ? providers.active_model.trim() : "";
+      setActiveModel(model || null);
+      setModelKnown(true);
+    } catch {
+      if (mine !== signIn.current) return;
+      setActiveModel(null);
+      setModelKnown(true);
+    }
+    try {
+      const devices = await vayuApi.listDevices();
+      if (mine !== signIn.current) return;
+      setPairedDevices(Array.isArray(devices) ? devices : []);
+    } catch {
+      if (mine !== signIn.current) return;
+      setPairedDevices(null);
     }
   }
   useEffect(() => {
@@ -340,6 +366,9 @@ export function App() {
     setMode(settings.defaultMode);
     setHeldMode(null);
     setEngineModes([]);
+    setActiveModel(null);
+    setModelKnown(false);
+    setPairedDevices(null);
     setHidePrivate(false);
     setTaskFilter("all");
     measure("");
@@ -419,6 +448,7 @@ export function App() {
       setMemory(data);
       setRoutines(data.routines);
     }
+    if (paired) await refreshEngineLanguages();
   }
 
   function change(fn: () => Promise<unknown>, restoreComposer = false) {
@@ -620,7 +650,7 @@ export function App() {
     notice(modeNotice(next));
   }, [heldMode, modeBusy]);
 
-  function submit(command?: string) {
+  function submit(command?: string, requestMode = mode) {
     const text = (command ?? input).trim();
     if (
       !text ||
@@ -710,7 +740,6 @@ export function App() {
       if (retry.current.text !== text) {
         retry.current = { text, id: crypto.randomUUID() };
       }
-      const requestMode = mode;
       status(requestMode === "plan" ? "Planning" : requestMode === "ask" ? "Thinking" : "Understanding");
       const result = await stream(
         text,
@@ -1102,6 +1131,26 @@ export function App() {
                 </div>
               </div>
               <small aria-label={copy.composerMode}>{modeName(mode)}</small>
+              <small aria-label={copy.composerStatus}>
+                {[
+                  modeName(mode),
+                  modelKnown && activeModel
+                    ? fillCopy(copy.modelStatus, { model: activeModel })
+                    : copy.modelStatusUnavailable,
+                  native
+                    ? pcControl.status
+                      ? pcControl.status.enabled
+                        ? copy.pcControlOn
+                        : copy.pcControlOff
+                      : copy.pcStatusUnavailable
+                    : copy.deviceThisSession,
+                  pairedDevices === null
+                    ? copy.deviceStatusUnavailable
+                    : pairedDevices.length === 0
+                      ? copy.composerNoPairedDevice
+                      : fillCopy(copy.devicePairedCount, { count: pairedDevices.length }),
+                ].join(" · ")}
+              </small>
               {heldMode && (
                 <small role="status">{fillCopy(copy.modeHeldNotice, { mode: modeName(heldMode) })}</small>
               )}
@@ -1385,6 +1434,17 @@ export function App() {
                   onEditDraft={(txt) => {
                     setInput(txt);
                     preview("");
+                    field.current?.focus();
+                  }}
+                  onRetry={(txt, taskMode) => {
+                    setInput(txt);
+                    submit(txt, taskMode);
+                  }}
+                  onBranch={(txt) => {
+                    setInput(txt);
+                    preview("");
+                    retry.current = { text: "", id: "" };
+                    notice(copy.freshTopicNotice);
                     field.current?.focus();
                   }}
                   onApprove={(task) =>

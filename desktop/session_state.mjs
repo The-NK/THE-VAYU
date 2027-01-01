@@ -52,7 +52,14 @@ function fakeEngine(state) {
       (state.streams ??= []).push(request.postData() ? request.postDataJSON() : {});
       body = { task: state.next(), engine: 1 };
     }
-    else if (path === "/capabilities") body = state.capabilities ?? { modes: [], tools: [], speech_languages: [] };
+    else if (path === "/capabilities") {
+      if (state.capabilitiesFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      body = state.capabilities ?? { modes: [], tools: [], speech_languages: [] };
+    }
+    else if (path === "/providers/status") {
+      if (state.providersFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      body = state.providers ?? {};
+    }
     else if (path === "/research/providers") {
       if (!state.researchProviders) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = state.researchProviders;
@@ -820,6 +827,89 @@ const cases = {
     await t.page.getByRole("button", { name: "Tools & devices", exact: true }).click();
     await t.page.getByText("Phones can’t reach this engine yet. Restart it with the --lan option to pair one.", { exact: true }).waitFor();
     await t.page.getByText("No phone or other device is paired.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "composer status shows mode, model, and device near the composer"() {
+    const t = await open({ a: [] });
+    t.state.providers = { active_provider: "local", active_model: "vayu-local" };
+    t.state.devices = [];
+    await t.signIn("a");
+    const status = t.page.getByLabel("Composer status", { exact: true });
+    await status.getByText("Model vayu-local", { exact: false }).waitFor();
+    const text = await status.innerText();
+    assert.match(text, /Ask|Agent|Plan|Research/);
+    assert.match(text, /Model vayu-local/);
+    assert.match(text, /PC control off|PC control on|PC control status is unavailable/);
+    assert.match(text, /No paired device/);
+    t.state.providersFail = true;
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByLabel("Composer status", { exact: true }).getByText("Model status unavailable").waitFor();
+    await t.context.close();
+  },
+
+  async "settings search finds a field label and hides a secret-looking query"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    const search = t.page.getByLabel("Search settings", { exact: true });
+    await search.fill("Display language");
+    await t.page.getByRole("button", { name: "General", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Voice", exact: true }).count(), 0);
+    await search.fill("no-such-setting");
+    await t.page.getByText("No matching settings.", { exact: true }).waitFor();
+    const secret = "sk-test-secret-value-123456";
+    await search.fill(secret);
+    await t.page.getByText("No matching settings.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("navigation").getByText(secret).count(), 0);
+    await t.context.close();
+  },
+
+  async "a failed read-only task can retry, and a failed action cannot"() {
+    const t = await open({
+      a: [task("ask-fail", "failed", { mode: "ask", raw_input: "what time is it", normalized_input: "what time is it" })],
+    });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Retry", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Branch", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "what time is it");
+    t.state.next = () => task("ask-retry", "completed", { mode: "ask", raw_input: "what time is it", normalized_input: "what time is it", summary: "retry finished" });
+    await t.page.getByRole("button", { name: "Retry", exact: true }).click();
+    await t.page.getByText("retry finished", { exact: true }).waitFor();
+    assert.equal(t.state.streams.at(-1).mode, "ask");
+    await t.context.close();
+
+    const action = await open({
+      a: [task("act-fail", "failed", { mode: "agent", raw_input: "open notes", normalized_input: "open notes" })],
+    });
+    await action.signIn("a");
+    await action.page.getByText("Send again only after you review this action.", { exact: true }).waitFor();
+    assert.equal(await action.page.getByRole("button", { name: "Retry", exact: true }).count(), 0);
+    await action.context.close();
+  },
+
+  async "a failed capability read stays visible"() {
+    const t = await open({ a: [] });
+    t.state.capabilities = {
+      modes: [],
+      tools: [
+        { id: "notes", label: "Notes", status: "available", granted: true },
+        { id: "shell", label: "Shell", status: "unavailable", reason: "Not offered." },
+        { id: "desktop", label: "Desktop", status: "available", granted: false },
+      ],
+      speech_languages: [],
+    };
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Notes", { exact: true }).waitFor();
+    await t.page.getByText("Granted", { exact: true }).waitFor();
+    await t.page.getByText("Unavailable", { exact: true }).waitFor();
+    await t.page.getByText("Permission required", { exact: true }).waitFor();
+    t.state.capabilitiesFail = true;
+    await t.page.getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Capability inventory is unavailable.", { exact: true }).waitFor();
     await t.context.close();
   },
 

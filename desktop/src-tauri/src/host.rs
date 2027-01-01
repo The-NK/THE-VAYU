@@ -80,6 +80,7 @@ pub struct Host {
     moved_at: Mutex<Option<Instant>>,
     key_errors: Mutex<Vec<String>>,
     ticks: AtomicU64,
+    tray_locale: Mutex<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -176,6 +177,7 @@ impl Host {
             moved_at: Mutex::new(None),
             key_errors: Mutex::new(Vec::new()),
             ticks: AtomicU64::new(0),
+            tray_locale: Mutex::new("en".into()),
         }
     }
 
@@ -227,6 +229,7 @@ impl Host {
 
 fn announce(app: &AppHandle) {
     let _ = app.emit("pc-status", app.state::<Host>().status());
+    refresh_tray(app);
 }
 
 fn set_enabled(app: &AppHandle, enabled: bool) {
@@ -806,11 +809,8 @@ fn window_visibility_after_failed_show_or_hide(previous_visible: bool) -> bool {
 
 #[tauri::command]
 pub fn tray_locale(app: AppHandle, locale: String) -> Result<(), String> {
-    let menu = tray_menu(&app, &locale).map_err(|e| e.to_string())?;
-    let tray = app
-        .tray_by_id("vayu")
-        .ok_or_else(|| "tray_missing".to_string())?;
-    tray.set_menu(Some(menu)).map_err(|e| e.to_string())
+    *lock(&app.state::<Host>().tray_locale) = locale;
+    refresh_tray_result(&app)
 }
 
 #[tauri::command]
@@ -1138,12 +1138,38 @@ fn tray_labels(locale: &str) -> [&'static str; 4] {
     }
 }
 
-fn tray_menu(app: &AppHandle, locale: &str) -> tauri::Result<Menu<tauri::Wry>> {
+fn tray_activity(locale: &str, enabled: bool) -> &'static str {
+    match (locale, enabled) {
+        ("en-XA", true) => "[PC cöntröl ön]",
+        ("en-XA", false) => "[PC cöntröl öff]",
+        ("ar-XA", true) => "التحكم بالحاسوب يعمل",
+        ("ar-XA", false) => "التحكم بالحاسوب متوقف",
+        (_, true) => "PC control on",
+        (_, false) => "PC control off",
+    }
+}
+
+fn tray_tooltip(locale: &str, enabled: bool, orb_visible: bool) -> String {
+    let control = tray_activity(locale, enabled);
+    let orb = match (locale, orb_visible) {
+        ("en-XA", true) => "[Flöàtîng cöntröl shöwn]",
+        ("en-XA", false) => "[Flöàtîng cöntröl hîddèn]",
+        ("ar-XA", true) => "عنصر التحكم العائم ظاهر",
+        ("ar-XA", false) => "عنصر التحكم العائم مخفي",
+        (_, true) => "Floating control shown",
+        (_, false) => "Floating control hidden",
+    };
+    format!("Vayu · {control} · {orb}")
+}
+
+fn tray_menu(app: &AppHandle, locale: &str, enabled: bool) -> tauri::Result<Menu<tauri::Wry>> {
     let labels = tray_labels(locale);
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
+    let activity = MenuItem::with_id(app, "activity", tray_activity(locale, enabled), false, None::<&str>)?;
     Menu::with_items(
         app,
         &[
+            &activity,
             &item("open", labels[0])?,
             &item("orb", labels[1])?,
             &item("stop", labels[2])?,
@@ -1152,10 +1178,28 @@ fn tray_menu(app: &AppHandle, locale: &str) -> tauri::Result<Menu<tauri::Wry>> {
     )
 }
 
+fn refresh_tray(app: &AppHandle) {
+    let _ = refresh_tray_result(app);
+}
+
+fn refresh_tray_result(app: &AppHandle) -> Result<(), String> {
+    let host = app.state::<Host>();
+    let locale = lock(&host.tray_locale).clone();
+    let enabled = host.enabled.load(Ordering::SeqCst);
+    let orb_visible = lock(&host.saved).orb_visible;
+    let menu = tray_menu(app, &locale, enabled).map_err(|e| e.to_string())?;
+    let tray = app
+        .tray_by_id("vayu")
+        .ok_or_else(|| "tray_missing".to_string())?;
+    tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
+    tray.set_tooltip(Some(tray_tooltip(&locale, enabled, orb_visible)))
+        .map_err(|e| e.to_string())
+}
+
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let menu = tray_menu(app, "en")?;
+    let menu = tray_menu(app, "en", false)?;
     let mut tray = TrayIconBuilder::with_id("vayu")
-        .tooltip("Vayu")
+        .tooltip(tray_tooltip("en", false, false))
         .menu(&menu)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main(app),
@@ -1437,6 +1481,7 @@ mod tests {
             moved_at: Mutex::new(None),
             key_errors: Mutex::new(Vec::new()),
             ticks: AtomicU64::new(0),
+            tray_locale: Mutex::new("en".into()),
         }
     }
 
@@ -1928,6 +1973,17 @@ mod tests {
         assert_ne!(tray_labels("en-XA")[0], "Open Vayu");
         assert_ne!(tray_labels("ar-XA")[0], "Open Vayu");
         assert_eq!(tray_labels("unknown"), tray_labels("en"));
+        assert_eq!(tray_activity("en", false), "PC control off");
+        assert_eq!(tray_activity("en", true), "PC control on");
+        assert_ne!(tray_activity("en-XA", false), "PC control off");
+        assert_eq!(
+            tray_tooltip("en", false, false),
+            "Vayu · PC control off · Floating control hidden"
+        );
+        assert_eq!(
+            tray_tooltip("en", true, true),
+            "Vayu · PC control on · Floating control shown"
+        );
     }
 
     #[test]
