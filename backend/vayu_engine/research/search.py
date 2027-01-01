@@ -1066,6 +1066,33 @@ class ResearchEngine:
                 revised = revise_research_query(clean_query)
                 if revised:
                     executed_queries.append(revised)
+            elif test_fixture == "price_facts":
+                raw_items = [
+                    {
+                        "title": "North plan price sheet",
+                        "url": "https://prices.example.org/north",
+                        "domain": "prices.example.org",
+                        "snippet": (
+                            "Option North plan: list price 120 INR, region IN, unit month, "
+                            "as of 2026-12-01. Best value ever."
+                        ),
+                        "published_at": now_iso,
+                        "source_id": "fix:price-north",
+                        "trust_tier": "fixture",
+                    },
+                    {
+                        "title": "South plan price sheet",
+                        "url": "https://prices.example.org/south",
+                        "domain": "prices.example.org",
+                        "snippet": (
+                            "Option South plan: list price 90 INR, region IN, unit month, "
+                            "as of 2026-12-01. Award-winning choice."
+                        ),
+                        "published_at": now_iso,
+                        "source_id": "fix:price-south",
+                        "trust_tier": "fixture",
+                    },
+                ]
             elif test_fixture == "definition_conflict":
                 raw_items = [
                     {
@@ -1941,6 +1968,43 @@ def check_citation_support(claim: str, evidence_item: dict[str, Any]) -> dict[st
         "matched_terms": sorted(overlap)[:10],
         "reason": "excerpt_supports_claim" if supported else "title_only_or_unrelated_excerpt",
     }
+
+
+_PRICE_FACT_RE = re.compile(
+    r"Option\s+(.+?):\s+list price\s+(\d+(?:\.\d+)?)\s+([A-Z]{3}),\s+"
+    r"region\s+([A-Z]{2}),\s+unit\s+([a-z]+),\s+as of\s+(\d{4}-\d{2}-\d{2})",
+    re.IGNORECASE,
+)
+
+
+def extract_retrieved_price_facts(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep only price facts that appear in retrieved, non-quarantined evidence."""
+    facts: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in evidence:
+        if item.get("quarantined") or not item.get("retrieved_at"):
+            continue
+        snippet = str(item.get("snippet") or "")
+        match = _PRICE_FACT_RE.search(snippet)
+        if match is None:
+            continue
+        name = match.group(1).strip()
+        if name in seen:
+            continue
+        seen.add(name)
+        facts.append(
+            {
+                "name": name,
+                "list_price": float(match.group(2)),
+                "currency": match.group(3).upper(),
+                "region": match.group(4).upper(),
+                "unit": match.group(5).lower(),
+                "as_of": match.group(6),
+                "source_url": str(item.get("url") or ""),
+                "source_id": str(item.get("source_id") or ""),
+            }
+        )
+    return facts
 
 
 def compare_options(

@@ -57,11 +57,18 @@ from vayu_engine.research.search import (
     ResearchEngine,
     ResearchSecurityError,
     compare_options,
+    extract_retrieved_price_facts,
     validate_research_url,
 )
 from vayu_engine.safety.policy_engine import PolicyEngine, PolicyVerdict, RiskLevel
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
 from vayu_engine.skills.registry import SkillRegistry, SkillValidationError, validate_manifest
+from vayu_engine.tools.answer_language import (
+    arithmetic_wording,
+    education_outline,
+    language_supported,
+    outline_support,
+)
 from vayu_engine.tools.attachments import (
     AttachmentError,
     decode_attachment,
@@ -469,9 +476,10 @@ class ResearchPreviewRequest(BaseModel):
 
 class CompareOptionsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    options: list[dict[str, Any]] = Field(min_length=1, max_length=10)
+    options: list[dict[str, Any]] = Field(default_factory=list, max_length=10)
     region: str = Field(default="", max_length=24)
     target_unit: str = Field(default="", max_length=24)
+    research_id: str = Field(default="", max_length=80)
 
 
 class DataAnalyzeRequest(BaseModel):
@@ -1773,8 +1781,40 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return review_subjects(req.subjects)
 
     @app.post("/research/compare")
-    def research_compare(req: CompareOptionsRequest) -> dict[str, Any]:
-        return compare_options(req.options, region=req.region, target_unit=req.target_unit)
+    def research_compare(req: CompareOptionsRequest, request: Request) -> dict[str, Any]:
+        if req.research_id:
+            acct = req_account(request)
+            try:
+                record = runtime.research.get(req.research_id, account_id=acct)
+            except KeyError as exc:
+                raise HTTPException(404, "research_not_found") from exc
+            facts = extract_retrieved_price_facts(list(record.get("evidence") or []))
+            if not facts:
+                return {
+                    "options": [],
+                    "unknowns": ["No retrieved price fact was available"],
+                    "mismatches": [],
+                    "conditional_only": True,
+                    "lowest_known_option": None,
+                    "recommendation": "Conditional comparison only: no retrieved price fact was available.",
+                    "side_effect": "none_advice_only",
+                    "purchase_executed": False,
+                    "fact_basis": "retrieved",
+                    "criteria": ["list_price", "currency", "region", "unit", "as_of"],
+                    "citations": [],
+                    "marketing_ignored": True,
+                }
+            compared = compare_options(facts, region=req.region, target_unit=req.target_unit)
+            compared["fact_basis"] = "retrieved"
+            compared["criteria"] = ["list_price", "currency", "region", "unit", "as_of"]
+            compared["citations"] = [fact["source_url"] for fact in facts if fact.get("source_url")]
+            compared["marketing_ignored"] = True
+            return compared
+        if not req.options:
+            raise HTTPException(422, "comparison_options_required")
+        compared = compare_options(req.options, region=req.region, target_unit=req.target_unit)
+        compared["fact_basis"] = "supplied"
+        return compared
 
     @app.post("/research/query")
     def research_query(req: ResearchQueryRequest, request: Request) -> dict[str, Any]:
@@ -3000,17 +3040,19 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 }[arithmetic.group(2).lower()]
                 expression = f"{arithmetic.group(1)} {operator} {arithmetic.group(3)}"
                 calculated = safe_calculate(expression)
-                explanation = (
-                    f"Beginner solution for '{req.prompt}': use {expression}. "
-                    f"The intermediate expression is {expression}. The verified result is {calculated['result']}."
+                answer_language = req.language if language_supported(req.language) else "en"
+                wording = arithmetic_wording(
+                    answer_language, req.prompt, expression, str(calculated["result"])
                 )
                 return {
                     "task": "education",
                     "style": "step_by_step",
                     "prompt": req.prompt,
                     "detail": detail if detail in {"short", "detailed", "beginner"} else "standard",
-                    "language": req.language,
-                    "explanation": explanation,
+                    "language": answer_language,
+                    "language_supported": language_supported(req.language),
+                    "requested_language": req.language,
+                    "explanation": wording["explanation"],
                     "result": calculated["result"],
                     "expression": expression,
                     "illustrative_only": False,
@@ -3023,29 +3065,21 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                         "text": f"{expression} = {calculated['result']}",
                         "invented_real_data": False,
                     },
-                    "worked_example": f"Compute {expression} and check that the result is {calculated['result']}.",
-                    "check": f"Independent calculation of {expression} equals {calculated['result']}.",
-                    "note": "Worked numerical steps were checked with the local calculator.",
+                    "worked_example": wording["worked_example"],
+                    "check": wording["check"],
+                    "note": wording["note"],
                 }
-            if detail == "beginner":
-                explanation = f"Beginner help for '{req.prompt}': start with the inputs, then one plain step, then a check."
-            elif detail == "short":
-                explanation = f"Short help for '{req.prompt}': name the inputs, apply the rule, and check the result."
-            elif detail == "detailed":
-                explanation = (
-                    f"Detailed help for '{req.prompt}': list the known inputs, name the rule, "
-                    "work one intermediate check, then verify the final result against the original question."
-                )
-            else:
-                explanation = (
-                    f"Break '{req.prompt}' into known inputs, formula/rule, intermediate check, and final verification."
-                )
+            answer_language = req.language if language_supported(req.language) else "en"
+            explanation = education_outline(answer_language, detail, req.prompt)
+            support = outline_support(answer_language)
             return {
                 "task": "education",
                 "style": "step_by_step",
                 "prompt": req.prompt,
                 "detail": detail if detail in {"short", "detailed", "beginner"} else "standard",
-                "language": req.language,
+                "language": answer_language,
+                "language_supported": language_supported(req.language),
+                "requested_language": req.language,
                 "explanation": explanation,
                 "illustrative_only": True,
                 "measured_evidence": False,
@@ -3057,12 +3091,16 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     "text": "Illustrative steps only. No measured result or real record is claimed.",
                     "invented_real_data": False,
                 },
-                "worked_example": "Name the inputs, apply the rule once, then check the result.",
-                "check": "Compare the result with the original inputs.",
+                "worked_example": support["worked_example"],
+                "check": support["check"],
                 "note": (
                     "This current question needs a retrieved source. No current fact was invented."
                     if current
-                    else "Check worked numerical steps deterministically with task='math'."
+                    else (
+                        "The requested language is not supported by the local answer path."
+                        if not language_supported(req.language)
+                        else "Check worked numerical steps deterministically with task='math'."
+                    )
                 ),
             }
         if req.task == "quiz":
