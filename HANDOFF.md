@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Docs head `0ac7c18f32ad7e808f7648e1fce0d0486c6e9934`. The capability note records that Android still uses Kotlin Compose, desktop still uses Tauri Rust and React, and the engine still uses FastAPI. R02.02 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1196 `NOT_RUN`, 182 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Product head remains `df464054d6836ecc3e4c5a64d447f00c323204a0`. Next: remaining hardware-independent Agent A rows, starting with the visual system if it can be checked without native windows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Docs head `a8aaed3b24eac8c16adea1b9f499136607a533b4`. `docs/capability-boundaries.md` separates browser, Windows, and Android capabilities and records the UI, native, and engine contracts. R02.01 and R02.06 are `IMPLEMENTED_NOT_VERIFIED`. R02.02 stays `NOT_RUN`. Agent A now has 1197 `NOT_RUN`, 181 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Product head remains `df464054d6836ecc3e4c5a64d447f00c323204a0`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

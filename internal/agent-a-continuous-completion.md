@@ -218,6 +218,10 @@ Docs `f10825ba8ebe20128ed505a0e81da0c22e44e155` add `docs/user-quick-start.md`. 
 
 Docs `a8aaed3b24eac8c16adea1b9f499136607a533b4` add `docs/capability-boundaries.md`. R02.01 and R02.06 moved to `IMPLEMENTED_NOT_VERIFIED`. R02.02 stays `NOT_RUN`. Agent A: 1197 `NOT_RUN`, 181 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Architecture
+
+Docs `0ac7c18f32ad7e808f7648e1fce0d0486c6e9934` record the existing Compose, Tauri, React, and FastAPI stacks. R02.02 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1196 `NOT_RUN`, 182 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next candidate is R02.02, after checking that the existing Kotlin, Tauri, React, and FastAPI architecture is still the one in use. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next candidate is the visual system, R03 and R04, if it can be checked without native windows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

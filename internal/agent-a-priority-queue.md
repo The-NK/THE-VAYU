@@ -96,13 +96,14 @@ Product checkpoint: `df464054d6836ecc3e4c5a64d447f00c323204a0`.
 | Owner credentials | R62.01, R62.02, R62.03, R62.05, R62.06, R62.07, R62.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R62.04 and R62.08 stay NOT_RUN. |
 | Task progress | R73.01, R73.02, R73.04, R73.05, R73.06, R73.07, R73.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R73.03 and R73.08 stay NOT_RUN. |
 | User documentation | R51.01, R51.02, R51.04, R51.08 | IMPLEMENTED_NOT_VERIFIED from docs/user-quick-start.md. R51.05 stays NOT_RUN. |
-| Capability boundaries | R02.01, R02.06 | IMPLEMENTED_NOT_VERIFIED from docs/capability-boundaries.md. R02.02 stays NOT_RUN. |
+| Capability boundaries | R02.01, R02.06 | IMPLEMENTED_NOT_VERIFIED from docs/capability-boundaries.md. |
+| Architecture | R02.02 | IMPLEMENTED_NOT_VERIFIED from the capability note. Native runtime soundness was not retested. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining product rows | Inspect the next Agent A lead NOT_RUN family that does not need hardware | User documentation is recorded. Screenshot row R51.05 stays NOT_RUN. | Browser or docs |
+| 1 | Visual system | R03 and R04 | Architecture is recorded. Palette, tokens, density, and contrast still need a direct check that does not treat browser layout as a native window. | Browser session-state |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
