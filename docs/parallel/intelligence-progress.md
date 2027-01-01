@@ -1627,14 +1627,22 @@ Tested source SHA: 4a8d22fd84b0b244faa5cae4bd6a22326ab4bae7. Verification: ruff 
 
 WQ-256 stays open for independent reviewer evidence and rendered page inspection. WQ-272 stays open for independent reviewer evidence and a slide contact sheet. WQ-264 stays open for independent reviewer evidence. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. WQ-248 stays open for a visual page audit. CE-061 still needs a visual page review. WQ-240 stays open for independent reviewer evidence. CE-043 stays open because the claim-source check opened disposable fixture pages rather than a live public source. CE-048 stays open because the fixture answers said the page was not opened. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 191
+
+An account that reached its configured task cap received `task_capacity` and kept the three earlier plans. The other account could still create a plan and could not read the first account's task. Six concurrent plans against a cap of three accepted three and refused three. The synthetic queue never ran more than two jobs at once, and all four queued jobs completed.
+
+Tested source SHA: ee3964c805a94ecb4ea7c84efdcaa19f9233815c. Verification: ruff clean; pytest **1005 passed**; contract check 1125/1125 and 280/280. Pytest digest `14637c14b047724ab37022da82722ae6d197922d4ebbd56060cd06554678fdf9`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 953, IMPLEMENTED_NOT_VERIFIED 1394, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-133 stays open for Agent C joint observation. WQ-256 stays open for independent reviewer evidence and rendered page inspection. WQ-272 stays open for independent reviewer evidence and a slide contact sheet. WQ-264 stays open for independent reviewer evidence. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. WQ-248 stays open for a visual page audit. CE-061 still needs a visual page review. WQ-240 stays open for independent reviewer evidence. CE-043 stays open because the claim-source check opened disposable fixture pages rather than a live public source. CE-048 stays open because the fixture answers said the page was not opened. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `4a8d22fd84b0b244faa5cae4bd6a22326ab4bae7`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `ee3964c805a94ecb4ea7c84efdcaa19f9233815c`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
-5. Next offline package is CE-133, bounded concurrent synthetic tasks. Do not mark WQ-256 from text extraction alone.
+5. Next offline package is CE-134, a redacted incident record for credential revocation or a failed migration. Do not mark WQ-256 from text extraction alone.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
