@@ -1076,6 +1076,49 @@ const cases = {
     assert.notEqual(ids[2], ids[0]);
   },
 
+  async "a failed pair request leaves the previous live session, account, and conversation"() {
+    const ids = [];
+    globalThis.fetch = async (url, init) => {
+      const path = new URL(url).pathname;
+      if (path === "/commands/stream") {
+        ids.push(JSON.parse(String(init.body)).session_id);
+        return ndjson([{ task: task("a1", "alpha") }]);
+      }
+      if (path === "/session/me")
+        return json({
+          principal_id: "p-a",
+          account_id: "alpha",
+          role: "owner",
+          scopes: [],
+          device_id: "d-a",
+          reauth_fresh: true,
+          reauth_expires_in: 60,
+        });
+      const key = String(init.headers.Authorization);
+      if (key.includes("pair-key-net")) throw new TypeError("Failed to fetch");
+      if (key.includes("pair-key-engine")) return json({ detail: "Engine unavailable" }, 500);
+      return json({ token: "token-from-pair" });
+    };
+    client.adoptSession("token-a");
+    await client.vayuApi.getSessionMe();
+    await client.stream("from-a", "idemp-a", new AbortController().signal, () => {});
+    const epoch = client.sessionEpoch();
+    await assert.rejects(client.pair("pair-key-net"), (err) => err instanceof TypeError);
+    await assert.rejects(client.pair("pair-key-engine"), (err) => err.code === 500);
+    assert.equal(client.sessionToken(), "token-a");
+    assert.equal(client.sessionActive(), true);
+    assert.equal(client.sessionAccount(), "alpha");
+    assert.equal(client.sessionEpoch(), epoch);
+    await client.stream("still-a", "idemp-a2", new AbortController().signal, () => {});
+    assert.equal(ids.length, 2);
+    assert.equal(ids[0], ids[1]);
+    await client.pair("pair-key-b");
+    assert.equal(client.sessionToken(), "token-from-pair");
+    await client.stream("from-b", "idemp-b", new AbortController().signal, () => {});
+    assert.equal(ids.length, 3);
+    assert.notEqual(ids[2], ids[0]);
+  },
+
   async "a GET retry after the session changes does not use the next sign-in"() {
     const seen = [];
     globalThis.fetch = async (_url, init) => {

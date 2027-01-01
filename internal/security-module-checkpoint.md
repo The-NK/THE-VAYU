@@ -4,10 +4,10 @@ Release stays **NOT READY**. This file is the Agent A security worker record. Hi
 
 - Branch: `cursor/native-security-permissions-be14`
 - Worktree: `C:\agent\worktrees\a-security-be14`
-- Recovery head: `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`
-- Product change: yes. `pair()` still rejects a bad pairing key before any session change. After the pairing reply arrives, `pair()` now validates the returned token with `takeToken()` before `endSession()`. If that token is empty, contains whitespace, or is longer than 256 characters, `pair()` throws and leaves the live bearer, account, conversation, generation, and in-flight requests unchanged. A valid returned token still ends the previous session and adopts the new one. A pair started with no live session stays signed out when the returned token is rejected.
+- Recovery head: `96935c53b78ef74c109ba0f08666436acff491aa`
+- Product change: none. After S12, `pair()` validates the pairing key and the returned token before `endSession()`. A failed pair request after a live session, including a network error and a non-success engine reply, already leaves the previous token, account, and conversation. A valid pair path still replaces the session. The new `security_client.mjs` case passed without a product edit.
 - Ownership: `desktop/src/api/**`, `desktop/src/native.ts`, `desktop/src/session.ts`, desktop security test scripts, and this checkpoint
-- Untouched this turn: `desktop/src-tauri`, android, backend, `App.tsx`, `SettingsCenter.tsx`, `voice.ts`, `ResearchPanel.tsx`, `desktop/src/native.ts`, `desktop/src/session.ts`, ledgers, Agent B, Agent C evidence
+- Untouched this turn: `desktop/src-tauri`, android, backend, `App.tsx`, `SettingsCenter.tsx`, `voice.ts`, `ResearchPanel.tsx`, `desktop/src/api/**`, `desktop/src/native.ts`, `desktop/src/session.ts`, ledgers, Agent B, Agent C evidence
 - Coordinator checkout `C:\agent\repos\THE-VAYU` was not edited
 - Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking, and closing still ask first
 - Research cancel: this coverage does not post a research cancel from the research panel and does not claim server-side cancel. Agent B still returns the research id only when the query finishes.
@@ -15,11 +15,10 @@ Release stays **NOT READY**. This file is the Agent A security worker record. Hi
 
 ## Coverage added
 
-Package S12 added client coverage for a rejected engine pairing token.
+Package S13 added client coverage for a failed pair request after a live session.
 
-- After a live `adoptSession()`, a pair reply with an empty, whitespace, or overlong token is rejected.
-- The previous token, account, conversation, generation, and an in-flight task list remain.
-- A pair started with no live session stays signed out when the returned token is rejected.
+- A network error during `pair()` leaves the previous token, account, and conversation.
+- A non-success engine reply during `pair()` leaves the previous token, account, and conversation.
 - A valid pair path still replaces the session.
 
 ## Completed repairs not redone
@@ -27,7 +26,7 @@ Package S12 added client coverage for a rejected engine pairing token.
 - Pairing links with extra fields are rejected.
 - DPAPI session resume does not save the pairing key. Disconnect clears the saved session.
 - Engine origin allowlist includes `https://tauri.localhost`.
-- Stale `/pair` replies, late API bodies, GET retries, empty Authorization, secret redaction, PC poll/run/report epoch checks, late logout, mixed-account `listed()`, native session-store serialization, `sessionAuthorization()`, later foreign-account lists, empty-history account binding, request-secret redaction, S3 through S11 client coverage, and S11 pairing-key validation before `endSession()`.
+- Stale `/pair` replies, late API bodies, GET retries, empty Authorization, secret redaction, PC poll/run/report epoch checks, late logout, mixed-account `listed()`, native session-store serialization, `sessionAuthorization()`, later foreign-account lists, empty-history account binding, request-secret redaction, S3 through S12 client coverage, S11 pairing-key validation before `endSession()`, and S12 returned-token validation before `endSession()`.
 
 ## Tests
 
@@ -36,8 +35,8 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | Passed |
-| `node desktop/security_client.mjs` | 44 passed, including the new S12 case |
-| `desktop/security_native.mjs` | Not run. Product code changed, but port 5173 was in use. |
+| `node desktop/security_client.mjs` | 45 passed, including the new S13 case |
+| `desktop/security_native.mjs` | Not run. Product code did not change. |
 | `desktop/pairing_lifecycle.mjs` | Not run. `VAYU_TESTER_KEY` is unset. |
 | `desktop/boundaries.mjs` | Not run. `VAYU_PAIRING_KEY` is unset. |
 
@@ -51,9 +50,9 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 
 ## Commits
 
-- Recovery head `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`.
-- `ec33227793877d70cc0b6f290e7f1f047f287ece` — Reject a bad returned pairing token before pair() ends the live session.
+- Recovery head `96935c53b78ef74c109ba0f08666436acff491aa`.
+- This turn adds `security_client.mjs` coverage only. No product files changed.
 
 ## Resume action
 
-Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at commit `ec33227793877d70cc0b6f290e7f1f047f287ece`, from recovery head `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Run `node desktop/security_native.mjs` with Edge only if port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
+Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at recovery head `96935c53b78ef74c109ba0f08666436acff491aa` plus this coverage commit. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Run `node desktop/security_native.mjs` with Edge only if product code changes and port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
