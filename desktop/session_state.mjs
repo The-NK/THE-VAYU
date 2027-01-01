@@ -1654,6 +1654,23 @@ const cases = {
     await t.context.close();
   },
 
+  async "task history stays visible across a transient disconnect"() {
+    const t = await open({
+      a: [task("tsk_keep", "completed", { normalized_input: "list notes", summary: "Two notes are saved." })],
+    });
+    await t.signIn("a");
+    await t.page.getByRole("heading", { name: "list notes" }).waitFor();
+    await t.context.setOffline(true);
+    await t.page.getByText("Offline", { exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "list notes" }).waitFor();
+    await t.page.getByText("Two notes are saved.", { exact: true }).waitFor();
+    await t.context.setOffline(false);
+    await t.page.getByText("Paired", { exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "list notes" }).waitFor();
+    await t.page.getByText("Two notes are saved.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
