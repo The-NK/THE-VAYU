@@ -919,6 +919,7 @@ export function SettingsCenter({
         {section === "tools" && (
           <>
             <h2>{copy.settingsToolsHeading}</h2>
+            <p className="vayu-muted">{copy.localPermissionsHelp}</p>
             <div className="row setting-actions">
               <button
                 type="button"
@@ -946,6 +947,7 @@ export function SettingsCenter({
             )}
             <PhoneLink copy={copy} onNotice={onNotice} />
             <h3>{copy.pairedDevices}</h3>
+            <p className="vayu-muted">{copy.deviceLinkHelp}</p>
             {deviceRead === "failed" && (
               <p className="vayu-muted" role="status">{copy.deviceListUnavailable}</p>
             )}
@@ -959,7 +961,10 @@ export function SettingsCenter({
                     {d.device_name} ({d.platform})
                   </strong>
                   <div className="vayu-muted">
-                    {d.revoked ? copy.deviceRevoked : copy.deviceActive} · {copy.lastSeen}{" "}
+                    {!d.revoked && Date.now() - Date.parse(d.last_seen) <= 120000
+                      ? copy.deviceConnected
+                      : copy.deviceDisconnected}{" "}
+                    · {d.revoked ? copy.deviceRevoked : copy.deviceActive} · {copy.lastSeen}{" "}
                     {new Date(d.last_seen).toLocaleTimeString()}
                   </div>
                 </div>

@@ -116,6 +116,28 @@ function fakeEngine(state) {
       if (state.devicesFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = state.devices ?? [];
     }
+    else if (method === "DELETE" && path.startsWith("/devices/")) {
+      const id = path.split("/")[2];
+      state.devices = (state.devices ?? []).map((device) => device.device_id === id ? { ...device, revoked: true } : device);
+      state.sent.push(["revoke", id]);
+      body = { revoked: true, device_id: id };
+    }
+    else if (method === "POST" && path === "/pairing/challenge") {
+      body = {
+        challenge_id: "ch1",
+        code: "246810",
+        account_id: state.account,
+        expires_at: new Date(Date.now() + 120000).toISOString(),
+      };
+      state.sent.push(["challenge", true]);
+    }
+    else if (method === "PATCH" && path.startsWith("/permissions/")) {
+      const id = decodeURIComponent(path.split("/")[2]);
+      const sent = request.postData() ? request.postDataJSON() : {};
+      state.permissions = (state.permissions ?? []).map((permission) => permission.permission_id === id ? { ...permission, granted: sent.granted } : permission);
+      state.sent.push(["permission", id, sent.granted]);
+      body = (state.permissions ?? []).find((permission) => permission.permission_id === id) ?? {};
+    }
     else if (path === "/attachments/inspect") {
       const sent = request.postDataJSON();
       state.attachment = sent;
@@ -2290,6 +2312,60 @@ const cases = {
       return texts.join("\n");
     });
     assert.equal(/sk-[A-Za-z0-9]{8,}|api[_-]?key\s*[:=]\s*['\"][^'\"]+['\"]/i.test(bundle), false);
+    await t.context.close();
+  },
+
+  async "device and permission settings show link state, pairing, and scope"() {
+    const t = await open({ a: [] });
+    const now = new Date().toISOString();
+    t.state.devices = [
+      { device_id: "dev_live", device_name: "Desk phone", platform: "android", account_id: "a", paired_at: now, last_seen: now, revoked: false },
+      { device_id: "dev_stale", device_name: "Old laptop", platform: "windows", account_id: "a", paired_at: "2026-12-01T10:00:00Z", last_seen: "2026-12-01T10:00:00Z", revoked: false },
+      { device_id: "dev_gone", device_name: "Lost phone", platform: "android", account_id: "a", paired_at: now, last_seen: now, revoked: true },
+    ];
+    t.state.permissions = [
+      { permission_id: "voice.microphone", title: "Microphone", description: "Voice capture", scope: "account", granted: true },
+      { permission_id: "calendar.events", title: "Calendar", description: "Calendar events", scope: "account", granted: true },
+    ];
+    t.state.capabilities = {
+      modes: [],
+      tools: [{ id: "pc", label: "PC control", status: "unavailable", reason: "Open Vayu on the PC and turn on PC control.", granted: false }],
+      speech_languages: [],
+    };
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Connected means the device is not revoked and was seen in the last 2 minutes.", { exact: true }).waitFor();
+    await t.page.getByText("Desk phone (android)", { exact: true }).waitFor();
+    const live = await t.page.getByText("Desk phone (android)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").innerText();
+    const stale = await t.page.getByText("Old laptop (windows)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").innerText();
+    const gone = await t.page.getByText("Lost phone (android)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").innerText();
+    assert.match(live, /Connected/);
+    assert.match(live, /Active/);
+    assert.match(stale, /Disconnected/);
+    assert.match(stale, /Active/);
+    assert.match(gone, /Disconnected/);
+    assert.match(gone, /Revoked/);
+    await t.page.getByText("Phones can’t reach this engine yet. Restart it with the --lan option to pair one.", { exact: true }).waitFor();
+    await t.page.getByText("Open Vayu on the PC and turn on PC control.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Create pairing challenge", exact: true }).click();
+    await t.page.getByText("Single-use challenge code", { exact: false }).waitFor();
+    await t.page.getByRole("button", { name: "Hide code", exact: true }).click();
+    assert.equal(await t.page.getByText("Single-use challenge code", { exact: false }).count(), 0);
+    await t.page.getByText("Desk phone (android)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").getByRole("button", { name: "Revoke", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "revoke"); i++) await t.page.waitForTimeout(50);
+    assert.deepEqual(t.state.sent.find((row) => row[0] === "revoke"), ["revoke", "dev_live"]);
+    await t.page.getByText("Desk phone (android)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").getByText("Revoked", { exact: false }).waitFor();
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Permissions", exact: true }).click();
+    await t.page.getByText("These account permissions are stored by the engine.", { exact: true }).waitFor();
+    await t.page.getByText("Local PC control is a device permission. It is separate from account permissions.", { exact: true }).waitFor();
+    await t.page.getByText("Calendar", { exact: true }).locator("xpath=ancestor::div[./button]").getByRole("button", { name: "Granted", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "permission"); i++) await t.page.waitForTimeout(50);
+    assert.deepEqual(t.state.sent.find((row) => row[0] === "permission"), ["permission", "calendar.events", false]);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Listening", { exact: true }).first().waitFor();
     await t.context.close();
   },
 

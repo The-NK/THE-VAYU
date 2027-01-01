@@ -1880,6 +1880,8 @@ export function App() {
         {tab === "security" && (
           <section className="vayu-card">
             <h1 className="page-title" style={{ marginTop: 0 }}>{copy.securityPermissionsTitle}</h1>
+            <p className="vayu-muted">{copy.accountPermissionsHelp}</p>
+            <p className="vayu-muted">{copy.localPermissionsHelp}</p>
             <p className="vayu-muted">
               {copy.hardBlockedCategories}{" "}
               {(security?.hard_blocks_enforced ?? []).join(", ")}

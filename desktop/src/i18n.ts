@@ -211,6 +211,9 @@ export interface Copy {
   expiresLabel: string;
   deviceRevoked: string;
   deviceActive: string;
+  deviceConnected: string;
+  deviceDisconnected: string;
+  deviceLinkHelp: string;
   lastSeen: string;
   revokeDevice: string;
   unavailable: string;
@@ -459,6 +462,8 @@ export interface Copy {
   routinesTitle: string;
   noRoutines: string;
   securityPermissionsTitle: string;
+  accountPermissionsHelp: string;
+  localPermissionsHelp: string;
   hardBlockedCategories: string;
   browserLinks: string;
   browserLinksHelp: string;
@@ -830,6 +835,9 @@ const en: Copy = {
   expiresLabel: "expires",
   deviceRevoked: "Revoked",
   deviceActive: "Active",
+  deviceConnected: "Connected",
+  deviceDisconnected: "Disconnected",
+  deviceLinkHelp: "Connected means the device is not revoked and was seen in the last 2 minutes.",
   lastSeen: "Last seen",
   revokeDevice: "Revoke",
   unavailable: "Unavailable",
@@ -1087,6 +1095,8 @@ const en: Copy = {
   routinesTitle: "Routines",
   noRoutines: "No routines configured yet.",
   securityPermissionsTitle: "Security & Granular Permissions",
+  accountPermissionsHelp: "These account permissions are stored by the engine.",
+  localPermissionsHelp: "Local PC control is a device permission. It is separate from account permissions.",
   hardBlockedCategories: "Hard-blocked categories:",
   browserLinks: "Browser links",
   browserLinksHelp: "Review search, Maps, Calendar or YouTube links before opening.",
@@ -1459,6 +1469,9 @@ const enXA: Copy = {
   expiresLabel: "[èxpîrès]",
   deviceRevoked: "[Rèvökèd]",
   deviceActive: "[Àctîvè]",
+  deviceConnected: "[Cönnèctèd]",
+  deviceDisconnected: "[Dîscönnèctèd]",
+  deviceLinkHelp: "[Cönnèctèd mèàns thè dèvîcè îs nöt rèvökèd ànd wàs sèèn în thè làst 2 mînütès.]",
   lastSeen: "[Làst sèèn]",
   revokeDevice: "[Rèvökè]",
   unavailable: "[Ünàvàîlàblè]",
@@ -1717,6 +1730,8 @@ const enXA: Copy = {
   routinesTitle: "[Röütînès]",
   noRoutines: "[Nö röütînès cönfîgürèd ýèt.]",
   securityPermissionsTitle: "[Sècürîtý & Grànülàr Pèrmîssîöns]",
+  accountPermissionsHelp: "[Thèsè àccöünt pèrmîssîöns àrè störèd bý thè èngînè.]",
+  localPermissionsHelp: "[Löcàl PC cöntröl îs à dèvîcè pèrmîssîön. Ît îs sèpàràtè fröm àccöünt pèrmîssîöns.]",
   hardBlockedCategories: "[Hàrd-blöckèd càtègörîès:]",
   browserLinks: "Browser links",
   browserLinksHelp: "[Rèvîèw sèàrch, Màps, Càlèndàr ör ÝöüTübè lînks bèförè öpènîng.]",
@@ -2089,6 +2104,9 @@ const arXA: Copy = {
   expiresLabel: "ينتهي",
   deviceRevoked: "ملغى",
   deviceActive: "نشط",
+  deviceConnected: "متصل",
+  deviceDisconnected: "غير متصل",
+  deviceLinkHelp: "متصل يعني أن الجهاز غير ملغى وظهر خلال آخر دقيقتين.",
   lastSeen: "آخر ظهور",
   revokeDevice: "إلغاء",
   unavailable: "غير متاح",
@@ -2343,6 +2361,8 @@ const arXA: Copy = {
   routinesTitle: "الروتينات",
   noRoutines: "لا توجد روتينات بعد.",
   securityPermissionsTitle: "الأمان والأذونات التفصيلية",
+  accountPermissionsHelp: "أذونات الحساب هذه يحفظها المحرك.",
+  localPermissionsHelp: "التحكم المحلي بالحاسوب إذن للجهاز. وهو منفصل عن أذونات الحساب.",
   hardBlockedCategories: "الفئات المحظورة قطعاً:",
   browserLinks: "روابط المتصفح",
   browserLinksHelp: "راجع روابط البحث والخرائط والتقويم ويوتيوب قبل فتحها.",
