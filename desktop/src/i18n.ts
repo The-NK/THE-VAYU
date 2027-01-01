@@ -16,6 +16,7 @@ export interface Copy {
   attachmentUnsupported: string;
   attachmentTooLarge: string;
   attachmentInspectFailed: string;
+  reviewRecognizedText: string;
   finishDictation: string;
   cancel: string;
   approvePlan: string;
@@ -604,6 +605,7 @@ const en: Copy = {
   attachmentUnsupported: "This attachment cannot be used.",
   attachmentTooLarge: "Attachment is larger than 5 MB.",
   attachmentInspectFailed: "Attachment could not be checked.",
+  reviewRecognizedText: "Review the recognized text before sending.",
   finishDictation: "Finish dictation",
   cancel: "Cancel",
   approvePlan: "Approve plan",
@@ -1202,6 +1204,7 @@ const enXA: Copy = {
   attachmentUnsupported: "[Thîs àttàchmènt cànnöt bè üsèd.]",
   attachmentTooLarge: "[Àttàchmènt îs làrgèr thàn 5 MB.]",
   attachmentInspectFailed: "[Àttàchmènt còüld nöt bè chèckèd.]",
+  reviewRecognizedText: "[Rèvîèw thè rècögnîzèd tèxt bèförè sèndîng.]",
   finishDictation: "[Fînîsh dîctàtîòn]",
   cancel: "[Càncèl àctîòn]",
   approvePlan: "[Àppròvè èxècütîòn plàn]",
@@ -1801,6 +1804,7 @@ const arXA: Copy = {
   attachmentUnsupported: "لا يمكن استخدام هذا المرفق.",
   attachmentTooLarge: "المرفق أكبر من 5 ميغابايت.",
   attachmentInspectFailed: "تعذر فحص المرفق.",
+  reviewRecognizedText: "راجع النص المتعرّف عليه قبل الإرسال.",
   finishDictation: "إنهاء",
   cancel: "إلغاء",
   approvePlan: "اعتماد الخطة",

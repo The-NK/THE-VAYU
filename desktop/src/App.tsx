@@ -217,7 +217,16 @@ export function App() {
     void refreshEngineLanguages();
   }, [paired]);
 
-  const voice = useVoice(setInput, notice, {
+  const recognized = useRef("");
+  const editingCorrection = useRef(false);
+  const [reviewingCorrection, setReviewingCorrection] = useState(false);
+  const acceptRecognized = (text: string) => {
+    if (editingCorrection.current) return;
+    recognized.current = text;
+    setReviewingCorrection(true);
+    setInput(text);
+  };
+  const voice = useVoice(acceptRecognized, notice, {
     engineLanguages,
     readEngineLanguages: () =>
       engineSpeech.current.known ? engineSpeech.current.languages : null,
@@ -375,6 +384,9 @@ export function App() {
     setPermissions([]);
     setRoutines([]);
     setInput("");
+    recognized.current = "";
+    editingCorrection.current = false;
+    setReviewingCorrection(false);
     setAttachmentNote("");
     setAttachmentName("");
     if (attachField.current) attachField.current.value = "";
@@ -691,6 +703,8 @@ export function App() {
     if (
       !text ||
       busy ||
+      voice.phase === "Listening" ||
+      voice.phase === "Understanding" ||
       [
         "Checking microphone",
         "Loading local speech",
@@ -787,7 +801,10 @@ export function App() {
         );
         if (mine !== signIn.current) return;
         retry.current = { text: "", id: "" };
-        setHistory((old) => answered(old, result.task));
+        editingCorrection.current = false;
+      recognized.current = "";
+      setReviewingCorrection(false);
+      setHistory((old) => answered(old, result.task));
         measure(
           result.engine +
             " ms engine · " +
@@ -1302,6 +1319,7 @@ export function App() {
                   maxLength={1500}
                   onChange={(e) => {
                     voice.stop();
+                    if (recognized.current) editingCorrection.current = true;
                     setInput(e.target.value);
                     preview("");
                   }}
@@ -1325,6 +1343,9 @@ export function App() {
                   </button>
                 )}
               </form>
+              {reviewingCorrection && (
+                <p className="vayu-muted" role="status">{copy.reviewRecognizedText}</p>
+              )}
               {attachmentName && (
                 <div className="row fine" role="status">
                   <span>{attachmentNote || attachmentName}</span>

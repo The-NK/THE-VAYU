@@ -173,6 +173,7 @@ async function open(tasks) {
     };
     class FakeRec {
       start() {
+        window.__rec = this;
         window.__recCalls = [];
       }
       abort() {
@@ -1325,6 +1326,42 @@ const cases = {
     });
     await t.page.getByText("Attachment is larger than 5 MB.", { exact: true }).waitFor();
     assert.equal(t.state.attachment.filename, "notes.txt");
+    await t.context.close();
+  },
+
+  async "editing a recognized correction does not send the old text"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Listening", { exact: true }).first().waitFor();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list calender notes" }], { isFinal: true })],
+      });
+    });
+    const box = t.page.getByRole("textbox", { name: "Command", exact: true });
+    await t.page.waitForFunction(() => document.querySelector('[aria-label="Command"]')?.value === "list calender notes");
+    await t.page.getByText("Review the recognized text before sending.", { exact: true }).waitFor();
+    assert.equal(t.state.calls.filter((c) => c === "POST /commands/stream").length, 0);
+    const finish = t.page.getByRole("button", { name: "Finish dictation", exact: true });
+    if (await finish.isVisible()) await finish.click();
+    await box.fill("list calendar notes");
+    await t.page.evaluate(() => {
+      window.__rec.onresult?.({
+        results: [Object.assign([{ transcript: "list calender notes" }], { isFinal: true })],
+      });
+    });
+    assert.equal(await box.inputValue(), "list calendar notes");
+    t.state.next = () => task("corrected", "completed", { normalized_input: "list calendar notes", summary: "Two notes are saved." });
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("heading", { name: "list calendar notes" }).waitFor();
+    assert.equal(t.state.streams?.at(-1)?.text, "list calendar notes");
     await t.context.close();
   },
 
