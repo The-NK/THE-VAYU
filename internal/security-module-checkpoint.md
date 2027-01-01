@@ -54,8 +54,8 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 ## Commits
 
 - Inspected head `f528890f9aa6300d76b549207272767ee9751e77`.
-- This turn records the S2 inspection only. No product files changed.
+- `83a7bc1c08624b0bd3b2433b15118d2e96a43e16` — Record the S2 security inspection with no product change.
 
 ## Resume action
 
-Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at inspected head `f528890f9aa6300d76b549207272767ee9751e77` plus this checkpoint commit. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Re-run `node desktop/security_native.mjs` with `CHROME` set to Edge only when port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
+Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at checkpoint commit `83a7bc1c08624b0bd3b2433b15118d2e96a43e16`, inspected from `f528890f9aa6300d76b549207272767ee9751e77`. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Re-run `node desktop/security_native.mjs` with `CHROME` set to Edge only when port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
