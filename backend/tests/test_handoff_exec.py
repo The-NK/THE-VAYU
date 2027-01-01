@@ -37,8 +37,60 @@ def _remote_head(branch: str) -> str:
         text=True,
     )
     if probe.returncode != 0:
-        _git("fetch", "origin", branch)
+        _git("fetch", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
     return _git("rev-parse", ref)
+
+
+def _remote_is_contained(remote_sha: str, branch: str) -> None:
+    head = _git("rev-parse", "HEAD")
+    if head == remote_sha:
+        return
+    probe = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", remote_sha, "HEAD"],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if probe.returncode == 0:
+        return
+    subprocess.run(
+        ["git", "fetch", "--deepen", "200", "origin", branch],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "fetch", "--deepen", "200", "origin"],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    probe = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", remote_sha, "HEAD"],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if probe.returncode != 0:
+        subprocess.run(
+            ["git", "fetch", "--unshallow", "origin"],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        probe = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", remote_sha, "HEAD"],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    assert probe.returncode == 0
 
 
 def _client(tmp_path: Path, monkeypatch) -> tuple[VayuConfig, TestClient]:
@@ -59,9 +111,7 @@ def test_exec001_to_003_assigned_branch_keeps_agent_a_and_remote_head():
         "caf5fb63cc7f546c77072e76631d86d7ad40d736"
     )
     remote = _remote_head(assigned)
-    head = _git("rev-parse", "HEAD")
-    if head != remote:
-        assert _git("merge-base", "HEAD", remote) == remote
+    _remote_is_contained(remote, assigned)
     note = (ROOT / "docs/parallel/handoff-checkpoint.md").read_text(encoding="utf-8")
     assert "cursor/intelligence-backend-3fc5" in note
     assert "were not modified" in note
