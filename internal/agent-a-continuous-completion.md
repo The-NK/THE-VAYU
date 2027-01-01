@@ -286,6 +286,10 @@ Product `a5e221a7a7794f78634f7dddc24793a93fa1daa5` keeps disabled text readable.
 
 Product `9078a43b222f13f0e4a6fc777ec5907b3cadf4a5` shows research claims and refuses unsafe source links. Session-state passed 100. Security-client passed 45. R64.01 through R64.06, R64.08, R64.09, R83.01, R83.02, R83.03, and R83.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R64.07 stays `NOT_RUN`. Agent A: 1119 `NOT_RUN`, 259 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Research query, providers, and narrow results
+
+Product `2e1cda5eb01e5a5adecca65b94298b94a2b29cf7` shows the searched query and provider kinds. Session-state passed 102. Security-client passed 45. R83.04, R83.05, R83.06, and R83.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R83.08 stays `NOT_RUN`. Agent A: 1115 `NOT_RUN`, 263 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

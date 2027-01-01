@@ -120,12 +120,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Mute, bridge, and engine binding | R33.06, R34.04, R34.06 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 94. Physical microphone, native webview, and actual backend were not observed. |
 | Contrast, hit targets, and local profile | R03.08, R04.07, R44.02 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 97. Android unit tests 169/0/1. R44.01 and R44.03 stay NOT_RUN. Android device rendering and native windows were not observed. |
 | Research evidence and source links | R64.01, R64.02, R64.03, R64.04, R64.05, R64.06, R64.08, R64.09, R83.01, R83.02, R83.03, R83.07 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 100. R64.07 stays NOT_RUN. Live retrieval was not observed. |
+| Research query, providers, and narrow results | R83.04, R83.05, R83.06, R83.09 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 102. R83.08 stays NOT_RUN. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | R83.04, R83.05, R83.06, R83.08, R83.09, R44.04, R44.05, R44.06, R44.07, then other Agent A lead rows that do not need a device | Research evidence and source links are recorded. R64.07 still needs an in-flight research id from Agent B. | Browser, unit, or build |
+| 1 | Remaining executable rows | R44.04, R44.05, R44.06, R44.07, R83.08, then other Agent A lead rows that do not need a device | Research query and provider controls are recorded. R64.07 still needs an in-flight research id from Agent B. | Browser, unit, or build |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |

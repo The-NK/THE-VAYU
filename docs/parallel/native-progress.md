@@ -323,6 +323,10 @@ Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops the previous micro
 
 Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resumes it, and releases the microphone on Stop and page hide. Session-state passed 88. Security-client passed 45. R25.01, R25.02, R25.03, and R25.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The stand-in stream is not a physical microphone.
 
+## Research query, providers, and narrow results
+
+Product head `2e1cda5eb01e5a5adecca65b94298b94a2b29cf7` shows the searched query, distinguishes search providers, and keeps long source titles reachable at 390px. Session-state passed 102. Security-client passed 45. R83.04, R83.05, R83.06, and R83.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R83.08 stays `NOT_RUN`. Agent A now has 1115 `NOT_RUN`, 263 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Live retrieval was not observed.
+
 ## Research evidence and source links
 
 Product head `9078a43b222f13f0e4a6fc777ec5907b3cadf4a5` shows checked claims, keeps research filters inside one sign-in, and refuses javascript source links. Session-state passed 100. Security-client passed 45. R64.01 through R64.06, R64.08, R64.09, R83.01, R83.02, R83.03, and R83.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R64.07 stays `NOT_RUN`. Agent A now has 1119 `NOT_RUN`, 259 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Live retrieval was not observed.

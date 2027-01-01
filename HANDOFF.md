@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `2e1cda5eb01e5a5adecca65b94298b94a2b29cf7`. Research shows the searched query, provider kinds, cancel, and refine. Session-state passed 102. Security-client passed 45. R83.04, R83.05, R83.06, and R83.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R83.08 stays `NOT_RUN` because citations were not shown in voice or chat. R64.07 stays `NOT_RUN`. Agent A now has 1115 `NOT_RUN`, 263 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `9078a43b222f13f0e4a6fc777ec5907b3cadf4a5`. Research now shows checked claims, keeps filters inside one sign-in, and refuses javascript source links. Session-state passed 100. Security-client passed 45. R64.01 through R64.06, R64.08, R64.09, R83.01, R83.02, R83.03, and R83.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R64.07 stays `NOT_RUN` because `/research/query` returns the id only when the request finishes. Agent A now has 1119 `NOT_RUN`, 259 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Live retrieval was not observed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
