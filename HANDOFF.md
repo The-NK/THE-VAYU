@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `d5ddb9ae99668ab367e0a854772c671a34912799`. A blocked action says it did not run and offers a read-only ask. Session-state passed 116. Security-client passed 45. R92.07 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1064 `NOT_RUN`, 314 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `d5ddb9ae99668ab367e0a854772c671a34912799`. A blocked action says it did not run and offers a read-only ask. Session-state passed 116. Security-client passed 45. R92.07 and R92.08 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1063 `NOT_RUN`, 315 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 

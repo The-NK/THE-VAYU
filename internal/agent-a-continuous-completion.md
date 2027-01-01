@@ -342,6 +342,10 @@ Product `2c6aec29d5f6a3c67e5f066a5de6733f33900821` restores a request for correc
 
 Product `d5ddb9ae99668ab367e0a854772c671a34912799` explains a blocked action and offers Ask instead. Session-state passed 116. Security-client passed 45. R92.07 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1064 `NOT_RUN`, 314 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Longer-work progress
+
+R92.08 moved to `IMPLEMENTED_NOT_VERIFIED` on product `d5ddb9ae99668ab367e0a854772c671a34912799`. Session-state passed 116. Agent A: 1063 `NOT_RUN`, 315 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

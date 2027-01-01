@@ -327,6 +327,10 @@ Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resume
 
 Product head `8ba385315732c5761965add3e260d406b692c389` lets a task be renamed, pinned, archived, and exported. Session-state passed 111. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-Ds8HLWkX.js` is 193.18 kB. R100.01, R100.02, R100.03, R100.05, R100.07, R100.08, and R100.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R100.06 moved to `IMPLEMENTED_NOT_VERIFIED` because Assistant and Settings stayed current while a stand-in task updated. Agent A now has 1085 `NOT_RUN`, 293 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine execution order was not observed.
 
+## Longer-work progress
+
+Product head `d5ddb9ae99668ab367e0a854772c671a34912799` already showed streamed progress, the task checklist, and history across a transient disconnect. Session-state passed 116. R92.08 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1063 `NOT_RUN`, 315 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
 ## Blocked action explanation
 
 Product head `d5ddb9ae99668ab367e0a854772c671a34912799` explains a blocked action and offers a read-only ask. Session-state passed 116. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-Dyow2s45.js` is 202.23 kB. R92.07 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1064 `NOT_RUN`, 314 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
