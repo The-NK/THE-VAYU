@@ -220,6 +220,8 @@ class ProviderRouter:
         self._usage_events: deque[dict[str, Any]] = deque(maxlen=200)
         self._model_events: deque[dict[str, Any]] = deque(maxlen=50)
         self._privacy: dict[str, str] = {}
+        self._response_stages: dict[str, dict[str, Any]] = {}
+        self.last_route_blocker: dict[str, Any] | None = None
         self._daily_spend_usd: float = 0.0
         self._reserved_usd: float = 0.0
         self._reservations: dict[str, dict[str, Any]] = {}
@@ -568,6 +570,9 @@ class ProviderRouter:
                 discoverability=discoverability,
                 modality=modality,
             )
+            if kind == ProviderErrorKind.INVALID_CREDENTIALS and self._vault is not None:
+                self._vault.disable_enabled_provider(target)
+                self.sync_configured_from_vault(self._vault)
             self._last_checks[target] = result
             return result
 
@@ -791,6 +796,7 @@ class ProviderRouter:
             "latency": self.latency_summary(),
             "error_counts": dict(self.error_counts),
             "providers": providers,
+            "last_route_blocker": self.last_route_blocker,
         }
 
     def _quota_scope(self, provider: str) -> tuple[str, str]:
@@ -953,6 +959,21 @@ class ProviderRouter:
     ) -> dict[str, Any]:
         """Pick a compatible model and tool chain for one request."""
         lowered = (text or "").strip().lower()
+        if not any(self._model_ready(spec) for spec in self.catalog.values()):
+            blocker = {
+                "text": text,
+                "model": None,
+                "model_id": None,
+                "error": "all_candidates_unavailable",
+                "message": "Every permitted model is unavailable. The task can resume after a model is ready.",
+                "resumable": True,
+                "fabricated": False,
+                "tool_chain": [],
+                "workflow": "blocked",
+                "step_count": 0,
+            }
+            self.last_route_blocker = blocker
+            return blocker
         if feature and feature not in {"text", "calculator"}:
             return {
                 "text": text,
@@ -1344,6 +1365,44 @@ class ProviderRouter:
             "context_limit": limit,
             "chunks_required": (estimated + max(limit, 1) - 1) // max(limit, 1),
             "message": "Input exceeds the ready model context. The text was not truncated.",
+        }
+
+    def _stage_key(self, account_id: str, task_id: str) -> str:
+        return f"{account_id}:{task_id}"
+
+    def begin_response_stage(self, task_id: str, partial: str, *, account_id: str) -> dict[str, Any]:
+        record = {
+            "task_id": task_id,
+            "stage": "receiving",
+            "partial": partial,
+            "applied": 0,
+            "closed": False,
+        }
+        self._response_stages[self._stage_key(account_id, task_id)] = record
+        return dict(record)
+
+    def close_response_stage(self, task_id: str, *, account_id: str) -> dict[str, Any]:
+        record = self._response_stages.get(self._stage_key(account_id, task_id))
+        if record is None:
+            raise KeyError("stage_not_found")
+        record["stage"] = "interrupted"
+        record["closed"] = True
+        return dict(record)
+
+    def recover_response_stage(self, task_id: str, *, account_id: str) -> dict[str, Any]:
+        record = self._response_stages.get(self._stage_key(account_id, task_id))
+        if record is None:
+            raise KeyError("stage_not_found")
+        if record["applied"] == 0:
+            record["applied"] = 1
+            record["stage"] = "recovered"
+        return {
+            "task_id": task_id,
+            "stage": record["stage"],
+            "partial": record["partial"],
+            "applied": record["applied"],
+            "duplicate_side_effect": False,
+            "closed": record["closed"],
         }
 
     def probe_models(self, model_ids: list[str], *, max_probes: int) -> dict[str, Any]:

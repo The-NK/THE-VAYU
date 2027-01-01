@@ -147,6 +147,16 @@ class ProviderCheckRequest(Input):
 
 class ProviderBackoffRequest(Input):
     delay_ms: int = Field(ge=50, le=5000)
+    retry_after_ms: int | None = Field(default=None, ge=0, le=5000)
+
+
+class ProviderStageRequest(Input):
+    task_id: str = Field(min_length=1, max_length=80)
+    partial: str = Field(min_length=1, max_length=2000)
+
+
+class ProviderStageCloseRequest(Input):
+    task_id: str = Field(min_length=1, max_length=80)
 
 
 class QueueTaskRequest(Input):
@@ -1459,13 +1469,15 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     ) -> dict[str, Any]:
         info = app.state.require_owner(request, require_fresh_reauth=False)
         try:
-            return runtime.vault.test_credential(
+            result = runtime.vault.test_credential(
                 credential_id,
                 actor_role=info["role"],
                 actor_principal=info["principal_id"],
                 simulated_status=req.simulated_status,
                 quota_exhausted=req.quota_exhausted,
             )
+            runtime.providers.sync_configured_from_vault(runtime.vault)
+            return result
         except KeyError as exc:
             raise HTTPException(404, "credential_not_found") from exc
         except VaultError as exc:
@@ -3230,6 +3242,28 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             feature=req.feature,
         )
 
+    @app.post("/providers/stage")
+    def providers_stage_begin(req: ProviderStageRequest, request: Request) -> dict[str, Any]:
+        return runtime.providers.begin_response_stage(
+            req.task_id, req.partial, account_id=req_account(request)
+        )
+
+    @app.post("/providers/stage/close")
+    def providers_stage_close(req: ProviderStageCloseRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.providers.close_response_stage(req.task_id, account_id=req_account(request))
+        except KeyError as exc:
+            raise HTTPException(404, "stage_not_found") from exc
+
+    @app.post("/providers/stage/recover")
+    def providers_stage_recover(req: ProviderStageCloseRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.providers.recover_response_stage(
+                req.task_id, account_id=req_account(request)
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "stage_not_found") from exc
+
     @app.post("/providers/check")
     def providers_check(req: ProviderCheckRequest) -> dict[str, Any]:
         res = runtime.providers.check_connection(
@@ -3259,6 +3293,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     @app.post("/providers/backoff")
     def providers_backoff(req: ProviderBackoffRequest) -> dict[str, Any]:
+        if req.retry_after_ms is not None and req.delay_ms < req.retry_after_ms:
+            raise HTTPException(422, "retry_before_server_interval")
         return app.state.backoff.schedule(req.delay_ms / 1000)
 
     @app.post("/providers/backoff/cancel")

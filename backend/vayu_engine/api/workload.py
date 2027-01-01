@@ -28,6 +28,9 @@ class BackoffGate:
         self._thread: threading.Thread | None = None
         self.calls = 0
         self.state = "idle"
+        self.scheduled_mono: float | None = None
+        self.due_mono: float | None = None
+        self.attempts = 0
 
     def schedule(self, delay_s: float) -> dict[str, Any]:
         with self._lock:
@@ -36,8 +39,14 @@ class BackoffGate:
         if previous is not None:
             previous.join(timeout=1)
         with self._lock:
+            if self.attempts >= 3:
+                self.state = "retry_cap"
+                return self.snapshot()
             self._cancel = threading.Event()
             self.state = "scheduled"
+            self.scheduled_mono = time.monotonic()
+            self.due_mono = self.scheduled_mono + delay_s
+            self.attempts += 1
             cancel = self._cancel
 
             def run() -> None:
@@ -69,7 +78,13 @@ class BackoffGate:
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
-            return {"state": self.state, "calls": self.calls}
+            return {
+                "state": self.state,
+                "calls": self.calls,
+                "attempts": self.attempts,
+                "scheduled_mono": self.scheduled_mono,
+                "due_mono": self.due_mono,
+            }
 
 
 class BoundedTaskQueue:

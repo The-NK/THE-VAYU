@@ -683,7 +683,7 @@ class OwnerCredentialVault:
                     "secrets_exposed": False,
                     "retry_external_effect": False,
                 }
-        if rec["status"] != "enabled" or not raw_secret:
+        if rec["status"] not in {"enabled", "disabled"} or not raw_secret:
             msg = f"Credential {credential_id} is {rec['status']} and cannot be used."
             ok = False
             status = rec["status"]
@@ -715,7 +715,8 @@ class OwnerCredentialVault:
             ok = False
             if simulated_status == 401:
                 status = "invalid_credentials"
-                msg = f"Provider authentication failed for {rec['provider']}."
+                rec["status"] = "disabled"
+                msg = f"Provider authentication failed for {rec['provider']}. The credential was disabled."
             elif simulated_status == 403:
                 status = "entitlement_denied"
                 msg = (
@@ -861,6 +862,24 @@ class OwnerCredentialVault:
         if not groups:
             return "local", "known"
         return f"unknown:{provider}", "unknown"
+
+    def disable_enabled_provider(self, provider: str) -> int:
+        """Disable enabled credentials for one provider after an authentication failure."""
+        prov = provider.strip().lower()
+        if prov in {"openai", "openai_compatible"}:
+            targets = {"openai", "openai_compatible"}
+        else:
+            targets = {prov}
+        changed = 0
+        with self._lock:
+            snapshot = self._snapshot()
+            for rec in self._records.values():
+                if rec["provider"] in targets and rec["status"] == "enabled":
+                    rec["status"] = "disabled"
+                    changed += 1
+            if changed:
+                self._persist(snapshot)
+        return changed
 
     def has_enabled_provider(self, provider: str) -> bool:
         return any(
