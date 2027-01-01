@@ -352,6 +352,8 @@ export interface Copy {
   taskElapsed: string;
   taskSecretHidden: string;
   taskEvidence: string;
+  taskApprovalExpired: string;
+  taskApprovalUnbound: string;
   orbStateIdle: string;
   orbStateTranscribing: string;
   orbStateThinking: string;
@@ -964,6 +966,8 @@ const en: Copy = {
   taskElapsed: "Elapsed {ms} ms",
   taskSecretHidden: "[hidden]",
   taskEvidence: "Evidence {id}",
+  taskApprovalExpired: "This approval expired. Ask again before approving.",
+  taskApprovalUnbound: "This approval is missing its binding. Ask again before approving.",
   orbStateIdle: "Idle",
   orbStateTranscribing: "Transcribing",
   orbStateThinking: "Thinking",
@@ -1578,6 +1582,8 @@ const enXA: Copy = {
   taskElapsed: "[Èlàpsèd {ms} ms]",
   taskSecretHidden: "[hîddèn]",
   taskEvidence: "[Èvîdèncè {id}]",
+  taskApprovalExpired: "[Thîs àpprövàl èxpîrèd. Àsk àgàîn bèförè àpprövîng.]",
+  taskApprovalUnbound: "[Thîs àpprövàl îs mîssîng îts bîndîng. Àsk àgàîn bèförè àpprövîng.]",
   orbStateIdle: "[Îdlè]",
   orbStateTranscribing: "[Trànscrîbîng]",
   orbStateThinking: "[Thînkîng]",
@@ -2188,6 +2194,8 @@ const arXA: Copy = {
   taskElapsed: "المدة {ms} مللي ثانية",
   taskSecretHidden: "[مخفي]",
   taskEvidence: "الدليل {id}",
+  taskApprovalExpired: "انتهت صلاحية هذا الاعتماد. اسأل مرة أخرى قبل الاعتماد.",
+  taskApprovalUnbound: "هذا الاعتماد بلا ربط. اسأل مرة أخرى قبل الاعتماد.",
   orbStateIdle: "خامل",
   orbStateTranscribing: "جارٍ التفريغ",
   orbStateThinking: "يفكر",

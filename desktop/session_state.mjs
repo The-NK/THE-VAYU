@@ -1706,6 +1706,56 @@ const cases = {
     await t.context.close();
   },
 
+  async "approval stays deliberate, bound, and unavailable after expiry"() {
+    const live = review("bind-1", 5);
+    live.normalized_input = "open notes";
+    live.steps = [{
+      step_id: "s1",
+      proposal: { action_type: "open_app", summary: "Open Notes", target_app: "Notes" },
+      decision: { verdict: "require_confirmation", risk_level: "medium", reason: "Needs a look.", rule_id: "r1" },
+      status: "pending",
+    }];
+    const t = await open({ a: [live] });
+    await t.signIn("a");
+    const approve = t.page.getByRole("button", { name: "Approve plan", exact: true });
+    await approve.waitFor();
+    assert.equal(await approve.evaluate((node) => node === document.activeElement), false);
+    await t.page.keyboard.press("Enter");
+    await t.page.waitForTimeout(150);
+    assert.equal(t.state.sent.some((item) => item[0] === "confirm"), false);
+    t.state.next = () => task("bind-1", "completed", { normalized_input: "open notes" });
+    await approve.click();
+    await t.page.waitForTimeout(150);
+    assert.equal(t.state.sent.at(-1)[0], "confirm");
+    assert.equal(t.state.sent.at(-1)[1].approved, true);
+    assert.equal(t.state.sent.at(-1)[1].approval_id, "apr_bind-1");
+    assert.equal(t.state.sent.at(-1)[1].approval_digest, "d");
+    assert.equal(t.state.sent.at(-1)[1].plan_version, 1);
+    await t.context.close();
+
+    const expired = review("old-1", 5);
+    expired.normalized_input = "open notes";
+    expired.approval_expires_at = "2020-01-01T00:00:00Z";
+    expired.steps = live.steps;
+    const stale = await open({ a: [expired] });
+    await stale.signIn("a");
+    await stale.page.getByText("This approval expired. Ask again before approving.", { exact: true }).waitFor();
+    assert.equal(await stale.page.getByRole("button", { name: "Approve plan", exact: true }).isDisabled(), true);
+    assert.equal(stale.state.sent.some((item) => item[0] === "confirm"), false);
+    await stale.context.close();
+
+    const unbound = review("loose-1", 5);
+    unbound.normalized_input = "open notes";
+    unbound.approval_digest = null;
+    unbound.steps = live.steps;
+    const loose = await open({ a: [unbound] });
+    await loose.signIn("a");
+    await loose.page.getByText("This approval is missing its binding. Ask again before approving.", { exact: true }).waitFor();
+    assert.equal(await loose.page.getByRole("button", { name: "Approve plan", exact: true }).isDisabled(), true);
+    assert.equal(loose.state.sent.some((item) => item[0] === "confirm"), false);
+    await loose.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {

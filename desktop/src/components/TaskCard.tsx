@@ -97,6 +97,10 @@ export function TaskCard({
     Boolean(s.proposal?.parameters?.ambiguous_contacts),
   );
   const openChoice = task.layout?.targets.find((t) => !t.chosen);
+  const approvalExpired = Boolean(
+    task.approval_expires_at && Date.parse(task.approval_expires_at) <= Date.now(),
+  );
+  const approvalBound = Boolean(task.approval_id && task.approval_digest);
   const unfinished = task.steps.some((s) =>
     ["pending", "running", "stopping", "uncertain", "in_progress"].includes(s.status),
   );
@@ -202,6 +206,8 @@ export function TaskCard({
               : fillCopy(copy.taskReviewBefore, { version: task.plan_version || 1 })}
           </p>
           {task.note && <p role="status">{task.note}</p>}
+          {approvalExpired && <p role="status">{copy.taskApprovalExpired}</p>}
+          {!approvalExpired && !approvalBound && <p role="status">{copy.taskApprovalUnbound}</p>}
           {openChoice && (
             <div className="row" role="group" aria-label={task.summary}>
               {openChoice.choices.map((choice) => (
@@ -280,7 +286,7 @@ export function TaskCard({
             ) : openChoice ? null : (
               <button
                 type="button"
-                disabled={busy || hasAmbiguous}
+                disabled={busy || hasAmbiguous || approvalExpired || !approvalBound}
                 className="primary"
                 onClick={() => onApprove(task)}
               >
