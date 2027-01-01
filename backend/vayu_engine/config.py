@@ -47,6 +47,7 @@ class VayuConfig:
     llm_model: str = ""
     llm_api_key: str = ""
     storage_limit_bytes: int | None = None
+    max_tasks_per_account: int = 100
 
     @property
     def sandbox_workspace_dir(self) -> Path:
@@ -113,6 +114,9 @@ class VayuConfig:
             llm_provider=os.getenv("VAYU_LLM_PROVIDER", "deterministic_local"),
             llm_model=os.getenv("VAYU_LLM_MODEL", ""),
             llm_api_key=os.getenv("VAYU_LLM_API_KEY", ""),
+            max_tasks_per_account=_env_int(
+                "VAYU_MAX_TASKS_PER_ACCOUNT", "100", minimum=1, maximum=1000
+            ),
         )
 
 

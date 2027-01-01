@@ -986,6 +986,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     app.state.stream_logs = stream_logs
     app.state.backoff = BackoffGate()
     app.state.task_queue = BoundedTaskQueue(cap=2)
+    app.state.task_admit_lock = threading.Lock()
 
     def _reject_if_storage_full(incoming_bytes: int) -> None:
         limit = runtime.config.storage_limit_bytes
@@ -4982,22 +4983,26 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             ):
                 raise HTTPException(409, "key_reused")
             return task
-        if len(agent.tasks) >= 200:
-            raise HTTPException(409, "clear_history")
-        persist_state()
-        if scoped_key:
-            if len(seen) >= 1024:
-                del seen[next(iter(seen))]
-            seen[scoped_key] = None
-        task = agent.submit_command(
-            text=text,
-            session_id=req.session_id,
-            device=req.device,
-            mode=req.mode,
-            account_id=acct,
-            progress=progress,
-            device_id=getattr(request.state, "device_id", None),
-        )
+        with app.state.task_admit_lock:
+            owned = sum(1 for item in agent.tasks.values() if item.account_id == acct)
+            if owned >= runtime.config.max_tasks_per_account:
+                raise HTTPException(409, "task_capacity")
+            if len(agent.tasks) >= 200:
+                raise HTTPException(409, "clear_history")
+            persist_state()
+            if scoped_key:
+                if len(seen) >= 1024:
+                    del seen[next(iter(seen))]
+                seen[scoped_key] = None
+            task = agent.submit_command(
+                text=text,
+                session_id=req.session_id,
+                device=req.device,
+                mode=req.mode,
+                account_id=acct,
+                progress=progress,
+                device_id=getattr(request.state, "device_id", None),
+            )
         if scoped_key:
             seen[scoped_key] = task.task_id
         persist_state()
