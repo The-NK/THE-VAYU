@@ -706,6 +706,7 @@ export function App() {
       reducedMotion: settings.reducedMotion,
       textScale: settings.textScale,
       highContrast: settings.highContrast,
+      displayLocale: settings.displayLocale,
     },
     (action) => {
       if (!paired) return;

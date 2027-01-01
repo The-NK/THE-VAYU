@@ -281,6 +281,28 @@ export interface Copy {
   onboardingBack: string;
   onboardingNext: string;
   onboardingFinish: string;
+  nativeOrbCommand: string;
+  nativeOrbSpeak: string;
+  nativeOrbFinish: string;
+  nativeOrbSend: string;
+  nativeOrbNotPaired: string;
+  nativeOrbStopListening: string;
+  nativeOrbStop: string;
+  nativeOrbMicOn: string;
+  nativeOrbPcOn: string;
+  nativeOrbOpen: string;
+  nativeOrbCollapse: string;
+  nativeOrbDialog: string;
+  nativeOrbCancel: string;
+  nativeOrbSwap: string;
+  nativeOrbApprove: string;
+  nativeOrbUndo: string;
+  nativeOrbPairFirst: string;
+  nativeOrbPlaceholder: string;
+  nativeOrbChangeOrAsk: string;
+  nativeOrbButton: string;
+  nativeOrbExpand: string;
+  nativeOrbMicActive: string;
 }
 
 const en: Copy = {
@@ -572,6 +594,29 @@ const en: Copy = {
   onboardingBack: "Back",
   onboardingNext: "Next",
   onboardingFinish: "Finish",
+  nativeOrbCommand: "Command",
+  nativeOrbSpeak: "Speak",
+  nativeOrbFinish: "Finish",
+  nativeOrbSend: "Send",
+  nativeOrbNotPaired: "Not paired",
+  nativeOrbStopListening: "Stop listening",
+  nativeOrbStop: "Stop",
+  nativeOrbMicOn: "Mic on",
+  nativeOrbPcOn: "PC control on",
+  nativeOrbOpen: "Open Vayu",
+  nativeOrbCollapse: "Collapse",
+  nativeOrbDialog: "Vayu floating control",
+  nativeOrbCancel: "Cancel",
+  nativeOrbSwap: "Swap sides",
+  nativeOrbApprove: "Approve",
+  nativeOrbUndo: "Undo",
+  nativeOrbPairFirst: "Open Vayu and pair to start.",
+  nativeOrbPlaceholder: "Try: open Notepad",
+  nativeOrbChangeOrAsk: "Change it or ask about it",
+  nativeOrbButton:
+    "Vayu, {state}{mic}. {action} the floating control. Drag or use arrow keys to move.",
+  nativeOrbExpand: "Open",
+  nativeOrbMicActive: ", microphone active",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -865,6 +910,29 @@ const enXA: Copy = {
   onboardingBack: "[Bàck]",
   onboardingNext: "[Nèxt]",
   onboardingFinish: "[Fînîsh]",
+  nativeOrbCommand: "[Cömmànd]",
+  nativeOrbSpeak: "[Spèàk]",
+  nativeOrbFinish: "[Fînîsh]",
+  nativeOrbSend: "[Sènd]",
+  nativeOrbNotPaired: "[Nöt pàîrèd]",
+  nativeOrbStopListening: "[Stöp lîstènîng]",
+  nativeOrbStop: "[Stöp]",
+  nativeOrbMicOn: "[Mîc ön]",
+  nativeOrbPcOn: "[PC cöntröl ön]",
+  nativeOrbOpen: "[Öpèn Vàÿü]",
+  nativeOrbCollapse: "[Cöllàpsè]",
+  nativeOrbDialog: "[Vàÿü flöàtîng cöntröl]",
+  nativeOrbCancel: "[Càncèl]",
+  nativeOrbSwap: "[Swàp sîdès]",
+  nativeOrbApprove: "[Àpprövè]",
+  nativeOrbUndo: "[Ündö]",
+  nativeOrbPairFirst: "[Öpèn Vàÿü ànd pàîr tö stàrt.]",
+  nativeOrbPlaceholder: "[Trý: öpèn Nötèpàd]",
+  nativeOrbChangeOrAsk: "[Chàngè ìt ör àsk àböüt ìt]",
+  nativeOrbButton:
+    "[Vàÿü, {state}{mic}. {action} thè flöàtîng cöntröl. Dràg ör üsè àrröw kèÿs tö mövè.]",
+  nativeOrbExpand: "[Öpèn]",
+  nativeOrbMicActive: "[, mîcröphönè àctîvè]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -1154,6 +1222,29 @@ const arXA: Copy = {
   onboardingBack: "رجوع",
   onboardingNext: "التالي",
   onboardingFinish: "إنهاء",
+  nativeOrbCommand: "أمر",
+  nativeOrbSpeak: "تحدّث",
+  nativeOrbFinish: "إنهاء",
+  nativeOrbSend: "إرسال",
+  nativeOrbNotPaired: "غير مقترن",
+  nativeOrbStopListening: "إيقاف الاستماع",
+  nativeOrbStop: "إيقاف",
+  nativeOrbMicOn: "الميكروفون يعمل",
+  nativeOrbPcOn: "التحكم بالحاسوب مفعّل",
+  nativeOrbOpen: "فتح Vayu",
+  nativeOrbCollapse: "طي",
+  nativeOrbDialog: "عنصر تحكم Vayu العائم",
+  nativeOrbCancel: "إلغاء",
+  nativeOrbSwap: "تبديل الجانبين",
+  nativeOrbApprove: "اعتماد",
+  nativeOrbUndo: "تراجع",
+  nativeOrbPairFirst: "افتح Vayu واربط للبدء.",
+  nativeOrbPlaceholder: "جرّب: افتح المفكرة",
+  nativeOrbChangeOrAsk: "غيّره أو اسأل عنه",
+  nativeOrbButton:
+    "Vayu، {state}{mic}. {action} عنصر التحكم العائم. اسحب أو استخدم مفاتيح الأسهم للنقل.",
+  nativeOrbExpand: "فتح",
+  nativeOrbMicActive: "، الميكروفون نشط",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

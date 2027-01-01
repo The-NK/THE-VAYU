@@ -4,6 +4,7 @@ import { ArrowLeftRight, ArrowUp, Maximize2, Mic, RotateCcw, Square, X } from "l
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import ReactDOM from "react-dom/client";
 import { OrbIcon, STATE_META } from "./components/FloatingOrb";
+import { LOCALES, type DisplayLocale } from "./i18n";
 import type { OrbAction, OrbView } from "./native";
 import { sendsOnEnter } from "./session";
 import "./styles/tokens.css";
@@ -23,6 +24,7 @@ const IDLE: OrbView = {
   reducedMotion: false,
   textScale: 100,
   highContrast: false,
+  displayLocale: "en",
 };
 
 const act = (action: OrbAction) => void emitTo("main", "orb-action", action);
@@ -121,12 +123,15 @@ function Orb() {
     setDraft("");
   }
 
+  const locale: DisplayLocale =
+    view.displayLocale === "en-XA" || view.displayLocale === "ar-XA" ? view.displayLocale : "en";
+  const copy = LOCALES[locale] || LOCALES.en;
   const composer = (rows: number, placeholder: string) => (
     <textarea
       ref={field}
       rows={rows}
       maxLength={1500}
-      aria-label="Command"
+      aria-label={copy.nativeOrbCommand}
       placeholder={placeholder}
       value={draft}
       disabled={!view.paired}
@@ -142,20 +147,21 @@ function Orb() {
       onClick={() => act({ type: view.micActive ? "stop" : "dictate" })}
     >
       {view.micActive ? <Square aria-hidden="true" /> : <Mic aria-hidden="true" />}
-      {view.micActive ? "Finish" : "Speak"}
+      {view.micActive ? copy.nativeOrbFinish : copy.nativeOrbSpeak}
     </button>
   );
   const sendButton = (
     <button
       className="primary"
-      aria-label="Send"
+      aria-label={copy.nativeOrbSend}
       disabled={!view.paired || view.busy || !draft.trim()}
       onClick={send}
     >
       <ArrowUp aria-hidden="true" />
     </button>
   );
-  const meta = view.paired ? STATE_META[view.state] : { label: "Not paired", tone: "idle" };
+  const meta = view.paired ? STATE_META[view.state] : { label: copy.nativeOrbNotPaired, tone: "idle" };
+  const stateLabel = view.paired ? meta.label : copy.nativeOrbNotPaired;
   return (
     <div
       className="orb-window"
@@ -168,6 +174,8 @@ function Orb() {
       data-up={side.up}
       data-open={open}
       data-listening={view.micActive ? "true" : "false"}
+      lang={locale === "ar-XA" ? "ar" : "en"}
+      dir={locale === "ar-XA" ? "rtl" : "ltr"}
       onKeyDown={(e) => {
         if (e.key === "Escape" && !e.nativeEvent.isComposing && cancelDrag()) {
           e.preventDefault();
@@ -184,25 +192,25 @@ function Orb() {
         <button
           type="button"
           className="orb-listen-stop"
-          aria-label="Stop listening"
+          aria-label={copy.nativeOrbStopListening}
           onClick={() => act({ type: "stop" })}
         >
           <Square aria-hidden="true" />
-          Stop
+          {copy.nativeOrbStop}
         </button>
       )}
       {open && (
-        <section role="dialog" aria-label="Vayu floating control">
+        <section role="dialog" aria-label={copy.nativeOrbDialog}>
           <header>
             <strong aria-live="polite">
-              {meta.label}
-              {view.micActive && " · Mic on"}
+              {stateLabel}
+              {view.micActive && ` · ${copy.nativeOrbMicOn}`}
             </strong>
-            {view.pcEnabled && <span className="pc-on">PC control on</span>}
-            <button aria-label="Open Vayu" onClick={() => void invoke("main_show")}>
+            {view.pcEnabled && <span className="pc-on">{copy.nativeOrbPcOn}</span>}
+            <button aria-label={copy.nativeOrbOpen} onClick={() => void invoke("main_show")}>
               <Maximize2 aria-hidden="true" />
             </button>
-            <button aria-label="Collapse" onClick={() => void toggle(false)}>
+            <button aria-label={copy.nativeOrbCollapse} onClick={() => void toggle(false)}>
               <X aria-hidden="true" />
             </button>
           </header>
@@ -214,16 +222,16 @@ function Orb() {
                   {view.approval.note}
                 </p>
               </div>
-              {view.approval.editable && composer(1, "Change it or ask about it")}
+              {view.approval.editable && composer(1, copy.nativeOrbChangeOrAsk)}
               <footer>
                 <button onClick={() => act({ type: "decline", id: view.approval!.id })}>
-                  Cancel
+                  {copy.nativeOrbCancel}
                 </button>
                 {view.approval.editable && (
                   <>
                     <button
-                      aria-label="Swap sides"
-                      title="Swap sides"
+                      aria-label={copy.nativeOrbSwap}
+                      title={copy.nativeOrbSwap}
                       disabled={view.busy}
                       onClick={() => act({ type: "swap", id: view.approval!.id })}
                     >
@@ -241,7 +249,7 @@ function Orb() {
                     disabled={view.busy}
                     onClick={() => act({ type: "approve", id: view.approval!.id })}
                   >
-                    Approve
+                    {copy.nativeOrbApprove}
                   </button>
                 )}
               </footer>
@@ -267,16 +275,16 @@ function Orb() {
                   disabled={view.busy}
                   onClick={() => act({ type: "dismiss", id: view.choice!.task })}
                 >
-                  Cancel
+                  {copy.nativeOrbCancel}
                 </button>
               </footer>
             </>
           ) : (
             <>
               <p className="reply" aria-live="polite">
-                {view.paired ? view.text : "Open Vayu and pair to start."}
+                {view.paired ? view.text : copy.nativeOrbPairFirst}
               </p>
-              {composer(2, "Try: open Notepad")}
+              {composer(2, copy.nativeOrbPlaceholder)}
               <footer>
                 {speak}
                 {view.undo && (
@@ -284,7 +292,7 @@ function Orb() {
                     disabled={view.busy}
                     onClick={() => act({ type: "undo", id: view.undo! })}
                   >
-                    <RotateCcw aria-hidden="true" /> Undo
+                    <RotateCcw aria-hidden="true" /> {copy.nativeOrbUndo}
                   </button>
                 )}
                 {view.state === "executing" && (
@@ -294,7 +302,7 @@ function Orb() {
                       act({ type: "stop" });
                     }}
                   >
-                    <Square aria-hidden="true" /> Stop
+                    <Square aria-hidden="true" /> {copy.nativeOrbStop}
                   </button>
                 )}
                 {sendButton}
@@ -307,7 +315,10 @@ function Orb() {
         ref={button}
         className="orb"
         aria-expanded={open}
-        aria-label={`Vayu, ${meta.label}${view.micActive ? ", microphone active" : ""}. ${open ? "Collapse" : "Open"} the floating control. Drag or use arrow keys to move.`}
+        aria-label={copy.nativeOrbButton
+          .replace("{state}", stateLabel)
+          .replace("{mic}", view.micActive ? copy.nativeOrbMicActive : "")
+          .replace("{action}", open ? copy.nativeOrbCollapse : copy.nativeOrbExpand)}
         onKeyDown={(e) => {
           if (open || e.nativeEvent.isComposing) return;
           if (nudgeOrb(e)) e.stopPropagation();
