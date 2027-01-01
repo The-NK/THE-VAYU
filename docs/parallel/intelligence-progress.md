@@ -942,6 +942,12 @@ History search as one account returned none of the other account's records. Conv
 
 Tested source SHA: e74f023910e7b222b7d8049f6a845c7178f09794. Verification: ruff clean; pytest **628 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 2da24b21cc797eb8cb817867d0dd62e3446d9c0043927ed6502417728c897737. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1351, IMPLEMENTED_NOT_VERIFIED 997, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
+## Repair wave 125
+
+A reconnect with the prior cursor replayed the missed task event and did not create another task. Approving the exact Ravi Shah payload kept that recipient and sent nothing. Changing the recipient to Ravi Sharma invalidated the prior approval digest. Chart values matched the opened workbook cells. A long Hindi and Telugu slide title and bullets split across slides and kept every token. Another account could not restore the owner backup. A backup from another installation was rejected and the owner schedule stayed in place. AT-150 stays NOT_RUN. AT-337 stays NOT_RUN. AT-350 stays NOT_RUN because the PDF font cannot render Hindi and Telugu. AT-055 stays NOT_RUN because the contract requires concurrent identical requests. Native file rows AT-237 through AT-239 stay NOT_RUN. The six blocked rows stay BLOCKED.
+
+Tested source SHA: 42f0d0679b640aa1149941056f71ef26986c3aca. Verification: ruff clean; pytest **632 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 4e6fc449d8374d9eeca00afbe1b85cc62f4e218ca9cbc6b7652a7857df39ee1b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1346, IMPLEMENTED_NOT_VERIFIED 1002, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows from AT-001 and the later open acceptance items. Do not merge, deploy, publish, or modify Agent A's branch.
