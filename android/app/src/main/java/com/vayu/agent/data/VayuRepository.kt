@@ -571,7 +571,13 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                 summary = prop?.get("summary")?.jsonPrimitive?.content ?: "",
                 status = stepObj["status"]?.jsonPrimitive?.content ?: "pending",
                 verdict = dec?.get("verdict")?.jsonPrimitive?.content ?: "allow",
-                riskLevel = dec?.get("risk_level")?.jsonPrimitive?.content ?: "low"
+                riskLevel = dec?.get("risk_level")?.jsonPrimitive?.content ?: "low",
+                targetApp = prop?.get("target_app")?.jsonPrimitive?.contentOrNull.orEmpty(),
+                targetPath = prop?.get("target_path")?.jsonPrimitive?.contentOrNull.orEmpty(),
+                recipient = prop?.get("recipient")?.jsonPrimitive?.contentOrNull.orEmpty(),
+                payload = safeStepPayload(prop?.get("parameters") as? JsonObject),
+                reason = dec?.get("reason")?.jsonPrimitive?.contentOrNull.orEmpty(),
+                resultSummary = stepObj["result_summary"]?.jsonPrimitive?.contentOrNull.orEmpty()
             )
         }.orEmpty()
 
@@ -606,5 +612,15 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             undoable = obj["undoable"]?.jsonPrimitive?.booleanOrNull ?: false,
             checking = obj["checking"]?.jsonPrimitive?.booleanOrNull ?: false
         )
+    }
+
+    private fun safeStepPayload(parameters: JsonObject?): String {
+        if (parameters == null) return ""
+        return parameters.entries
+            .filterNot { (key, _) -> key.contains(Regex("password|secret|token|credential|api[_-]?key", RegexOption.IGNORE_CASE)) }
+            .joinToString(", ") { (key, value) ->
+                val text = (value as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull ?: value.toString()
+                "$key=$text"
+            }
     }
 }

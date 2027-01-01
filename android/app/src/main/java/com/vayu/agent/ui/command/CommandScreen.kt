@@ -648,6 +648,28 @@ private fun TaskActivityCard(
             }
 
             if (task.status == TaskStage.AWAITING_CONFIRMATION) {
+                task.steps.forEach { step ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = step.summary.ifBlank { step.actionType }, style = MaterialTheme.typography.bodyMedium)
+                    if (step.targetApp.isNotBlank()) {
+                        Text(text = fillUi(copy.confirmationTarget, "target" to step.targetApp), color = VayuTextMuted)
+                    }
+                    if (step.targetPath.isNotBlank()) {
+                        Text(text = fillUi(copy.confirmationTarget, "target" to step.targetPath), color = VayuTextMuted)
+                    }
+                    if (step.recipient.isNotBlank()) {
+                        Text(text = fillUi(copy.confirmationTarget, "target" to step.recipient), color = VayuTextMuted)
+                    }
+                    if (step.payload.isNotBlank()) {
+                        Text(text = fillUi(copy.confirmationPayload, "payload" to step.payload), color = VayuTextMuted)
+                    }
+                    if (step.reason.isNotBlank()) {
+                        Text(text = fillUi(copy.confirmationConsequence, "reason" to step.reason), color = VayuTextMuted)
+                    }
+                    if (step.actionType == "send_message") {
+                        Text(text = copy.confirmationExternal, color = VayuConfirmAmber)
+                    }
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (task.choices.isEmpty()) {

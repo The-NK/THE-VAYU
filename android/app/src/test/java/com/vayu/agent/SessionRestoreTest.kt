@@ -1708,4 +1708,34 @@ class SessionRestoreTest {
         assertTrue(model.uiState.value.paired)
         assertTrue(model.uiState.value.permissions.single { it.permissionId == "voice.microphone" }.granted)
     }
+
+    @Test
+    fun confirmationStepsKeepTargetPayloadAndConsequenceWithoutSecrets() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"awaiting_confirmation","summary":"Send the note","normalized_input":"send the note","steps":[{"step_id":"s1","status":"pending","proposal":{"action_type":"send_message","summary":"Send the note","target_app":"Mail","recipient":"Sam","parameters":{"body":"Meet at 3","api_key":"hidden-secret"}},"decision":{"verdict":"require_confirmation","risk_level":"high","reason":"This leaves the device."}}]}"""
+                    )
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("send the note")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.steps.isNullOrEmpty()) delay(20)
+        }
+        val step = model.uiState.value.recentTasks.single().steps.single()
+        assertEquals("Mail", step.targetApp)
+        assertEquals("Sam", step.recipient)
+        assertEquals("body=Meet at 3", step.payload)
+        assertEquals("This leaves the device.", step.reason)
+        assertFalse(step.payload.contains("hidden-secret"))
+    }
 }

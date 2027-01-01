@@ -112,6 +112,18 @@ fun ActiveTaskScreen(viewModel: CommandViewModel, taskId: String?) {
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(step.summary, style = MaterialTheme.typography.bodyLarge)
+                        if (step.targetApp.isNotBlank()) {
+                            Text(text = fillUi(copy.confirmationTarget, "target" to step.targetApp), color = VayuTextMuted)
+                        }
+                        if (step.payload.isNotBlank()) {
+                            Text(text = fillUi(copy.confirmationPayload, "payload" to step.payload), color = VayuTextMuted)
+                        }
+                        if (step.reason.isNotBlank()) {
+                            Text(text = fillUi(copy.confirmationConsequence, "reason" to step.reason), color = VayuTextMuted)
+                        }
+                        if (step.resultSummary.isNotBlank()) {
+                            Text(text = step.resultSummary, style = MaterialTheme.typography.bodyMedium)
+                        }
                         Text(
                             text = fillUi(copy.policyRisk, "verdict" to step.verdict, "risk" to step.riskLevel),
                             style = MaterialTheme.typography.bodyMedium,

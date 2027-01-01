@@ -110,6 +110,10 @@ data class UiCopy(
     val modePlan: String,
     val modeAgent: String,
     val modeResearch: String,
+    val confirmationTarget: String,
+    val confirmationPayload: String,
+    val confirmationConsequence: String,
+    val confirmationExternal: String,
 )
 
 fun uiCopy(locale: DisplayLocale): UiCopy = when (locale) {
@@ -298,6 +302,10 @@ private val enCopy = UiCopy(
     modePlan = "Plan",
     modeAgent = "Agent",
     modeResearch = "Research",
+    confirmationTarget = "Target {target}",
+    confirmationPayload = "Payload {payload}",
+    confirmationConsequence = "Consequence: {reason}",
+    confirmationExternal = "This sends information outside Vayu.",
 )
 
 private fun stretch(value: String) = "[$value · long label]"
@@ -433,6 +441,10 @@ private val arXaCopy = enCopy.copy(
     modePlan = "خطة",
     modeAgent = "وكيل",
     modeResearch = "بحث",
+    confirmationTarget = "الهدف {target}",
+    confirmationPayload = "المحتوى {payload}",
+    confirmationConsequence = "النتيجة: {reason}",
+    confirmationExternal = "هذا يرسل معلومات خارج Vayu.",
 )
 
 fun fillUi(template: String, vararg pairs: Pair<String, String>): String {
