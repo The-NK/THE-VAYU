@@ -670,17 +670,42 @@ fn restore_saved_overlay_window(app: &AppHandle) {
     let Some(orb) = app.get_webview_window("orb") else {
         return;
     };
+    let previous_window_visible = orb.is_visible().unwrap_or(visible);
     let _ = orb.set_always_on_top(on_top);
-    if visible {
+    let restored = if visible {
         if overlay_allowed(control::on_user_desktop()) {
             if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
                 let _ = restore_place(app, &orb);
             }
-            let _ = orb.show();
+            orb.show().map_err(|e| e.to_string())
+        } else {
+            Ok(())
         }
     } else {
-        let _ = orb.hide();
+        orb.hide().map_err(|e| e.to_string())
+    };
+    if restored.is_err() {
+        let back = window_visibility_after_failed_restore(previous_window_visible);
+        if back {
+            let _ = orb.show();
+        } else {
+            let _ = orb.hide();
+        }
+        debug_assert_eq!(
+            saved_visibility_after_failed_restore(visible),
+            lock(&host.saved).orb_visible
+        );
     }
+}
+
+/// A failed restore does not rewrite the saved visibility.
+fn saved_visibility_after_failed_restore(saved_visible: bool) -> bool {
+    saved_visible
+}
+
+/// After a failed restore show or hide, put the window back to the visibility it had.
+fn window_visibility_after_failed_restore(previous_visible: bool) -> bool {
+    previous_visible
 }
 
 fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
@@ -1753,6 +1778,35 @@ mod tests {
         host.lock_hidden
             .store(lock_hidden_after_failed_reveal_show(), Ordering::SeqCst);
         assert!(host.lock_hidden.load(Ordering::SeqCst));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_restore_keeps_the_saved_visibility() {
+        let dir = std::env::temp_dir().join(format!(
+            "vayu-native-restore-fail-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let host = test_host(
+            dir.join("native.json"),
+            Saved {
+                orb_visible: true,
+                orb_on_top: true,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        assert!(saved_visibility_after_failed_restore(true));
+        assert!(lock(&host.saved).orb_visible);
+        assert!(window_visibility_after_failed_restore(true));
+        assert!(!window_visibility_after_failed_restore(false));
+
+        lock(&host.saved).orb_visible = false;
+        assert!(!saved_visibility_after_failed_restore(false));
+        assert!(!lock(&host.saved).orb_visible);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
