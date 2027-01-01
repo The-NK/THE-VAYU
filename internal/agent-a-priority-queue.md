@@ -17,6 +17,8 @@ Product checkpoint: `638576822a2df23b9a9ff23580a44d994eefc4c4`.
 Evidence checkpoint: `87749c8b70cbf8c8d183fbfd309b83c369d40f61`.
 Product checkpoint: `ea91fd544f396a0877470e6b9c1e3ec4cc2f003f`.
 Product checkpoint: `0811c949ccd3ae5fc7b3923c97ba8ac171b97742`.
+Evidence checkpoint: `7d337dfa1729786512c5ba66d89c775e3a558c65`.
+Product checkpoint: `b218aec9f8dc81b66d8d99dfef694bf2383e50ee`.
 
 ## Done on this pass
 
@@ -53,14 +55,15 @@ Product checkpoint: `0811c949ccd3ae5fc7b3923c97ba8ac171b97742`.
 | Streamed phase | R08.02 | IMPLEMENTED_NOT_VERIFIED from session-state. Stand-in phase arrived before the final task. |
 | Task step states | R13.02, R13.03, R13.09 | IMPLEMENTED_NOT_VERIFIED from session-state. Ids and times came from the stand-in payload. |
 | Elapsed time and step evidence | R13.04, R13.05, R13.06 | IMPLEMENTED_NOT_VERIFIED from session-state. |
+| Disconnect history | R13.07 | IMPLEMENTED_NOT_VERIFIED from session-state. |
+| Verification evidence | R13.08 | IMPLEMENTED_NOT_VERIFIED from session-state. Stand-in audit id only. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | History across disconnect | R13.07 | Task history should stay after a transient disconnect. | Browser session-state |
-| 2 | Verification evidence | R13.08 | A finished result should link to the verification evidence. | Browser session-state |
-| 3 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
+| 1 | Confirmation recovery | R14.02, R14.03, R14.04 | Confirmation details are visible. Deliberate approval, expiry, and edit invalidation still need a direct check. | Browser session-state |
+| 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked
 

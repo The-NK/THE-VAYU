@@ -130,6 +130,10 @@ Product `ea91fd544f396a0877470e6b9c1e3ec4cc2f003f` shows backend task and step i
 
 Product `0811c949ccd3ae5fc7b3923c97ba8ac171b97742` labels elapsed time, hides stand-in token and password values, and keeps rule details behind Steps. Session-state passed 61. R13.04, R13.05, and R13.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1304 `NOT_RUN`, 74 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Disconnect history and verification evidence
+
+Evidence `7d337dfa1729786512c5ba66d89c775e3a558c65` kept task history visible across a transient disconnect. Product `b218aec9f8dc81b66d8d99dfef694bf2383e50ee` shows the stand-in audit id after verification. Session-state passed 63. R13.07 and R13.08 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1302 `NOT_RUN`, 76 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are history across a disconnect and verification evidence.
+Continue from the latest pushed head. Next eligible module is confirmation recovery.
