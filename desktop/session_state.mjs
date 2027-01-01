@@ -307,13 +307,25 @@ const partialPort = partialServer.address().port;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/chromium" });
 
 async function open(tasks, options = {}) {
-  const context = await browser.newContext(options);
+  const browserPage = options.browser === true;
+  const contextOptions = { ...options };
+  delete contextOptions.browser;
+  const context = await browser.newContext(contextOptions);
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const state = { tasks, account: "", calls: [], sent: [], hold: {}, next: () => task("new", "completed") };
   page.on("dialog", (d) => d.accept());
   await page.clock.install();
-  await page.addInitScript(() => {
+  if (browserPage) await page.addInitScript(() => {
+    class FakeRec {
+      start() {}
+      abort() { this.onend?.(); }
+      stop() { this.onend?.(); }
+    }
+    window.SpeechRecognition = FakeRec;
+    window.webkitSpeechRecognition = FakeRec;
+  });
+  else await page.addInitScript(() => {
     const callbacks = new Map();
     const listeners = new Map();
     let next = 1;
@@ -3242,6 +3254,51 @@ const cases = {
     await t.page.setViewportSize({ width: 390, height: 844 });
     await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
     assert.ok(await t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1);
+    await t.context.close();
+  },
+
+  async "browser page keeps chat and labels missing native control"() {
+    const t = await open({ a: [] }, { browser: true });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByText("This browser page cannot use the tray, always-on-top control, or PC control. Open the Windows app to enable those.", { exact: true }).waitFor();
+    assert.equal(await t.page.evaluate(() => Boolean(window.isTauri || window.__TAURI_INTERNALS__)), false);
+    t.state.next = () => task("browser-chat", "completed", { normalized_input: "what time is it", raw_input: "what time is it", summary: "Browser chat finished." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("what time is it");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("heading", { name: "what time is it" }).waitFor();
+    await t.page.getByText("Browser chat finished.", { exact: true }).waitFor();
+    assert.equal(t.state.streams?.at(-1)?.text, "what time is it");
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByRole("button", { name: "Finish dictation", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException("denied", "NotAllowedError");
+      };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("alert").filter({ hasText: "Microphone access denied. Check browser permissions." }).waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("type after denial");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "type after denial");
+    await t.page.reload();
+    await t.page.getByLabel("Pairing key").waitFor();
+    await t.signIn("a");
+    await t.page.getByText("This browser page cannot use the tray, always-on-top control, or PC control. Open the Windows app to enable those.", { exact: true }).waitFor();
+    await t.page.clock.fastForward(3600001);
+    await t.page.getByText("Session expired. Pair again.").waitFor();
+    await t.signIn("a");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
     await t.context.close();
   },
 

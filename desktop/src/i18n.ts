@@ -631,6 +631,7 @@ export interface Copy {
   modelStatusUnavailable: string;
   modelStatus: string;
   deviceThisSession: string;
+  browserNativeMissing: string;
   pcControlOn: string;
   pcControlOff: string;
   noMatchingSettings: string;
@@ -1322,6 +1323,7 @@ const en: Copy = {
   modelStatusUnavailable: "Model status unavailable",
   modelStatus: "Model {model}",
   deviceThisSession: "This session",
+  browserNativeMissing: "This browser page cannot use the tray, always-on-top control, or PC control. Open the Windows app to enable those.",
   pcControlOn: "PC control on",
   pcControlOff: "PC control off",
   noMatchingSettings: "No matching settings.",
@@ -2015,6 +2017,7 @@ const enXA: Copy = {
   modelStatusUnavailable: "[Mödèl stàtüs ünàvàîlàblè]",
   modelStatus: "[Mödèl {model}]",
   deviceThisSession: "[Thîs sèssîön]",
+  browserNativeMissing: "[Thîs bröwsèr pàgè cànnöt üsè thè tràý, àlwàýs-ön-töp cöntröl, ör PC cöntröl. Öpèn thè Wîndöws àpp tö ènàblè thösè.]",
   pcControlOn: "[PC cöntröl ön]",
   pcControlOff: "[PC cöntröl öff]",
   noMatchingSettings: "[Nö màtchîng sèttîngs.]",
@@ -2704,6 +2707,7 @@ const arXA: Copy = {
   modelStatusUnavailable: "حالة النموذج غير متاحة",
   modelStatus: "النموذج {model}",
   deviceThisSession: "هذه الجلسة",
+  browserNativeMissing: "لا تستطيع صفحة المتصفح استخدام العلبة أو التحكم العائم فوق النوافذ أو التحكم بالحاسوب. افتح تطبيق ويندوز لتفعيلها.",
   pcControlOn: "التحكم بالحاسوب يعمل",
   pcControlOff: "التحكم بالحاسوب متوقف",
   noMatchingSettings: "لا توجد إعدادات مطابقة.",

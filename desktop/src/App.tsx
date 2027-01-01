@@ -1284,6 +1284,7 @@ export function App() {
                       : fillCopy(copy.devicePairedCount, { count: pairedDevices.length }),
                 ].join(" · ")}
               </small>
+              {!native && <p role="status">{copy.browserNativeMissing}</p>}
               {heldMode && (
                 <small role="status">{fillCopy(copy.modeHeldNotice, { mode: modeName(heldMode) })}</small>
               )}
