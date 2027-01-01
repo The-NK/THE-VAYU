@@ -522,6 +522,12 @@ class ConversationPatchRequest(BaseModel):
     archived: StrictBool | None = None
 
 
+class ConversationTurnRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: str = Field(pattern="^(user|assistant)$")
+    text: str = Field(min_length=1, max_length=1500)
+
+
 class ScheduleCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(min_length=1, max_length=120)
@@ -2376,6 +2382,35 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(404, "conversation_not_found") from exc
 
+    @app.post("/conversations/{conversation_id}/turns")
+    def api_append_conversation_turn(
+        conversation_id: str, req: ConversationTurnRequest, request: Request
+    ) -> dict[str, Any]:
+        try:
+            assert_no_credentials(req.text)
+        except CredentialStorageForbiddenError:
+            raise HTTPException(422, "sensitive_input") from None
+        try:
+            return runtime.notes_store.append_conversation_turn(
+                conversation_id,
+                account_id=req_account(request),
+                role=req.role,
+                text=req.text,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "conversation_not_found") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/conversations/{conversation_id}/export")
+    def api_export_conversation(conversation_id: str, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.notes_store.export_conversation(
+                conversation_id, account_id=req_account(request)
+            )
+        except KeyError as exc:
+            raise HTTPException(404, "conversation_not_found") from exc
+
     def schedule_view(item: dict[str, Any]) -> dict[str, Any]:
         view = dict(item)
         view["private"] = bool(view.get("private"))
@@ -2438,8 +2473,32 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(422, str(exc)) from exc
 
     @app.get("/schedules")
-    def api_list_schedules(request: Request) -> list[dict[str, Any]]:
-        return [schedule_view(item) for item in runtime.sqlite.list_schedules(account_id=req_account(request))]
+    def api_list_schedules(
+        request: Request,
+        view_timezone: str = Query("", max_length=64),
+    ) -> list[dict[str, Any]]:
+        rows = [schedule_view(item) for item in runtime.sqlite.list_schedules(account_id=req_account(request))]
+        viewer = view_timezone.strip()
+        if not viewer:
+            return rows
+        try:
+            zone = ZoneInfo(viewer)
+        except ZoneInfoNotFoundError as exc:
+            raise HTTPException(422, "invalid_datetime_or_timezone") from exc
+        viewed = []
+        for row in rows:
+            item = dict(row)
+            nxt = datetime.fromisoformat(str(item["next_run_utc"]))
+            if nxt.tzinfo is None:
+                nxt = nxt.replace(tzinfo=UTC)
+            item["view_timezone"] = viewer
+            item["viewed_next_run"] = nxt.astimezone(zone).isoformat()
+            item["display_note"] = (
+                f"{item.get('display_note', '')} Viewed in {viewer} as {item['viewed_next_run']}. "
+                "The stored instant is unchanged."
+            ).strip()
+            viewed.append(item)
+        return viewed
 
     @app.post("/schedules")
     def api_create_schedule(req: ScheduleCreateRequest, request: Request) -> dict[str, Any]:
@@ -3784,7 +3843,36 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             acct,
             {"status": task.status.value, "mode": task.mode.value, "plan_version": task.plan_version},
         )
+        _record_command_outcome(task, acct)
         return task
+
+    def _record_command_outcome(task: TaskSession, account_id: str) -> None:
+        status = task.status.value
+        if status in {"completed", "failed", "cancelled"}:
+            runtime.sqlite.emit_notification(
+                account_id=account_id,
+                dedup_key=f"task:{task.task_id}:{status}"[:80],
+                severity="info" if status == "completed" else "warn",
+                message=f"Task {task.task_id} finished with status {status}",
+            )
+        conversation_id = task.session_id
+        if not conversation_id.startswith("conv_"):
+            return
+        try:
+            runtime.notes_store.append_conversation_turn(
+                conversation_id,
+                account_id=account_id,
+                role="user",
+                text=(task.raw_input or task.normalized_input or "")[:1500],
+            )
+            runtime.notes_store.append_conversation_turn(
+                conversation_id,
+                account_id=account_id,
+                role="assistant",
+                text=(task.summary or status)[:1500],
+            )
+        except (KeyError, ValueError):
+            return
 
     @app.post("/tasks/{task_id}/confirm", response_model=TaskSession)
     def confirm_task(task_id: str, req: ConfirmTaskRequest, request: Request) -> TaskSession:
@@ -3805,6 +3893,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             )
             persist_state()
             emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
+            _record_command_outcome(task, acct)
             return task
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -3857,6 +3946,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             )
             persist_state()
             emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
+            _record_command_outcome(task, acct)
             return task
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -3875,6 +3965,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             task = runtime.orchestrator.cancel_task(task_id=task_id)
             persist_state()
             emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
+            _record_command_outcome(task, acct)
             return task
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc

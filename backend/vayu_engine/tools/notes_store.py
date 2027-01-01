@@ -220,6 +220,7 @@ class NotesAndConversationsStore:
             "archived": False,
             "created_at": now,
             "updated_at": now,
+            "turns": [],
         }
         self._conversations[cid] = conv
         return dict(conv)
@@ -287,4 +288,49 @@ class NotesAndConversationsStore:
                 continue
             items.append(conv)
         items.sort(key=lambda c: (not c["pinned"], c["updated_at"]), reverse=False)
-        return [dict(c) for c in items]
+        listed = []
+        for conv in items:
+            view = dict(conv)
+            view.pop("turns", None)
+            listed.append(view)
+        return listed
+
+    @_transaction
+    def append_conversation_turn(
+        self,
+        conversation_id: str,
+        *,
+        account_id: str,
+        role: str,
+        text: str,
+    ) -> dict[str, Any]:
+        conv = self._conversations.get(conversation_id)
+        if not conv or conv["account_id"] != account_id:
+            raise KeyError("conversation_not_found")
+        clean_role = role.strip()[:16]
+        clean_text = text.strip()[:1500]
+        if clean_role not in {"user", "assistant"} or not clean_text:
+            raise ValueError("invalid_conversation_turn")
+        turns = [dict(item) for item in (conv.get("turns") or []) if isinstance(item, dict)]
+        if len(turns) >= 40:
+            raise ValueError("conversation_turn_limit")
+        turns.append({"role": clean_role, "text": clean_text, "at": _now_iso()})
+        updated = conv.copy()
+        updated["turns"] = turns
+        updated["updated_at"] = _now_iso()
+        self._conversations[conversation_id] = updated
+        return {"conversation_id": conversation_id, "turn_count": len(turns)}
+
+    @_read
+    def export_conversation(self, conversation_id: str, *, account_id: str) -> dict[str, Any]:
+        conv = self._conversations.get(conversation_id)
+        if not conv or conv["account_id"] != account_id:
+            raise KeyError("conversation_not_found")
+        turns = [dict(item) for item in (conv.get("turns") or []) if isinstance(item, dict)]
+        return {
+            "conversation_id": conversation_id,
+            "title": conv["title"],
+            "scope": "selected_conversation",
+            "turns": turns,
+            "turn_count": len(turns),
+        }
