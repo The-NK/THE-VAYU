@@ -1486,3 +1486,21 @@ class ProviderRouter:
             "alert_triggered": pct >= self.budget.alert_threshold_pct,
             "error_counts": dict(self.error_counts),
         }
+
+
+def normalize_anthropic_message(payload: dict[str, Any]) -> dict[str, Any]:
+    """Read text and usage from a documented Anthropic Messages response."""
+    if not isinstance(payload, dict) or payload.get("type") != "message":
+        raise ValueError("unsupported_anthropic_payload")
+    parts: list[str] = []
+    for block in payload.get("content") or []:
+        if isinstance(block, dict) and block.get("type") == "text":
+            parts.append(str(block.get("text") or ""))
+    usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
+    return {
+        "text": "".join(parts),
+        "input_tokens": usage.get("input_tokens"),
+        "output_tokens": usage.get("output_tokens"),
+        "provider": "anthropic",
+        "live_call": False,
+    }
