@@ -224,6 +224,16 @@ export interface Copy {
   diagPairedDevices: string;
   secretsExposed: string;
   loadingDiagnostics: string;
+  paletteAskMode: string;
+  paletteNewTopic: string;
+  paletteLightTheme: string;
+  paletteDarkTheme: string;
+  paletteOpenApp: string;
+  preferenceName: string;
+  preferenceValue: string;
+  filterCommands: string;
+  testMicrophone: string;
+  skipOnboarding: string;
 }
 
 const en: Copy = {
@@ -450,6 +460,16 @@ const en: Copy = {
   diagPairedDevices: "Active paired devices",
   secretsExposed: "Secrets exposed",
   loadingDiagnostics: "Loading diagnostics…",
+  paletteAskMode: "Switch to Ask mode (read-only)",
+  paletteNewTopic: "Start new topic",
+  paletteLightTheme: "Switch to light theme",
+  paletteDarkTheme: "Switch to dark theme",
+  paletteOpenApp: "Open an app on your PC",
+  preferenceName: "Preference name",
+  preferenceValue: "Preference value",
+  filterCommands: "Filter commands",
+  testMicrophone: "Test microphone",
+  skipOnboarding: "Skip onboarding",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -677,6 +697,16 @@ const enXA: Copy = {
   diagPairedDevices: "[Àctîvè pàîrèd dèvîcès]",
   secretsExposed: "[Sècrèts èxpösèd]",
   loadingDiagnostics: "[Löàdîng dîàgnöstîcs…]",
+  paletteAskMode: "[Swîtch tö Àsk mödè (rèàd-önlý)]",
+  paletteNewTopic: "[Stàrt nèw töpîc]",
+  paletteLightTheme: "[Swîtch tö lîght thèmè]",
+  paletteDarkTheme: "[Swîtch tö dàrk thèmè]",
+  paletteOpenApp: "[Öpèn àn àpp ön ýöür PC]",
+  preferenceName: "[Prèfèrèncè nàme]",
+  preferenceValue: "[Prèfèrèncè vàlüè]",
+  filterCommands: "[Fîltèr cömmànds]",
+  testMicrophone: "[Tèst mîcröphönè]",
+  skipOnboarding: "[Skîp önböàrdîng]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -904,6 +934,16 @@ const arXA: Copy = {
   diagPairedDevices: "الأجهزة المقترنة النشطة",
   secretsExposed: "الأسرار مكشوفة",
   loadingDiagnostics: "جارٍ تحميل التشخيص…",
+  paletteAskMode: "التبديل إلى وضع السؤال (للقراءة فقط)",
+  paletteNewTopic: "بدء موضوع جديد",
+  paletteLightTheme: "التبديل إلى السمة الفاتحة",
+  paletteDarkTheme: "التبديل إلى السمة الداكنة",
+  paletteOpenApp: "فتح تطبيق على جهازك",
+  preferenceName: "اسم التفضيل",
+  preferenceValue: "قيمة التفضيل",
+  filterCommands: "تصفية الأوامر",
+  testMicrophone: "اختبار الميكروفون",
+  skipOnboarding: "تخطي التعريف",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

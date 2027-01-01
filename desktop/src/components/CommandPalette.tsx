@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Command, X } from "lucide-react";
+import { LOCALES, type DisplayLocale } from "../i18n";
 
 export interface PaletteAction {
   id: string;
@@ -13,11 +14,13 @@ export interface PaletteAction {
 
 interface Props {
   open: boolean;
+  locale: DisplayLocale;
   actions: PaletteAction[];
   onClose: () => void;
 }
 
-export function CommandPalette({ open, actions, onClose }: Props) {
+export function CommandPalette({ open, locale, actions, onClose }: Props) {
+  const copy = LOCALES[locale] || LOCALES.en;
   const [filter, setFilter] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -106,7 +109,7 @@ export function CommandPalette({ open, actions, onClose }: Props) {
           <input
             ref={inputRef}
             type="search"
-            aria-label="Filter commands"
+            aria-label={copy.filterCommands}
             placeholder="Jump to mode, tab, or setting… (↑↓ Enter Esc)"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}

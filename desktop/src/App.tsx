@@ -268,7 +268,7 @@ export function App() {
   useEffect(() => {
     if (!paired) return;
     const id = window.setTimeout(() => {
-      const skip = document.querySelector<HTMLButtonElement>("[aria-label='Skip onboarding']");
+      const skip = document.querySelector<HTMLButtonElement>(`[aria-label='${copy.skipOnboarding}']`);
       if (skip) skip.focus();
       else field.current?.focus();
     }, 60);
@@ -950,6 +950,7 @@ export function App() {
           <>
             {showOnboarding && (
               <OnboardingCard
+                locale={settings.displayLocale}
                 onFinish={() => {
                   setShowOnboarding(false);
                   updateSettings({ ...settings, onboardingCompleted: true });
@@ -1432,14 +1433,14 @@ export function App() {
               >
                 <input
                   required
-                  aria-label="Preference name"
+                  aria-label={copy.preferenceName}
                   placeholder="Name"
                   value={pref}
                   onChange={(e) => key(e.target.value)}
                 />
                 <input
                   required
-                  aria-label="Preference value"
+                  aria-label={copy.preferenceValue}
                   placeholder="Value"
                   value={value}
                   onChange={(e) => edit(e.target.value)}
@@ -1662,10 +1663,11 @@ export function App() {
 
       <CommandPalette
         open={paletteOpen}
+        locale={settings.displayLocale}
         onClose={() => setPaletteOpen(false)}
         actions={
           [
-            { id: "mode-ask", label: "Switch to Ask mode (read-only)", category: "Mode", run: () => { setTab("command"); setMode("ask"); } },
+            { id: "mode-ask", label: copy.paletteAskMode, category: "Mode", run: () => { setTab("command"); setMode("ask"); } },
             { id: "mode-plan", label: "Switch to Plan mode (proposals)", category: "Mode", run: () => { setTab("command"); setMode("plan"); } },
             { id: "mode-agent", label: "Switch to Agent mode (policy-gated)", category: "Mode", run: () => { setTab("command"); setMode("agent"); } },
             { id: "mode-research", label: "Switch to Research mode (live search)", category: "Mode", run: () => { setTab("command"); setMode("research"); } },
@@ -1675,10 +1677,10 @@ export function App() {
             { id: "nav-memory", label: copy.paletteGoMemory, category: "Tab", run: () => navigate("memory") },
             { id: "nav-security", label: copy.paletteGoPermissions, category: "Tab", run: () => navigate("security") },
             { id: "nav-settings", label: copy.paletteGoSettings, category: "Tab", run: () => navigate("settings") },
-            { id: "new-topic", label: "Start new topic", category: "Workspace", run: () => { setTab("command"); setInput(""); preview(""); retry.current = { text: "", id: "" }; notice("Started a fresh topic context."); } },
+            { id: "new-topic", label: copy.paletteNewTopic, category: "Workspace", run: () => { setTab("command"); setInput(""); preview(""); retry.current = { text: "", id: "" }; notice("Started a fresh topic context."); } },
             { id: "toggle-orb", label: (native ? pcControl.status?.orb_visible : settings.orbEnabled) ? copy.hideFloatingOrb : copy.showFloatingOrb, category: "View", shortcut: "Ctrl+Shift+V", run: toggleOrb },
-            { id: "toggle-theme", label: dark ? "Switch to light theme" : "Switch to dark theme", category: "View", run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
-            { id: "native-launch", label: "Open an app on your PC", category: "Native", disabled: !!pcUnavailable, disabledReason: pcUnavailable, run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
+            { id: "toggle-theme", label: dark ? copy.paletteLightTheme : copy.paletteDarkTheme, category: "View", run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
+            { id: "native-launch", label: copy.paletteOpenApp, category: "Native", disabled: !!pcUnavailable, disabledReason: pcUnavailable, run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
           ] as PaletteAction[]
         }
       />

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Mic, ShieldCheck, Wind, X } from "lucide-react";
+import { LOCALES, type DisplayLocale } from "../i18n";
 
 interface Props {
+  locale: DisplayLocale;
   onFinish: () => void;
   onSkip: () => void;
   onTestMic: () => void;
@@ -11,6 +13,7 @@ interface Props {
 }
 
 export function OnboardingCard({
+  locale,
   onFinish,
   onSkip,
   onTestMic,
@@ -18,6 +21,7 @@ export function OnboardingCard({
   micActive,
   onTrySample,
 }: Props) {
+  const copy = LOCALES[locale] || LOCALES.en;
   const [step, setStep] = useState(0);
 
   return (
@@ -27,7 +31,7 @@ export function OnboardingCard({
           <Wind aria-hidden="true" /> WELCOME · STEP {step + 1} OF 4
         </span>
         <span className="grow" />
-        <button type="button" onClick={onSkip} aria-label="Skip onboarding">
+        <button type="button" onClick={onSkip} aria-label={copy.skipOnboarding}>
           <X aria-hidden="true" /> Skip
         </button>
       </div>
@@ -62,7 +66,7 @@ export function OnboardingCard({
           </p>
           <div className="row">
             <button type="button" onClick={onTestMic}>
-              <Mic aria-hidden="true" /> {micActive ? "Listening…" : "Test microphone"}
+              <Mic aria-hidden="true" /> {micActive ? "Listening…" : copy.testMicrophone}
             </button>
             <div
               className="meter-bar grow"
