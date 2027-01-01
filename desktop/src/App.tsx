@@ -1132,7 +1132,7 @@ export function App() {
         <header>
           <b>{navLabel(copy, tab)}</b>
           <span className="grow" />
-          <small>{offline ? copy.statusOffline : busy ? copy.statusWorking : copy.statusPaired}</small>
+          <small role="status">{offline ? copy.statusOffline : busy ? copy.statusWorking : copy.statusPaired}</small>
           <button
             aria-label={copy.openCommandPalette}
             title={copy.paletteTitleHint}

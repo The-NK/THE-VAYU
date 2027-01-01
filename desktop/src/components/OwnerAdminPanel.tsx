@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { KeyRound, Lock, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import { vayuApi } from "../api/client";
-import { fillCopy, type Copy } from "../i18n";
+import { fillCopy, formatDisplayTime, type Copy, type DisplayLocale } from "../i18n";
 import type {
   CredentialImpact,
   CredentialMetadata,
@@ -13,11 +13,12 @@ import type {
 interface Props {
   copy: Copy;
   session: SessionMe;
+  locale: DisplayLocale;
   onSessionRefresh: () => Promise<void>;
   onNotice: (msg: string) => void;
 }
 
-export function OwnerAdminPanel({ copy, session, onSessionRefresh, onNotice }: Props) {
+export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNotice }: Props) {
   const [reauthKey, setReauthKey] = useState("");
   const [creds, setCreds] = useState<CredentialMetadata[]>([]);
   const [total, setTotal] = useState(0);
@@ -40,10 +41,13 @@ export function OwnerAdminPanel({ copy, session, onSessionRefresh, onNotice }: P
   const [rotatingId, setRotatingId] = useState<string | null>(null);
   const [rotateSecret, setRotateSecret] = useState("");
   const [rotateVersion, setRotateVersion] = useState(1);
+  const [loadState, setLoadState] = useState<"pending" | "ready" | "failed">("pending");
+  const [advanced, setAdvanced] = useState(false);
 
   const limit = 10;
 
   async function refreshAll(nextOffset = offset) {
+    setLoadState("pending");
     try {
       const [page, cat, u, aud] = await Promise.all([
         vayuApi.ownerListCredentials({
@@ -67,7 +71,9 @@ export function OwnerAdminPanel({ copy, session, onSessionRefresh, onNotice }: P
       setMonthlyLimit(String(u.budget.monthly_limit_usd));
       setPerTaskLimit(String(u.budget.per_task_limit_usd));
       setAuditEvents(aud.vault_events.slice(0, 12));
+      setLoadState("ready");
     } catch (err) {
+      setLoadState("failed");
       onNotice(err instanceof Error ? err.message : copy.vaultLoadFailed);
     }
   }
@@ -137,6 +143,9 @@ export function OwnerAdminPanel({ copy, session, onSessionRefresh, onNotice }: P
 
   return (
     <div className="owner-vault" aria-label={copy.settingsOwner}>
+      <p className="vayu-muted" role="status">
+        {loadState === "pending" ? copy.vaultLoading : loadState === "failed" ? copy.vaultLoadFailed : copy.vaultLoaded}
+      </p>
       <div className="review-box">
         <div className="row">
           <KeyRound aria-hidden="true" />
@@ -431,6 +440,12 @@ export function OwnerAdminPanel({ copy, session, onSessionRefresh, onNotice }: P
         </div>
       )}
 
+      <button type="button" onClick={() => setAdvanced((open) => !open)}>
+        {advanced ? copy.hideAdvancedInspection : copy.showAdvancedInspection}
+      </button>
+
+      {advanced && (
+      <>
       <h3 style={{ marginTop: 20 }}>{copy.modelCatalog}</h3>
       <div className="vault-list">
         {catalog.map((m) => (
@@ -522,11 +537,13 @@ export function OwnerAdminPanel({ copy, session, onSessionRefresh, onNotice }: P
           <div className="vault-list">
             {auditEvents.map((ev) => (
               <div key={ev.audit_id} className="vayu-muted" style={{ fontSize: 12, padding: "4px 0" }}>
-                <code>{ev.action}</code> — {ev.detail} ({new Date(ev.timestamp).toLocaleTimeString()})
+                <code>{ev.action}</code> — {ev.detail} ({formatDisplayTime(ev.timestamp, locale)})
               </div>
             ))}
           </div>
         </>
+      )}
+      </>
       )}
     </div>
   );

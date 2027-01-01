@@ -1162,9 +1162,11 @@ export function SettingsCenter({
         {section === "owner" && session?.role === "owner" && (
           <>
             <h2>{copy.settingsOwner}</h2>
+            <p className="vayu-muted">{copy.ownerDashboardHelp}</p>
             <OwnerAdminPanel
               copy={copy}
               session={session}
+              locale={settings.displayLocale}
               onSessionRefresh={onSessionRefresh || (async () => {})}
               onNotice={onNotice}
             />

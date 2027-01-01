@@ -575,6 +575,11 @@ export interface Copy {
   budgetUpdated: string;
   vaultAudit: string;
   vaultLoadFailed: string;
+  vaultLoading: string;
+  vaultLoaded: string;
+  ownerDashboardHelp: string;
+  showAdvancedInspection: string;
+  hideAdvancedInspection: string;
   reauthVerified: string;
   reauthFailed: string;
   credentialSaved: string;
@@ -1230,6 +1235,11 @@ const en: Copy = {
   budgetUpdated: "Budget caps updated.",
   vaultAudit: "Sanitized vault audit",
   vaultLoadFailed: "Failed to load owner vault.",
+  vaultLoading: "Loading owner vault.",
+  vaultLoaded: "Owner vault loaded.",
+  ownerDashboardHelp: "This owner dashboard is separate from the assistant. Ordinary commands stay on Assistant.",
+  showAdvancedInspection: "Show advanced inspection",
+  hideAdvancedInspection: "Hide advanced inspection",
   reauthVerified: "Owner re-authentication verified.",
   reauthFailed: "Re-authentication failed.",
   credentialSaved: "Credential saved securely (write-only; raw value cleared from browser).",
@@ -1887,6 +1897,11 @@ const enXA: Copy = {
   budgetUpdated: "[Büdget càps üpdàtèd.]",
   vaultAudit: "[Sànîtîzèd vàült àüdît]",
   vaultLoadFailed: "[Fàîlèd tö löàd öwnèr vàült.]",
+  vaultLoading: "[Löàdîng öwnèr vàült.]",
+  vaultLoaded: "[Öwnèr vàült löàdèd.]",
+  ownerDashboardHelp: "[Thîs öwnèr dàshböàrd îs sèpàràtè fröm thè àssîstànt. Ördînàrý cömmànds stày ön Àssîstànt.]",
+  showAdvancedInspection: "[Shöw àdvàncèd înspèctîön]",
+  hideAdvancedInspection: "[Hîdè àdvàncèd înspèctîön]",
   reauthVerified: "[Öwnèr rè-àüthèntîcàtîön vèrîfîèd.]",
   reauthFailed: "[Rè-àüthèntîcàtîön fàîlèd.]",
   credentialSaved: "[Crèdèntîàl sàvèd sècürèlý (wrîtè-önlý; ràw vàlüè clèàrèd fröm bröwsèr).]",
@@ -2540,6 +2555,11 @@ const arXA: Copy = {
   budgetUpdated: "حُدّثت حدود الميزانية.",
   vaultAudit: "تدقيق الخزنة المنقّح",
   vaultLoadFailed: "تعذر تحميل خزنة المالك.",
+  vaultLoading: "جارٍ تحميل خزنة المالك.",
+  vaultLoaded: "حُمّلت خزنة المالك.",
+  ownerDashboardHelp: "لوحة المالك هذه منفصلة عن المساعد. تبقى الأوامر العادية في المساعد.",
+  showAdvancedInspection: "إظهار الفحص المتقدم",
+  hideAdvancedInspection: "إخفاء الفحص المتقدم",
   reauthVerified: "تم التحقق من إعادة مصادقة المالك.",
   reauthFailed: "فشلت إعادة المصادقة.",
   credentialSaved: "حُفظت بيانات الاعتماد بأمان (كتابة فقط؛ مُسحت القيمة الخام من المتصفح).",

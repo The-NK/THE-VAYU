@@ -199,7 +199,15 @@ function fakeEngine(state) {
       body = { deleted: true };
     }
     else if (path === "/audit") body = state.audit ?? [];
-    else if (path === "/session/me") body = { account_id: state.account, role: "owner", scopes: [] };
+    else if (path === "/session/me") body = { account_id: state.account, role: state.role || "owner", scopes: [], principal_id: "p", device_id: "d", reauth_fresh: state.reauthFresh !== false, reauth_expires_in: 300 };
+    else if (path === "/owner/credentials" && method === "GET") {
+      if (state.vaultFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      const items = state.credentials ?? [{ credential_id: "cred_1", provider: "openai", label: "Desk key", project_group: "default", quota_identity: "q", status: "enabled", source: "vault", masked_hint: "sk-abcd", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" }];
+      body = { items, total: items.length, offset: 0, limit: 10, has_more: false };
+    }
+    else if (path === "/owner/catalog") body = state.catalog ?? [{ model_id: "vayu-local-rules-v1", label: "Local rules", capabilities: ["chat"], cost_tier: "local", egress: "none", supports_vision: false, supports_tools: false, max_context_tokens: 1000, available: true, enabled: true, configured: true }];
+    else if (path === "/owner/usage") body = state.usage ?? { is_estimate: true, estimated_spend_usd: 0, estimated_tokens: 0, event_count: 0, budget: { monthly_limit_usd: 25, per_task_limit_usd: 0.5, alert_threshold_pct: 80, hard_stop: false }, utilization_pct: 0, alert_triggered: false, error_counts: {} };
+    else if (path === "/owner/audit") body = { vault_events: state.vaultEvents ?? [{ audit_id: "aud_1", timestamp: "2026-12-30T10:00:00Z", action: "credential.add", detail: "Desk key" }], auth_failures: [] };
     else if (path.endsWith("/cancel")) body = task(path.split("/")[2], "cancelled");
     else if (method === "PATCH" && /^\/tasks\/.+\/plan$/.test(path)) {
       state.sent.push(["plan", request.postData() ? request.postDataJSON() : {}]);
@@ -2960,6 +2968,53 @@ const cases = {
     await hi.page.getByRole("button", { name: "Send", exact: true }).waitFor();
     assert.ok(await hi.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1);
     await hi.context.close();
+  },
+
+  async "owner dashboard stays separate, disclosed, and responsive"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("status").filter({ hasText: "Paired" }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Owner AI Vault", exact: true }).count(), 0);
+    assert.equal(await t.page.getByLabel("API secret value", { exact: true }).count(), 0);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Owner AI Vault", exact: true }).click();
+    await t.page.getByText("This owner dashboard is separate from the assistant. Ordinary commands stay on Assistant.", { exact: true }).waitFor();
+    await t.page.getByRole("status").filter({ hasText: "Owner vault loaded." }).waitFor();
+    await t.page.getByText("Desk key", { exact: false }).waitFor();
+    await t.page.getByText("sk-abcd", { exact: false }).waitFor();
+    assert.equal(await t.page.getByRole("heading", { name: "Model catalog", exact: true }).count(), 0);
+    assert.equal(await t.page.getByRole("heading", { name: "Sanitized vault audit", exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Show advanced inspection", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Model catalog", exact: true }).waitFor();
+    await t.page.getByText("Local rules", { exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "Spend oversight (estimated)", exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "Sanitized vault audit", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Hide advanced inspection", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Model catalog", exact: true }).waitFor({ state: "hidden" });
+
+    t.state.vaultFail = true;
+    await t.page.locator(".owner-vault").getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByRole("status").filter({ hasText: "Failed to load owner vault." }).waitFor();
+    t.state.vaultFail = false;
+
+    await t.page.setViewportSize({ width: 390, height: 844 });
+    await t.page.getByRole("heading", { name: "Owner AI Vault", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Show advanced inspection", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Model catalog", exact: true }).waitFor();
+    assert.ok(await t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1);
+    await t.page.getByRole("button", { name: "Back to settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Back to Assistant", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Desk key", { exact: false }).count(), 0);
+    await t.context.close();
+
+    const member = await open({ a: [] });
+    member.state.role = "user";
+    await member.signIn("a");
+    await member.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await member.page.getByRole("navigation", { name: "Settings sections" }).waitFor();
+    assert.equal(await member.page.getByRole("button", { name: "Owner AI Vault", exact: true }).count(), 0);
+    await member.context.close();
   },
 
   async "a planned step without a decision stays visible"() {
