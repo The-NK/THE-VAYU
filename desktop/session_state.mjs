@@ -1934,6 +1934,130 @@ const cases = {
     await t.context.close();
   },
 
+  async "each displayed settings toggle changes actual behavior"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    const sections = t.page.getByRole("navigation", { name: "Settings sections" });
+    const shown = [];
+    for (const name of ["General", "Voice", "Appearance", "Floating assistant", "Privacy", "Accessibility"]) {
+      await sections.getByRole("button", { name, exact: true }).click();
+      shown.push(...await t.page.locator(".settings-panel input[type=checkbox]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label"))));
+    }
+    assert.deepEqual(shown, [
+      "RTL layout",
+      "Mute voice",
+      "Hands-free opt-in",
+      "Noise suppression",
+      "High contrast",
+      "Reduced motion",
+      "Show floating orb",
+      "Always on top",
+      "Enable durable memory",
+      "Telemetry opt-out",
+      "Keep drafts on error",
+      "Accessibility high contrast",
+      "Accessibility reduced motion",
+    ]);
+
+    await sections.getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByLabel("RTL layout", { exact: true }).click();
+    assert.equal(await t.page.evaluate(() => document.documentElement.dir), "rtl");
+    await t.page.getByLabel("RTL layout", { exact: true }).click();
+    assert.equal(await t.page.evaluate(() => document.documentElement.dir), "ltr");
+
+    await sections.getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("Mute voice", { exact: true }).click();
+    await t.page.getByRole("button", { name: "Test mic", exact: true }).click();
+    await t.page.getByText("Open Vayu and unmute the microphone before testing.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByText("Microphone and playback are muted.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await sections.getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("Mute voice", { exact: true }).click();
+
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).waitFor({ state: "hidden" }).catch(() => {});
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Listening", { exact: true }).first().waitFor();
+    assert.equal(await t.page.getByText("Hands-free microphone is on.", { exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Finish dictation", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await sections.getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("Hands-free opt-in", { exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Hands-free microphone is on.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Finish dictation", exact: true }).click();
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await sections.getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.evaluate(() => {
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        window.__gum = constraints;
+        return original(constraints);
+      };
+    });
+    await t.page.getByLabel("Noise suppression", { exact: true }).click();
+    await t.page.getByRole("button", { name: "Test mic", exact: true }).click();
+    await t.page.waitForFunction(() => window.__gum);
+    assert.equal(await t.page.evaluate(() => window.__gum.audio.noiseSuppression), false);
+    await t.page.getByLabel("Noise suppression", { exact: true }).click();
+    await t.page.evaluate(() => { delete window.__gum; });
+    await t.page.getByRole("button", { name: "Test mic", exact: true }).click();
+    await t.page.waitForFunction(() => window.__gum);
+    assert.equal(await t.page.evaluate(() => window.__gum.audio.noiseSuppression), true);
+
+    await sections.getByRole("button", { name: "Appearance", exact: true }).click();
+    const contrastBefore = await t.page.locator(".shell").getAttribute("data-contrast");
+    await t.page.getByLabel("High contrast", { exact: true }).click();
+    assert.notEqual(await t.page.locator(".shell").getAttribute("data-contrast"), contrastBefore);
+    const motionBefore = await t.page.locator(".shell").getAttribute("data-reduced-motion");
+    await t.page.getByLabel("Reduced motion", { exact: true }).click();
+    assert.notEqual(await t.page.locator(".shell").getAttribute("data-reduced-motion"), motionBefore);
+
+    await sections.getByRole("button", { name: "Floating assistant", exact: true }).click();
+    await t.page.getByLabel("Always on top", { exact: true }).waitFor();
+    await t.page.waitForFunction(() => !document.querySelector('[aria-label="Always on top"]').disabled);
+    await t.page.getByLabel("Show floating orb", { exact: true }).click();
+    await t.page.getByLabel("Always on top", { exact: true }).click();
+    const orbCalls = await t.page.evaluate(() => window.args.filter(([name]) => name === "orb_visible" || name === "orb_on_top"));
+    assert.deepEqual(orbCalls.at(-2), ["orb_visible", { visible: false }]);
+    assert.deepEqual(orbCalls.at(-1), ["orb_on_top", { onTop: false }]);
+
+    await sections.getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByLabel("Enable durable memory", { exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "memory"); i++) await t.page.waitForTimeout(50);
+    assert.deepEqual(t.state.sent.find((row) => row[0] === "memory"), ["memory", { enabled: false }]);
+    await t.page.getByLabel("Telemetry opt-out", { exact: true }).click();
+    await sections.getByRole("button", { name: "About", exact: true }).click();
+    await t.page.getByText("Optional telemetry: local diagnostics only", { exact: true }).waitFor();
+    await sections.getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByLabel("Keep drafts on error", { exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    t.state.streamFail = true;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("toggle draft must not stay");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.waitForTimeout(200);
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "");
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await sections.getByRole("button", { name: "Accessibility", exact: true }).click();
+    const contrastNow = await t.page.locator(".shell").getAttribute("data-contrast");
+    await t.page.getByLabel("Accessibility high contrast", { exact: true }).click();
+    assert.notEqual(await t.page.locator(".shell").getAttribute("data-contrast"), contrastNow);
+    const motionNow = await t.page.locator(".shell").getAttribute("data-reduced-motion");
+    await t.page.getByLabel("Accessibility reduced motion", { exact: true }).click();
+    assert.notEqual(await t.page.locator(".shell").getAttribute("data-reduced-motion"), motionNow);
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {

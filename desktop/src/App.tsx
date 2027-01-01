@@ -1264,6 +1264,14 @@ export function App() {
                 </div>
               )}
 
+              {settings.micMuted && (
+                <p className="vayu-muted" role="status">{copy.micMutedStatus}</p>
+              )}
+              {settings.voiceMode === "hands_free" &&
+                settings.handsFreeConsented &&
+                (voice.phase === "Listening" || voice.micActive) && (
+                <p className="vayu-muted" role="status">{copy.handsFreeMicOn}</p>
+              )}
               {["Listening", "Understanding"].includes(voice.phase) && (
                 <canvas
                   width="480"

@@ -234,6 +234,10 @@ export interface Copy {
   diagRequestId: string;
   diagCheckpoints: string;
   diagMemoryEnabled: string;
+  diagTelemetryOptedOut: string;
+  diagTelemetryLocal: string;
+  micMutedStatus: string;
+  handsFreeMicOn: string;
   diagTasks: string;
   diagReminders: string;
   diagPairedDevices: string;
@@ -844,6 +848,10 @@ const en: Copy = {
   diagRequestId: "Request ID",
   diagCheckpoints: "Checkpoints healthy",
   diagMemoryEnabled: "Memory enabled",
+  diagTelemetryOptedOut: "Optional telemetry: opted out",
+  diagTelemetryLocal: "Optional telemetry: local diagnostics only",
+  micMutedStatus: "Microphone and playback are muted.",
+  handsFreeMicOn: "Hands-free microphone is on.",
   diagTasks: "Tasks",
   diagReminders: "Reminders",
   diagPairedDevices: "Active paired devices",
@@ -1464,6 +1472,10 @@ const enXA: Copy = {
   diagRequestId: "[Rèqüèst ID]",
   diagCheckpoints: "[Chèckpöînts hèàlthý]",
   diagMemoryEnabled: "[Mèmörý ènàblèd]",
+  diagTelemetryOptedOut: "[Öptîönàl tèlèmètrý: öptèd öüt]",
+  diagTelemetryLocal: "[Öptîönàl tèlèmètrý: löcàl dîàgnöstîcs önlý]",
+  micMutedStatus: "[Mîcröphönè ànd plàybàck àrè mütèd.]",
+  handsFreeMicOn: "[Hànds-frèè mîcröphönè îs ön.]",
   diagTasks: "[Tàsks]",
   diagReminders: "[Rèmîndèrs]",
   diagPairedDevices: "[Àctîvè pàîrèd dèvîcès]",
@@ -2085,6 +2097,10 @@ const arXA: Copy = {
   diagRequestId: "معرف الطلب",
   diagCheckpoints: "نقاط التحقق سليمة",
   diagMemoryEnabled: "الذاكرة مفعّلة",
+  diagTelemetryOptedOut: "القياس الاختياري: تم إلغاء الاشتراك",
+  diagTelemetryLocal: "القياس الاختياري: تشخيصات محلية فقط",
+  micMutedStatus: "الميكروفون والتشغيل مكتومان.",
+  handsFreeMicOn: "ميكروفون اليدين الحرتين يعمل.",
   diagTasks: "المهام",
   diagReminders: "التذكيرات",
   diagPairedDevices: "الأجهزة المقترنة النشطة",

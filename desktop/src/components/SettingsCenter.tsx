@@ -1109,6 +1109,9 @@ export function SettingsCenter({
             <p className="vayu-muted">
               {copy.aboutBody}
             </p>
+            <p className="vayu-muted" role="status">
+              {settings.telemetryOptOut ? copy.diagTelemetryOptedOut : copy.diagTelemetryLocal}
+            </p>
             {diagnostics ? (
               <div className="review-box mono">
                 <div>{copy.diagVersion}: {diagnostics.version}</div>
