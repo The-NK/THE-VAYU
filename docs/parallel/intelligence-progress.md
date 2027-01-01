@@ -1555,11 +1555,19 @@ Tested source SHA: 9a9ed513096bb3bc78b532d6a3be44b99cd07678. Verification: ruff 
 
 CE-129 stays open because specialist OCR, embedding, reranking, TTS, and TinyASR performance was not independently demonstrated. CE-032 stays open because catalog refresh does not yet invalidate removed discovered IDs. CE-061 still needs a visual page review. CE-043 and CE-048 stay open because the fixture answers said the page was not opened. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 182
+
+A research brief stopped after the research step and wrote no PDF. After restart, resume reused that checkpoint, kept one research call, and wrote one PDF. A second resume did not repeat either step. An unavailable search left the brief interrupted and wrote no file. An owner catalog snapshot invalidated a removed model ID and excluded an audio-only modality. An undocumented endpoint and an over-limit snapshot were refused. Empty refresh still reports the offline static catalog and does not guess.
+
+Tested source SHA: c42d64b327086a040771a84636e1fd0d8c5e8716. Verification: ruff clean; pytest **953 passed**; contract check 1125/1125 and 280/280. Pytest digest `970a1e0a04f3e03810f819dace305e385d1c5e272df1052256327d3f294cd9d3`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1003, IMPLEMENTED_NOT_VERIFIED 1344, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-129 stays open because specialist model performance was not independently demonstrated. CE-061 still needs a visual page review. CE-043 and CE-048 stay open because the fixture answers said the page was not opened. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `9a9ed513096bb3bc78b532d6a3be44b99cd07678`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `c42d64b327086a040771a84636e1fd0d8c5e8716`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
