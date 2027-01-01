@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Docs head `a8aaed3b24eac8c16adea1b9f499136607a533b4`. `docs/capability-boundaries.md` separates browser, Windows, and Android capabilities and records the UI, native, and engine contracts. R02.01 and R02.06 are `IMPLEMENTED_NOT_VERIFIED`. R02.02 stays `NOT_RUN`. Agent A now has 1197 `NOT_RUN`, 181 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Product head remains `df464054d6836ecc3e4c5a64d447f00c323204a0`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Docs head `f10825ba8ebe20128ed505a0e81da0c22e44e155`. `docs/user-quick-start.md` covers Windows and Android pairing, modes, privacy, revoke, and current limitations. R51.01, R51.02, R51.04, and R51.08 are `IMPLEMENTED_NOT_VERIFIED`. R51.05 stays `NOT_RUN`. Agent A now has 1199 `NOT_RUN`, 179 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Product head remains `df464054d6836ecc3e4c5a64d447f00c323204a0`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
