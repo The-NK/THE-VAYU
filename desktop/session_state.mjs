@@ -61,8 +61,8 @@ function fakeEngine(state) {
     else if (["/reminders", "/audit", "/devices"].includes(path)) body = [];
     else if (path === "/session/me") body = { account_id: state.account, role: "owner", scopes: [] };
     else if (path.endsWith("/cancel")) body = task(path.split("/")[2], "cancelled");
-    else if (/^\/tasks\/.+\/(plan|undo|confirm)$/.test(path)) {
-      state.sent.push([path.split("/")[3], request.postDataJSON()]);
+    else if (/^\/tasks\/.+\/(plan|undo|confirm|execute|verify)$/.test(path)) {
+      state.sent.push([path.split("/")[3], request.postData() ? request.postDataJSON() : {}]);
       body = state.next();
       // The engine lists what it just changed.
       const others = (state.tasks[state.account] ?? []).filter((t) => t.task_id !== body.task_id);
@@ -594,6 +594,98 @@ const cases = {
     assert(Number.isInteger(args.ageMs) && args.ageMs >= 1300 && args.ageMs < 4000, String(args.ageMs));
     await t.page.waitForTimeout(200);
     assert.deepEqual(t.state.sent, [["result", { outcome: "done", detail: "Looked.", seen }]]);
+    await t.context.close();
+  },
+
+  async "task card Stop still cancels while a command is in flight"() {
+    const t = await open({ a: [task("running", "executing")] });
+    await t.signIn("a");
+    const stop = t.page.getByRole("button", { name: "Stop", exact: true });
+    await stop.waitFor();
+    const slow = gate();
+    t.state.hold["/commands/stream"] = slow.wait;
+    await t.page.getByLabel("Command", { exact: true }).fill("open notepad");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.waitForTimeout(80);
+    await stop.click();
+    await t.page.waitForTimeout(200);
+    assert(t.state.calls.includes("POST /tasks/running/cancel"), t.state.calls.join());
+    slow.open();
+    await t.context.close();
+  },
+
+  async "native Stop cancels a running task while a command is in flight"() {
+    const t = await open({ a: [task("running", "executing")] });
+    await t.signIn("a");
+    await t.until("running", (v) => v.state === "executing");
+    const slow = gate();
+    t.state.hold["/commands/stream"] = slow.wait;
+    await t.page.getByLabel("Command", { exact: true }).fill("open notepad");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.waitForTimeout(80);
+    await t.act({ type: "stop" });
+    await t.page.waitForTimeout(200);
+    assert(t.state.calls.includes("POST /tasks/running/cancel"), t.state.calls.join());
+    slow.open();
+    await t.context.close();
+  },
+
+  async "task card can run, cancel, approve, verify and undo"() {
+    const t = await open({
+      a: [task("plan-1", "planned", { plan_version: 1, steps: [] })],
+    });
+    await t.signIn("a");
+    t.state.next = () => task("plan-1", "completed");
+    await t.page.getByRole("button", { name: "Run in Agent mode" }).click();
+    await t.page.waitForTimeout(150);
+    assert.equal(t.state.sent.at(-1)[0], "execute");
+
+    t.state.tasks.a = [task("plan-1", "planned", { plan_version: 1 })];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    t.state.next = () => task("plan-1", "cancelled");
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await t.page.waitForTimeout(150);
+    assert(t.state.calls.includes("POST /tasks/plan-1/cancel"));
+
+    t.state.tasks.a = [review("ask-1")];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByRole("button", { name: "Approve plan" }).waitFor();
+    t.state.next = () => task("ask-1", "completed");
+    await t.page.getByRole("button", { name: "Approve plan" }).click();
+    await t.page.waitForTimeout(150);
+    assert.equal(t.state.sent.at(-1)[0], "confirm");
+
+    t.state.tasks.a = [task("maybe", "uncertain")];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByRole("button", { name: "Verify current state" }).waitFor();
+    t.state.next = () => task("maybe", "completed");
+    await t.page.getByRole("button", { name: "Verify current state" }).click();
+    await t.page.waitForTimeout(150);
+    assert.equal(t.state.sent.at(-1)[0], "verify");
+
+    t.state.tasks.a = [task("moved", "completed", { undoable: true })];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByRole("button", { name: "Put windows back" }).waitFor();
+    t.state.next = () => task("back", "completed");
+    await t.page.getByRole("button", { name: "Put windows back" }).click();
+    await t.page.waitForTimeout(150);
+    assert.equal(t.state.sent.at(-1)[0], "undo");
+    await t.context.close();
+  },
+
+  async "display locale changes task, orb and palette labels"() {
+    const t = await open({ a: [task("plan-1", "planned")] });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Run in Agent mode" }).waitFor();
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByLabel("Display language").selectOption("en-XA");
+    await t.page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
+    await t.page.getByRole("button", { name: "[Rün în Àgènt mödè]" }).waitFor();
+    await t.page.getByRole("button", { name: "[Öpèn cömmànd pàlèttè]", exact: true }).click();
+    await t.page.getByRole("dialog", { name: "[Cömmànd pàlèttè]" }).waitFor();
+    await t.page.keyboard.press("Escape");
+    await t.until("locale on native orb", (v) => v.displayLocale === "en-XA");
     await t.context.close();
   },
 

@@ -12,7 +12,13 @@ import {
   Volume2,
 } from "lucide-react";
 import type { TaskSession } from "../types";
-import { LOCALES, formatLocalTime, type DisplayLocale } from "../i18n";
+import {
+  LOCALES,
+  fillCopy,
+  formatLocalTime,
+  taskStatusLabel,
+  type DisplayLocale,
+} from "../i18n";
 
 interface Props {
   task: TaskSession;
@@ -26,6 +32,7 @@ interface Props {
   onExecutePlan: (taskId: string) => void;
   onEditStepRecipient: (taskId: string, recipient: string) => void;
   onCancelTask: (taskId: string) => void;
+  onStopTask: (taskId: string) => void;
   onVerifyTask: (taskId: string) => void;
   onChooseWindow: (taskId: string, window: string) => void;
   onSwapSides: (task: TaskSession) => void;
@@ -46,6 +53,7 @@ export function TaskCard({
   onExecutePlan,
   onEditStepRecipient,
   onCancelTask,
+  onStopTask,
   onVerifyTask,
   onChooseWindow,
   onSwapSides,
@@ -53,6 +61,7 @@ export function TaskCard({
   onUndo,
   onDeleteThatNote,
 }: Props) {
+  const copy = LOCALES[locale] || LOCALES.en;
   const [expanded, setExpanded] = useState(
     task.status === "planned" || task.status === "awaiting_confirmation",
   );
@@ -69,18 +78,26 @@ export function TaskCard({
     Boolean(s.proposal.parameters?.ambiguous_contacts),
   );
   const openChoice = task.layout?.targets.find((t) => !t.chosen);
-  const modeLabel = (task.mode || "agent").toUpperCase();
+  const mode = task.mode || "agent";
+  const modeLabel =
+    mode === "ask"
+      ? copy.modeAsk
+      : mode === "plan"
+        ? copy.modePlan
+        : mode === "research"
+          ? copy.modeResearch
+          : copy.modeAgent;
 
   return (
     <article className={`task-card status-${task.status}`}>
       <div className="row task-meta">
-        <span className={`badge mode-${task.mode || "agent"}`}>{modeLabel}</span>
+        <span className={`badge mode-${mode}`}>{modeLabel}</span>
         <small>{formatLocalTime(task.created_at, locale)}</small>
         {typeof task.elapsed_ms === "number" && (
           <small>{task.elapsed_ms.toFixed(1)} ms</small>
         )}
         <span className="grow" />
-        <small className="status-label">{task.status.replaceAll("_", " ")}</small>
+        <small className="status-label">{taskStatusLabel(copy, task.status)}</small>
       </div>
 
       <h3>{task.normalized_input}</h3>
@@ -88,7 +105,9 @@ export function TaskCard({
 
       {task.status === "planned" && (
         <div className="review-box">
-          <p className="review-title">Proposed plan (v{task.plan_version || 1}) · Not executed</p>
+          <p className="review-title">
+            {fillCopy(copy.taskProposedPlan, { version: task.plan_version || 1 })}
+          </p>
           <ol>
             {task.steps.map((s) => (
               <li key={s.step_id}>
@@ -104,14 +123,14 @@ export function TaskCard({
               disabled={busy}
               onClick={() => onExecutePlan(task.task_id)}
             >
-              <Play aria-hidden="true" /> Run in Agent mode
+              <Play aria-hidden="true" /> {copy.taskRunInAgent}
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => onCancelTask(task.task_id)}
             >
-              <Square aria-hidden="true" /> Cancel
+              <Square aria-hidden="true" /> {copy.cancel}
             </button>
           </div>
         </div>
@@ -121,7 +140,9 @@ export function TaskCard({
         <div className="review-box warn">
           <p className="review-title">
             <ShieldAlert aria-hidden="true" />{" "}
-            {openChoice ? "Choose a window" : `Review before approval · v${task.plan_version || 1}`}
+            {openChoice
+              ? copy.taskChooseWindow
+              : fillCopy(copy.taskReviewBefore, { version: task.plan_version || 1 })}
           </p>
           {task.note && <p role="status">{task.note}</p>}
           {openChoice && (
@@ -140,9 +161,11 @@ export function TaskCard({
           )}
           {task.approval_id && (
             <small className="mono">
-              Approval ID: {task.approval_id}
+              {fillCopy(copy.taskApprovalId, { id: task.approval_id })}
               {task.approval_expires_at
-                ? ` · Expires ${formatLocalTime(task.approval_expires_at, locale)}`
+                ? fillCopy(copy.taskExpires, {
+                    time: formatLocalTime(task.approval_expires_at, locale),
+                  })
                 : ""}
             </small>
           )}
@@ -150,8 +173,12 @@ export function TaskCard({
             {task.steps.map((s) => (
               <li key={s.step_id}>
                 <strong>{s.proposal.summary}</strong>
-                {s.proposal.recipient && <span> · Recipient: {s.proposal.recipient}</span>}
-                {s.proposal.target_path && <span> · Path: {s.proposal.target_path}</span>}
+                {s.proposal.recipient && (
+                  <span>{fillCopy(copy.taskRecipient, { name: s.proposal.recipient })}</span>
+                )}
+                {s.proposal.target_path && (
+                  <span>{fillCopy(copy.taskPath, { path: s.proposal.target_path })}</span>
+                )}
               </li>
             ))}
           </ol>
@@ -159,8 +186,8 @@ export function TaskCard({
           {editingRecipient && (
             <div className="row edit-recipient-row">
               <input
-                aria-label="Updated recipient"
-                placeholder="Exact recipient name"
+                aria-label={copy.taskUpdatedRecipient}
+                placeholder={copy.taskExactRecipient}
                 value={recipientDraft}
                 onChange={(e) => setRecipientDraft(e.target.value)}
               />
@@ -172,14 +199,14 @@ export function TaskCard({
                   setEditingRecipient(false);
                 }}
               >
-                Update &amp; re-verify
+                {copy.taskUpdateReverify}
               </button>
             </div>
           )}
 
           <div className="row">
             {isMessage ? (
-              <span className="vayu-muted">Preview only · Messaging unavailable</span>
+              <span className="vayu-muted">{copy.taskPreviewOnly}</span>
             ) : openChoice ? null : (
               <button
                 type="button"
@@ -187,12 +214,12 @@ export function TaskCard({
                 className="primary"
                 onClick={() => onApprove(task)}
               >
-                {(LOCALES[locale] || LOCALES.en).approvePlan}
+                {copy.approvePlan}
               </button>
             )}
             {task.layout && !openChoice && (
               <button type="button" disabled={busy} onClick={() => onSwapSides(task)}>
-                <ArrowLeftRight aria-hidden="true" /> Swap sides
+                <ArrowLeftRight aria-hidden="true" /> {copy.taskSwapSides}
               </button>
             )}
             {isMessage && (
@@ -201,7 +228,7 @@ export function TaskCard({
                 disabled={busy}
                 onClick={() => setEditingRecipient((v) => !v)}
               >
-                <Edit3 aria-hidden="true" /> Edit target
+                <Edit3 aria-hidden="true" /> {copy.taskEditTarget}
               </button>
             )}
             <button
@@ -209,7 +236,7 @@ export function TaskCard({
               disabled={busy}
               onClick={() => onDecline(task)}
             >
-              Cancel
+              {copy.cancel}
             </button>
           </div>
         </div>
@@ -217,21 +244,21 @@ export function TaskCard({
 
       {task.status === "executing" && (
         <div className="row">
-          <button type="button" disabled={busy} onClick={() => onCancelTask(task.task_id)}>
-            <Square aria-hidden="true" /> Stop
+          <button type="button" onClick={() => onStopTask(task.task_id)}>
+            <Square aria-hidden="true" /> {copy.stop}
           </button>
         </div>
       )}
 
       {task.status === "uncertain" && (
         <div className="review-box warn">
-          <p className="review-title">Outcome uncertain — verify before retrying</p>
+          <p className="review-title">{copy.taskOutcomeUncertain}</p>
           <button
             type="button"
             disabled={busy}
             onClick={() => onVerifyTask(task.task_id)}
           >
-            Verify current state
+            {copy.taskVerifyState}
           </button>
         </div>
       )}
@@ -239,7 +266,7 @@ export function TaskCard({
       {expanded && task.steps.length > 0 && (
         <div className="timeline-details">
           <small className="mono">
-            Task {task.task_id} · Device: {task.active_device}
+            {fillCopy(copy.taskIdDevice, { id: task.task_id, device: task.active_device })}
           </small>
           <ol className="step-timeline">
             {task.steps.map((s) => (
@@ -248,7 +275,11 @@ export function TaskCard({
                 <strong>{s.proposal.action_type}</strong> —{" "}
                 {s.result_summary || s.proposal.summary}
                 <div className="vayu-muted">
-                  Rule: {s.decision.rule_id} · Risk: {s.decision.risk_level} · ID: {s.step_id}
+                  {fillCopy(copy.taskRuleRisk, {
+                    rule: s.decision.rule_id,
+                    risk: s.decision.risk_level,
+                    id: s.step_id,
+                  })}
                 </div>
               </li>
             ))}
@@ -259,24 +290,24 @@ export function TaskCard({
       <div className="row task-actions">
         <button
           type="button"
-          aria-label="Read aloud"
+          aria-label={copy.taskReadAloud}
           onClick={() => onSpeak(task.summary)}
         >
           <Volume2 aria-hidden="true" />
         </button>
         <button
           type="button"
-          aria-label="Copy summary"
+          aria-label={copy.taskCopySummary}
           onClick={() => {
             navigator.clipboard?.writeText(task.summary).catch(() => {});
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
         >
-          <Copy aria-hidden="true" /> {copied ? "Copied" : ""}
+          <Copy aria-hidden="true" /> {copied ? copy.taskCopied : ""}
         </button>
         <button type="button" onClick={() => onEditDraft(task.normalized_input)}>
-          Edit
+          {copy.taskEdit}
         </button>
         {task.steps.length > 0 && (
           <button
@@ -285,12 +316,12 @@ export function TaskCard({
             onClick={() => setExpanded((v) => !v)}
           >
             {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-            Steps ({task.steps.length})
+            {fillCopy(copy.taskSteps, { count: task.steps.length })}
           </button>
         )}
         {task.undoable && (
           <button type="button" disabled={busy} onClick={() => onUndoTask(task.task_id)}>
-            <RotateCcw aria-hidden="true" /> Put windows back
+            <RotateCcw aria-hidden="true" /> {copy.taskPutWindowsBack}
           </button>
         )}
         {task.reversible_entry_ids.map((id, i) => (
@@ -300,8 +331,10 @@ export function TaskCard({
             disabled={busy}
             onClick={() => onUndo(id)}
           >
-            <RotateCcw aria-hidden="true" /> Undo{" "}
-            {task.reversible_entry_ids.length > 1 ? i + 1 : ""}
+            <RotateCcw aria-hidden="true" />{" "}
+            {task.reversible_entry_ids.length > 1
+              ? fillCopy(copy.taskUndoN, { n: i + 1 })
+              : copy.taskUndo}
           </button>
         ))}
         {isLatest &&
@@ -309,7 +342,7 @@ export function TaskCard({
           task.reversible_entry_ids.length > 0 &&
           task.steps.at(-1)?.proposal.action_type === "create_note" && (
             <button type="button" onClick={onDeleteThatNote}>
-              Delete that note
+              {copy.taskDeleteNote}
             </button>
           )}
       </div>

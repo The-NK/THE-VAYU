@@ -100,7 +100,7 @@ export function CommandPalette({ open, locale, actions, onClose }: Props) {
       className="palette-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Command palette"
+      aria-label={copy.paletteTitle}
       onClick={onClose}
     >
       <div ref={cardRef} className="palette-card" onClick={(e) => e.stopPropagation()}>
@@ -110,18 +110,18 @@ export function CommandPalette({ open, locale, actions, onClose }: Props) {
             ref={inputRef}
             type="search"
             aria-label={copy.filterCommands}
-            placeholder="Jump to mode, tab, or setting… (↑↓ Enter Esc)"
+            placeholder={copy.palettePlaceholder}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             style={{ flex: 1 }}
           />
-          <button type="button" aria-label="Close command palette" onClick={onClose}>
+          <button type="button" aria-label={copy.paletteClose} onClick={onClose}>
             <X aria-hidden="true" />
           </button>
         </div>
-        <div className="palette-list" role="listbox" aria-label="Palette commands">
+        <div className="palette-list" role="listbox" aria-label={copy.paletteCommands}>
           {filtered.length === 0 ? (
-            <p className="vayu-muted">No matching commands.</p>
+            <p className="vayu-muted">{copy.paletteNoMatch}</p>
           ) : (
             filtered.map((a, idx) => (
               <button
@@ -148,7 +148,7 @@ export function CommandPalette({ open, locale, actions, onClose }: Props) {
                 </span>
                 <span className="row" style={{ gap: 6 }}>
                   {a.shortcut && <kbd>{a.shortcut}</kbd>}
-                  <span className="badge">{a.disabled ? "unavailable" : a.category}</span>
+                  <span className="badge">{a.disabled ? copy.paletteUnavailable : a.category}</span>
                 </span>
               </button>
             ))

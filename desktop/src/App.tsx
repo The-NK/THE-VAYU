@@ -259,7 +259,7 @@ export function App() {
       cancel();
       void vayuApi.logout().finally(() => {
         reset();
-        notice("Session expired. Pair again.");
+        notice(copy.sessionExpiredNotice);
       });
     }, 3600000);
     return () => clearTimeout(expiry);
@@ -355,12 +355,12 @@ export function App() {
       if (e instanceof TypeError) setOffline(true);
       notice(
         e instanceof TypeError
-          ? "Engine unreachable. Check the connection and refresh history."
+          ? copy.engineUnreachableNotice
           : e instanceof DOMException
-            ? "Request interrupted. Check history before retrying."
+            ? copy.requestInterruptedNotice
             : e instanceof Error
               ? e.message
-              : "Request failed",
+              : copy.requestFailedNotice,
       );
       // A failed pair disables Connect, which drops keyboard focus onto the page.
       if (!paired) window.setTimeout(() => pairKey.current?.focus(), 0);
@@ -431,10 +431,40 @@ export function App() {
     window.dispatchEvent(new Event("vayu-stop"));
   }
 
+  function stopTask(taskId?: string) {
+    const id =
+      taskId ??
+      (focus.kind === "running"
+        ? focus.task.task_id
+        : history.tasks.find((task) => task.status === "executing")?.task_id);
+    cancel();
+    if (!id || !paired) return;
+    const mine = signIn.current;
+    void vayuApi
+      .cancelTask(id)
+      .then((task) => {
+        if (mine !== signIn.current) return;
+        setHistory((old) => answered(old, task));
+        void showTasks().catch(lostSession);
+      })
+      .catch((e) => {
+        if (mine !== signIn.current) return;
+        lostSession(e);
+        if (e instanceof ApiError && [401, 426].includes(e.code)) return;
+        notice(
+          e instanceof TypeError
+            ? copy.engineUnreachableNotice
+            : e instanceof Error
+              ? e.message
+              : copy.requestFailedNotice,
+        );
+      });
+  }
+
   useEffect(() => {
     if (!paletteOpen) return;
     let live = true;
-    setPcUnavailable("Checking your PC…");
+    setPcUnavailable(copy.checkingPc);
     vayuApi
       .getCapabilities()
       .then(({ tools }) => {
@@ -442,21 +472,25 @@ export function App() {
         if (!live) return;
         setPcUnavailable(
           tool?.status !== "available"
-            ? tool?.reason || "PC control isn’t available."
+            ? tool?.reason || copy.pcControlUnavailable
             : tool.granted
               ? ""
-              : "Grant PC control in Permissions first.",
+              : copy.grantPcControl,
         );
       })
-      .catch(() => live && setPcUnavailable("Couldn’t check your PC. Try again."));
+      .catch(() => live && setPcUnavailable(copy.couldntCheckPc));
     return () => {
       live = false;
     };
-  }, [paletteOpen]);
+  }, [paletteOpen, copy.checkingPc, copy.pcControlUnavailable, copy.grantPcControl, copy.couldntCheckPc]);
 
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
-      if (e.key === "Escape") cancel();
+      if (e.key === "Escape") {
+        if (paletteOpen) return;
+        if (voice.phase === "Listening" || voice.micActive) cancel();
+        else stopTask();
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && paired) {
         e.preventDefault();
         navigate("command");
@@ -494,7 +528,7 @@ export function App() {
       window.removeEventListener("offline", lost);
       window.removeEventListener("online", back);
     };
-  }, [paired, tab, settings, pcControl.status]);
+  }, [paired, tab, settings, pcControl.status, paletteOpen, history, voice.phase, voice.micActive]);
 
   useEffect(() => {
     if (!alarms.length && !reminders.some((r) => r.status === "scheduled")) return;
@@ -505,11 +539,11 @@ export function App() {
   async function startDictation() {
     if (voice.phase === "Listening") return voice.end.current();
     if (!granted("voice.microphone")) {
-      return notice("Enable Microphone & Voice in Permissions first.");
+      return notice(copy.enableMicNotice);
     }
     notice("");
     preview("");
-    if (input.trim() && !confirm("Replace the current draft with dictation?")) return;
+    if (input.trim() && !confirm(copy.replaceDraftConfirm)) return;
     // Keep the typed draft until recognition actually produces text. Mute,
     // missing devices, denial and a declined cloud prompt must leave typing intact.
     if (paired) await refreshEngineLanguages();
@@ -540,7 +574,7 @@ export function App() {
         Number(reminder[1]) *
         ({ s: 1000, m: 60000, h: 3600000 }[reminder[2][0].toLowerCase()] || 0);
       if (!duration || duration > 86400000)
-        return notice("Choose a time between one second and 24 hours.");
+        return notice(copy.chooseReminderTime);
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
       const dueMs = Date.now() + duration;
       if (mode !== "agent") {
@@ -551,7 +585,7 @@ export function App() {
       }
       if (offline) {
         if (pendingReminder.current?.text === text)
-          return notice("Check the saved reminders after reconnecting before retrying.");
+          return notice(copy.checkRemindersAfterReconnect);
         remind((old) => [...old, {due: dueMs, text: reminder[3]}]);
         setInput("");
         return;
@@ -584,9 +618,9 @@ export function App() {
           text,
         )
       )
-        return notice("Sensitive searches are disabled.");
+        return notice(copy.sensitiveSearchDisabled);
       if (!granted("browser.research"))
-        return notice("Enable browser links in Permissions first.");
+        return notice(copy.enableBrowserLinks);
       preview(
         term
           ? "https://duckduckgo.com/?q=" + encodeURIComponent(term[1])
@@ -676,16 +710,16 @@ export function App() {
       busy,
       micActive: voice.micActive,
       text: presenting
-        ? "Private preview hidden during presentation."
+        ? copy.presentationOrbHidden
         : link
-          ? "Open Vayu to review this link."
+          ? copy.openVayuForLink
           : message ||
             (voice.phase ? phaseLabel(copy, voice.phase) : "") ||
             phase ||
             input ||
             focus.task?.summary ||
             (focus.kind === "waiting"
-              ? "An earlier request is waiting. Open Vayu to review it."
+              ? copy.earlierRequestWaiting
               : copy.idlePrompt),
       approval:
         !presenting && focus.kind === "review" && focus.task.approval_id
@@ -716,10 +750,7 @@ export function App() {
         // Listening Stop cancels capture, matching the in-page orb. It does not finish into Understanding.
         // A running task is cancelled only when listening is not the active capture.
         if (voice.phase === "Listening" || voice.micActive) voice.stop();
-        else {
-          cancel();
-          if (focus.kind === "running") change(() => vayuApi.cancelTask(focus.task.task_id));
-        }
+        else stopTask(focus.kind === "running" ? focus.task.task_id : undefined);
       } else if (action.type === "seen") {
         setHistory(acknowledged);
       } else if (action.type === "approve" || action.type === "decline") {
@@ -858,7 +889,7 @@ export function App() {
     <div className="shell" {...rootAttrs}>
       <aside>
         {brand}
-        <nav aria-label="Primary navigation">
+        <nav aria-label={copy.primaryNavigation}>
           {tabs.map(([id, , Icon]) => (
             <button
               key={id}
@@ -882,7 +913,7 @@ export function App() {
           <small>{offline ? copy.statusOffline : busy ? copy.statusWorking : copy.statusPaired}</small>
           <button
             aria-label={copy.openCommandPalette}
-            title="Command palette (Ctrl+Shift+P)"
+            title={copy.paletteTitleHint}
             onClick={() => setPaletteOpen(true)}
           >
             <Command aria-hidden="true" />
@@ -906,7 +937,7 @@ export function App() {
             aria-label={copy.disconnect}
             disabled={busy}
             onClick={() => {
-              if (confirm("Disconnect and dismiss tab reminders?"))
+              if (confirm(copy.disconnectConfirm))
                 void run(async () => {
                   const told = await vayuApi.logout().then(
                     () => true,
@@ -914,7 +945,7 @@ export function App() {
                   );
                   reset();
                   if (!told)
-                    notice("Signed out here. The engine didn’t confirm, so its session ends within the hour.");
+                    notice(copy.signedOutUnconfirmed);
                 });
             }}
           >
@@ -926,13 +957,13 @@ export function App() {
 
         {reminders.filter((r) => r.status === "scheduled" && now >= Date.parse(r.due_at_utc)).map((r) => (
           <article role="status" key={r.reminder_id}>
-            <Bell aria-hidden="true" /> Due now · {r.private || settings.privateNotifications ? "Private reminder alert" : r.title}
+            <Bell aria-hidden="true" /> {copy.dueNow} · {r.private || settings.privateNotifications ? copy.privateReminderAlert : r.title}
             <button disabled={busy} onClick={() => change(async () => {
               const mine = signIn.current;
               const updated = await vayuApi.updateReminder(r.reminder_id, {status: "completed"});
               if (mine !== signIn.current) return;
               setReminders((old) => old.map((entry) => entry.reminder_id === updated.reminder_id ? updated : entry));
-            })}>Dismiss</button>
+            })}>{copy.dismissReminder}</button>
           </article>
         ))}
         {alarms.map((a, i) => (
@@ -976,7 +1007,7 @@ export function App() {
               {landscape}
               <div className="row hero-top">
                 <div className="label">
-                  <AudioLines aria-hidden="true" /> VOICE ASSISTANT
+                  <AudioLines aria-hidden="true" /> {copy.voiceAssistantLabel}
                 </div>
                 <span className="grow" />
                 <div className="mode-switch" role="group" aria-label={copy.agentModeGroup}>
@@ -990,12 +1021,12 @@ export function App() {
                         setMode(m);
                         notice(
                           m === "ask"
-                            ? "Ask mode: strictly read-only."
+                            ? copy.modeAskNotice
                             : m === "plan"
-                              ? "Plan mode: proposals only, zero execution."
+                              ? copy.modePlanNotice
                               : m === "research"
-                                ? "Research mode: grounded live search (read-only)."
-                                : "Agent mode: policy-gated execution.",
+                                ? copy.modeResearchNotice
+                                : copy.modeAgentNotice,
                         );
                       }}
                     >
@@ -1154,7 +1185,7 @@ export function App() {
 
             {reminders.length > 0 && (
               <section className="vayu-card reminders-card">
-                <h2>Scheduled reminders</h2>
+                <h2>{copy.scheduledReminders}</h2>
                 {reminders.map((r) => (
                   <div className="setting-row" key={r.reminder_id}>
                     <div>
@@ -1169,15 +1200,15 @@ export function App() {
                           vayuApi.updateReminder(r.reminder_id, {
                             due_at: new Date(Math.max(Date.now(), Date.parse(r.due_at_utc)) + 600000).toISOString(),
                           })
-                        )}>Postpone 10 min</button>
+                        )}>{copy.postponeReminder}</button>
                         <button type="button" disabled={busy} onClick={() => change(() =>
                           vayuApi.updateReminder(r.reminder_id, {status: "cancelled"})
-                        )}>Cancel reminder</button>
+                        )}>{copy.cancelReminder}</button>
                       </div>
                     ) : (
                       <button type="button" disabled={busy} onClick={() => change(() =>
                         vayuApi.deleteReminder(r.reminder_id)
-                      )}>Remove</button>
+                      )}>{copy.removeReminder}</button>
                     )}
                   </div>
                 ))}
@@ -1304,6 +1335,7 @@ export function App() {
                     change(() => vayuApi.editTaskPlan(tid, { recipient }))
                   }
                   onCancelTask={(tid) => change(() => vayuApi.cancelTask(tid), true)}
+                  onStopTask={(tid) => stopTask(tid)}
                   onVerifyTask={(tid) => change(() => vayuApi.verifyTask(tid))}
                   onChooseWindow={(tid, window) =>
                     change(() => vayuApi.editTaskPlan(tid, { parameters: { window } }))
@@ -1311,7 +1343,7 @@ export function App() {
                   onSwapSides={(task) => change(() => swapSides(task))}
                   onUndoTask={(tid) => change(() => vayuApi.undoTask(tid))}
                   onUndo={(id) =>
-                    confirm("Undo this step?") &&
+                    confirm(copy.undoStepConfirm) &&
                     change(() => vayuApi.reverseAudit(id))
                   }
                   onDeleteThatNote={() => {
@@ -1325,14 +1357,14 @@ export function App() {
 
         {tab === "live" && (
           <section className="vayu-card">
-            <h1 className="page-title" style={{ marginTop: 0 }}>Latest plan</h1>
+            <h1 className="page-title" style={{ marginTop: 0 }}>{copy.latestPlan}</h1>
             <p className="vayu-muted">
-              Allowed research hosts:{" "}
+              {copy.allowedResearchHosts}{" "}
               {security?.allowed_research_hosts.join(", ") || "None"}
             </p>
             {maskPrivate ? (
               <p className="vayu-muted" role="status">
-                Private previews hidden.
+                {copy.privatePreviewsHidden}
               </p>
             ) : tasks[0] ? (
               <pre
@@ -1347,14 +1379,14 @@ export function App() {
                 {JSON.stringify(tasks[0], null, 2)}
               </pre>
             ) : (
-              <p className="vayu-muted">No task active.</p>
+              <p className="vayu-muted">{copy.noTaskActive}</p>
             )}
           </section>
         )}
 
         {tab === "audit" && (
           <section className="vayu-card">
-            <h1 className="page-title" style={{ marginTop: 0 }}>Activity log</h1>
+            <h1 className="page-title" style={{ marginTop: 0 }}>{copy.activityLog}</h1>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {audit.map((entry) => (
                 <div
@@ -1379,11 +1411,11 @@ export function App() {
                     <button
                       className="vayu-btn"
                       onClick={async () => {
-                        if (confirm("Undo this step?"))
+                        if (confirm(copy.undoStepConfirm))
                           change(() => vayuApi.reverseAudit(entry.entry_id));
                       }}
                     >
-                      Undo
+                      {copy.taskUndo}
                     </button>
                   )}
                 </div>
@@ -1463,7 +1495,7 @@ export function App() {
                   </button>
                   <button
                     onClick={() =>
-                      confirm("Delete preference?") &&
+                      confirm(copy.deletePreferenceConfirm) &&
                       change(() => vayuApi.forget("preferences", p.key))
                     }
                   >
@@ -1476,7 +1508,7 @@ export function App() {
                   {p.name} · {p.summary}
                   <button
                     onClick={() =>
-                      confirm("Delete project?") &&
+                      confirm(copy.deleteProjectConfirm) &&
                       change(() => vayuApi.forget("projects", p.name))
                     }
                   >
@@ -1493,7 +1525,7 @@ export function App() {
                   {c.name} ({c.preferred_channel})
                   <button
                     onClick={() =>
-                      confirm("Delete contact?") &&
+                      confirm(copy.deleteContactConfirm) &&
                       change(() => vayuApi.forget("contacts", c.contact_id))
                     }
                   >
@@ -1642,7 +1674,7 @@ export function App() {
             onNotice={notice}
             onWipeMemory={() => {
               if (
-                confirm("Delete preferences, projects, contacts, patterns and routines?")
+                confirm(copy.wipeMemoryConfirm)
               ) {
                 change(vayuApi.wipeMemory);
               }
@@ -1670,20 +1702,21 @@ export function App() {
         onClose={() => setPaletteOpen(false)}
         actions={
           [
-            { id: "mode-ask", label: copy.paletteAskMode, category: "Mode", run: () => { setTab("command"); setMode("ask"); } },
-            { id: "mode-plan", label: copy.palettePlanMode, category: "Mode", run: () => { setTab("command"); setMode("plan"); } },
-            { id: "mode-agent", label: copy.paletteAgentMode, category: "Mode", run: () => { setTab("command"); setMode("agent"); } },
-            { id: "mode-research", label: copy.paletteResearchMode, category: "Mode", run: () => { setTab("command"); setMode("research"); } },
-            { id: "nav-command", label: copy.paletteGoAssistant, category: "Tab", shortcut: "Ctrl+K", run: () => navigate("command") },
-            { id: "nav-live", label: copy.paletteGoInspector, category: "Tab", run: () => navigate("live") },
-            { id: "nav-audit", label: copy.paletteGoActivity, category: "Tab", run: () => navigate("audit") },
-            { id: "nav-memory", label: copy.paletteGoMemory, category: "Tab", run: () => navigate("memory") },
-            { id: "nav-security", label: copy.paletteGoPermissions, category: "Tab", run: () => navigate("security") },
-            { id: "nav-settings", label: copy.paletteGoSettings, category: "Tab", run: () => navigate("settings") },
-            { id: "new-topic", label: copy.paletteNewTopic, category: "Workspace", run: () => { setTab("command"); setInput(""); preview(""); retry.current = { text: "", id: "" }; notice(copy.freshTopicNotice); } },
-            { id: "toggle-orb", label: (native ? pcControl.status?.orb_visible : settings.orbEnabled) ? copy.hideFloatingOrb : copy.showFloatingOrb, category: "View", shortcut: "Ctrl+Shift+V", run: toggleOrb },
-            { id: "toggle-theme", label: dark ? copy.paletteLightTheme : copy.paletteDarkTheme, category: "View", run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
-            { id: "native-launch", label: copy.paletteOpenApp, category: "Native", disabled: !!pcUnavailable, disabledReason: pcUnavailable, run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
+            { id: "mode-ask", label: copy.paletteAskMode, category: copy.paletteCategoryMode, run: () => { setTab("command"); setMode("ask"); } },
+            { id: "mode-plan", label: copy.palettePlanMode, category: copy.paletteCategoryMode, run: () => { setTab("command"); setMode("plan"); } },
+            { id: "mode-agent", label: copy.paletteAgentMode, category: copy.paletteCategoryMode, run: () => { setTab("command"); setMode("agent"); } },
+            { id: "mode-research", label: copy.paletteResearchMode, category: copy.paletteCategoryMode, run: () => { setTab("command"); setMode("research"); } },
+            { id: "nav-command", label: copy.paletteGoAssistant, category: copy.paletteCategoryTab, shortcut: "Ctrl+K", run: () => navigate("command") },
+            { id: "nav-live", label: copy.paletteGoInspector, category: copy.paletteCategoryTab, run: () => navigate("live") },
+            { id: "nav-audit", label: copy.paletteGoActivity, category: copy.paletteCategoryTab, run: () => navigate("audit") },
+            { id: "nav-memory", label: copy.paletteGoMemory, category: copy.paletteCategoryTab, run: () => navigate("memory") },
+            { id: "nav-security", label: copy.paletteGoPermissions, category: copy.paletteCategoryTab, run: () => navigate("security") },
+            { id: "nav-settings", label: copy.paletteGoSettings, category: copy.paletteCategoryTab, run: () => navigate("settings") },
+            { id: "new-topic", label: copy.paletteNewTopic, category: copy.paletteCategoryWorkspace, run: () => { setTab("command"); setInput(""); preview(""); retry.current = { text: "", id: "" }; notice(copy.freshTopicNotice); } },
+            { id: "stop-work", label: copy.paletteStopWork, category: copy.paletteCategoryWorkspace, shortcut: "Esc", disabled: !(busy || focus.kind === "running" || voice.phase === "Listening" || voice.micActive), disabledReason: copy.paletteUnavailable, run: () => { if (voice.phase === "Listening" || voice.micActive) cancel(); else stopTask(); } },
+            { id: "toggle-orb", label: (native ? pcControl.status?.orb_visible : settings.orbEnabled) ? copy.hideFloatingOrb : copy.showFloatingOrb, category: copy.paletteCategoryView, shortcut: "Ctrl+Shift+V", run: toggleOrb },
+            { id: "toggle-theme", label: dark ? copy.paletteLightTheme : copy.paletteDarkTheme, category: copy.paletteCategoryView, run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
+            { id: "native-launch", label: copy.paletteOpenApp, category: copy.paletteCategoryNative, disabled: !!pcUnavailable, disabledReason: pcUnavailable, run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
           ] as PaletteAction[]
         }
       />
@@ -1703,7 +1736,11 @@ export function App() {
           onSubmit={() => submit()}
           onSeen={() => setHistory(acknowledged)}
           onDictate={startDictation}
-          onStop={voice.stop}
+          onStop={() => {
+            if (voice.phase === "Listening" || voice.micActive || voice.phase === "Testing mic")
+              voice.stop();
+            else stopTask();
+          }}
           onMuteToggle={() =>
             updateSettings({ ...settings, micMuted: !settings.micMuted })
           }

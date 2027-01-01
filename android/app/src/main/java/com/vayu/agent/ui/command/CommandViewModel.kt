@@ -31,6 +31,7 @@ data class VayuUiState(
     val activeMode: AgentMode = AgentMode.AGENT,
     val darkTheme: Boolean = true,
     val reducedMotion: Boolean = false,
+    val displayLocale: com.vayu.agent.ui.DisplayLocale = com.vayu.agent.ui.DisplayLocale.EN,
     val onboardingDismissed: Boolean = false,
     val commandInput: String = "",
     val isThinking: Boolean = false,
@@ -177,6 +178,7 @@ class CommandViewModel(
         builtInEngine = repository.hasBuiltInEngine,
         darkTheme = _uiState.value.darkTheme,
         reducedMotion = _uiState.value.reducedMotion,
+        displayLocale = _uiState.value.displayLocale,
         activeSessionId = sessionId,
         statusBanner = banner,
         overlayGranted = _uiState.value.overlayGranted
@@ -218,6 +220,10 @@ class CommandViewModel(
 
     fun setReducedMotion(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(reducedMotion = enabled)
+    }
+
+    fun setDisplayLocale(locale: com.vayu.agent.ui.DisplayLocale) {
+        _uiState.value = _uiState.value.copy(displayLocale = locale)
     }
 
     fun dismissOnboarding() {

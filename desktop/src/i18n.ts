@@ -303,6 +303,118 @@ export interface Copy {
   nativeOrbButton: string;
   nativeOrbExpand: string;
   nativeOrbMicActive: string;
+  taskRunInAgent: string;
+  taskProposedPlan: string;
+  taskChooseWindow: string;
+  taskReviewBefore: string;
+  taskApprovalId: string;
+  taskExpires: string;
+  taskRecipient: string;
+  taskPath: string;
+  taskUpdatedRecipient: string;
+  taskExactRecipient: string;
+  taskUpdateReverify: string;
+  taskPreviewOnly: string;
+  taskSwapSides: string;
+  taskEditTarget: string;
+  taskOutcomeUncertain: string;
+  taskVerifyState: string;
+  taskReadAloud: string;
+  taskCopySummary: string;
+  taskCopied: string;
+  taskEdit: string;
+  taskSteps: string;
+  taskPutWindowsBack: string;
+  taskUndo: string;
+  taskUndoN: string;
+  taskDeleteNote: string;
+  taskIdDevice: string;
+  taskRuleRisk: string;
+  taskStatusPlanned: string;
+  taskStatusAwaiting: string;
+  taskStatusExecuting: string;
+  taskStatusCompleted: string;
+  taskStatusCancelled: string;
+  taskStatusFailed: string;
+  taskStatusBlocked: string;
+  taskStatusUncertain: string;
+  orbStateIdle: string;
+  orbStateTranscribing: string;
+  orbStateThinking: string;
+  orbStatePlanning: string;
+  orbStateWaiting: string;
+  orbStateApplying: string;
+  orbStateStopped: string;
+  orbStateCompleted: string;
+  orbStateFailed: string;
+  orbDialog: string;
+  orbMicOn: string;
+  orbMute: string;
+  orbUnmute: string;
+  orbCollapse: string;
+  orbModeSelector: string;
+  orbLiveMic: string;
+  orbDraft: string;
+  orbPlaceholder: string;
+  orbHint: string;
+  orbButton: string;
+  orbExpandAction: string;
+  orbCollapseAction: string;
+  orbMicActiveSuffix: string;
+  paletteTitle: string;
+  palettePlaceholder: string;
+  paletteClose: string;
+  paletteCommands: string;
+  paletteNoMatch: string;
+  paletteUnavailable: string;
+  paletteCategoryMode: string;
+  paletteCategoryTab: string;
+  paletteCategoryWorkspace: string;
+  paletteCategoryView: string;
+  paletteCategoryNative: string;
+  paletteStopWork: string;
+  paletteTitleHint: string;
+  sessionExpiredNotice: string;
+  engineUnreachableNotice: string;
+  requestInterruptedNotice: string;
+  requestFailedNotice: string;
+  enableMicNotice: string;
+  replaceDraftConfirm: string;
+  disconnectConfirm: string;
+  signedOutUnconfirmed: string;
+  modeAskNotice: string;
+  modePlanNotice: string;
+  modeResearchNotice: string;
+  modeAgentNotice: string;
+  undoStepConfirm: string;
+  deletePreferenceConfirm: string;
+  deleteProjectConfirm: string;
+  deleteContactConfirm: string;
+  wipeMemoryConfirm: string;
+  checkingPc: string;
+  pcControlUnavailable: string;
+  grantPcControl: string;
+  couldntCheckPc: string;
+  chooseReminderTime: string;
+  checkRemindersAfterReconnect: string;
+  sensitiveSearchDisabled: string;
+  enableBrowserLinks: string;
+  dueNow: string;
+  privateReminderAlert: string;
+  dismissReminder: string;
+  scheduledReminders: string;
+  postponeReminder: string;
+  cancelReminder: string;
+  removeReminder: string;
+  latestPlan: string;
+  allowedResearchHosts: string;
+  noTaskActive: string;
+  activityLog: string;
+  presentationOrbHidden: string;
+  openVayuForLink: string;
+  earlierRequestWaiting: string;
+  primaryNavigation: string;
+  voiceAssistantLabel: string;
 }
 
 const en: Copy = {
@@ -617,6 +729,118 @@ const en: Copy = {
     "Vayu, {state}{mic}. {action} the floating control. Drag or use arrow keys to move.",
   nativeOrbExpand: "Open",
   nativeOrbMicActive: ", microphone active",
+  taskRunInAgent: "Run in Agent mode",
+  taskProposedPlan: "Proposed plan (v{version}) · Not executed",
+  taskChooseWindow: "Choose a window",
+  taskReviewBefore: "Review before approval · v{version}",
+  taskApprovalId: "Approval ID: {id}",
+  taskExpires: " · Expires {time}",
+  taskRecipient: " · Recipient: {name}",
+  taskPath: " · Path: {path}",
+  taskUpdatedRecipient: "Updated recipient",
+  taskExactRecipient: "Exact recipient name",
+  taskUpdateReverify: "Update & re-verify",
+  taskPreviewOnly: "Preview only · Messaging unavailable",
+  taskSwapSides: "Swap sides",
+  taskEditTarget: "Edit target",
+  taskOutcomeUncertain: "Outcome uncertain — verify before retrying",
+  taskVerifyState: "Verify current state",
+  taskReadAloud: "Read aloud",
+  taskCopySummary: "Copy summary",
+  taskCopied: "Copied",
+  taskEdit: "Edit",
+  taskSteps: "Steps ({count})",
+  taskPutWindowsBack: "Put windows back",
+  taskUndo: "Undo",
+  taskUndoN: "Undo {n}",
+  taskDeleteNote: "Delete that note",
+  taskIdDevice: "Task {id} · Device: {device}",
+  taskRuleRisk: "Rule: {rule} · Risk: {risk} · ID: {id}",
+  taskStatusPlanned: "planned",
+  taskStatusAwaiting: "awaiting confirmation",
+  taskStatusExecuting: "executing",
+  taskStatusCompleted: "completed",
+  taskStatusCancelled: "cancelled",
+  taskStatusFailed: "failed",
+  taskStatusBlocked: "blocked",
+  taskStatusUncertain: "uncertain",
+  orbStateIdle: "Idle",
+  orbStateTranscribing: "Transcribing",
+  orbStateThinking: "Thinking",
+  orbStatePlanning: "Planning",
+  orbStateWaiting: "Waiting for approval",
+  orbStateApplying: "Applying",
+  orbStateStopped: "Stopped",
+  orbStateCompleted: "Completed",
+  orbStateFailed: "Failed",
+  orbDialog: "Vayu floating assistant",
+  orbMicOn: " · Mic ON",
+  orbMute: "Mute microphone",
+  orbUnmute: "Unmute microphone",
+  orbCollapse: "Collapse floating panel",
+  orbModeSelector: "Floating mode selector",
+  orbLiveMic: "Live microphone signal level",
+  orbDraft: "Floating command draft",
+  orbPlaceholder: "Type a {mode} command…",
+  orbHint: "Stays inside this page. The Windows and Android apps float over other apps.",
+  orbButton: "Vayu floating orb: {state}{mic}. Drag or use arrow keys to move, or press to {action}.",
+  orbExpandAction: "expand",
+  orbCollapseAction: "collapse",
+  orbMicActiveSuffix: ", microphone active",
+  paletteTitle: "Command palette",
+  palettePlaceholder: "Jump to mode, tab, or setting… (↑↓ Enter Esc)",
+  paletteClose: "Close command palette",
+  paletteCommands: "Palette commands",
+  paletteNoMatch: "No matching commands.",
+  paletteUnavailable: "unavailable",
+  paletteCategoryMode: "Mode",
+  paletteCategoryTab: "Tab",
+  paletteCategoryWorkspace: "Workspace",
+  paletteCategoryView: "View",
+  paletteCategoryNative: "Native",
+  paletteStopWork: "Stop current work",
+  paletteTitleHint: "Command palette (Ctrl+Shift+P)",
+  sessionExpiredNotice: "Session expired. Pair again.",
+  engineUnreachableNotice: "Engine unreachable. Check the connection and refresh history.",
+  requestInterruptedNotice: "Request interrupted. Check history before retrying.",
+  requestFailedNotice: "Request failed",
+  enableMicNotice: "Enable Microphone & Voice in Permissions first.",
+  replaceDraftConfirm: "Replace the current draft with dictation?",
+  disconnectConfirm: "Disconnect and dismiss tab reminders?",
+  signedOutUnconfirmed: "Signed out here. The engine didn’t confirm, so its session ends within the hour.",
+  modeAskNotice: "Ask mode: strictly read-only.",
+  modePlanNotice: "Plan mode: proposals only, zero execution.",
+  modeResearchNotice: "Research mode: grounded live search (read-only).",
+  modeAgentNotice: "Agent mode: policy-gated execution.",
+  undoStepConfirm: "Undo this step?",
+  deletePreferenceConfirm: "Delete preference?",
+  deleteProjectConfirm: "Delete project?",
+  deleteContactConfirm: "Delete contact?",
+  wipeMemoryConfirm: "Delete preferences, projects, contacts, patterns and routines?",
+  checkingPc: "Checking your PC…",
+  pcControlUnavailable: "PC control isn’t available.",
+  grantPcControl: "Grant PC control in Permissions first.",
+  couldntCheckPc: "Couldn’t check your PC. Try again.",
+  chooseReminderTime: "Choose a time between one second and 24 hours.",
+  checkRemindersAfterReconnect: "Check the saved reminders after reconnecting before retrying.",
+  sensitiveSearchDisabled: "Sensitive searches are disabled.",
+  enableBrowserLinks: "Enable browser links in Permissions first.",
+  dueNow: "Due now",
+  privateReminderAlert: "Private reminder alert",
+  dismissReminder: "Dismiss",
+  scheduledReminders: "Scheduled reminders",
+  postponeReminder: "Postpone 10 min",
+  cancelReminder: "Cancel reminder",
+  removeReminder: "Remove",
+  latestPlan: "Latest plan",
+  allowedResearchHosts: "Allowed research hosts:",
+  noTaskActive: "No task active.",
+  activityLog: "Activity log",
+  presentationOrbHidden: "Private preview hidden during presentation.",
+  openVayuForLink: "Open Vayu to review this link.",
+  earlierRequestWaiting: "An earlier request is waiting. Open Vayu to review it.",
+  primaryNavigation: "Primary navigation",
+  voiceAssistantLabel: "VOICE ASSISTANT",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -933,6 +1157,118 @@ const enXA: Copy = {
     "[Vàÿü, {state}{mic}. {action} thè flöàtîng cöntröl. Dràg ör üsè àrröw kèÿs tö mövè.]",
   nativeOrbExpand: "[Öpèn]",
   nativeOrbMicActive: "[, mîcröphönè àctîvè]",
+  taskRunInAgent: "[Rün în Àgènt mödè]",
+  taskProposedPlan: "[Pröpösèd plàn (v{version}) · Nöt èxècütèd]",
+  taskChooseWindow: "[Chöösè à wîndöw]",
+  taskReviewBefore: "[Rèvîèw bèförè àpprövàl · v{version}]",
+  taskApprovalId: "[Àpprövàl ÎD: {id}]",
+  taskExpires: "[ · Èxpîrès {time}]",
+  taskRecipient: "[ · Rècîpîènt: {name}]",
+  taskPath: "[ · Pàth: {path}]",
+  taskUpdatedRecipient: "[Üpdàtèd rècîpîènt]",
+  taskExactRecipient: "[Èxàct rècîpîènt nàmè]",
+  taskUpdateReverify: "[Üpdàtè & rè-vèrîfý]",
+  taskPreviewOnly: "[Prèvîèw önlý · Mèssàgîng ünàvàîlàblè]",
+  taskSwapSides: "[Swàp sîdès]",
+  taskEditTarget: "[Èdît tàrgèt]",
+  taskOutcomeUncertain: "[Öütcömè üncèrtàîn — vèrîfý bèförè rètrýîng]",
+  taskVerifyState: "[Vèrîfý cürrènt stàtè]",
+  taskReadAloud: "[Rèàd àlöüd]",
+  taskCopySummary: "[Cöpý sümmàrý]",
+  taskCopied: "[Cöpîèd]",
+  taskEdit: "[Èdît]",
+  taskSteps: "[Stèps ({count})]",
+  taskPutWindowsBack: "[Püt wîndöws bàck]",
+  taskUndo: "[Ündö]",
+  taskUndoN: "[Ündö {n}]",
+  taskDeleteNote: "[Dèlètè thàt nötè]",
+  taskIdDevice: "[Tàsk {id} · Dèvîcè: {device}]",
+  taskRuleRisk: "[Rülè: {rule} · Rîsk: {risk} · ÎD: {id}]",
+  taskStatusPlanned: "[plànnèd]",
+  taskStatusAwaiting: "[àwàîtîng cönfîrmàtîön]",
+  taskStatusExecuting: "[èxècütîng]",
+  taskStatusCompleted: "[cömplètèd]",
+  taskStatusCancelled: "[càncèllèd]",
+  taskStatusFailed: "[fàîlèd]",
+  taskStatusBlocked: "[blöckèd]",
+  taskStatusUncertain: "[üncèrtàîn]",
+  orbStateIdle: "[Îdlè]",
+  orbStateTranscribing: "[Trànscrîbîng]",
+  orbStateThinking: "[Thînkîng]",
+  orbStatePlanning: "[Plànnîng]",
+  orbStateWaiting: "[Wàîtîng för àpprövàl]",
+  orbStateApplying: "[Àpplýîng]",
+  orbStateStopped: "[Stöppèd]",
+  orbStateCompleted: "[Cömplètèd]",
+  orbStateFailed: "[Fàîlèd]",
+  orbDialog: "[Vàÿü flöàtîng àssîstànt]",
+  orbMicOn: "[ · Mîc ÖN]",
+  orbMute: "[Mütè mîcröphönè]",
+  orbUnmute: "[Ünmütè mîcröphönè]",
+  orbCollapse: "[Cöllàpsè flöàtîng pànèl]",
+  orbModeSelector: "[Flöàtîng mödè sèlèctör]",
+  orbLiveMic: "[Lîvè mîcröphönè sîgnàl lèvèl]",
+  orbDraft: "[Flöàtîng cömmànd dràft]",
+  orbPlaceholder: "[Týpè à {mode} cömmànd…]",
+  orbHint: "[Stàýs însîdè thîs pàgè. Thè Wîndöws ànd Àndröîd àpps flöàt övèr öthèr àpps.]",
+  orbButton: "[Vàÿü flöàtîng örb: {state}{mic}. Dràg ör üsè àrröw kèÿs tö mövè, ör près tö {action}.]",
+  orbExpandAction: "[èxpànd]",
+  orbCollapseAction: "[cöllàpsè]",
+  orbMicActiveSuffix: "[, mîcröphönè àctîvè]",
+  paletteTitle: "[Cömmànd pàlèttè]",
+  palettePlaceholder: "[Jümp tö mödè, tàb, ör sèttîng… (↑↓ Èntèr Èsc)]",
+  paletteClose: "[Clösè cömmànd pàlèttè]",
+  paletteCommands: "[Pàlèttè cömmànds]",
+  paletteNoMatch: "[Nö màtchîng cömmànds.]",
+  paletteUnavailable: "[ünàvàîlàblè]",
+  paletteCategoryMode: "[Mödè]",
+  paletteCategoryTab: "[Tàb]",
+  paletteCategoryWorkspace: "[Wörkspàcè]",
+  paletteCategoryView: "[Vîèw]",
+  paletteCategoryNative: "[Nàtîvè]",
+  paletteStopWork: "[Stöp cürrènt wörk]",
+  paletteTitleHint: "[Cömmànd pàlèttè (Ctrl+Shîft+P)]",
+  sessionExpiredNotice: "[Sèssîön èxpîrèd. Pàîr àgàîn.]",
+  engineUnreachableNotice: "[Èngînè ünrèàchàblè. Chèck thè cönnèctîön ànd rèfrèsh hîstòrý.]",
+  requestInterruptedNotice: "[Rèqüèst întèrrüptèd. Chèck hîstòrý bèförè rètrýîng.]",
+  requestFailedNotice: "[Rèqüèst fàîlèd]",
+  enableMicNotice: "[Ènàblè Mîcröphönè & Vöîcè în Pèrmîssîöns fîrst.]",
+  replaceDraftConfirm: "[Rèplàcè thè cürrènt dràft wîth dîctàtîön?]",
+  disconnectConfirm: "[Dîscönnèct ànd dîsmîss tàb rèmîndèrs?]",
+  signedOutUnconfirmed: "[Sîgnèd öüt hèrè. Thè èngînè dîdn’t cönfîrm, sö îts sèssîön ènds wîthîn thè höür.]",
+  modeAskNotice: "[Àsk mödè: strîctlý rèàd-önlý.]",
+  modePlanNotice: "[Plàn mödè: pröpösàls önlý, zèrö èxècütîön.]",
+  modeResearchNotice: "[Rèsèàrch mödè: gröündèd lîvè sèàrch (rèàd-önlý).]",
+  modeAgentNotice: "[Àgènt mödè: pölîcý-gàtèd èxècütîön.]",
+  undoStepConfirm: "[Ündö thîs stèp?]",
+  deletePreferenceConfirm: "[Dèlètè prèfèrèncè?]",
+  deleteProjectConfirm: "[Dèlètè pröjèct?]",
+  deleteContactConfirm: "[Dèlètè cöntàct?]",
+  wipeMemoryConfirm: "[Dèlètè prèfèrèncès, pröjècts, cöntàcts, pàttèrns ànd röütînès?]",
+  checkingPc: "[Chèckîng ýöür PC…]",
+  pcControlUnavailable: "[PC cöntröl îsn’t àvàîlàblè.]",
+  grantPcControl: "[Grànt PC cöntröl în Pèrmîssîöns fîrst.]",
+  couldntCheckPc: "[Cöüldn’t chèck ýöür PC. Trý àgàîn.]",
+  chooseReminderTime: "[Chöösè à tîmè bètwèèn önè sècönd ànd 24 höürs.]",
+  checkRemindersAfterReconnect: "[Chèck thè sàvèd rèmîndèrs àftèr rècönnèctîng bèförè rètrýîng.]",
+  sensitiveSearchDisabled: "[Sènsîtîvè sèàrchès àrè dîsàblèd.]",
+  enableBrowserLinks: "[Ènàblè bröwsèr lînks în Pèrmîssîöns fîrst.]",
+  dueNow: "[Düè nöw]",
+  privateReminderAlert: "[Prîvàtè rèmîndèr àlèrt]",
+  dismissReminder: "[Dîsmîss]",
+  scheduledReminders: "[Schèdülèd rèmîndèrs]",
+  postponeReminder: "[Pöstpönè 10 mîn]",
+  cancelReminder: "[Càncèl rèmîndèr]",
+  removeReminder: "[Rèmövè]",
+  latestPlan: "[Làtèst plàn]",
+  allowedResearchHosts: "[Àllöwèd rèsèàrch hösts:]",
+  noTaskActive: "[Nö tàsk àctîvè.]",
+  activityLog: "[Àctîvîtý lög]",
+  presentationOrbHidden: "[Prîvàtè prèvîèw hîddèn dürîng prèsèntàtîön.]",
+  openVayuForLink: "[Öpèn Vàÿü tö rèvîèw thîs lînk.]",
+  earlierRequestWaiting: "[Àn èàrlîèr rèqüèst îs wàîtîng. Öpèn Vàÿü tö rèvîèw ìt.]",
+  primaryNavigation: "[Prîmàrý nàvîgàtîön]",
+  voiceAssistantLabel: "[VÖÎCÈ ÀSSÎSTÀNT]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -1245,6 +1581,118 @@ const arXA: Copy = {
     "Vayu، {state}{mic}. {action} عنصر التحكم العائم. اسحب أو استخدم مفاتيح الأسهم للنقل.",
   nativeOrbExpand: "فتح",
   nativeOrbMicActive: "، الميكروفون نشط",
+  taskRunInAgent: "تشغيل في وضع الوكيل",
+  taskProposedPlan: "خطة مقترحة (الإصدار {version}) · لم تُنفَّذ",
+  taskChooseWindow: "اختر نافذة",
+  taskReviewBefore: "راجع قبل الاعتماد · الإصدار {version}",
+  taskApprovalId: "معرّف الاعتماد: {id}",
+  taskExpires: " · ينتهي {time}",
+  taskRecipient: " · المستلم: {name}",
+  taskPath: " · المسار: {path}",
+  taskUpdatedRecipient: "المستلم المحدّث",
+  taskExactRecipient: "اسم المستلم كما هو",
+  taskUpdateReverify: "تحديث وإعادة التحقق",
+  taskPreviewOnly: "معاينة فقط · المراسلة غير متاحة",
+  taskSwapSides: "تبديل الجانبين",
+  taskEditTarget: "تعديل الهدف",
+  taskOutcomeUncertain: "النتيجة غير مؤكدة — تحقق قبل إعادة المحاولة",
+  taskVerifyState: "تحقق من الحالة الحالية",
+  taskReadAloud: "اقرأ بصوت عالٍ",
+  taskCopySummary: "نسخ الملخص",
+  taskCopied: "تم النسخ",
+  taskEdit: "تعديل",
+  taskSteps: "الخطوات ({count})",
+  taskPutWindowsBack: "أعد النوافذ",
+  taskUndo: "تراجع",
+  taskUndoN: "تراجع {n}",
+  taskDeleteNote: "احذف تلك الملاحظة",
+  taskIdDevice: "المهمة {id} · الجهاز: {device}",
+  taskRuleRisk: "القاعدة: {rule} · المخاطر: {risk} · المعرّف: {id}",
+  taskStatusPlanned: "مخطط",
+  taskStatusAwaiting: "بانتظار التأكيد",
+  taskStatusExecuting: "قيد التنفيذ",
+  taskStatusCompleted: "مكتمل",
+  taskStatusCancelled: "ملغى",
+  taskStatusFailed: "فشل",
+  taskStatusBlocked: "محظور",
+  taskStatusUncertain: "غير مؤكد",
+  orbStateIdle: "خامل",
+  orbStateTranscribing: "جارٍ التفريغ",
+  orbStateThinking: "يفكر",
+  orbStatePlanning: "يخطط",
+  orbStateWaiting: "بانتظار الاعتماد",
+  orbStateApplying: "جارٍ التطبيق",
+  orbStateStopped: "متوقف",
+  orbStateCompleted: "مكتمل",
+  orbStateFailed: "فشل",
+  orbDialog: "مساعد Vayu العائم",
+  orbMicOn: " · الميكروفون يعمل",
+  orbMute: "كتم الميكروفون",
+  orbUnmute: "إلغاء كتم الميكروفون",
+  orbCollapse: "طي اللوحة العائمة",
+  orbModeSelector: "محدد الوضع العائم",
+  orbLiveMic: "مستوى إشارة الميكروفون المباشر",
+  orbDraft: "مسودة الأمر العائم",
+  orbPlaceholder: "اكتب أمر {mode}…",
+  orbHint: "يبقى داخل هذه الصفحة. تطبيقا ويندوز وأندرويد يظهران فوق التطبيقات الأخرى.",
+  orbButton: "كرة Vayu العائمة: {state}{mic}. اسحب أو استخدم مفاتيح الأسهم للنقل، أو اضغط لـ {action}.",
+  orbExpandAction: "الفتح",
+  orbCollapseAction: "الطي",
+  orbMicActiveSuffix: "، الميكروفون نشط",
+  paletteTitle: "لوحة الأوامر",
+  palettePlaceholder: "انتقل إلى وضع أو تبويب أو إعداد… (↑↓ إدخال Esc)",
+  paletteClose: "إغلاق لوحة الأوامر",
+  paletteCommands: "أوامر اللوحة",
+  paletteNoMatch: "لا توجد أوامر مطابقة.",
+  paletteUnavailable: "غير متاح",
+  paletteCategoryMode: "الوضع",
+  paletteCategoryTab: "التبويب",
+  paletteCategoryWorkspace: "مساحة العمل",
+  paletteCategoryView: "العرض",
+  paletteCategoryNative: "أصلي",
+  paletteStopWork: "إيقاف العمل الحالي",
+  paletteTitleHint: "لوحة الأوامر (Ctrl+Shift+P)",
+  sessionExpiredNotice: "انتهت الجلسة. اربط مرة أخرى.",
+  engineUnreachableNotice: "المحرك غير متاح. تحقق من الاتصال وحدّث السجل.",
+  requestInterruptedNotice: "انقطع الطلب. راجع السجل قبل إعادة المحاولة.",
+  requestFailedNotice: "فشل الطلب",
+  enableMicNotice: "فعّل الميكروفون والصوت في الأذونات أولاً.",
+  replaceDraftConfirm: "استبدال المسودة الحالية بالإملاء؟",
+  disconnectConfirm: "قطع الاتصال وإغلاق تذكيرات التبويب؟",
+  signedOutUnconfirmed: "تم تسجيل الخروج هنا. لم يؤكد المحرك ذلك، لذا تنتهي جلسته خلال ساعة.",
+  modeAskNotice: "وضع السؤال: للقراءة فقط.",
+  modePlanNotice: "وضع الخطة: مقترحات فقط، بلا تنفيذ.",
+  modeResearchNotice: "وضع البحث: بحث حي موثّق (للقراءة فقط).",
+  modeAgentNotice: "وضع الوكيل: تنفيذ مقيد بالسياسة.",
+  undoStepConfirm: "التراجع عن هذه الخطوة؟",
+  deletePreferenceConfirm: "حذف التفضيل؟",
+  deleteProjectConfirm: "حذف المشروع؟",
+  deleteContactConfirm: "حذف جهة الاتصال؟",
+  wipeMemoryConfirm: "حذف التفضيلات والمشاريع وجهات الاتصال والأنماط والروتينات؟",
+  checkingPc: "جارٍ التحقق من حاسوبك…",
+  pcControlUnavailable: "التحكم بالحاسوب غير متاح.",
+  grantPcControl: "امنح التحكم بالحاسوب في الأذونات أولاً.",
+  couldntCheckPc: "تعذر التحقق من حاسوبك. حاول مرة أخرى.",
+  chooseReminderTime: "اختر وقتاً بين ثانية واحدة و24 ساعة.",
+  checkRemindersAfterReconnect: "راجع التذكيرات المحفوظة بعد إعادة الاتصال قبل إعادة المحاولة.",
+  sensitiveSearchDisabled: "عمليات البحث الحساسة معطلة.",
+  enableBrowserLinks: "فعّل روابط المتصفح في الأذونات أولاً.",
+  dueNow: "مستحق الآن",
+  privateReminderAlert: "تنبيه تذكير خاص",
+  dismissReminder: "تجاهل",
+  scheduledReminders: "التذكيرات المجدولة",
+  postponeReminder: "تأجيل 10 دقائق",
+  cancelReminder: "إلغاء التذكير",
+  removeReminder: "إزالة",
+  latestPlan: "آخر خطة",
+  allowedResearchHosts: "مواقع البحث المسموحة:",
+  noTaskActive: "لا توجد مهمة نشطة.",
+  activityLog: "سجل النشاط",
+  presentationOrbHidden: "المعاينة الخاصة مخفية أثناء العرض.",
+  openVayuForLink: "افتح Vayu لمراجعة هذا الرابط.",
+  earlierRequestWaiting: "طلب سابق بانتظار المراجعة. افتح Vayu لمراجعته.",
+  primaryNavigation: "التنقل الرئيسي",
+  voiceAssistantLabel: "المساعد الصوتي",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */
@@ -1285,6 +1733,67 @@ export function navLabel(copy: Copy, tab: string) {
       return copy.settingsTitle;
     default:
       return tab;
+  }
+}
+
+
+export function fillCopy(template: string, vars: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? ""));
+}
+
+export function taskStatusLabel(copy: Copy, status: string) {
+  switch (status) {
+    case "planned":
+      return copy.taskStatusPlanned;
+    case "awaiting_confirmation":
+      return copy.taskStatusAwaiting;
+    case "executing":
+      return copy.taskStatusExecuting;
+    case "completed":
+      return copy.taskStatusCompleted;
+    case "cancelled":
+      return copy.taskStatusCancelled;
+    case "failed":
+      return copy.taskStatusFailed;
+    case "blocked":
+      return copy.taskStatusBlocked;
+    case "uncertain":
+      return copy.taskStatusUncertain;
+    default:
+      return status.replaceAll("_", " ");
+  }
+}
+
+export function orbStateLabel(copy: Copy, state: string) {
+  switch (state) {
+    case "idle":
+      return copy.orbStateIdle;
+    case "listening":
+      return copy.phaseListening;
+    case "transcribing":
+      return copy.orbStateTranscribing;
+    case "thinking":
+      return copy.orbStateThinking;
+    case "planning":
+      return copy.orbStatePlanning;
+    case "awaiting_approval":
+      return copy.orbStateWaiting;
+    case "executing":
+      return copy.orbStateApplying;
+    case "speaking":
+      return copy.phaseSpeaking;
+    case "paused":
+      return copy.phasePaused;
+    case "stopped":
+      return copy.orbStateStopped;
+    case "completed":
+      return copy.orbStateCompleted;
+    case "offline":
+      return copy.statusOffline;
+    case "error":
+      return copy.orbStateFailed;
+    default:
+      return state;
   }
 }
 

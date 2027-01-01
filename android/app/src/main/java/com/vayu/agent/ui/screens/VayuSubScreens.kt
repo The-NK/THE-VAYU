@@ -50,11 +50,15 @@ import com.vayu.agent.ui.theme.VayuObsidian
 import com.vayu.agent.ui.theme.VayuSurface
 import com.vayu.agent.ui.theme.VayuTealSafe
 import com.vayu.agent.ui.theme.VayuTextMuted
+import com.vayu.agent.ui.DisplayLocale
+import com.vayu.agent.ui.fillUi
 import com.vayu.agent.ui.theme.VayuTextSecondary
+import com.vayu.agent.ui.uiCopy
 
 @Composable
 fun ActiveTaskScreen(viewModel: CommandViewModel, taskId: String?) {
     val state by viewModel.uiState.collectAsState()
+    val copy = uiCopy(state.displayLocale)
     val task = state.recentTasks.find { it.taskId == taskId } ?: state.activeTask
 
     Column(
@@ -63,17 +67,17 @@ fun ActiveTaskScreen(viewModel: CommandViewModel, taskId: String?) {
             .background(VayuObsidian)
             .padding(20.dp)
     ) {
-        Text("Active Task Plan", style = MaterialTheme.typography.headlineLarge)
+        Text(copy.activeTaskPlan, style = MaterialTheme.typography.headlineLarge)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Transparent step-by-step execution and policy checks.",
+            text = copy.activeTaskHelp,
             style = MaterialTheme.typography.bodyMedium,
             color = VayuTextSecondary
         )
         Spacer(modifier = Modifier.height(20.dp))
 
         if (task == null) {
-            Text("No active task selected.", color = VayuTextMuted)
+            Text(copy.noActiveTask, color = VayuTextMuted)
             return@Column
         }
 
@@ -108,7 +112,7 @@ fun ActiveTaskScreen(viewModel: CommandViewModel, taskId: String?) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(step.summary, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            text = "Policy: ${step.verdict} (risk: ${step.riskLevel})",
+                            text = fillUi(copy.policyRisk, "verdict" to step.verdict, "risk" to step.riskLevel),
                             style = MaterialTheme.typography.bodyMedium,
                             color = VayuTextMuted
                         )
@@ -122,6 +126,7 @@ fun ActiveTaskScreen(viewModel: CommandViewModel, taskId: String?) {
 @Composable
 fun AuditLogScreen(viewModel: CommandViewModel) {
     val state by viewModel.uiState.collectAsState()
+    val copy = uiCopy(state.displayLocale)
 
     Column(
         modifier = Modifier
@@ -129,10 +134,10 @@ fun AuditLogScreen(viewModel: CommandViewModel) {
             .background(VayuObsidian)
             .padding(20.dp)
     ) {
-        Text("Audit Log", style = MaterialTheme.typography.headlineLarge)
+        Text(copy.auditLog, style = MaterialTheme.typography.headlineLarge)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Every action, blocked attempt, and reversal is recorded immutably.",
+            text = copy.auditHelp,
             style = MaterialTheme.typography.bodyMedium,
             color = VayuTextSecondary
         )
@@ -175,7 +180,7 @@ fun AuditLogScreen(viewModel: CommandViewModel) {
                             TextButton(onClick = { viewModel.reverseAuditAction(entry.entryId) }) {
                                 Icon(Icons.Rounded.Undo, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Reverse Action")
+                                Text(copy.reverseAction)
                             }
                         }
                     }
@@ -188,13 +193,14 @@ fun AuditLogScreen(viewModel: CommandViewModel) {
 @Composable
 fun MemoryScreen(viewModel: CommandViewModel) {
     val wipe = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val state by viewModel.uiState.collectAsState()
+    val copy = uiCopy(state.displayLocale)
     if (wipe.value) androidx.compose.material3.AlertDialog(
         onDismissRequest = { wipe.value = false },
-        title = { Text("Erase all memory and routines?") },
-        confirmButton = { Button(onClick = { wipe.value = false; viewModel.wipeAllMemory() }) { Text("Erase") } },
-        dismissButton = { Button(onClick = { wipe.value = false }) { Text("Cancel") } }
+        title = { Text(copy.eraseMemoryTitle) },
+        confirmButton = { Button(onClick = { wipe.value = false; viewModel.wipeAllMemory() }) { Text(copy.erase) } },
+        dismissButton = { Button(onClick = { wipe.value = false }) { Text(copy.cancel) } }
     )
-    val state by viewModel.uiState.collectAsState()
 
     Column(
         modifier = Modifier
@@ -208,9 +214,9 @@ fun MemoryScreen(viewModel: CommandViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("Memory", style = MaterialTheme.typography.headlineLarge)
+                Text(copy.memory, style = MaterialTheme.typography.headlineLarge)
                 Text(
-                    text = "Encrypted at rest. Zero passwords or payment info.",
+                    text = copy.memoryHelp,
                     style = MaterialTheme.typography.bodyMedium,
                     color = VayuTextSecondary
                 )
@@ -225,7 +231,7 @@ fun MemoryScreen(viewModel: CommandViewModel) {
             ) {
                 Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Wipe")
+                Text(copy.wipe)
             }
         }
 
@@ -243,7 +249,7 @@ fun MemoryScreen(viewModel: CommandViewModel) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 Icons.Rounded.Lock,
-                                contentDescription = "Encrypted",
+                                contentDescription = copy.encrypted,
                                 tint = VayuTealSafe,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -267,6 +273,7 @@ fun MemoryScreen(viewModel: CommandViewModel) {
 @Composable
 fun RoutinesScreen(viewModel: CommandViewModel) {
     val state by viewModel.uiState.collectAsState()
+    val copy = uiCopy(state.displayLocale)
 
     Column(
         modifier = Modifier
@@ -274,10 +281,10 @@ fun RoutinesScreen(viewModel: CommandViewModel) {
             .background(VayuObsidian)
             .padding(20.dp)
     ) {
-        Text("Routines", style = MaterialTheme.typography.headlineLarge)
+        Text(copy.routines, style = MaterialTheme.typography.headlineLarge)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Scheduled & pattern-suggested workflows under your control.",
+            text = copy.routinesHelp,
             style = MaterialTheme.typography.bodyMedium,
             color = VayuTextSecondary
         )
@@ -324,6 +331,7 @@ fun RoutinesScreen(viewModel: CommandViewModel) {
 @Composable
 fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
     val state by viewModel.uiState.collectAsState()
+    val copy = uiCopy(state.displayLocale)
     val sec = state.securityStatus
 
     Column(
@@ -332,7 +340,7 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
             .background(VayuObsidian)
             .padding(20.dp)
     ) {
-        Text("Security & Permissions", style = MaterialTheme.typography.headlineLarge)
+        Text(copy.securityPermissions, style = MaterialTheme.typography.headlineLarge)
         Spacer(modifier = Modifier.height(12.dp))
 
         Surface(
@@ -345,11 +353,15 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Shield, contentDescription = null, tint = VayuTealSafe)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (sec.sandboxActive) "Sandbox active" else "Sandbox status unknown", style = MaterialTheme.typography.titleMedium)
+                    Text(if (sec.sandboxActive) copy.sandboxActive else copy.sandboxUnknown, style = MaterialTheme.typography.titleMedium)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Hard blocks active: ${sec.hardBlocksActive} categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: ${sec.blockedAttemptsLogged}.",
+                    text = fillUi(
+                        copy.hardBlocks,
+                        "count" to sec.hardBlocksActive.toString(),
+                        "logged" to sec.blockedAttemptsLogged.toString()
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = VayuTextSecondary
                 )
@@ -357,7 +369,7 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
         }
 
         Spacer(modifier = Modifier.height(18.dp))
-        Text("GRANULAR PERMISSIONS", style = MaterialTheme.typography.labelMedium, color = VayuTextMuted)
+        Text(copy.granularPermissions, style = MaterialTheme.typography.labelMedium, color = VayuTextMuted)
         Spacer(modifier = Modifier.height(10.dp))
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -446,14 +458,14 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
-                Text("Display & Floating Orb", style = MaterialTheme.typography.titleMedium)
+                Text(copy.displayAndOrb, style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Dark theme", style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
+                    Text(copy.darkTheme, style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
                     Switch(checked = state.darkTheme, onCheckedChange = viewModel::setDarkTheme)
                 }
                 Row(
@@ -461,8 +473,15 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Reduced motion", style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
+                    Text(copy.reducedMotion, style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
                     Switch(checked = state.reducedMotion, onCheckedChange = viewModel::setReducedMotion)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(copy.displayLanguage, style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { viewModel.setDisplayLocale(DisplayLocale.EN) }) { Text(copy.localeEnglish) }
+                    TextButton(onClick = { viewModel.setDisplayLocale(DisplayLocale.EN_XA) }) { Text(copy.localeLongStrings) }
+                    TextButton(onClick = { viewModel.setDisplayLocale(DisplayLocale.AR_XA) }) { Text(copy.localeArabicRtl) }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -475,15 +494,15 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                     if (canDraw) {
                         Button(onClick = {
                             com.vayu.agent.service.VayuFloatingOrbService.startIfAllowed(context)
-                        }) { Text("Show orb") }
+                        }) { Text(copy.showOrb) }
                         TextButton(onClick = {
                             com.vayu.agent.service.VayuFloatingOrbService.hideFromApp(context)
-                        }) { Text("Hide orb") }
+                        }) { Text(copy.hideOrb) }
                         TextButton(onClick = {
                             com.vayu.agent.service.VayuFloatingOrbService.stopFromApp(context)
-                        }) { Text("Stop orb") }
+                        }) { Text(copy.stopOrb) }
                     } else {
-                        TextButton(onClick = { explainOverlayGrant = true }) { Text("Grant overlay access") }
+                        TextButton(onClick = { explainOverlayGrant = true }) { Text(copy.grantOverlay) }
                     }
                 }
             }

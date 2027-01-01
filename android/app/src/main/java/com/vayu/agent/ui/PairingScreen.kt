@@ -19,19 +19,21 @@ import com.vayu.agent.ui.command.VayuUiState
 @Composable
 fun ConfirmEngineDialog(viewModel: CommandViewModel, state: VayuUiState) {
     val offered = state.offeredEngine ?: return
+    val copy = uiCopy(state.displayLocale)
     AlertDialog(
         onDismissRequest = viewModel::declineEngine,
-        title = { Text("Connect to this PC?") },
+        title = { Text(copy.confirmEngineTitle) },
         text = {
             Text(
-                "Address: ${offered.address}\nAccount: ${offered.accountId}\n\n" +
-                    "Continue only if you just opened this link from Vayu on your own PC " +
-                    "and it shows the same address." +
-                    if (state.paired) " You’ll be signed out of the current PC." else ""
+                fillUi(
+                    copy.confirmEngineBody,
+                    "address" to offered.address,
+                    "account" to offered.accountId
+                ) + if (state.paired) copy.signedOutCurrentPc else ""
             )
         },
-        confirmButton = { Button(onClick = viewModel::acceptEngine) { Text("Continue") } },
-        dismissButton = { TextButton(onClick = viewModel::declineEngine) { Text("Cancel") } }
+        confirmButton = { Button(onClick = viewModel::acceptEngine) { Text(copy.continueLabel) } },
+        dismissButton = { TextButton(onClick = viewModel::declineEngine) { Text(copy.cancel) } }
     )
 }
 
@@ -44,24 +46,22 @@ fun PairingDialog(viewModel: CommandViewModel, state: VayuUiState) {
 @Composable
 private fun LinkDialog(viewModel: CommandViewModel, state: VayuUiState) {
     var link by remember { mutableStateOf("") }
+    val copy = uiCopy(state.displayLocale)
     AlertDialog(
         onDismissRequest = {},
-        title = { Text("Pair with your PC") },
+        title = { Text(copy.pairTitle) },
         text = {
             Column {
-                Text(
-                    "On your PC, open Vayu, then Settings, Tools & devices, Create pairing challenge. " +
-                        "Scan the QR code with this phone, or paste the link here."
-                )
+                Text(copy.pairHelp)
                 OutlinedTextField(
                     value = link, onValueChange = { link = it }, singleLine = true,
-                    label = { Text("Pairing link") },
+                    label = { Text(copy.pairingLink) },
                     supportingText = { state.statusBanner?.let { Text(it) } }
                 )
             }
         },
         confirmButton = {
-            Button(enabled = link.isNotBlank(), onClick = { viewModel.offerEngine(link) }) { Text("Continue") }
+            Button(enabled = link.isNotBlank(), onClick = { viewModel.offerEngine(link) }) { Text(copy.continueLabel) }
         }
     )
 }
@@ -72,31 +72,32 @@ private fun CodeDialog(viewModel: CommandViewModel, state: VayuUiState) {
     var useCode by remember { mutableStateOf(true) }
     var typedAccount by remember { mutableStateOf("") }
     val account = state.engine?.accountId ?: typedAccount
+    val copy = uiCopy(state.displayLocale)
     AlertDialog(
         onDismissRequest = {},
-        title = { Text("Pair with your PC") },
+        title = { Text(copy.pairTitle) },
         text = {
             Column {
                 state.engine?.let { Text("${it.address} · ${it.accountId}") }
                 if (useCode && state.engine == null) {
                     OutlinedTextField(
                         value = typedAccount, onValueChange = { typedAccount = it },
-                        singleLine = true, label = { Text("Account ID from desktop") }
+                        singleLine = true, label = { Text(copy.accountIdFromDesktop) }
                     )
                 }
                 OutlinedTextField(
                     value = secret, onValueChange = { secret = it },
                     visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true, label = { Text(if (useCode) "One-time code" else "Pairing key") },
+                    singleLine = true, label = { Text(if (useCode) copy.oneTimeCode else copy.pairingKey) },
                     supportingText = { state.statusBanner?.let { Text(it) } }
                 )
                 TextButton(enabled = !state.isThinking, onClick = {
                     secret = ""
                     useCode = !useCode
-                }) { Text(if (useCode) "Use pairing key" else "Use one-time code") }
+                }) { Text(if (useCode) copy.usePairingKey else copy.useOneTimeCode) }
                 if (state.engine != null) {
                     TextButton(enabled = !state.isThinking, onClick = viewModel::forgetEngine) {
-                        Text("Use a different PC")
+                        Text(copy.useDifferentPc)
                     }
                 }
             }
@@ -108,7 +109,7 @@ private fun CodeDialog(viewModel: CommandViewModel, state: VayuUiState) {
                     viewModel.pair(secret.trim(), if (useCode) account.trim() else null)
                     secret = ""
                 }
-            ) { Text("Connect") }
+            ) { Text(copy.connect) }
         }
     )
 }

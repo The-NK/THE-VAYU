@@ -4,7 +4,7 @@ import { ArrowLeftRight, ArrowUp, Maximize2, Mic, RotateCcw, Square, X } from "l
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import ReactDOM from "react-dom/client";
 import { OrbIcon, STATE_META } from "./components/FloatingOrb";
-import { LOCALES, type DisplayLocale } from "./i18n";
+import { LOCALES, orbStateLabel, type DisplayLocale } from "./i18n";
 import type { OrbAction, OrbView } from "./native";
 import { sendsOnEnter } from "./session";
 import "./styles/tokens.css";
@@ -161,7 +161,7 @@ function Orb() {
     </button>
   );
   const meta = view.paired ? STATE_META[view.state] : { label: copy.nativeOrbNotPaired, tone: "idle" };
-  const stateLabel = view.paired ? meta.label : copy.nativeOrbNotPaired;
+  const stateLabel = view.paired ? orbStateLabel(copy, view.state) : copy.nativeOrbNotPaired;
   return (
     <div
       className="orb-window"

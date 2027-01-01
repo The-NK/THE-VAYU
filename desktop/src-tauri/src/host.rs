@@ -652,7 +652,11 @@ fn reveal_after_lock(app: &AppHandle) {
         return;
     }
     if let Some(orb) = app.get_webview_window("orb") {
-        let _ = restore_place(app, &orb);
+        if !may_show_after_place_restore(restore_place(app, &orb).is_ok()) {
+            host.lock_hidden
+                .store(lock_hidden_after_failed_reveal_show(), Ordering::SeqCst);
+            return;
+        }
         if orb.show().is_err() {
             host.lock_hidden
                 .store(lock_hidden_after_failed_reveal_show(), Ordering::SeqCst);
@@ -694,9 +698,14 @@ fn restore_saved_overlay_window(app: &AppHandle) {
     let restored = if visible {
         if overlay_allowed(control::on_user_desktop()) {
             if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
-                let _ = restore_place(app, &orb);
+                if !may_show_after_place_restore(restore_place(app, &orb).is_ok()) {
+                    Err("place_restore_failed".into())
+                } else {
+                    orb.show().map_err(|e| e.to_string())
+                }
+            } else {
+                orb.show().map_err(|e| e.to_string())
             }
-            orb.show().map_err(|e| e.to_string())
         } else {
             Ok(())
         }
@@ -749,9 +758,14 @@ fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
         let previous_window_visible = orb.is_visible().unwrap_or(previous_visible);
         let window_change = if visible {
             if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
-                let _ = restore_place(app, &orb);
+                if !may_show_after_place_restore(restore_place(app, &orb).is_ok()) {
+                    Err("place_restore_failed".into())
+                } else {
+                    orb.show().map_err(|e| e.to_string())
+                }
+            } else {
+                orb.show().map_err(|e| e.to_string())
             }
-            orb.show().map_err(|e| e.to_string())
         } else {
             orb.hide().map_err(|e| e.to_string())
         };
@@ -1069,10 +1083,12 @@ fn build_orb(app: &AppHandle) -> tauri::Result<()> {
         .build()?;
     let _ = orb.set_size(tauri::LogicalSize::new(ORB, ORB));
     // Even while hidden: an approval can expand it, which remembers where it is.
-    let _ = restore_place(app, &orb);
+    let placed = restore_place(app, &orb);
     if lock(&app.state::<Host>().saved).orb_visible {
         if overlay_allowed(control::on_user_desktop()) {
-            orb.show()?;
+            if may_show_after_place_restore(placed.is_ok()) {
+                orb.show()?;
+            }
         } else {
             app.state::<Host>().lock_hidden.store(true, Ordering::SeqCst);
         }
@@ -1837,4 +1853,16 @@ mod tests {
         assert_eq!(saved_place_after_failed_settle_move(None), None);
         assert_eq!(saved_place_after_failed_restore_move(None), None);
     }
+
+    #[test]
+    fn a_failed_place_restore_does_not_show_the_orb() {
+        assert!(!may_show_after_place_restore(false));
+        assert!(may_show_after_place_restore(true));
+    }
 }
+
+/// A show that follows a hidden restore waits for that place restore.
+fn may_show_after_place_restore(place_restored: bool) -> bool {
+    place_restored
+}
+

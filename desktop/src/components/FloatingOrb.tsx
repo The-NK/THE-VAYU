@@ -23,7 +23,7 @@ import {
   snapFloatingOrbPosition,
   type OrbSnapEdge,
 } from "../settings";
-import { LOCALES, type DisplayLocale } from "../i18n";
+import { LOCALES, fillCopy, orbStateLabel, type DisplayLocale } from "../i18n";
 import { sendsOnEnter } from "../session";
 
 export type OrbState =
@@ -213,12 +213,14 @@ export function FloatingOrb({
   }, [expanded]);
 
   const meta = STATE_META[state];
-  const stateLabel =
-    state === "listening"
-      ? copy.phaseListening
-      : state === "speaking"
-        ? copy.phaseSpeaking
-        : meta.label;
+  const stateLabel = orbStateLabel(copy, state);
+  const canStop =
+    micActive ||
+    state === "listening" ||
+    state === "transcribing" ||
+    state === "thinking" ||
+    state === "planning" ||
+    state === "executing";
   const ringScale =
     state === "listening" && !reducedMotion
       ? 1 + Math.min(0.45, Math.max(0.06, level * 0.48))
@@ -249,33 +251,33 @@ export function FloatingOrb({
           className="orb-panel"
           role="dialog"
           aria-modal="true"
-          aria-label="Vayu floating assistant"
+          aria-label={copy.orbDialog}
           style={panelStyle}
         >
           <div className="row orb-panel-head">
             <span className="orb-status-pill" aria-live="polite">
               <OrbIcon state={state} />
               {stateLabel}
-              {micActive && " · Mic ON"}
+              {micActive && copy.orbMicOn}
             </span>
             <span className="grow" />
             <button
               type="button"
-              aria-label={muted ? "Unmute microphone" : "Mute microphone"}
+              aria-label={muted ? copy.orbUnmute : copy.orbMute}
               onClick={onMuteToggle}
             >
               {muted ? <MicOff /> : <Mic />}
             </button>
             <button
               type="button"
-              aria-label="Collapse floating panel"
+              aria-label={copy.orbCollapse}
               onClick={collapse}
             >
               <X />
             </button>
           </div>
 
-          <div className="mode-switch compact" role="group" aria-label="Floating mode selector">
+          <div className="mode-switch compact" role="group" aria-label={copy.orbModeSelector}>
             {(["ask", "plan", "agent", "research"] as AgentMode[]).map((m) => (
               <button
                 key={m}
@@ -284,7 +286,13 @@ export function FloatingOrb({
                 className={mode === m ? "active" : ""}
                 onClick={() => onModeChange(m)}
               >
-                {m[0].toUpperCase() + m.slice(1)}
+                {m === "ask"
+                  ? copy.modeAsk
+                  : m === "plan"
+                    ? copy.modePlan
+                    : m === "research"
+                      ? copy.modeResearch
+                      : copy.modeAgent}
               </button>
             ))}
           </div>
@@ -293,7 +301,7 @@ export function FloatingOrb({
             <div
               className="meter-bar"
               role="meter"
-              aria-label="Live microphone signal level"
+              aria-label={copy.orbLiveMic}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(Math.min(1, level) * 100)}
@@ -309,9 +317,18 @@ export function FloatingOrb({
 
           <textarea
             ref={inputRef}
-            aria-label="Floating command draft"
+            aria-label={copy.orbDraft}
             rows={2}
-            placeholder={`Type a ${mode} command…`}
+            placeholder={fillCopy(copy.orbPlaceholder, {
+              mode:
+                mode === "ask"
+                  ? copy.modeAsk
+                  : mode === "plan"
+                    ? copy.modePlan
+                    : mode === "research"
+                      ? copy.modeResearch
+                      : copy.modeAgent,
+            })}
             value={draft}
             disabled={busy}
             onChange={(e) => onDraftChange(e.target.value)}
@@ -323,11 +340,11 @@ export function FloatingOrb({
           <div className="row orb-actions">
             <button
               type="button"
-              onClick={micActive ? onStop : onDictate}
-              disabled={busy && !micActive}
+              onClick={canStop ? onStop : onDictate}
+              disabled={busy && !canStop}
             >
-              {micActive ? <Square /> : <Mic />}
-              {micActive ? copy.stop : copy.orbVoice}
+              {canStop ? <Square /> : <Mic />}
+              {canStop ? copy.stop : copy.orbVoice}
             </button>
             <button type="button" onClick={onHide}>
               {copy.hideOrb}
@@ -340,12 +357,10 @@ export function FloatingOrb({
               onClick={onSubmit}
             >
               <ArrowUp />
-              Send
+              {copy.send}
             </button>
           </div>
-          <small className="orb-hint">
-            Stays inside this page. The Windows and Android apps float over other apps.
-          </small>
+          <small className="orb-hint">{copy.orbHint}</small>
         </section>
       )}
 
@@ -360,7 +375,11 @@ export function FloatingOrb({
           type="button"
           className="orb-btn"
           aria-expanded={expanded}
-          aria-label={`Vayu floating orb: ${stateLabel}${micActive ? ", microphone active" : ""}. Drag or use arrow keys to move, or press to ${expanded ? "collapse" : "expand"}.`}
+          aria-label={fillCopy(copy.orbButton, {
+            state: stateLabel,
+            mic: micActive ? copy.orbMicActiveSuffix : "",
+            action: expanded ? copy.orbCollapseAction : copy.orbExpandAction,
+          })}
           onKeyDown={(e) => {
             if (expanded) return;
             const step = e.shiftKey ? 32 : 16;
