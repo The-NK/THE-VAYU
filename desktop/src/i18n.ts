@@ -655,6 +655,10 @@ export interface Copy {
   taskKindConversation: string;
   taskKindPlan: string;
   taskKindJob: string;
+  taskCopyCode: string;
+  taskAnswerTable: string;
+  taskWeakEvidence: string;
+  taskAnswerRecovered: string;
   modeHelpAsk: string;
   modeHelpPlan: string;
   modeHelpAgent: string;
@@ -1389,6 +1393,10 @@ const en: Copy = {
   taskKindConversation: "Conversation task",
   taskKindPlan: "Saved plan",
   taskKindJob: "Running job",
+  taskCopyCode: "Copy code",
+  taskAnswerTable: "Answer table",
+  taskWeakEvidence: "The sources do not fully support this answer.",
+  taskAnswerRecovered: "The answer is shown as plain text after a display problem.",
   modeHelpAsk: "Read-only answers",
   modeHelpPlan: "Proposal only · no mutation",
   modeHelpAgent: "Policy-gated actions",
@@ -2125,6 +2133,10 @@ const enXA: Copy = {
   taskKindConversation: "[Cönvèrsàtîön tàsk]",
   taskKindPlan: "[Sàvèd plàn]",
   taskKindJob: "[Rünnîng jöb]",
+  taskCopyCode: "[Cöpý cödè]",
+  taskAnswerTable: "[Ànswèr tàblè]",
+  taskWeakEvidence: "[Thè söürcès dö nöt füllý süppört thîs ànswèr.]",
+  taskAnswerRecovered: "[Thè ànswèr îs shöwn às plàîn tèxt àftèr à dîsplày pröblèm.]",
   modeHelpAsk: "[Rèàd-önlý ànswèrs]",
   modeHelpPlan: "[Pröpösàl önlý · nö mütàtîön]",
   modeHelpAgent: "[Pölîcý-gàtèd àctîöns]",
@@ -2857,6 +2869,10 @@ const arXA: Copy = {
   taskKindConversation: "مهمة محادثة",
   taskKindPlan: "خطة محفوظة",
   taskKindJob: "مهمة قيد التشغيل",
+  taskCopyCode: "انسخ الرمز",
+  taskAnswerTable: "جدول الإجابة",
+  taskWeakEvidence: "المصادر لا تدعم هذه الإجابة بالكامل.",
+  taskAnswerRecovered: "تُعرض الإجابة كنص عادي بعد مشكلة في العرض.",
   modeHelpAsk: "إجابات للقراءة فقط",
   modeHelpPlan: "اقتراح فقط · بلا تغيير",
   modeHelpAgent: "إجراءات مقيدة بالسياسة",

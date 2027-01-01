@@ -91,7 +91,7 @@ fun ActiveTaskScreen(viewModel: CommandViewModel, taskId: String?) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(task.userInput, style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(task.summary, style = MaterialTheme.typography.bodyLarge, color = VayuTextSecondary)
+                com.vayu.agent.ui.AnswerBody(task.summary, copy)
             }
         }
 

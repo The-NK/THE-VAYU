@@ -12,6 +12,7 @@ import {
   Volume2,
 } from "lucide-react";
 import type { TaskSession } from "../types";
+import { AnswerBody, AnswerBoundary } from "./AnswerBody";
 import {
   LOCALES,
   fillCopy,
@@ -247,7 +248,30 @@ export function TaskCard({
       {typeof task.elapsed_ms !== "number" && <p className="vayu-muted">{copy.taskNoEstimate}</p>}
       <section aria-label={copy.taskAssistantOutput}>
         <small>{copy.taskAssistantOutput}</small>
-        <p>{safeText(task.summary, copy.taskSecretHidden)}</p>
+        <AnswerBoundary
+          text={safeText(task.summary, copy.taskSecretHidden)}
+          copy={{
+            copyCode: copy.taskCopyCode,
+            copied: copy.taskCopied,
+            answerTable: copy.taskAnswerTable,
+            linkBlocked: copy.taskLinkBlocked,
+            answerRecovered: copy.taskAnswerRecovered,
+          }}
+        >
+          <AnswerBody
+            text={safeText(task.summary, copy.taskSecretHidden)}
+            copy={{
+              copyCode: copy.taskCopyCode,
+              copied: copy.taskCopied,
+              answerTable: copy.taskAnswerTable,
+              linkBlocked: copy.taskLinkBlocked,
+              answerRecovered: copy.taskAnswerRecovered,
+            }}
+          />
+        </AnswerBoundary>
+        {task.mode === "research" && citations.length === 0 && (
+          <p role="status">{copy.taskWeakEvidence}</p>
+        )}
         {citations.length > 0 && (
           <section aria-label={copy.taskCitations}>
             <small>{copy.taskCitations}</small>
@@ -529,7 +553,16 @@ export function TaskCard({
         )}
         {opened && (
           <section aria-label={copy.taskOpenedAnswer}>
-            <p>{safeText(task.summary, copy.taskSecretHidden)}</p>
+            <AnswerBody
+              text={safeText(task.summary, copy.taskSecretHidden)}
+              copy={{
+                copyCode: copy.taskCopyCode,
+                copied: copy.taskCopied,
+                answerTable: copy.taskAnswerTable,
+                linkBlocked: copy.taskLinkBlocked,
+                answerRecovered: copy.taskAnswerRecovered,
+              }}
+            />
           </section>
         )}
         <button

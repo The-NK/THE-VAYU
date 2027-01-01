@@ -1104,6 +1104,46 @@ h1.page-title {
   cursor: not-allowed;
 }
 
+.answer-body {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.answer-heading {
+  margin: 8px 0 4px;
+  font-size: 1rem;
+}
+.answer-list {
+  margin: 6px 0;
+  padding-inline-start: 20px;
+}
+.answer-code pre,
+.answer-equation {
+  margin: 6px 0;
+  padding: 8px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--card-elevated);
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+.answer-math {
+  font-family: ui-monospace, Consolas, monospace;
+}
+.answer-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.answer-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.answer-table-wrap th,
+.answer-table-wrap td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: start;
+}
+
 label.plain {
   border-width: 0 0 1px;
   border-radius: 0;

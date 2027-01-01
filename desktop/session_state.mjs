@@ -3366,7 +3366,7 @@ const cases = {
     await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
     await t.page.getByRole("alert").filter({ hasText: "Audio output is muted." }).waitFor();
     assert.equal(await t.page.evaluate(() => window.__spoken.length), beforeMute);
-    await t.page.locator("section[aria-label='Assistant result'] > p:not([role='status'])").getByText("First sentence. Second sentence.", { exact: true }).waitFor();
+    await t.page.locator("section[aria-label='Assistant result'] .answer-body p").getByText("First sentence. Second sentence.", { exact: true }).waitFor();
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
     await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
     await t.page.getByLabel("Mute voice", { exact: true }).click();
@@ -3377,7 +3377,7 @@ const cases = {
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
     await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
     await t.page.getByRole("alert").filter({ hasText: "No local playback voice for this language." }).waitFor();
-    await t.page.locator("section[aria-label='Assistant result'] > p:not([role='status'])").getByText("First sentence. Second sentence.", { exact: true }).waitFor();
+    await t.page.locator("section[aria-label='Assistant result'] .answer-body p").getByText("First sentence. Second sentence.", { exact: true }).waitFor();
     await t.context.close();
   },
 
@@ -4578,6 +4578,87 @@ const cases = {
     await t.page.getByLabel("Pairing key").waitFor();
     assert.equal(await t.page.getByText("Retention Contact (sms)").count(), 0);
     assert.equal(await t.page.getByText("Tool result kept only in this session.", { exact: true }).count(), 0);
+    await t.context.close();
+  },
+
+  async "answers keep structure, exact code, and the draft"() {
+    const structured = [
+      "# Notes",
+      "- first item",
+      "- second item",
+      "",
+      "| Name | Value |",
+      "| --- | --- |",
+      "| alpha | 1 |",
+      "",
+      "```",
+      "const ready = true;",
+      "```",
+      "",
+      "$$E = mc^2$$",
+      "",
+      "supercalifragilisticexpialidocioussupercalifragilisticexpialidocious",
+      "See https://docs.python.org/3/ and javascript:alert(1)",
+    ].join("\n");
+    const t = await open({
+      a: [
+        task("plain-answer", "completed", { normalized_input: "plain answer", summary: "The note is saved.", mode: "ask" }),
+        task("structured-answer", "completed", { normalized_input: "structured answer", summary: structured, mode: "ask" }),
+        task("partial-answer", "executing", { normalized_input: "partial answer", summary: "Partial answer so far.", mode: "agent" }),
+        task("weak-answer", "completed", { normalized_input: "weak answer", summary: "A possible reading.", mode: "research" }),
+      ],
+    });
+    t.state.researchResult = {
+      research_id: "res-weak",
+      query: "weak reading",
+      source_mode: "allowlisted",
+      status: "partial",
+      filters: { domain: "", freshness_days: null },
+      answer: { text: "A possible reading.", grounded: false, claim_verification: { verified_numbers: [], unverified_numbers: [] } },
+      evidence: [],
+      conflict_detected: false,
+      injection_quarantined_count: 0,
+      uncertainty_note: "Sources are incomplete.",
+      retrieved_at: "2027-01-01T00:00:00Z",
+      cached: false,
+    };
+    await t.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("Keep this draft");
+    await t.page.locator("article.task-card").filter({ hasText: "plain answer" }).getByText("The note is saved.", { exact: true }).waitFor();
+    const card = t.page.locator("article.task-card").filter({ hasText: "structured answer" });
+    await card.getByRole("heading", { name: "Notes", exact: true }).waitFor();
+    await card.getByText("first item", { exact: true }).waitFor();
+    await card.getByRole("table", { name: "Answer table", exact: true }).getByText("alpha", { exact: true }).waitFor();
+    await card.getByText("const ready = true;", { exact: true }).waitFor();
+    await card.getByText("$$E = mc^2$$", { exact: true }).waitFor();
+    await card.getByRole("link", { name: "https://docs.python.org/3/", exact: true }).waitFor();
+    await card.getByText("Link blocked", { exact: true }).waitFor();
+    assert.equal(await card.locator('a[href^="javascript:"]').count(), 0);
+    const before = t.state.sent.length;
+    await card.getByRole("button", { name: "Copy code", exact: true }).click();
+    assert.equal(await t.page.evaluate(() => navigator.clipboard.readText()), "const ready = true;");
+    await card.getByRole("button", { name: "Copy summary", exact: true }).click();
+    const copied = await t.page.evaluate(() => navigator.clipboard.readText());
+    assert.match(copied, /const ready = true;/);
+    assert.match(copied, /\$\$E = mc\^2\$\$/);
+    assert.equal(t.state.sent.length, before);
+    await t.page.locator("article.task-card").filter({ hasText: "partial answer" }).getByText("Partial answer so far.", { exact: true }).waitFor();
+    await t.page.locator("article.task-card").filter({ hasText: "weak answer" }).getByText("The sources do not fully support this answer.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "Keep this draft");
+    await t.page.setViewportSize({ width: 390, height: 720 });
+    await card.getByRole("table", { name: "Answer table", exact: true }).waitFor();
+    const overflow = await card.locator(".answer-body").evaluate((node) => node.scrollWidth - node.clientWidth);
+    assert.ok(overflow <= 8, `answer overflowed by ${overflow}`);
+    t.state.tasks.a = t.state.tasks.a.map((item) => item.task_id === "partial-answer" ? { ...item, status: "completed", summary: "Partial answer so far." } : item);
+    await t.page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    await t.page.getByLabel("Research query", { exact: true }).fill("weak reading");
+    await t.page.getByRole("button", { name: "Search", exact: true }).click();
+    await t.page.getByText("A possible reading.", { exact: true }).waitFor();
+    await t.page.getByText("The sources do not fully support this answer.", { exact: true }).waitFor();
     await t.context.close();
   },
 

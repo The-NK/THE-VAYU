@@ -580,11 +580,7 @@ private fun TaskActivityCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Text(
-                text = task.summary,
-                style = MaterialTheme.typography.bodyLarge,
-                color = VayuTextSecondary
-            )
+            com.vayu.agent.ui.AnswerBody(task.summary, copy)
 
             task.note?.let {
                 Spacer(modifier = Modifier.height(6.dp))

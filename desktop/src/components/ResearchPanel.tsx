@@ -16,6 +16,7 @@ import {
 import { sessionAccount, sessionAuthorization, sessionEpoch, sessionToken, vayuApi } from "../api/client";
 import { displayFormatLocale } from "../i18n";
 import { displayLocale } from "../voice";
+import { AnswerBody, AnswerBoundary } from "./AnswerBody";
 import type {
   FetchedUrlResult,
   ResearchProviderCapabilities,
@@ -104,6 +105,10 @@ type ResearchCopy = {
   saveBrief: string;
   voiceTranscript: string;
   copied: string;
+  copyCode: string;
+  answerTable: string;
+  weakEvidence: string;
+  answerRecovered: string;
 };
 
 const RESEARCH_EN: ResearchCopy = {
@@ -188,6 +193,10 @@ const RESEARCH_EN: ResearchCopy = {
   saveBrief: "Save research brief",
   voiceTranscript: "Voice transcript",
   copied: "Copied",
+  copyCode: "Copy code",
+  answerTable: "Answer table",
+  weakEvidence: "The sources do not fully support this answer.",
+  answerRecovered: "The answer is shown as plain text after a display problem.",
 };
 
 const RESEARCH_COPY: Record<string, ResearchCopy> = {
@@ -274,6 +283,10 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     saveBrief: "[Sàvè rèsèàrch brîèf]",
     voiceTranscript: "[Vöîcè trànscript]",
     copied: "[Cöpîèd]",
+    copyCode: "[Cöpý cödè]",
+    answerTable: "[Ànswèr tàblè]",
+    weakEvidence: "[Thè söürcès dö nöt füllý süppört thîs ànswèr.]",
+    answerRecovered: "[Thè ànswèr îs shöwn às plàîn tèxt àftèr à dîsplày pröblèm.]",
   },
   // Layout-test catalog text, not a verified translation.
   "ar-XA": {
@@ -358,6 +371,10 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     saveBrief: "احفظ ملخص البحث",
     voiceTranscript: "نص الصوت",
     copied: "تم النسخ",
+    copyCode: "انسخ الرمز",
+    answerTable: "جدول الإجابة",
+    weakEvidence: "المصادر لا تدعم هذه الإجابة بالكامل.",
+    answerRecovered: "تُعرض الإجابة كنص عادي بعد مشكلة في العرض.",
   },
 };
 
@@ -909,7 +926,30 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
               {result.cached && <span className="badge">{copy.cached}</span>}
               {result.conflict_detected && <span className="badge">{copy.conflict}</span>}
             </div>
-            <p>{result.answer.text}</p>
+            <AnswerBoundary
+              text={result.answer.text}
+              copy={{
+                copyCode: copy.copyCode,
+                copied: copy.copied,
+                answerTable: copy.answerTable,
+                linkBlocked: copy.linkBlocked,
+                answerRecovered: copy.answerRecovered,
+              }}
+            >
+              <AnswerBody
+                text={result.answer.text}
+                copy={{
+                  copyCode: copy.copyCode,
+                  copied: copy.copied,
+                  answerTable: copy.answerTable,
+                  linkBlocked: copy.linkBlocked,
+                  answerRecovered: copy.answerRecovered,
+                }}
+              />
+            </AnswerBoundary>
+            {!result.answer.grounded && result.answer.text && (
+              <p role="status">{copy.weakEvidence}</p>
+            )}
             <section aria-label={copy.citations}>
               <strong>{copy.citations}</strong>
               {result.evidence.filter((item, index) => !excludedIds.includes(item.source_id || String(index))).length === 0 ? (
