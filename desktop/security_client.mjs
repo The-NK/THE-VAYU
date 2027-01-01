@@ -598,6 +598,90 @@ const cases = {
     }
   },
 
+  async "task, pairing, model, and owner-impact calls after sign-out fail closed and do not call the engine"() {
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json({});
+    };
+    client.adoptSession("token-a");
+    client.endSession();
+    await assert.rejects(client.vayuApi.confirmTask("task-a", true), (err) => err.code === 401);
+    await assert.rejects(
+      client.vayuApi.editTaskPlan("task-a", { summary: "from-a" }),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(client.vayuApi.executePlan("task-a"), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.cancelTask("task-a"), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.verifyTask("task-a"), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.undoTask("task-a"), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.createChallenge(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.getPairingLink(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.listModels(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.ownerCredentialImpact("cred-a"), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.ownerTestCredential("cred-a"), (err) => err.code === 401);
+    assert.equal(called, 0);
+  },
+
+  async "task, pairing, model, and owner-impact bodies that arrive after a newer sign-in are discarded"() {
+    const late = {
+      "/tasks/task-a/confirm": { task_id: "task-a", status: "from-a" },
+      "/tasks/task-a/plan": { task_id: "task-a", status: "from-a", summary: "plan-a" },
+      "/tasks/task-a/execute": { task_id: "task-a", status: "from-a", summary: "exec-a" },
+      "/tasks/task-a/cancel": { task_id: "task-a", status: "from-a", summary: "cancel-a" },
+      "/tasks/task-a/verify": { task_id: "task-a", status: "from-a", summary: "verify-a" },
+      "/tasks/task-a/undo": { task_id: "task-a", status: "from-a", summary: "undo-a" },
+      "/pairing/challenge": { challenge_id: "chal-a", code: "from-a" },
+      "/pairing/link": { address: "from-a", link: "vayu://from-a" },
+      "/models": [{ model_id: "from-a" }],
+      "/owner/credentials/cred-a/impact": { credential_id: "cred-a", note: "from-a" },
+      "/owner/credentials/cred-a/test": { ok: true, status: "from-a" },
+    };
+    const current = {
+      "/tasks/task-a/confirm": { task_id: "task-b", status: "from-b" },
+      "/tasks/task-a/plan": { task_id: "task-b", status: "from-b", summary: "plan-b" },
+      "/tasks/task-a/execute": { task_id: "task-b", status: "from-b", summary: "exec-b" },
+      "/tasks/task-a/cancel": { task_id: "task-b", status: "from-b", summary: "cancel-b" },
+      "/tasks/task-a/verify": { task_id: "task-b", status: "from-b", summary: "verify-b" },
+      "/tasks/task-a/undo": { task_id: "task-b", status: "from-b", summary: "undo-b" },
+      "/pairing/challenge": { challenge_id: "chal-b", code: "from-b" },
+      "/pairing/link": { address: "from-b", link: "vayu://from-b" },
+      "/models": [{ model_id: "from-b" }],
+      "/owner/credentials/cred-a/impact": { credential_id: "cred-b", note: "from-b" },
+      "/owner/credentials/cred-a/test": { ok: true, status: "from-b" },
+    };
+    const calls = [
+      [() => client.vayuApi.confirmTask("task-a", false), "/tasks/task-a/confirm"],
+      [() => client.vayuApi.editTaskPlan("task-a", { summary: "from-b" }), "/tasks/task-a/plan"],
+      [() => client.vayuApi.executePlan("task-a"), "/tasks/task-a/execute"],
+      [() => client.vayuApi.cancelTask("task-a"), "/tasks/task-a/cancel"],
+      [() => client.vayuApi.verifyTask("task-a"), "/tasks/task-a/verify"],
+      [() => client.vayuApi.undoTask("task-a"), "/tasks/task-a/undo"],
+      [() => client.vayuApi.createChallenge(60), "/pairing/challenge"],
+      [() => client.vayuApi.getPairingLink(), "/pairing/link"],
+      [() => client.vayuApi.listModels(), "/models"],
+      [() => client.vayuApi.ownerCredentialImpact("cred-a"), "/owner/credentials/cred-a/impact"],
+      [() => client.vayuApi.ownerTestCredential("cred-a"), "/owner/credentials/cred-a/test"],
+    ];
+    for (const [start, path] of calls) {
+      const wait = deferred();
+      globalThis.fetch = async (url, init) => {
+        if (String(init.headers.Authorization).includes("token-a"))
+          return { ok: true, status: 200, json: () => wait.promise };
+        assert.equal(new URL(url).pathname, path);
+        return json(current[path]);
+      };
+      client.adoptSession("token-a");
+      const pending = start();
+      await Promise.resolve();
+      client.adoptSession("token-b");
+      wait.resolve(late[path]);
+      await assert.rejects(pending, (err) => err.name === "AbortError");
+      assert.equal(client.sessionToken(), "token-b");
+      assert.deepEqual(await start(), current[path]);
+    }
+  },
+
   async "a GET retry after the session changes does not use the next sign-in"() {
     const seen = [];
     globalThis.fetch = async (_url, init) => {
