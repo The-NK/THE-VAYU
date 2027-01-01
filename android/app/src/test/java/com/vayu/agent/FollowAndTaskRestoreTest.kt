@@ -277,4 +277,123 @@ class FollowAndTaskRestoreTest {
         assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
         assertTrue(!model.uiState.value.paired)
     }
+
+    @Test
+    fun unreadableFollowReadDoesNotReplaceTheShownExecutingCard() = runBlocking {
+        var reads = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(taskBody("executing", "Sent to your PC."))
+                    path == "/tasks/t1" -> {
+                        reads += 1
+                        MockResponse().setBody("{}")
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.EXECUTING) delay(20)
+        }
+        withTimeout(10_000) { while (reads < 1) delay(20) }
+        delay(200)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(TaskStage.EXECUTING, model.uiState.value.recentTasks.single().status)
+        assertEquals("Sent to your PC.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.FAILED })
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun followReadWithoutStatusDoesNotReplaceTheShownExecutingCard() = runBlocking {
+        var reads = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(taskBody("executing", "Sent to your PC."))
+                    path == "/tasks/t1" -> {
+                        reads += 1
+                        MockResponse().setBody("""{"task_id":"t1"}""")
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != TaskStage.EXECUTING) delay(20)
+        }
+        withTimeout(10_000) { while (reads < 1) delay(20) }
+        delay(200)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(TaskStage.EXECUTING, model.uiState.value.recentTasks.single().status)
+        assertEquals("Sent to your PC.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.FAILED })
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun unreadableTaskListDoesNotInventARestoredCard() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/tasks" -> MockResponse().setBody("""[{}]""")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(
+            repository = VayuRepository().apply { use(endpoint()) },
+            savedSessionToken = "live-token",
+            savedSessionId = "reconnectsession"
+        )
+        delay(ClientRecovery.TASK_LIST_RETRY_DELAY_MS * ClientRecovery.TASK_LIST_RETRY_LIMIT + 400)
+        assertTrue(model.uiState.value.recentTasks.none { it.taskId.isBlank() })
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.FAILED })
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+        assertTrue(model.uiState.value.recentTasks.isEmpty())
+    }
+
+    @Test
+    fun completedTaskListItemWithoutIdDoesNotInventRestoredCompletion() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/tasks" -> MockResponse().setBody(
+                        """[{"status":"completed","summary":"Opened Notepad."}]"""
+                    )
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(
+            repository = VayuRepository().apply { use(endpoint()) },
+            savedSessionToken = "live-token",
+            savedSessionId = "reconnectsession"
+        )
+        delay(ClientRecovery.TASK_LIST_RETRY_DELAY_MS * ClientRecovery.TASK_LIST_RETRY_LIMIT + 400)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+        assertTrue(model.uiState.value.recentTasks.none { it.summary == "Opened Notepad." })
+        assertTrue(model.uiState.value.recentTasks.isEmpty())
+    }
 }

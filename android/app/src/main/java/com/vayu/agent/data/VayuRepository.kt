@@ -182,9 +182,10 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         val started = epoch
         val active = connection
         runCatching {
-            active.client.newCall(Request.Builder().url("${active.url}/tasks").get().build()).execute().use {
-                json.parseToJsonElement(it.body?.string().orEmpty()).jsonArray.map { item ->
-                    parseTaskSession(item.jsonObject)
+            active.client.newCall(Request.Builder().url("${active.url}/tasks").get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) throw RejectedException(resp.code)
+                json.parseToJsonElement(resp.body?.string().orEmpty()).jsonArray.map { item ->
+                    parseReadableTask(item.jsonObject)
                 }
             }
         }.getOrNull()?.takeIf { live(started, active) }
@@ -196,7 +197,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         val active = connection
         runCatching {
             active.client.newCall(Request.Builder().url("${active.url}/tasks/$taskId").get().build()).execute().use {
-                parseTaskSession(json.parseToJsonElement(it.body?.string().orEmpty()).jsonObject)
+                parseActionTask(it)
             }
         }.getOrNull()?.takeIf { live(started, active) }
     }
@@ -240,10 +241,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                 .header("Idempotency-Key", idempotencyKey)
                 .post(payload.toString().toRequestBody(mediaJson))
                 .build()
-            active.client.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
-                parseTaskSession(json.parseToJsonElement(body).jsonObject)
-            }
+            active.client.newCall(req).execute().use { parseActionTask(it) }
         }.getOrElse {
             TaskFeedItem(
                 taskId = "offline_${UUID.randomUUID()}",
@@ -277,10 +275,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                     .url("${active.url}/tasks/$taskId/confirm")
                     .post(payload.toString().toRequestBody(mediaJson))
                     .build()
-                active.client.newCall(req).execute().use { resp ->
-                    val body = resp.body?.string().orEmpty()
-                    parseTaskSession(json.parseToJsonElement(body).jsonObject)
-                }
+                active.client.newCall(req).execute().use { parseActionTask(it) }
             }.getOrNull()?.takeIf { live(started, active) }
         }
 
@@ -294,9 +289,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                 .url("${active.url}/tasks/$taskId/execute")
                 .post(payload.toString().toRequestBody(mediaJson))
                 .build()
-            active.client.newCall(req).execute().use { resp ->
-                parseTaskSession(json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject)
-            }
+            active.client.newCall(req).execute().use { parseActionTask(it) }
         }.getOrNull()?.takeIf { live(started, active) }
     }
 
@@ -339,13 +332,18 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
     }
 
     /**
-     * A cancel, undo, window choice, or verify reply is usable only when the
-     * engine accepted it and named a task. An error body or `{}` must not
-     * become a failed card. A 401 still drops the token in the interceptor.
+     * A command, confirmation, plan, task read, cancel, undo, window choice,
+     * or verify reply is usable only when the engine accepted it and named a
+     * task. An error body or `{}` must not become a failed card. A lost
+     * command still falls through to the offline unverified stub. A 401 still
+     * drops the token in the interceptor.
      */
     private fun parseActionTask(resp: okhttp3.Response): TaskFeedItem {
         if (!resp.isSuccessful) throw RejectedException(resp.code)
-        val obj = json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject
+        return parseReadableTask(json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject)
+    }
+
+    private fun parseReadableTask(obj: JsonObject): TaskFeedItem {
         val taskId = obj["task_id"]?.jsonPrimitive?.content?.trim().orEmpty()
         val status = obj["status"]?.jsonPrimitive?.content?.trim().orEmpty()
         if (taskId.isEmpty() || status.isEmpty()) throw java.io.IOException("Unreadable task reply")

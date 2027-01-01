@@ -387,4 +387,85 @@ class CommandClientRecoveryTest {
         assertEquals(TaskStage.COMPLETED, model.uiState.value.recentTasks.single().status)
         assertTrue(model.uiState.value.recentTasks.none { it.taskId.startsWith("offline_") })
     }
+
+    @Test
+    fun unreadableCommandReplyStaysTheUnverifiedStub() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return when (request.path) {
+                    "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    "/commands" -> MockResponse().setBody("{}")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.updateCommandInput("open notepad")
+        model.submitTextCommand()
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking || model.uiState.value.recentTasks.isEmpty()) delay(20)
+        }
+        val shown = model.uiState.value.recentTasks.single()
+        assertTrue(shown.taskId.startsWith("offline_"))
+        assertEquals(TaskStage.UNCERTAIN, shown.status)
+        assertEquals("open notepad", shown.userInput)
+        assertTrue(shown.summary.contains("Check activity before retrying"))
+        assertEquals("open notepad", model.uiState.value.commandInput)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.FAILED })
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun completedCommandBodyWithoutTaskIdStaysTheUnverifiedStub() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return when (request.path) {
+                    "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    "/commands" -> MockResponse().setBody("""{"status":"completed","summary":"Opened Notepad."}""")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.updateCommandInput("open notepad")
+        model.submitTextCommand()
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking || model.uiState.value.recentTasks.isEmpty()) delay(20)
+        }
+        val shown = model.uiState.value.recentTasks.single()
+        assertTrue(shown.taskId.startsWith("offline_"))
+        assertEquals(TaskStage.UNCERTAIN, shown.status)
+        assertEquals("open notepad", model.uiState.value.commandInput)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun unauthorizedUnreadableCommandStillSignsOut() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return when (request.path) {
+                    "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    "/commands" -> MockResponse().setResponseCode(401).setBody("{}")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.updateCommandInput("open notepad")
+        model.submitTextCommand()
+        withTimeout(10_000) { while (model.uiState.value.paired) delay(20) }
+        assertEquals("open notepad", model.uiState.value.commandInput)
+        assertEquals("Session expired. Pair again.", model.uiState.value.statusBanner)
+        assertFalse(model.uiState.value.paired)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
+    }
 }
