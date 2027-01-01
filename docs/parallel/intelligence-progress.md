@@ -1467,11 +1467,19 @@ Tested source SHA: 6c77cd033308198d31d2be2556031bf1a1a43fe6. Verification: ruff 
 
 BX-096 stays open until an authorized live provider key is available. BX-118 still needs recalculation in a compatible spreadsheet. BX-141 stays open for a partial-failure interrupt. BX-144 stays open for a release secret scan. BX-075, BX-097, and BX-102 stay open as previously recorded. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 171
+
+The first approved rename completed. The next plan was cancelled before it moved the second file, and undo restored the first file. A nonowner could not create, list, rotate, revoke, or delete a credential. Guessed note, task, conversation, file, and memory identifiers stayed hidden from the other account. Expired, edited, replayed, and foreign file approvals changed no file. Unauthenticated setup stayed closed, and a consumed pairing challenge could not be replayed. Revoking the waiting device returned 401 and cancelled the unsent message task. Two vault keys stayed encrypted and absent from list, export, audit, and diagnostics. Restart with the same key kept the note, and a wrong key failed closed. An injected research page was quarantined. Plan mode left the rename undone. The approved rename moved only the bound file. Undo kept an externally edited destination. An authorized restore copied the backup note, and a wrong-key restore left the other store in place. Deleted memory left the other account, and a prior backup still held the removed note.
+
+Tested source SHA: c3af37d7e155ca28dfc8a4fa23a6799ea644f360. Verification: ruff clean; pytest **898 passed**; contract check 1125/1125 and 280/280. Pytest digest `1ead4415da91a80ef3a200a978a603c4a9b833fff12fb44d4eb37d564a014ca3`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1059, IMPLEMENTED_NOT_VERIFIED 1288, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+BX-096 stays open until an authorized live provider key is available. BX-118 still needs recalculation in a compatible spreadsheet. BX-144 stays open for a release secret scan. BX-075, BX-097, and BX-102 stay open as previously recorded. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `6c77cd033308198d31d2be2556031bf1a1a43fe6`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `c3af37d7e155ca28dfc8a4fa23a6799ea644f360`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
