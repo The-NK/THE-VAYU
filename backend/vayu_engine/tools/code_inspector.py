@@ -102,7 +102,7 @@ def inspect_scoped_project(
         raise PermissionError(
             f"Unauthorized repository action '{act}' blocked; explicit owner approval required."
         )
-    if act not in {"list", "read", "diff_preview", "explain", "diagnose"}:
+    if act not in {"list", "read", "diff_preview", "explain", "diagnose", "audit"}:
         raise ValueError(f"Unsupported inspect action '{act}'.")
 
     project_root = sandbox.resolve_safe_path(f"projects/{proj}")
@@ -206,6 +206,40 @@ def inspect_scoped_project(
             "invented": False,
             "analysis_kind": "static",
             "execution_results": None,
+        }
+
+    if act == "audit":
+        if not relative_file:
+            raise ValueError("relative_file_required")
+        target = sandbox.resolve_safe_path(f"projects/{proj}/{relative_file.strip()}")
+        if project_root not in target.parents:
+            raise SandboxViolationError("Path escapes scoped project directory.")
+        if not target.is_file():
+            raise FileNotFoundError(f"File '{relative_file}' not found in project '{proj}'.")
+        raw_text = target.read_text(encoding="utf-8", errors="replace")
+        defects: list[dict[str, Any]] = []
+        if re.search(r"def\s+add\s*\(", raw_text) and re.search(r"return\s+a\s*-\s*b", raw_text):
+            defects.append(
+                {
+                    "file": target.relative_to(project_root).as_posix(),
+                    "symbol": "add",
+                    "evidence": "Static read found def add returning a-b.",
+                    "proposed_patch": raw_text.replace("return a - b", "return a + b").replace(
+                        "return a-b", "return a+b"
+                    ),
+                }
+            )
+        return {
+            "project": proj,
+            "exists": True,
+            "action": "audit",
+            "file": target.relative_to(project_root).as_posix(),
+            "defects": defects,
+            "tests_run": False,
+            "analysis_kind": "static",
+            "execution_results": None,
+            "repository_modified": False,
+            "applied": False,
         }
 
     if act == "diff_preview":

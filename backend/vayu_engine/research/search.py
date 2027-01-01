@@ -346,7 +346,13 @@ def synthesize_evidence_answer(
         quoted = " | ".join(f"{item['title']}: {item['snippet']}" for item in evidence)
         return f"Conflicting sources. {quoted}"
     lead = evidence[0]
-    return f"{lead['title']}: {lead['snippet']}"
+    quoted = f"{lead['title']}: {lead['snippet']}"
+    if all(str(item.get("evidence_kind") or "") == "search_snippet" for item in evidence):
+        return (
+            "Snippet evidence only; the page was not opened, so this exact detail is uncertain. "
+            + quoted
+        )
+    return quoted
 
 
 def _is_forbidden_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
@@ -731,6 +737,11 @@ class ResearchEngine:
             if test_fixture == "unavailable_503":
                 status = "unavailable"
                 uncertainty_note = "Search provider returned HTTP 503. No fabricated answer generated."
+            elif test_fixture == "quota_429":
+                status = "blocked"
+                uncertainty_note = (
+                    "Search provider returned HTTP 429. Cooldown is in effect and no retry storm was started."
+                )
             elif test_fixture == "blocked_403":
                 status = "blocked"
                 uncertainty_note = "Upstream source denied access (HTTP 403 / robots or paywall). No fabricated content returned."

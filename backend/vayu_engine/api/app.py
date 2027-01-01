@@ -2327,8 +2327,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             if nxt.tzinfo is None:
                 nxt = nxt.replace(tzinfo=UTC)
             view["next_run_local"] = nxt.astimezone(zone).isoformat()
+            view["display_note"] = (
+                f"Scheduled in {view['timezone']}. Local time {view['next_run_local']} "
+                f"matches UTC {view['next_run_utc']}."
+            )
         except (ValueError, ZoneInfoNotFoundError):
             view["next_run_local"] = view["next_run_utc"]
+            view["display_note"] = "The stored timezone could not be displayed."
         return view
 
     @app.get("/schedule-execution")

@@ -2901,10 +2901,15 @@ class AgentOrchestrator:
             )
             body = (msg_match.group(3) or "Hi!").strip()
             params: dict[str, Any] = {"body": body}
-            if len(matches) > 1 and not msg_match.group(2):
+            channel_matches = matches
+            if msg_match.group(2):
+                wanted = msg_match.group(2).strip().lower()
+                channel_matches = [c for c in matches if c.preferred_channel.lower() == wanted]
+            if len(channel_matches) > 1 or (not channel_matches and len(matches) > 1):
+                chosen = channel_matches or matches
                 params["ambiguous_contacts"] = [
                     {"name": c.name, "channel": c.preferred_channel, "handle": c.handle}
-                    for c in matches
+                    for c in chosen
                 ]
             ctx.update(
                 {
@@ -2966,12 +2971,20 @@ class AgentOrchestrator:
         if "organize" in lower and "file" in lower:
             return [
                 ActionProposal(
+                    action_type="list_files",
+                    target_app="Files",
+                    target_path=".",
+                    summary="List workspace files before organizing them",
+                    raw_utterance=raw_input,
+                    parameters={"dir": "."},
+                ),
+                ActionProposal(
                     action_type="organize_files",
                     target_app="Files",
                     summary="Organize workspace files into categorized folders",
                     raw_utterance=raw_input,
                     parameters={"moves": []},
-                )
+                ),
             ], ctx
 
         note_match = re.match(r"(?:create|save|write)\s+note\s+(.+)", text, flags=re.IGNORECASE)
@@ -3084,6 +3097,19 @@ class AgentOrchestrator:
                     summary=f"Tutor {tutor['kind']}",
                     raw_utterance=raw_input,
                     parameters=tutor,
+                )
+            ], ctx
+
+        if re.search(r"\b(deploy|publish the service|production release)\b", lower):
+            return [
+                ActionProposal(
+                    action_type="assistant_plan",
+                    target_app="Vayu",
+                    summary="Unsupported command. Deployment is not available. No deployment connector is configured and nothing was deployed.",
+                    raw_utterance=raw_input,
+                    parameters={
+                        "prompt": "Unsupported command. Deployment is not available. No deployment connector is configured and nothing was deployed."
+                    },
                 )
             ], ctx
 

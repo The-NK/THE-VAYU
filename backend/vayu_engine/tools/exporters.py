@@ -453,6 +453,26 @@ def export_slides_html(
         )
         if comparative and not _comparative_claim_supported(claim_blob, chart_values):
             raise ValueError("unsupported_comparative_claim")
+        supported_numbers = {
+            str(value)
+            for value in (
+                chart_values.values()
+                if isinstance(chart_values, dict)
+                else chart_values or []
+            )
+        }
+        qualified_bullets: list[str] = []
+        for bullet in bullets:
+            numbers = re.findall(r"\d+(?:\.\d+)?", bullet)
+            if (
+                numbers
+                and not citation
+                and any(number not in supported_numbers for number in numbers)
+                and "(unverified)" not in bullet.lower()
+            ):
+                bullet = f"{bullet} (unverified)"
+            qualified_bullets.append(bullet)
+        bullets = qualified_bullets
         # Split oversized bullet lists or paragraphs into continuation slides to prevent clipping
         chunks: list[list[str]] = []
         for b in bullets:

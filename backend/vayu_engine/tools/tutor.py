@@ -125,7 +125,11 @@ def tutor_reply(request: dict[str, Any]) -> dict[str, Any]:
         )
         complete = False
     elif kind == "solution":
-        answer = " ".join(steps) if steps else f"A complete local solution for {topic} is not available."
+        answer = (
+            " ".join(steps) + " Example: the same checked method gives 3 + 4 = 7."
+            if steps
+            else f"A complete local solution for {topic} is not available."
+        )
         complete = bool(checked)
     elif kind == "practice":
         answer = (

@@ -7,7 +7,12 @@ import hashlib
 from pathlib import PurePosixPath
 from typing import Any
 
-from vayu_engine.research.retrieval import RetrievalError, extract_pdf_pages
+from vayu_engine.research.retrieval import (
+    MAX_DECOMPRESS_RATIO,
+    MAX_DECOMPRESSED_BYTES,
+    RetrievalError,
+    extract_pdf_pages,
+)
 from vayu_engine.tools.documents import analyze_document
 
 MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
@@ -107,6 +112,9 @@ def parse_attachment(
             "transcript_status": "local",
             "read_note": "The transcript came from the local speech recognizer.",
         }
+    if kind in {"application/zip", "application/x-zip-compressed"} or filename.lower().endswith(".zip"):
+        _reject_zip_bomb(raw)
+        raise AttachmentError("unsupported_content_type")
     if kind == "application/pdf":
         try:
             extracted = extract_pdf_pages(raw)
@@ -152,6 +160,25 @@ def parse_attachment(
         "source_kind": "extracted_document_text",
         "untrusted": True,
     }
+
+
+def _reject_zip_bomb(raw: bytes) -> None:
+    import io
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            total = 0
+            for info in archive.infolist():
+                total += int(info.file_size)
+                if info.file_size > 4096 and info.file_size / max(1, info.compress_size) > MAX_DECOMPRESS_RATIO:
+                    raise AttachmentError("decompression_ratio_limit_exceeded", 422)
+                if total > MAX_DECOMPRESSED_BYTES:
+                    raise AttachmentError("decompression_size_limit_exceeded", 422)
+    except AttachmentError:
+        raise
+    except zipfile.BadZipFile as exc:
+        raise AttachmentError("invalid_zip") from exc
 
 
 def summarize_attachment(item: dict[str, Any]) -> dict[str, Any]:
