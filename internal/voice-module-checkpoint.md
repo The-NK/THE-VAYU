@@ -3,29 +3,36 @@
 Release stays **NOT READY**. This file is the Agent A voice, speech, and cancellation backlog for `cursor/voice-speech-cancel-be14`. It does not change historical ledgers, `docs/ax-current.csv`, or `docs/parallel/native-ledger.csv`. No ledger row is marked verified.
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
-- Inspected head: `76c5c6e1a34adab1d186e7b162ffe6e0893626d8`
+- Inspected head: `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`
 - Agent B head read: `e1517e1`. This continuation did not edit Agent B or backend research code.
 - Wake stays off
 - Microphone evidence: none on this VM. Stand-in Edge recognition and stubbed engine uploads are not microphone evidence. File transcription is not microphone evidence. This continuation did not re-probe the microphone.
 
-## Inspection on `76c5c6e`
+## Inspection on `ef347ad`
 
-Package V8 inspected voice-owned user-visible notices in `desktop/src/voice.ts` and the in-page voice controls after the display locale changes.
+Package V9 inspected `desktop/src/components/ResearchPanel.tsx` for a user-visible string that stays English after the display locale changes and does not go through `researchCopy()`.
 
-`Testing mic`, `Checking microphone`, `Loading local speech`, `Listening`, `Understanding`, `Speaking`, and `Paused` are internal phase names. The in-page heading and the native orb text render those names through `phaseLabel` in `desktop/src/i18n.ts`. After `en-XA` or `ar-XA`, that mapping shows catalog text. The internal English names stay unchanged because App logic and existing tests compare against them.
+Panel labels, placeholders, badges, and notices already read from the research copy tables. English text stays the same, including `Research query` and `Stopped waiting. A late result will be ignored.`
 
-Every `notice()` call in `voice.ts` already goes through `voiceText`, `recognitionStopped`, or `speechFailed`. Those tables already follow the display locale. `speechError` is localized in source and is not rendered. The timing suffix is already in the voice copy tables.
+`Session ended.` is an `AbortError` message. Abort paths return without posting that text as a notice.
 
-`local.ts` and `engineSpeech.ts` can throw `Cancelled`, `Model load failed`, or `Model unavailable`. The listen path does not post those strings. A capture failure without a reason uses the localized local-recognition notice. An engine transcription error keeps the engine message after the localized `Speech failed` wrapper.
+These visible values are engine-supplied and may stay as returned:
 
-Inspection found no remaining voice-owned user-visible English notice after a display-locale change. No voice product code changed.
+- `caps.active_scope`, with underscores replaced by spaces
+- `caps.limitation_notice`
+- fetched URL title, retrieval status, error, and preview text
+- research status, answer, outline, and uncertainty note
+- evidence title, domain, snippet, and URL
+- other engine error details after redaction and underscore replacement
 
-In-page labels outside `voice.ts` were not changed. `App.tsx`, `SettingsCenter.tsx`, and `i18n.ts` were not edited. The floating orb still has English chrome such as `Mic ON`. That chrome is not a voice notice.
+Date formatting uses the browser locale. It is not a panel-authored English string.
+
+Inspection found no remaining panel-authored user-visible string that stays English and skips `researchCopy()`. No voice product code changed.
 
 ## Product change
 
 - No voice product change.
-- No new voice gate was added. The existing locale gate still waits for the muted-microphone notice text.
+- No new voice gate was added. Existing gates still query the English research strings.
 - Client abort and late-result ignore stay in place. The panel does not post `/research/{id}/cancel`. Server-side cancel is not claimed.
 - The old fake-voice gate was not restored. Wake stayed off.
 
