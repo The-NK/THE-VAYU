@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Latest product head `e995a110df72c07f13a3eefba9849c5cc7344497`. Android task cards now offer Edit and Branch, Retry only for a failed Ask or Research task, and a review message instead of Retry for a failed Agent action. A failed desktop request keeps the drafted command. Session-state rerun passed 43 after one first-case timeout during a concurrent Android run. The timeout was not raised. Android unit tests: 168 tests, 0 failures, 1 skip. The APK was not installed. R07.08 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1330 `NOT_RUN`, 48 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining empty or error states, keyboard shortcuts, and historical status.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Latest product head `783e2d4b721365878083e1803acd69398bc5d179`. Evidence `a74f61f5039d3b6e990331e6983497ba8fec66ab` checked model and capability tags, step sequence, and Stop plus Edit. Session-state passed 42. R74.04, R13.01, and R08.07 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1331 `NOT_RUN`, 47 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. Next: Android retry and edit, draft recovery, and remaining empty or error states.
 
 `783e2d4b721365878083e1803acd69398bc5d179`. `3cf1bd1` labels user text, assistant output, and tool results separately. Session-state passed 39. `783e2d4` shows Android confirmation target, payload, and consequence and drops secret-looking payload keys. Android unit tests: 167 tests, 0 failures, 1 skip. The APK was not installed. R08.01 and R08.05 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1334 `NOT_RUN`, 44 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: model and tool tags, step sequence, and stop-and-edit.

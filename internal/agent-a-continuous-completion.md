@@ -60,4 +60,10 @@ Evidence head `a74f61f5039d3b6e990331e6983497ba8fec66ab` checked R74.04, R13.01,
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are Android retry and edit, draft recovery, and remaining empty or error states.
+## Android retry and draft recovery
+
+Product `e995a110df72c07f13a3eefba9849c5cc7344497` adds Android Edit, Branch, and read-only Retry, and keeps a failed desktop draft. Session-state rerun passed 43. Android unit tests: 168/0/1. The APK was not installed. R07.08 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1330 `NOT_RUN`, 48 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are remaining empty or error states, keyboard shortcuts, and historical status.
