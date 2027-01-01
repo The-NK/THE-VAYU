@@ -63,10 +63,23 @@ Recorded once. Do not re-probe on this VM.
 
 ## Resume
 
-Continue from `0d4115d` on `cursor/native-product-agent-a-be14`. Dispatch W1, A1, V1, U1, and S1. Integrate a worker commit only after an independent rerun. Then select the next executable package. Release stays **NOT READY**.
+Continue from the latest recovery head on `cursor/native-product-agent-a-be14`. W1, A1, V1, U1, and S1 are integrated after independent reruns. Dispatch U2, A2, V2, W2, and S2 from that head. Integrate a worker commit only after an independent rerun. Then select the next executable package. Release stays **NOT READY**.
 
 ## Package status
 
 - W1: inspection on `7a67943` found no new hardware-independent native defect. Coordinator rerun of `cargo test --bin vayu-desktop`: 44 passed, 0 failed, 38 ignored. Checkpoint integrated. Live suite not rerun. `live_9` stays 100 ms.
-- A1, V1, U1, and S1 are in progress on their worktrees. Do not integrate them until an independent rerun.
-- Next after those packages: remaining settings field copy, then any genuine defect those inspections leave open. Hardware blockers stay recorded and are not re-probed.
+- V1: inspection on `7a67943` found no new hardware-independent voice defect. Coordinator rerun of `desktop/voice_gates.mjs`: 51 passed. Checkpoint integrated. Stand-in recognition is not microphone evidence.
+- U1: settings headings and primary navigation now follow the display catalog. English labels stay the same. Coordinator typecheck passed. `desktop/session_state.mjs` passed 22 on the UI tree and again on the integrated tree after one first-case 5000 ms timeout. The timeout was not raised. Diamond passed on the rebuilt `http://127.0.0.1:8080` client. Integrated voice gates passed 51 after that change.
+- S1: inspection on `7a67943` found no remaining hardware-independent defect in the owned security files. Coordinator typecheck passed. `security_client.mjs` passed 16. `security_native.mjs` passed 5. Checkpoint integrated. `pairing_lifecycle.mjs` stayed unrun because `VAYU_TESTER_KEY` is unset.
+- A1: a 401 during a Safety toggle, memory wipe, task action, cancel, confirmation, plan execute, or audit reverse now signs out and does not invent completion. Coordinator Android unit tests: 92 tests, 0 failures, 1 skipped, on the worker tree and again on the integrated tree. The 15 second follow wait was not changed. APK was not installed.
+- Next executable packages: U2 remaining settings field and header copy; A2 remaining Android 401 and failed-read paths not covered by A1; V2 voice language labels in voice-owned files; W2 native orb command path; S2 remaining owned-file isolation after account switch. Hardware blockers stay recorded and are not re-probed.
+
+## Next packages
+
+| ID | Module | Product change | Test criterion | Evidence destination |
+| --- | --- | --- | --- | --- |
+| U2 | UI and accessibility | Move remaining settings field labels that current tests use, plus the header status and command-palette Assistant label, into the display catalog. English labels stay the same. Update session-state and diamond if the en-XA accessible name changes. | `npm run typecheck` and `desktop/session_state.mjs` with Edge. Do not raise the 5000 ms timeout. Diamond runs after the coordinator rebuilds the 8080 client. | `internal/ui-module-checkpoint.md` |
+| A2 | Android lifecycle | Fix a remaining hardware-independent defect where a 401 leaves the UI paired, or a failed read still clears shown state. If inspection finds none, record that and make no product change. Keep the AT-306 finding. | `android\gradlew.bat testDebugUnitTest --offline --rerun-tasks`. Preserve 92 tests, 0 failures, 1 skip unless new coverage replaces that count. Do not install the APK. | `internal/android-module-checkpoint.md` |
+| V2 | Voice control | Fix a hardware-independent defect in voice-owned language labels or announcements that stay English after the display locale changes. Do not edit `App.tsx` or `SettingsCenter.tsx`. Do not enable wake. | `node desktop/voice_gates.mjs` with Edge. Wake stays off. | `internal/voice-module-checkpoint.md` |
+| W2 | Windows runtime | Fix a hardware-independent defect in the native orb Stop, keyboard placement, drag cancel, or saved overlay visibility path. If inspection finds none, record that and make no native change. | `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop`. Run the live suite only if typing, click, Undo, or Stop behavior changes. Keep `live_9` at 100 ms. | `internal/windows-module-checkpoint.md` |
+| S2 | Security and permissions | Fix a remaining hardware-independent defect in owned files where an account switch, permission revocation, or engine error leaves the previous account's data or a secret visible. Do not weaken the permission policy. | `npm run typecheck` and `node desktop/security_client.mjs`. Run `desktop/security_native.mjs` only when port 5173 is free. | `internal/security-module-checkpoint.md` |
