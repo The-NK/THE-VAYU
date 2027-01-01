@@ -36,7 +36,7 @@ export function CommandPalette({ open, locale, actions, onClose }: Props) {
     } else if (prevFocusRef.current) {
       const target = prevFocusRef.current;
       prevFocusRef.current = null;
-      window.setTimeout(() => target.focus?.(), 20);
+      if (target.isConnected) target.focus();
     }
   }, [open]);
 

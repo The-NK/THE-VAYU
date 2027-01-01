@@ -105,6 +105,9 @@ export function App() {
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
+  const [systemReducedMotion, setSystemReducedMotion] = useState(
+    () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches),
+  );
   const [tab, setTab] = useState<Tab>("command");
   const [mode, setMode] = useState<AgentMode>(() => settings.defaultMode);
   const [heldMode, setHeldMode] = useState<AgentMode | null>(null);
@@ -321,6 +324,14 @@ export function App() {
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const listener = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener?.("change", listener);
+    return () => mq.removeEventListener?.("change", listener);
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!mq) return;
+    const listener = (e: MediaQueryListEvent) => setSystemReducedMotion(e.matches);
     mq.addEventListener?.("change", listener);
     return () => mq.removeEventListener?.("change", listener);
   }, []);
@@ -943,7 +954,7 @@ export function App() {
       undo: focus.kind === "result" && focus.task.undoable ? focus.task.task_id : null,
       pcEnabled: pcControl.status?.enabled ?? false,
       dark,
-      reducedMotion: settings.reducedMotion,
+      reducedMotion: settings.reducedMotion || systemReducedMotion,
       textScale: settings.textScale,
       highContrast: settings.highContrast,
       displayLocale: settings.displayLocale,
@@ -994,7 +1005,7 @@ export function App() {
     "data-density": settings.density,
     "data-text-scale": String(settings.textScale),
     "data-contrast": settings.highContrast ? "high" : "normal",
-    "data-reduced-motion": settings.reducedMotion ? "true" : "false",
+    "data-reduced-motion": settings.reducedMotion || systemReducedMotion ? "true" : "false",
   };
 
   const toggle = (
@@ -2146,7 +2157,7 @@ export function App() {
               return next;
             })
           }
-          reducedMotion={settings.reducedMotion}
+          reducedMotion={settings.reducedMotion || systemReducedMotion}
           busy={busy}
           micActive={voice.micActive}
           noticeText={message}

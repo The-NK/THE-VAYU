@@ -2686,6 +2686,188 @@ const cases = {
     await t.context.close();
   },
 
+  async "accessibility keeps roles, focus, scale, and text alternatives"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{ permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true }];
+    await t.signIn("a");
+    const nav = t.page.getByRole("navigation", { name: "Primary navigation" });
+    await nav.waitFor();
+    assert.equal(await nav.getByRole("button", { name: "Assistant", exact: true }).getAttribute("aria-current"), "page");
+    const command = t.page.getByRole("textbox", { name: "Command", exact: true });
+    await command.waitFor();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Attach file", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("heading", { level: 1 }).getAttribute("aria-live"), "polite");
+    const unlabeled = await t.page.evaluate(() => {
+      const visible = (node) => {
+        const style = getComputedStyle(node);
+        return style.display !== "none" && style.visibility !== "hidden" && node.getClientRects().length > 0;
+      };
+      return [...document.querySelectorAll("button, input, select, textarea")].filter((node) => {
+        if (!(node instanceof HTMLElement) || !visible(node) || node.getAttribute("aria-hidden") === "true") return false;
+        const labelled = node.getAttribute("aria-label") || node.getAttribute("aria-labelledby") || node.closest("label")?.textContent?.trim() || node.textContent?.trim() || node.getAttribute("placeholder");
+        return !labelled;
+      }).map((node) => node.outerHTML.slice(0, 120));
+    });
+    assert.deepEqual(unlabeled, []);
+
+    await command.focus();
+    const order = [];
+    for (let i = 0; i < 4; i++) {
+      await t.page.keyboard.press("Tab");
+      order.push(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label") || document.activeElement?.textContent?.trim() || ""));
+    }
+    assert.ok(order.every((name) => name), JSON.stringify(order));
+    for (let i = 0; i < 4; i++) await t.page.keyboard.press("Shift+Tab");
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Command");
+    const again = [];
+    for (let i = 0; i < 4; i++) {
+      await t.page.keyboard.press("Tab");
+      again.push(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label") || document.activeElement?.textContent?.trim() || ""));
+    }
+    assert.deepEqual(again, order);
+    let ring = "";
+    for (let i = 0; i < 8 && !ring; i++) {
+      ring = await t.page.evaluate(() => {
+        const node = document.activeElement;
+        if (!(node instanceof HTMLElement)) return "";
+        const style = getComputedStyle(node);
+        return style.outlineStyle === "solid" && style.outlineWidth === "3px" ? "solid 3px" : "";
+      });
+      if (!ring) await t.page.keyboard.press("Tab");
+    }
+    assert.equal(ring, "solid 3px");
+
+    const opener = t.page.getByRole("button", { name: "Open command palette", exact: true });
+    await opener.click();
+    const dialog = t.page.getByRole("dialog", { name: "Command palette" });
+    await dialog.waitFor();
+    assert.equal(await dialog.getAttribute("aria-modal"), "true");
+    await t.page.getByRole("searchbox", { name: "Filter commands", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Close command palette", exact: true }).waitFor();
+    for (let i = 0; i < 8; i++) await t.page.keyboard.press("Tab");
+    assert.equal(await t.page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))), true);
+    for (let i = 0; i < 8; i++) await t.page.keyboard.press("Shift+Tab");
+    assert.equal(await t.page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))), true);
+    await t.page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Open command palette");
+
+    await nav.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    const settingsUnlabeled = await t.page.evaluate(() => {
+      const visible = (node) => {
+        const style = getComputedStyle(node);
+        return style.display !== "none" && style.visibility !== "hidden" && node.getClientRects().length > 0;
+      };
+      return [...document.querySelectorAll("button, input, select, textarea")].filter((node) => {
+        if (!(node instanceof HTMLElement) || !visible(node) || node.getAttribute("aria-hidden") === "true") return false;
+        const labelled = node.getAttribute("aria-label") || node.getAttribute("aria-labelledby") || node.closest("label")?.textContent?.trim() || node.textContent?.trim() || node.getAttribute("placeholder");
+        return !labelled;
+      }).map((node) => node.outerHTML.slice(0, 120));
+    });
+    assert.deepEqual(settingsUnlabeled, []);
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("130");
+    assert.equal(await t.page.getByLabel("Text scale", { exact: true }).inputValue(), "130");
+    await nav.getByRole("button", { name: "Assistant", exact: true }).click();
+    const paletteLabel = await t.page.getByRole("button", { name: "Open command palette", exact: true }).evaluate((node) => ({ scroll: node.scrollWidth, client: node.clientWidth, text: node.textContent?.trim() }));
+    assert.equal(paletteLabel.text, "Open command palette");
+    assert.ok(paletteLabel.scroll <= paletteLabel.client + 1, JSON.stringify(paletteLabel));
+    await command.fill("password=hunter2");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const notice = t.page.getByText("That looks like a password, code or other secret, so Vayu didn’t use or save it.", { exact: true });
+    await notice.waitFor();
+    const noticeBox = await notice.evaluate((node) => ({ scroll: node.scrollWidth, client: node.clientWidth, text: node.textContent }));
+    assert.equal(noticeBox.text, "That looks like a password, code or other secret, so Vayu didn’t use or save it.");
+    assert.ok(noticeBox.scroll <= noticeBox.client + 1, JSON.stringify(noticeBox));
+
+    const focusContrast = async () => {
+      await t.page.keyboard.press("Tab");
+      return t.page.evaluate(() => {
+        const node = document.activeElement;
+        if (!(node instanceof HTMLElement)) return 0;
+        const style = getComputedStyle(node);
+        const parse = (value) => (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+        const lum = (rgb) => {
+          const channel = rgb.map((part) => {
+            const scaled = part / 255;
+            return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2];
+        };
+        const shell = getComputedStyle(document.querySelector(".shell"));
+        const lighter = Math.max(lum(parse(style.outlineColor)), lum(parse(shell.backgroundColor)));
+        const darker = Math.min(lum(parse(style.outlineColor)), lum(parse(shell.backgroundColor)));
+        return (lighter + 0.05) / (darker + 0.05);
+      });
+    };
+    await nav.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Theme mode", { exact: true }).selectOption("light");
+    assert.ok(await focusContrast() >= 3, "light focus");
+    await t.page.getByLabel("Theme mode", { exact: true }).selectOption("dark");
+    assert.ok(await focusContrast() >= 3, "dark focus");
+    const ink = await t.page.locator(".shell").evaluate((node) => {
+      const parse = (value) => (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const lum = (rgb) => {
+        const channel = rgb.map((part) => {
+          const scaled = part / 255;
+          return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2];
+      };
+      const style = getComputedStyle(node);
+      const lighter = Math.max(lum(parse(style.color)), lum(parse(style.backgroundColor)));
+      const darker = Math.min(lum(parse(style.color)), lum(parse(style.backgroundColor)));
+      return (lighter + 0.05) / (darker + 0.05);
+    });
+    assert.ok(ink >= 4.5, `ink ${ink}`);
+
+    await nav.getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening", exact: true }).waitFor();
+    assert.equal(await t.page.locator("canvas").getAttribute("aria-label"), "Live microphone activity");
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening", exact: true }).waitFor({ state: "hidden" });
+    await nav.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("Mute voice", { exact: true }).click();
+    await nav.getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("status").filter({ hasText: "Microphone and playback are muted." }).waitFor();
+
+    await nav.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Accessibility", exact: true }).click();
+    const motionBox = t.page.getByLabel("Accessibility reduced motion", { exact: true });
+    if (await motionBox.isChecked()) await motionBox.click();
+    await nav.getByRole("button", { name: "Assistant", exact: true }).click();
+    const moving = await t.page.getByRole("button", { name: "Send", exact: true }).evaluate((node) => getComputedStyle(node).transitionDuration);
+    await nav.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Accessibility", exact: true }).click();
+    await motionBox.click();
+    await nav.getByRole("button", { name: "Assistant", exact: true }).click();
+    assert.equal(await t.page.locator(".shell").getAttribute("data-reduced-motion"), "true");
+    assert.equal(await t.page.getByRole("button", { name: "Send", exact: true }).evaluate((node) => getComputedStyle(node).transitionDuration), "0s");
+    await nav.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Accessibility", exact: true }).click();
+    await motionBox.click();
+    await t.page.emulateMedia({ reducedMotion: "reduce" });
+    await t.page.waitForFunction(() => document.querySelector(".shell")?.getAttribute("data-reduced-motion") === "true");
+    await nav.getByRole("button", { name: "Assistant", exact: true }).click();
+    assert.equal(await t.page.getByRole("button", { name: "Send", exact: true }).evaluate((node) => getComputedStyle(node).transitionDuration), "0s");
+    assert.notEqual(moving, "0s");
+    assert.equal(await t.page.locator("input[aria-label*='aptic' i], button[aria-label*='aptic' i]").count(), 0);
+
+    await t.page.emulateMedia({ reducedMotion: "no-preference" });
+    t.state.next = () => task("typed-alt", "completed", { normalized_input: "list notes", summary: "Two notes are saved." });
+    await command.fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("heading", { name: "list notes", exact: true }).waitFor();
+    await t.page.getByText("Two notes are saved.", { exact: true }).waitFor();
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 1);
+    assert.equal(await t.page.getByRole("button", { name: "Dictate", exact: true }).count(), 1);
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
