@@ -948,6 +948,12 @@ A reconnect with the prior cursor replayed the missed task event and did not cre
 
 Tested source SHA: 42f0d0679b640aa1149941056f71ef26986c3aca. Verification: ruff clean; pytest **632 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 4e6fc449d8374d9eeca00afbe1b85cc62f4e218ca9cbc6b7652a7857df39ee1b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1346, IMPLEMENTED_NOT_VERIFIED 1002, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
+## Repair wave 126
+
+A preview of two names that normalize to the same target reported a conflict and changed no file. A permission failure during a batch recorded the placed count and rolled the files back. A move through a symlink was denied and wrote nothing outside the grant. An interrupted migration left an intact database and the next start finished a valid schema with the legacy schedule still present. AT-150 stays NOT_RUN. AT-376 stays NOT_RUN because the storage check used a read-only database rather than exhausted disk space. AT-055 stays NOT_RUN. Native file rows AT-237 through AT-239 stay NOT_RUN. The six blocked rows stay BLOCKED.
+
+Tested source SHA: b58925642cc6becea9297ba5184ba8c59700a504. Verification: ruff clean; pytest **637 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 01dfcda2f0fefb0dd84bc1c12020e622505997c5c00a9258570fc07611b0a45e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1342, IMPLEMENTED_NOT_VERIFIED 1006, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows from AT-001 and the later open acceptance items. Do not merge, deploy, publish, or modify Agent A's branch.
