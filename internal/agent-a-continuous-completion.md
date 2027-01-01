@@ -222,6 +222,10 @@ Docs `a8aaed3b24eac8c16adea1b9f499136607a533b4` add `docs/capability-boundaries.
 
 Docs `0ac7c18f32ad7e808f7648e1fce0d0486c6e9934` record the existing Compose, Tauri, React, and FastAPI stacks. R02.02 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1196 `NOT_RUN`, 182 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Visual system
+
+Product `1b6f429343b3883017d37be171400e178f25f676` uses shared visual tokens, the original wind mark, density, reduced motion, component states, and asset provenance. Session-state passed 84. Security-client passed 45. Android unit tests: 168/0/1. R03.08 and R04.07 stay `NOT_RUN`. Agent A: 1180 `NOT_RUN`, 198 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next candidate is the visual system, R03 and R04, if it can be checked without native windows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

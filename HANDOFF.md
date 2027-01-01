@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `1b6f429343b3883017d37be171400e178f25f676`. Shared visual tokens, the original wind mark, density, reduced motion, component states, and asset provenance are in the client. Session-state passed 84. Security-client passed 45. Android unit tests: 168/0/1. The APK was not installed. R03.08 and R04.07 stay `NOT_RUN`. Agent A now has 1180 `NOT_RUN`, 198 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Docs head `0ac7c18f32ad7e808f7648e1fce0d0486c6e9934`. The capability note records that Android still uses Kotlin Compose, desktop still uses Tauri Rust and React, and the engine still uses FastAPI. R02.02 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1196 `NOT_RUN`, 182 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Product head remains `df464054d6836ecc3e4c5a64d447f00c323204a0`. Next: remaining hardware-independent Agent A rows, starting with the visual system if it can be checked without native windows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
