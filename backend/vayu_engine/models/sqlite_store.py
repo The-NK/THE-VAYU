@@ -221,6 +221,24 @@ class SQLiteDurableStore:
         except sqlite3.DatabaseError:
             return False
 
+    def record_effect(self, *, key_id: str, account_id: str, task_id: str) -> bool:
+        """Record one completed effect. A repeated key leaves the first row unchanged."""
+        with self._connect() as conn:
+            cursor = conn.execute(
+                "INSERT OR IGNORE INTO idempotency_keys (key_id, account_id, task_id, created_at) VALUES (?, ?, ?, ?)",
+                (key_id, account_id, task_id, _now_iso()),
+            )
+            conn.commit()
+            return cursor.rowcount == 1
+
+    def list_effects(self, *, account_id: str, task_id: str) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT key_id, account_id, task_id, created_at FROM idempotency_keys WHERE account_id = ? AND task_id = ? ORDER BY created_at",
+                (account_id, task_id),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def consume_approval_atomic(self, *, approval_id: str, task_id: str, payload_digest: str) -> None:
         """Atomically record approval consumption; rejects duplicate/replay via UNIQUE constraint."""
         with self._connect() as conn:

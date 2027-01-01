@@ -2887,6 +2887,104 @@ def test_at374_interrupted_migration_leaves_a_valid_schema(tmp_path, monkeypatch
     assert restarted.get_schedule("sch_old", account_id="owner")["title"] == "Legacy slot"
 
 
+def test_at345_delayed_response_verifies_the_note_before_retry(tmp_path, monkeypatch):
+    cfg, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    _grant(client, _pair(client, OWNER_KEY), "files.sandbox", "user_b")
+    planned = client.post(
+        "/commands",
+        headers=headers,
+        json={"text": "Write note DelayedOnce", "mode": "plan", "device": "desktop"},
+    ).json()
+    tools = app.state.vayu.tools
+    original = tools.create_sandbox_note
+    calls = {"count": 0}
+
+    def delayed_note(**kwargs):
+        calls["count"] += 1
+        result = original(**kwargs)
+        if calls["count"] == 1:
+            raise TimeoutError("response delayed")
+        return result
+
+    monkeypatch.setattr(tools, "create_sandbox_note", delayed_note)
+    executed = client.post(
+        f"/tasks/{planned['task_id']}/execute",
+        headers=headers,
+        json={"device": "desktop"},
+    )
+    assert executed.status_code == 200
+    delayed = executed.json()
+    assert delayed["status"] == "uncertain"
+    assert delayed["steps"][0]["status"] == "uncertain"
+    assert calls["count"] == 1
+    notes = list(cfg.data_dir.rglob("*.md"))
+    assert len(notes) == 1
+    resumed = client.post(f"/tasks/{planned['task_id']}/resume", headers=headers)
+    assert resumed.status_code == 200
+    body = resumed.json()
+    assert body["context_snapshot"]["resume_order"] == ["verify"]
+    check = body["context_snapshot"]["state_verification"]
+    assert check["matched"] is True
+    assert any(item.endswith(": exists") for item in check["observations"])
+    assert body["status"] == "completed"
+    assert calls["count"] == 1
+    assert len(list(cfg.data_dir.rglob("*.md"))) == 1
+    ledger = body["context_snapshot"]["idempotency_ledger"]
+    assert len(ledger) == 1
+    assert ledger[0]["action"] == "create_note"
+    stored = app.state.vayu.sqlite.list_effects(account_id="user_b", task_id=planned["task_id"])
+    assert len(stored) == 1
+    assert stored[0]["key_id"] == ledger[0]["key_id"]
+
+
+def test_at054_restart_resumes_only_the_unfinished_stage(tmp_path, monkeypatch):
+    cfg, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    _grant(client, _pair(client, OWNER_KEY), "files.sandbox", "user_b")
+    planned = client.post(
+        "/commands",
+        headers=headers,
+        json={
+            "text": "calculate 1 + 1 then Write note ResumeStage",
+            "mode": "plan",
+            "device": "desktop",
+        },
+    ).json()
+    assert planned["status"] == "planned"
+    assert [step["proposal"]["action_type"] for step in planned["steps"]] == [
+        "calculate",
+        "create_note",
+    ]
+    paused = client.post(f"/tasks/{planned['task_id']}/pause", headers=headers)
+    assert paused.status_code == 200
+    executed = client.post(
+        f"/tasks/{planned['task_id']}/execute",
+        headers=headers,
+        json={"device": "desktop"},
+    ).json()
+    assert executed["status"] == "planned"
+    assert [step["status"] for step in executed["steps"]] == ["completed", "planned"]
+    first_id = executed["steps"][0]["step_id"]
+    second_id = executed["steps"][1]["step_id"]
+    assert executed["context_snapshot"]["checkpoint"]["completed_step_ids"] == [first_id]
+    assert executed["context_snapshot"]["execution_counters"] == {first_id: 1}
+    assert list(cfg.data_dir.rglob("*.md")) == []
+    restarted = TestClient(create_app(cfg))
+    resumed_headers = _pair(restarted, USER_B_KEY)
+    restored = restarted.get(f"/tasks/{planned['task_id']}", headers=resumed_headers).json()
+    assert restored["status"] == "planned"
+    assert restored["steps"][0]["status"] == "completed"
+    resumed = restarted.post(f"/tasks/{planned['task_id']}/resume", headers=resumed_headers)
+    assert resumed.status_code == 200
+    body = resumed.json()
+    assert body["status"] == "completed"
+    assert [step["status"] for step in body["steps"]] == ["completed", "completed"]
+    assert body["context_snapshot"]["checkpoint"]["completed_step_ids"] == [first_id, second_id]
+    assert body["context_snapshot"]["execution_counters"] == {first_id: 1, second_id: 1}
+    assert len(list(cfg.data_dir.rglob("*.md"))) == 1
+
+
 def test_storage_write_failure_keeps_the_prior_schedule(tmp_path, monkeypatch):
     _, app, client = _make(tmp_path, monkeypatch)
     owner = _pair(client, OWNER_KEY)

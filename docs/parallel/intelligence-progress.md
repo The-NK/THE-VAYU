@@ -966,13 +966,21 @@ A lost desktop acknowledgement left the task uncertain. Cancel did not hide that
 
 Tested source SHA: b58925642cc6becea9297ba5184ba8c59700a504. Focused lost-reply and uncertain-cancel tests passed. The preceding full suite on that source was pytest **637 passed, 1 skipped** digest 01dfcda2f0fefb0dd84bc1c12020e622505997c5c00a9258570fc07611b0a45e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1337, IMPLEMENTED_NOT_VERIFIED 1011, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
+## Pause checkpoint
+
+Work is paused on request. The last pushed ledger commit before the unfinished files is `b3b8679007fbc000a176e3f897cf52101db5199e`. The last full suite remains on tested source `b58925642cc6becea9297ba5184ba8c59700a504`: ruff clean, pytest **637 passed, 1 skipped**, digest `01dfcda2f0fefb0dd84bc1c12020e622505997c5c00a9258570fc07611b0a45e`. The skip is the missing calculation fixture and is not a pass for AX-19.1. Ledger counts stay NOT_RUN 1337, IMPLEMENTED_NOT_VERIFIED 1011, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+Unfinished work is saved and is not ledgered. The interrupted files are `backend/vayu_engine/agent/orchestrator.py`, `backend/vayu_engine/api/app.py`, `backend/vayu_engine/models/sqlite_store.py`, and `backend/tests/test_universal_acceptance.py`. The unfinished tests are `test_at345_delayed_response_verifies_the_note_before_retry` and `test_at054_restart_resumes_only_the_unfinished_stage`. No full suite was run on those unfinished files. AT-345 and AT-054 stay NOT_RUN until that regression finishes. Root `HANDOFF.md` was left unchanged because it is the native desktop pause record.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. Live Tavily or Brave checks, paid usage, native UI, Android, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
-Continue remaining offline Agent B rows from AT-001 and the later open acceptance items. Do not merge, deploy, publish, or modify Agent A's branch.
+Wait for an explicit resume instruction. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5`.
-2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
-4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
+1. Stay on `cursor/intelligence-backend-3fc5` and confirm the pause commit is the branch tip.
+2. Finish or discard the unfinished AT-345 and AT-054 changes. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
+3. Ledger AT-345 and AT-054 only if that regression passes. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
+4. Continue remaining offline Agent B rows. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.

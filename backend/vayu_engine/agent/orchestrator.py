@@ -125,6 +125,7 @@ class TaskSession(BaseModel):
     correlation_id: str = Field(default_factory=lambda: f"cor_{uuid.uuid4().hex[:10]}")
     elapsed_ms: float | None = None
     checkpoint_version: int = 1
+    pause_after_verified_stage: bool = False
     origin_device: str = "android"
     active_device: str = "android"
     raw_input: str
@@ -343,6 +344,7 @@ class AgentOrchestrator:
         self.tasks: dict[str, TaskSession] = {}
         self.session_context: dict[str, dict[str, Any]] = {}
         self.context_limit_source = None
+        self.durable_store = None
         self._lease_lock = threading.RLock()
         self.task_limits = {
             "max_steps": 5,
@@ -1303,6 +1305,97 @@ class AgentOrchestrator:
                 return False
         return True
 
+    def pause_task(self, *, task_id: str) -> TaskSession:
+        task = self.tasks.get(task_id)
+        if task is None:
+            raise KeyError(f"Task '{task_id}' not found.")
+        if task.status != TaskStatus.PLANNED:
+            raise ValueError("task_not_planned")
+        task.pause_after_verified_stage = True
+        task.updated_at = datetime.now(UTC).isoformat()
+        return task
+
+    def _bump_execution_counter(self, task: TaskSession, step: PlannedStep) -> None:
+        snapshot = dict(task.context_snapshot)
+        counters = dict(snapshot.get("execution_counters") or {})
+        counters[step.step_id] = int(counters.get(step.step_id) or 0) + 1
+        snapshot["execution_counters"] = counters
+        task.context_snapshot = snapshot
+
+    def _effect_key(self, task: TaskSession, step: PlannedStep) -> str:
+        return f"{task.account_id}:{task.task_id}:{step.step_id}"
+
+    def _record_effect(self, task: TaskSession, step: PlannedStep) -> None:
+        key_id = self._effect_key(task, step)
+        snapshot = dict(task.context_snapshot)
+        ledger = [dict(item) for item in snapshot.get("idempotency_ledger") or []]
+        if not any(item.get("key_id") == key_id for item in ledger):
+            ledger.append(
+                {
+                    "key_id": key_id,
+                    "step_id": step.step_id,
+                    "action": step.proposal.action_type,
+                }
+            )
+        snapshot["idempotency_ledger"] = ledger
+        task.context_snapshot = snapshot
+        store = self.durable_store
+        if store is not None:
+            store.record_effect(key_id=key_id, account_id=task.account_id, task_id=task.task_id)
+
+    def _effect_present(self, task: TaskSession, step: PlannedStep) -> bool:
+        if step.proposal.action_type == "create_note" and step.proposal.target_path:
+            return (
+                self.tools.sandbox_for_account(task.account_id)
+                .resolve_safe_path(step.proposal.target_path)
+                .is_file()
+            )
+        return False
+
+    def resume_task(self, *, task_id: str) -> TaskSession:
+        """Verify a delayed effect before any retry, then record the idempotency ledger."""
+        task = self.tasks.get(task_id)
+        if task is None:
+            raise KeyError(f"Task '{task_id}' not found.")
+        if task.status == TaskStatus.PLANNED and any(step.status == "completed" for step in task.steps):
+            self._claim_execution(task, device_id=task.execution_owner)
+            task.status = TaskStatus.EXECUTING
+            return self._execute_task_steps(task)
+        if task.status not in {TaskStatus.UNCERTAIN, TaskStatus.COMPLETED, TaskStatus.FAILED}:
+            raise ValueError("task_not_resumable")
+        verified = self.verify_task(task_id=task_id)
+        snapshot = dict(verified.context_snapshot)
+        snapshot["resume_order"] = ["verify"]
+        verified.context_snapshot = snapshot
+        for step in verified.steps:
+            if step.status == "completed":
+                self._record_effect(verified, step)
+                continue
+            if step.status != "uncertain":
+                continue
+            if self._effect_present(verified, step):
+                step.status = "completed"
+                step.result_summary = "Verified existing effect. No retry."
+                self._checkpoint_completed_step(verified, step)
+                self._record_effect(verified, step)
+                continue
+            snapshot = dict(verified.context_snapshot)
+            snapshot["resume_order"] = ["verify", "retry"]
+            verified.context_snapshot = snapshot
+            exec_res = self._dispatch_step(step.proposal, verified, step)
+            step.status = "completed" if exec_res.success else "failed"
+            step.result_summary = exec_res.summary
+            if exec_res.success:
+                self._checkpoint_completed_step(verified, step)
+                self._record_effect(verified, step)
+        if verified.steps and all(step.status == "completed" for step in verified.steps):
+            verified.status = TaskStatus.COMPLETED
+            verified.summary = " ".join(
+                step.result_summary for step in verified.steps if step.result_summary
+            )
+        verified.updated_at = datetime.now(UTC).isoformat()
+        return verified
+
     def _checkpoint_completed_step(self, task: TaskSession, step: PlannedStep) -> None:
         snapshot = dict(task.context_snapshot)
         checkpoint = dict(snapshot.get("checkpoint") or {})
@@ -1462,7 +1555,32 @@ class AgentOrchestrator:
                     reversible_ids.append(entry.entry_id)
                 if exec_res.success:
                     self._checkpoint_completed_step(task, step)
+                    self._record_effect(task, step)
+                    self._bump_execution_counter(task, step)
+                    if task.pause_after_verified_stage and any(
+                        later.status not in {"completed", "skipped", "cancelled"}
+                        for later in task.steps[index + 1 :]
+                    ):
+                        task.status = TaskStatus.PLANNED
+                        task.execution_lease = None
+                        task.summary = "Paused after a verified stage."
+                        task.reversible_entry_ids = reversible_ids
+                        task.updated_at = datetime.now(UTC).isoformat()
+                        return task
                 self._refresh_next_dependency(task, index)
+
+            except TimeoutError:
+                step.status = "uncertain"
+                step.result_summary = "Tool response delayed. Check the result before retrying."
+                summaries.append(step.result_summary)
+                task.status = TaskStatus.UNCERTAIN
+                task.summary = " ".join(item for item in summaries if item)
+                task.reversible_entry_ids = reversible_ids
+                task.updated_at = datetime.now(UTC).isoformat()
+                snapshot = dict(task.context_snapshot)
+                snapshot["delayed_response"] = True
+                task.context_snapshot = snapshot
+                return task
 
             except (OSError, ValueError) as exc:
                 if (

@@ -769,6 +769,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     research = ResearchEngine(vault=vault, retriever=retriever)
     skills = SkillRegistry()
     sqlite = SQLiteDurableStore(cfg.data_dir / "vayu_state.db", memory._fernet)
+    orchestrator.durable_store = sqlite
     file_ops = BulkFileOperationManager(memory._fernet)
     return VayuRuntime(
         config=cfg,
@@ -3788,6 +3789,37 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         publish(task)
         return task
+
+    @app.post("/tasks/{task_id}/pause", response_model=TaskSession)
+    def pause_task_route(task_id: str, request: Request) -> TaskSession:
+        acct = req_account(request)
+        existing = runtime.orchestrator.tasks.get(task_id)
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
+        try:
+            task = runtime.orchestrator.pause_task(task_id=task_id)
+            persist_state()
+            return task
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/tasks/{task_id}/resume", response_model=TaskSession)
+    def resume_task_route(task_id: str, request: Request) -> TaskSession:
+        acct = req_account(request)
+        existing = runtime.orchestrator.tasks.get(task_id)
+        if existing is None or existing.account_id != acct:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
+        try:
+            task = runtime.orchestrator.resume_task(task_id=task_id)
+            persist_state()
+            emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
+            return task
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/tasks/{task_id}/verify", response_model=TaskSession)
     def verify_task_route(task_id: str, request: Request) -> TaskSession:
