@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import shutil
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -73,11 +74,40 @@ def _scoped_runtime(project_root: Path) -> dict[str, Any]:
                 name = _dependency_name(spec)
                 if name and name not in dependencies:
                     dependencies.append(name)
+    language = "python" if (project_root / "pyproject.toml").is_file() or any(project_root.glob("*.py")) else ""
+    toolchain = "python"
+    toolchain_present = shutil.which("python") is not None
+    setup_need = ""
+    if (project_root / "go.mod").is_file():
+        language = "go"
+        toolchain = "go"
+        toolchain_present = shutil.which("go") is not None
+        supported = "go"
+        if not toolchain_present:
+            setup_need = "Install the Go toolchain before building this project."
+    elif (project_root / "Cargo.toml").is_file():
+        language = "rust"
+        toolchain = "cargo"
+        toolchain_present = shutil.which("cargo") is not None
+        supported = "rust"
+        if not toolchain_present:
+            setup_need = "Install the Rust toolchain before building this project."
+    elif (project_root / "build.zig").is_file():
+        language = "zig"
+        toolchain = "zig"
+        toolchain_present = shutil.which("zig") is not None
+        supported = "zig"
+        if not toolchain_present:
+            setup_need = "Install the Zig toolchain before building this project."
     return {
         "supported_runtime": supported,
         "dependencies": dependencies[:40],
         "dependency_source": source,
         "assistant_runtime": "Python >=3.11",
+        "language": language or "unknown",
+        "toolchain": toolchain,
+        "toolchain_present": toolchain_present,
+        "setup_need": setup_need,
     }
 
 
@@ -99,9 +129,16 @@ def inspect_scoped_project(
 
     act = (action or "list").strip().lower()
     if act in _FORBIDDEN_CODE_ACTIONS:
-        raise PermissionError(
-            f"Unauthorized repository action '{act}' blocked; explicit owner approval required."
-        )
+        detail = f"Unauthorized repository action '{act}' blocked; explicit owner approval required."
+        if act == "build":
+            project_root = sandbox.resolve_safe_path(f"projects/{proj}")
+            if project_root.exists():
+                runtime = _scoped_runtime(project_root)
+                if runtime["setup_need"]:
+                    detail = (
+                        f"{detail} {runtime['language']} runtime is absent. {runtime['setup_need']}"
+                    )
+        raise PermissionError(detail)
     if act not in {"list", "read", "diff_preview", "explain", "diagnose", "audit"}:
         raise ValueError(f"Unsupported inspect action '{act}'.")
 
@@ -226,6 +263,22 @@ def inspect_scoped_project(
                     "evidence": "Static read found def add returning a-b.",
                     "proposed_patch": raw_text.replace("return a - b", "return a + b").replace(
                         "return a-b", "return a+b"
+                    ),
+                }
+            )
+        boundary = re.search(r"return\s+(\w+)\[len\(\1\)\]", raw_text)
+        if boundary:
+            name = boundary.group(1)
+            defects.append(
+                {
+                    "file": target.relative_to(project_root).as_posix(),
+                    "symbol": name,
+                    "evidence": (
+                        f"Static read found {name}[len({name})], which is one past the last index."
+                    ),
+                    "proposed_patch": raw_text.replace(
+                        f"return {name}[len({name})]",
+                        f"return {name}[len({name}) - 1]",
                     ),
                 }
             )
