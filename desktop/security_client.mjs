@@ -682,6 +682,145 @@ const cases = {
     }
   },
 
+  async "research, transcribe, version, session, and logout calls after sign-out fail closed and do not call the engine"() {
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json({});
+    };
+    client.adoptSession("token-a");
+    client.endSession();
+    await assert.rejects(
+      client.vayuApi.researchQuery({ query: "from-a" }),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(client.vayuApi.researchProviders(), (err) => err.code === 401);
+    await assert.rejects(
+      client.vayuApi.researchFetchUrl("https://example.com/from-a"),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(
+      client.vayuApi.researchUpdateSources("res-a", { pin_ids: ["src-a"] }),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(client.vayuApi.cancelResearch("res-a"), (err) => err.code === 401);
+    await assert.rejects(
+      client.vayuApi.transcribe("en", new Blob(["wav"]), new AbortController().signal),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(client.vayuApi.getVersion(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.getSessionMe(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.logout(), (err) => err.code === 401);
+    assert.equal(called, 0);
+    assert.equal(client.sessionAccount(), null);
+  },
+
+  async "research, transcribe, version, session, and logout bodies that arrive after a newer sign-in are discarded"() {
+    const late = {
+      "/research/query": { research_id: "res-a", status: "from-a" },
+      "/research/providers": { providers: [{ id: "from-a" }] },
+      "/research/fetch-url": { url: "https://example.com/from-a", text: "from-a" },
+      "/research/res-a/sources": { research_id: "res-a", status: "from-a" },
+      "/research/res-a/cancel": { research_id: "res-a", status: "from-a" },
+      "/voice/transcribe": { text: "from-a" },
+      "/version": { api_version: "from-a", compatible: true },
+      "/session/me": { account_id: "alpha", principal_id: "from-a" },
+      "/pairing": { ok: true, note: "from-a" },
+    };
+    const current = {
+      "/research/query": { research_id: "res-b", status: "from-b" },
+      "/research/providers": { providers: [{ id: "from-b" }] },
+      "/research/fetch-url": { url: "https://example.com/from-b", text: "from-b" },
+      "/research/res-a/sources": { research_id: "res-b", status: "from-b" },
+      "/research/res-a/cancel": { research_id: "res-b", status: "from-b" },
+      "/voice/transcribe": { text: "from-b" },
+      "/version": { api_version: "from-b", compatible: true },
+      "/session/me": { account_id: "beta", principal_id: "from-b" },
+    };
+    const wav = new Blob(["wav"]);
+    const calls = [
+      [() => client.vayuApi.researchQuery({ query: "from-b" }), "/research/query"],
+      [() => client.vayuApi.researchProviders(), "/research/providers"],
+      [() => client.vayuApi.researchFetchUrl("https://example.com/from-b"), "/research/fetch-url"],
+      [() => client.vayuApi.researchUpdateSources("res-a", { exclude_ids: ["src-b"] }), "/research/res-a/sources"],
+      [() => client.vayuApi.cancelResearch("res-a"), "/research/res-a/cancel"],
+      [
+        () => client.vayuApi.transcribe("en", wav, new AbortController().signal),
+        "/voice/transcribe",
+      ],
+      [() => client.vayuApi.getVersion(), "/version"],
+      [() => client.vayuApi.getSessionMe(), "/session/me"],
+    ];
+    for (const [start, path] of calls) {
+      const wait = deferred();
+      globalThis.fetch = async (url, init) => {
+        if (String(init.headers.Authorization).includes("token-a"))
+          return { ok: true, status: 200, json: () => wait.promise };
+        assert.equal(new URL(url).pathname, path);
+        return json(current[path]);
+      };
+      client.adoptSession("token-a");
+      const pending = start();
+      await Promise.resolve();
+      client.adoptSession("token-b");
+      wait.resolve(late[path]);
+      await assert.rejects(pending, (err) => err.name === "AbortError");
+      assert.equal(client.sessionToken(), "token-b");
+      if (path === "/voice/transcribe") assert.equal(await start(), current[path].text);
+      else assert.deepEqual(await start(), current[path]);
+    }
+    const wait = deferred();
+    globalThis.fetch = async (_url, init) => {
+      if (String(init.headers.Authorization).includes("token-a"))
+        return { ok: true, status: 200, json: () => wait.promise };
+      return json([]);
+    };
+    client.adoptSession("token-a");
+    const loggingOut = client.vayuApi.logout();
+    await Promise.resolve();
+    client.adoptSession("token-b");
+    wait.resolve(late["/pairing"]);
+    await loggingOut;
+    assert.equal(client.sessionToken(), "token-b");
+    assert.equal(client.sessionActive(), true);
+  },
+
+  async "a late getSessionMe body does not bind the next account"() {
+    const wait = deferred();
+    globalThis.fetch = async (_url, init) => {
+      if (String(init.headers.Authorization).includes("token-a"))
+        return { ok: true, status: 200, json: () => wait.promise };
+      return json({
+        principal_id: "p-b",
+        account_id: "beta",
+        role: "owner",
+        scopes: [],
+        device_id: "d-b",
+        reauth_fresh: true,
+        reauth_expires_in: 60,
+      });
+    };
+    client.adoptSession("token-a");
+    const pending = client.vayuApi.getSessionMe();
+    await Promise.resolve();
+    client.adoptSession("token-b");
+    wait.resolve({
+      principal_id: "p-a",
+      account_id: "alpha",
+      role: "owner",
+      scopes: [],
+      device_id: "d-a",
+      reauth_fresh: true,
+      reauth_expires_in: 60,
+    });
+    await assert.rejects(pending, (err) => err.name === "AbortError");
+    assert.equal(client.sessionToken(), "token-b");
+    assert.equal(client.sessionAccount(), null);
+    const me = await client.vayuApi.getSessionMe();
+    assert.equal(me.account_id, "beta");
+    assert.equal(client.sessionAccount(), "beta");
+  },
+
   async "a GET retry after the session changes does not use the next sign-in"() {
     const seen = [];
     globalThis.fetch = async (_url, init) => {
