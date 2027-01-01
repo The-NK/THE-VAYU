@@ -1096,11 +1096,24 @@ Tested source SHA: 53e8272efd5270fc73f84ba62354e421fe5b4328. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. EXEC-270 backend logout passed; Agent A UI cache cleanup stays open. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 139
+
+`pip-audit` on `backend/requirements.lock` at `2027-01-01T08:03:50.185310+00:00` reported no known vulnerabilities across 36 packages. The local desktop bundle scan of 11 files found no credential-like token. Native installer and Android packages were not scanned. The prepublish scan flagged a fake key and exited 1 without printing the full value. A provider error token was stored as `[REDACTED_KEY]` in diagnostics and the audit log. The license inventory retained installed notices and disclosed that the product LICENSE file is absent. The synthetic fixture `sk-vault-fixture-attachment-19` was recorded as a non-secret test fixture. During a 600 ms research delay, `/health` stayed under 3 ms and the query took 604 ms. An offline research call returned `unavailable`, kept citations empty, and listed calculate, notes, and local document actions.
+
+Interface notes for Agent A:
+
+- `GET /diagnostics` now includes `last_provider_error` with credential-like values removed.
+- An unavailable research response includes `offline_actions`.
+
+Tested source SHA: 7a618a03d6373dcec245e950e4a2f83512b17eb6. Verification: ruff clean; pytest **727 passed**; contract check 1125/1125 and 280/280. Pytest digest `78a835e4af7cdbf99a0ac1fc0579fc3269c074f38ec460d729d9b7abe88bcb40`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1247, IMPLEMENTED_NOT_VERIFIED 1100, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. EXEC-270 backend logout passed; Agent A UI cache cleanup stays open. EXEC-278 native installer scan stays with Agent A. The product LICENSE file is still absent. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `53e8272efd5270fc73f84ba62354e421fe5b4328`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `7a618a03d6373dcec245e950e4a2f83512b17eb6`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
