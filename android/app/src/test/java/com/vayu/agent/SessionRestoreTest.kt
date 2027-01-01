@@ -225,14 +225,20 @@ class SessionRestoreTest {
 
     @Test
     fun leadingSpaceStoredTokenDoesNotReuseTheSavedConversationId() {
+        var storedToken: String? = " live-token"
+        var storedId: String? = "reconnectsession"
         val model = CommandViewModel(
             repository = VayuRepository(),
             savedSessionToken = " live-token",
-            savedSessionId = "reconnectsession"
+            savedSessionId = "reconnectsession",
+            saveSessionToken = { storedToken = it },
+            saveSessionId = { storedId = it }
         )
         assertFalse(model.uiState.value.paired)
         assertTrue(model.uiState.value.activeSessionId.isNotBlank())
         assertTrue(model.uiState.value.activeSessionId != "reconnectsession")
+        assertNull(storedToken)
+        assertNull(storedId)
     }
 
     @Test
@@ -243,7 +249,7 @@ class SessionRestoreTest {
             savedSessionToken = "live-token ",
             savedSessionId = "reconnectsession",
             saveSessionToken = { stored = it },
-            saveSessionId = {}
+            saveSessionId = { storedId -> assertNull(storedId) }
         )
         assertFalse(model.uiState.value.paired)
         assertTrue(model.uiState.value.activeSessionId.isNotBlank())
@@ -253,14 +259,20 @@ class SessionRestoreTest {
 
     @Test
     fun blankStoredTokenKeepsAFreshConversationIdAndUnpairedSession() {
+        var storedToken: String? = "   "
+        var storedId: String? = "reconnectsession"
         val model = CommandViewModel(
             repository = VayuRepository(),
             savedSessionToken = "   ",
-            savedSessionId = "reconnectsession"
+            savedSessionId = "reconnectsession",
+            saveSessionToken = { storedToken = it },
+            saveSessionId = { storedId = it }
         )
         assertFalse(model.uiState.value.paired)
         assertTrue(model.uiState.value.activeSessionId.isNotBlank())
         assertTrue(model.uiState.value.activeSessionId != "reconnectsession")
+        assertNull(storedToken)
+        assertNull(storedId)
     }
 
     @Test
