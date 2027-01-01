@@ -562,6 +562,14 @@ export interface Copy {
   providerStatusUnavailable: string;
   noToolsListed: string;
   composerNoPairedDevice: string;
+  taskAction: string;
+  taskTarget: string;
+  taskPayload: string;
+  taskConsequence: string;
+  taskEditRequest: string;
+  taskExternalConsequence: string;
+  suggestionUnavailable: string;
+  suggestionsNeedInventory: string;
 }
 
 const en: Copy = {
@@ -1135,6 +1143,14 @@ const en: Copy = {
   providerStatusUnavailable: "Provider status is unavailable.",
   noToolsListed: "No tools are listed.",
   composerNoPairedDevice: "No paired device",
+  taskAction: "Action {action}",
+  taskTarget: "Target {target}",
+  taskPayload: "Payload {payload}",
+  taskConsequence: "Consequence: {reason}",
+  taskEditRequest: "Edit request",
+  taskExternalConsequence: "This sends information outside Vayu.",
+  suggestionUnavailable: "{name} is unavailable. {reason}",
+  suggestionsNeedInventory: "Suggestions wait for the capability inventory.",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -1710,6 +1726,14 @@ const enXA: Copy = {
   providerStatusUnavailable: "[Prövîdèr stàtüs îs ünàvàîlàblè.]",
   noToolsListed: "[Nö töols àrè lîstèd.]",
   composerNoPairedDevice: "[Nö pàîrèd dèvîcè]",
+  taskAction: "[Àctîön {action}]",
+  taskTarget: "[Tàrgèt {target}]",
+  taskPayload: "[Pàýlöàd {payload}]",
+  taskConsequence: "[Cönsèqüèncè: {reason}]",
+  taskEditRequest: "[Èdît rèqüèst]",
+  taskExternalConsequence: "[Thîs sènds înförmàtîön öütsîdè Vàÿü.]",
+  suggestionUnavailable: "[{name} îs ünàvàîlàblè. {reason}]",
+  suggestionsNeedInventory: "[Süggèstîöns wàît för thè càpàbîlîtý învèntörý.]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -2281,6 +2305,14 @@ const arXA: Copy = {
   providerStatusUnavailable: "حالة المزود غير متاحة.",
   noToolsListed: "لا توجد أدوات مدرجة.",
   composerNoPairedDevice: "لا يوجد جهاز مرتبط",
+  taskAction: "الإجراء {action}",
+  taskTarget: "الهدف {target}",
+  taskPayload: "المحتوى {payload}",
+  taskConsequence: "النتيجة: {reason}",
+  taskEditRequest: "تعديل الطلب",
+  taskExternalConsequence: "هذا يرسل معلومات خارج Vayu.",
+  suggestionUnavailable: "{name} غير متاح. {reason}",
+  suggestionsNeedInventory: "تنتظر الاقتراحات جرد القدرات.",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

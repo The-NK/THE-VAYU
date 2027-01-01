@@ -913,6 +913,58 @@ const cases = {
     await t.context.close();
   },
 
+  async "confirmation shows action, target, payload, consequence, and edit"() {
+    const t = await open({
+      a: [review("confirm-1", 5)],
+    });
+    t.state.tasks.a[0].normalized_input = "send the note";
+    t.state.tasks.a[0].steps = [{
+      step_id: "s1",
+      proposal: {
+        action_type: "send_message",
+        target_app: "Mail",
+        summary: "Send the note",
+        recipient: "Sam",
+        parameters: { body: "Meet at 3", api_key: "hidden-secret" },
+      },
+      decision: { verdict: "require_confirmation", risk_level: "high", reason: "This leaves the device.", rule_id: "r1" },
+      status: "pending",
+    }];
+    await t.signIn("a");
+    await t.page.getByText("Action send_message", { exact: true }).waitFor();
+    await t.page.getByText("Target Mail", { exact: true }).waitFor();
+    await t.page.getByText("Payload body=Meet at 3", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("hidden-secret").count(), 0);
+    await t.page.getByText("Consequence: This leaves the device.", { exact: true }).waitFor();
+    await t.page.getByText("This sends information outside Vayu.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Edit request", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "send the note");
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "unavailable suggestions explain the missing capability or permission"() {
+    const t = await open({ a: [] });
+    t.state.capabilities = {
+      modes: [],
+      tools: [
+        { id: "notes", label: "Notes", status: "unavailable", reason: "Notes are not configured." },
+        { id: "calendar", label: "Calendar", status: "available", granted: true },
+        { id: "reminders", label: "Reminders", status: "available", granted: true },
+        { id: "search", label: "Search", status: "available", granted: true },
+      ],
+      speech_languages: [],
+    };
+    t.state.permissions = [{ permission_id: "calendar.events", title: "Calendar", description: "", scope: "", granted: true }];
+    await t.signIn("a");
+    await t.page.getByText("Take a note is unavailable. Notes are not configured.", { exact: false }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Take a note", exact: true }).isDisabled(), true);
+    await t.page.getByText("Search the web is unavailable.", { exact: false }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Search the web", exact: true }).isDisabled(), true);
+    assert.equal(await t.page.getByRole("button", { name: "Plan an event", exact: true }).isDisabled(), false);
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");

@@ -38,6 +38,7 @@ import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from ".
 import type {
   AuditEntry,
   MemoryExport,
+  CapabilityTable,
   PairedDevice,
   PermissionGrant,
   ReminderItem,
@@ -109,6 +110,8 @@ export function App() {
   const [activeModel, setActiveModel] = useState<string | null>(null);
   const [modelKnown, setModelKnown] = useState(false);
   const [pairedDevices, setPairedDevices] = useState<PairedDevice[] | null>(null);
+  const [engineTools, setEngineTools] = useState<CapabilityTable["tools"] | null>(null);
+  const [capabilityFailed, setCapabilityFailed] = useState(false);
   const [input, setInput] = useState("");
   const [history, setHistory] = useState(NO_WORK);
   const { tasks } = history;
@@ -171,6 +174,8 @@ export function App() {
       setActiveModel(null);
       setModelKnown(false);
       setPairedDevices(null);
+      setEngineTools(null);
+      setCapabilityFailed(false);
       return;
     }
     const mine = signIn.current;
@@ -181,7 +186,11 @@ export function App() {
       engineSpeech.current = { known: true, languages };
       setEngineLanguages(languages);
       setEngineModes(table.modes ?? []);
+      setEngineTools(table.tools ?? []);
+      setCapabilityFailed(false);
     } catch {
+      if (mine !== signIn.current) return;
+      setCapabilityFailed(true);
       // Keep the last known snapshot if this refresh fails.
     }
     try {
@@ -369,6 +378,8 @@ export function App() {
     setActiveModel(null);
     setModelKnown(false);
     setPairedDevices(null);
+    setEngineTools(null);
+    setCapabilityFailed(false);
     setHidePrivate(false);
     setTaskFilter("all");
     measure("");
@@ -602,6 +613,25 @@ export function App() {
         : value === "research"
           ? copy.modeResearch
           : copy.modeAgent;
+
+  const ideaReason = (name: (typeof ideas)[number][0]) => {
+    if (capabilityFailed || engineTools === null) return copy.suggestionsNeedInventory;
+    const needs =
+      name === "ideaNote"
+        ? ["note", "memory"]
+        : name === "ideaEvent"
+          ? ["calendar"]
+          : name === "ideaRemind"
+            ? ["remind"]
+            : ["search", "browser", "research"];
+    const tool = engineTools.find((item) => needs.some((part) => item.id.toLowerCase().includes(part) || item.label.toLowerCase().includes(part)));
+    if (!tool) return copy.noToolsListed;
+    if (tool.status !== "available") return tool.reason || tool.status;
+    if (name === "ideaSearch" && !granted("browser.research")) return copy.enableBrowserLinks;
+    if (name === "ideaEvent" && !granted("calendar.events")) return copy.permissionRequired;
+    if (tool.granted === false) return copy.permissionRequired;
+    return "";
+  };
   const modeNotice = (value: AgentMode) =>
     value === "ask"
       ? copy.modeAskNotice
@@ -1292,10 +1322,14 @@ export function App() {
             )}
 
             <div className="ideas">
-              {ideas.map(([name, text, Icon]) => (
+              {ideas.map(([name, text, Icon]) => {
+                const reason = ideaReason(name);
+                return (
                 <button
                   key={name}
-                  disabled={busy}
+                  disabled={busy || !!reason}
+                  title={reason || undefined}
+                  aria-disabled={reason ? true : undefined}
                   onClick={() => {
                     voice.stop();
                     preview("");
@@ -1306,8 +1340,20 @@ export function App() {
                   <Icon aria-hidden="true" />
                   {copy[name]}
                 </button>
-              ))}
+                );
+              })}
             </div>
+            {ideas.some(([name]) => ideaReason(name)) && (
+              <small role="status">
+                {ideas
+                  .map(([name]) => {
+                    const reason = ideaReason(name);
+                    return reason ? fillCopy(copy.suggestionUnavailable, { name: copy[name], reason }) : "";
+                  })
+                  .filter(Boolean)
+                  .join(" ")}
+              </small>
+            )}
 
             {reminders.length > 0 && (
               <section className="vayu-card reminders-card">

@@ -43,6 +43,15 @@ interface Props {
   onDeleteThatNote: () => void;
 }
 
+function safePayload(parameters?: Record<string, unknown>) {
+  if (!parameters) return "";
+  const visible = Object.entries(parameters).filter(
+    ([key]) => !/(password|secret|token|credential|api[_-]?key)/i.test(key),
+  );
+  if (!visible.length) return "";
+  return visible.map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`).join(", ");
+}
+
 export function TaskCard({
   task,
   isLatest,
@@ -180,8 +189,21 @@ export function TaskCard({
                 {s.proposal.recipient && (
                   <span>{fillCopy(copy.taskRecipient, { name: s.proposal.recipient })}</span>
                 )}
+                {s.proposal.target_app && (
+                  <span>{fillCopy(copy.taskTarget, { target: s.proposal.target_app })}</span>
+                )}
                 {s.proposal.target_path && (
                   <span>{fillCopy(copy.taskPath, { path: s.proposal.target_path })}</span>
+                )}
+                <span>{fillCopy(copy.taskAction, { action: s.proposal.action_type })}</span>
+                {safePayload(s.proposal.parameters) && (
+                  <span>{fillCopy(copy.taskPayload, { payload: safePayload(s.proposal.parameters) })}</span>
+                )}
+                {s.decision?.reason && (
+                  <span>{fillCopy(copy.taskConsequence, { reason: s.decision.reason })}</span>
+                )}
+                {s.proposal.action_type === "send_message" && (
+                  <span role="status">{copy.taskExternalConsequence}</span>
                 )}
               </li>
             ))}
@@ -235,6 +257,13 @@ export function TaskCard({
                 <Edit3 aria-hidden="true" /> {copy.taskEditTarget}
               </button>
             )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onEditDraft(task.normalized_input)}
+            >
+              {copy.taskEditRequest}
+            </button>
             <button
               type="button"
               disabled={busy}
