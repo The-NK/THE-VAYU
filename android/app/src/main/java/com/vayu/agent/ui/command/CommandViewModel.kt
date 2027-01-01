@@ -480,6 +480,10 @@ class CommandViewModel(
                 dropExpiredSession(started)
                 return@launch
             }
+            if (updated == null) {
+                keepShownTaskUnverified(taskId, "Plan execution unverified. Check activity.")
+                return@launch
+            }
             val updatedList = _uiState.value.recentTasks.map {
                 if (it.taskId == taskId) updated else it
             }
@@ -567,6 +571,10 @@ class CommandViewModel(
                 dropExpiredSession(started)
                 return@launch
             }
+            if (updated == null) {
+                keepShownTaskUnverified(taskId, "Confirmation unverified. Check activity.")
+                return@launch
+            }
             val updatedList = _uiState.value.recentTasks.map {
                 if (it.taskId == taskId) updated else it
             }
@@ -578,6 +586,24 @@ class CommandViewModel(
             voiceManager?.speakCalmConfirmation(updated.summary)
             refreshAuditAndSecurity(started)
             follow(updated, started)
+        }
+    }
+
+    /** A lost confirmation or plan reply must not replace the card that was already showing. */
+    private fun keepShownTaskUnverified(taskId: String, banner: String) {
+        _uiState.update { state ->
+            val shown = state.recentTasks.find { it.taskId == taskId }
+            if (shown == null) {
+                state.copy(isThinking = false, statusBanner = banner)
+            } else {
+                val kept = shown.copy(status = TaskStage.UNCERTAIN)
+                state.copy(
+                    isThinking = false,
+                    activeTask = if (state.activeTask?.taskId == taskId) kept else state.activeTask,
+                    recentTasks = state.recentTasks.map { if (it.taskId == taskId) kept else it },
+                    statusBanner = banner
+                )
+            }
         }
     }
 

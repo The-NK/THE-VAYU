@@ -261,7 +261,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         approvalId: String? = null,
         planVersion: Int? = null,
         approvalDigest: String? = null
-    ): TaskFeedItem =
+    ): TaskFeedItem? =
         withContext(Dispatchers.IO) {
             val payload = buildJsonObject {
                 put("approved", approved)
@@ -281,17 +281,11 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                     val body = resp.body?.string().orEmpty()
                     parseTaskSession(json.parseToJsonElement(body).jsonObject)
                 }
-            }.map { if (live(started, active)) it else it.copy(status = TaskStage.FAILED, summary = "Session changed. Check activity.") }.getOrElse {
-                TaskFeedItem(
-                    taskId = taskId,
-                    userInput = "",
-                    status = TaskStage.UNCERTAIN,
-                    summary = "Confirmation unverified. Check activity."
-                )
-            }
+            }.getOrNull()?.takeIf { live(started, active) }
         }
 
-    suspend fun executePlan(taskId: String): TaskFeedItem = withContext(Dispatchers.IO) {
+    /** The executed plan, or null when the reply can't be read. Null must not replace a shown plan. */
+    suspend fun executePlan(taskId: String): TaskFeedItem? = withContext(Dispatchers.IO) {
         val payload = buildJsonObject { put("device", "android") }
         val started = epoch
         val active = connection
@@ -303,14 +297,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             active.client.newCall(req).execute().use { resp ->
                 parseTaskSession(json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject)
             }
-        }.map { if (live(started, active)) it else it.copy(status = TaskStage.FAILED, summary = "Session changed. Check activity.") }.getOrElse {
-            TaskFeedItem(
-                taskId = taskId,
-                userInput = "",
-                status = TaskStage.UNCERTAIN,
-                summary = "Plan execution unverified. Check activity."
-            )
-        }
+        }.getOrNull()?.takeIf { live(started, active) }
     }
 
     suspend fun cancelTask(taskId: String): TaskFeedItem? = withContext(Dispatchers.IO) {
