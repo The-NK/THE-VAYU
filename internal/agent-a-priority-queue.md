@@ -28,6 +28,7 @@ Product checkpoint: `ab7c3408d1a31089ca8a6eee0493504ff277aae2`.
 Evidence checkpoint: `1fa232dfef22569c1fa921b566e4bf857b6d9c73`.
 Evidence checkpoint: `95d70c13ddf43c171a97244cf1e660ae6aa54dc7`.
 Product checkpoint: `bd6f6b209c8896b165ae441a5146fd9bbff95f0e`.
+Product checkpoint: `424a2fc00c09d80a5366c99eb80f8a626bf38793`.
 
 ## Done on this pass
 
@@ -75,12 +76,13 @@ Product checkpoint: `bd6f6b209c8896b165ae441a5146fd9bbff95f0e`.
 | Appearance | R16.01, R16.02, R16.03, R16.04, R16.05, R16.06, R16.08, R16.09 | IMPLEMENTED_NOT_VERIFIED from session-state. |
 | Secondary contrast | R16.07 | IMPLEMENTED_NOT_VERIFIED from session-state. No custom color input was present. |
 | Provider settings | R18.01, R18.02, R18.04, R18.06, R18.08, R18.09 | IMPLEMENTED_NOT_VERIFIED from session-state. Latency and check results came from the stand-in. |
+| Device and permissions | R19.02, R19.03, R19.04, R19.06, R19.07 | IMPLEMENTED_NOT_VERIFIED from session-state. No phone completed pairing. Dictate used stand-in recognition. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Device and permission settings | R19.02, R19.03, R19.04, R19.06, R19.07 | Provider choices are checked. Connected device state, pairing, local versus account permissions, and missing prerequisites still need a direct check. | Browser session-state |
+| 1 | Privacy controls | R20.01, R20.03, R20.06, R20.07, R20.08 | Device and permission labels are checked. Privacy explanation, export, deletion, consent withdrawal, and external retention still need a direct check. | Browser session-state |
 | 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked
