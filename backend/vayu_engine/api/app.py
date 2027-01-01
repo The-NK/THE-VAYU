@@ -7,6 +7,7 @@ import base64
 import contextlib
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import struct
@@ -1140,6 +1141,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except (OSError, CheckpointError):
             app.state.checkpoint_ok = False
             raise HTTPException(503, "checkpoint_recovery_required") from None
+
+    runtime.orchestrator.persist_hook = persist_state
+    runtime.orchestrator.crash_after_checkpoint = os.getenv("VAYU_CRASH_AFTER_CHECKPOINT") == "1"
 
     def emit_event(event_type: str, task_id: str, account_id: str, payload: dict[str, Any]) -> None:
         nonlocal event_seq

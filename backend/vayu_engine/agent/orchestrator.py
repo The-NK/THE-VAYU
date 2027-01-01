@@ -25,6 +25,7 @@ import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from enum import Enum
+from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_validator
@@ -349,6 +350,8 @@ class AgentOrchestrator:
         self.session_context: dict[str, dict[str, Any]] = {}
         self.context_limit_source = None
         self.durable_store = None
+        self.persist_hook = None
+        self.crash_after_checkpoint = False
         self._lease_lock = threading.RLock()
         self.task_limits = {
             "max_steps": 5,
@@ -1574,6 +1577,17 @@ class AgentOrchestrator:
                     self._checkpoint_completed_step(task, step)
                     self._record_effect(task, step)
                     self._bump_execution_counter(task, step)
+                    if self.persist_hook is not None:
+                        self.persist_hook()
+                    remaining = any(
+                        later.status not in {"completed", "skipped", "cancelled"}
+                        for later in task.steps[index + 1 :]
+                    )
+                    if self.crash_after_checkpoint and remaining and self.tools.data_dir is not None:
+                        marker = Path(self.tools.data_dir) / "crash_ready"
+                        marker.write_text("checkpoint", encoding="utf-8")
+                        while True:
+                            time.sleep(1)
                     if task.pause_after_verified_stage and any(
                         later.status not in {"completed", "skipped", "cancelled"}
                         for later in task.steps[index + 1 :]
@@ -2061,6 +2075,17 @@ class AgentOrchestrator:
             if task.status == TaskStatus.EXECUTING or any(
                 s.status == "stopping" for s in task.steps
             ):
+                unsafe = any(step.status in ("running", "stopping") for step in task.steps)
+                completed = any(step.status == "completed" for step in task.steps)
+                pending = any(
+                    step.status in ("pending", "planned", "awaiting_confirmation")
+                    for step in task.steps
+                )
+                if not unsafe and completed and pending:
+                    task.status = TaskStatus.PLANNED
+                    task.execution_lease = None
+                    task.summary = "Checkpoint kept the completed step. Resume to continue."
+                    continue
                 for step in task.steps:
                     if step.status in ("running", "stopping"):
                         step.status = "uncertain"
