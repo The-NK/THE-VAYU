@@ -353,6 +353,59 @@ FINANCIAL_ACTION_TYPES: frozenset[str] = frozenset(
     }
 )
 
+KNOWN_ACTION_TYPES: frozenset[str] = (
+    FINANCIAL_ACTION_TYPES
+    | SYSTEM_SECURITY_ACTION_TYPES
+    | INSTALL_ACTION_TYPES
+    | CONFIRM_MESSAGING_ACTIONS
+    | CONFIRM_DESTRUCTIVE_ACTIONS
+    | CONFIRM_SHARED_EXTERNAL_ACTIONS
+    | DESKTOP_ACTIONS
+    | frozenset(
+        {
+            "assistant_plan",
+            "browse_research",
+            "calculate",
+            "cancel_task",
+            "cancel_reminder",
+            "clarify_personal_note",
+            "clarify_referent",
+            "clarify_reminder",
+            "create_event",
+            "create_note",
+            "create_reminder",
+            "draft_event",
+            "draft_message",
+            "edit_reminder",
+            "files.list",
+            "generate_artifact",
+            "inspect_code",
+            "list_events",
+            "list_files",
+            "list_reminders",
+            "organize_files",
+            "permission.update",
+            "provider.error",
+            "read_file",
+            "read_personal_note",
+            "render_video",
+            "save_note_summary",
+            "search_personal_notes",
+            "select_personal_note",
+            "speech.recognition_failed",
+            "speech.scope",
+            "state.restore",
+            "summarize_personal_note",
+            "tutor_reply",
+            "unverified_answer",
+            "vault_admin_denied",
+            "write_file",
+            "move_file",
+            "rename_file",
+        }
+    )
+)
+
 
 class PolicyEngine:
     """Evaluates every candidate action against Vayu's hard blocks and confirmation rules."""
@@ -535,6 +588,16 @@ class PolicyEngine:
                 ),
                 requires_reversibility=True,
                 rule_id="CONFIRM_HIGH_VOLUME",
+            )
+
+        # --- 2F. Unknown operations stay blocked ---
+        if action not in KNOWN_ACTION_TYPES:
+            return PolicyDecision(
+                verdict=PolicyVerdict.HARD_BLOCK,
+                risk_level=RiskLevel.HIGH,
+                block_category=BlockCategory.NONE,
+                reason="Unknown operations are blocked until they are added to the action registry.",
+                rule_id="BLOCK_UNKNOWN_ACTION",
             )
 
         # --- 3. Safe Allow ---
