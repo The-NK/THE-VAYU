@@ -29,6 +29,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_validator
 
+from vayu_engine import __version__ as ENGINE_VERSION
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
 from vayu_engine.desktop import actions as desktop
 from vayu_engine.desktop import layout as layouts
@@ -232,6 +233,9 @@ class TaskSession(BaseModel):
                 }
             )
         self.stages = stages
+        snapshot = dict(self.context_snapshot)
+        snapshot.setdefault("engine_version", ENGINE_VERSION)
+        self.context_snapshot = snapshot
         return self
 
     @computed_field
@@ -1216,6 +1220,9 @@ class AgentOrchestrator:
     def _refresh_stage_hashes(self, task: TaskSession) -> None:
         task.stages = []
         task.describe_stages()
+        snapshot = dict(task.context_snapshot)
+        snapshot["engine_version"] = ENGINE_VERSION
+        task.context_snapshot = snapshot
 
     def _refresh_next_dependency(self, task: TaskSession, index: int) -> None:
         if index + 1 < len(task.stages) and index + 1 < len(task.steps):
@@ -1234,6 +1241,14 @@ class AgentOrchestrator:
             stage["dependency_hash"] = current
 
     def _pending_stage_mismatch(self, task: TaskSession, index: int) -> str | None:
+        saved_version = str((task.context_snapshot or {}).get("engine_version") or "")
+        if saved_version and saved_version != ENGINE_VERSION:
+            self._refresh_stage_hashes(task)
+            snapshot = dict(task.context_snapshot)
+            snapshot["stage_rebuild"] = (
+                f"Stage {index} was rebuilt after an upgrade from {saved_version} to {ENGINE_VERSION}."
+            )
+            task.context_snapshot = snapshot
         if len(task.stages) != len(task.steps) or index >= len(task.stages):
             self._refresh_stage_hashes(task)
             snapshot = dict(task.context_snapshot)
@@ -2164,7 +2179,9 @@ class AgentOrchestrator:
                 ctx["last_calc_result"] = calc["result"]
                 ctx["last_calc_expression"] = calc["expression"]
                 self.session_context[key] = ctx
-                task.context_snapshot = dict(ctx)
+                merged = dict(task.context_snapshot)
+                merged.update(ctx)
+                task.context_snapshot = merged
                 return ToolExecutionResult(
                     True,
                     f"{calc['expression']} = {calc['result']}",
@@ -2249,8 +2266,10 @@ class AgentOrchestrator:
         ctx["last_note_id"] = cite["note_id"]
         ctx["last_note_revision"] = cite["revision"]
         self.session_context[key] = ctx
-        task.context_snapshot = dict(ctx)
-        task.context_snapshot["note_citation"] = cite
+        merged = dict(task.context_snapshot)
+        merged.update(ctx)
+        merged["note_citation"] = cite
+        task.context_snapshot = merged
         return cite
 
     def _resolve_note_candidates(

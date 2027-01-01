@@ -52,7 +52,12 @@ from vayu_engine.providers.router import ProviderRouter
 from vayu_engine.providers.vault import OwnerCredentialVault, VaultConflictError, VaultError
 from vayu_engine.research.providers import provider_capabilities
 from vayu_engine.research.retrieval import PublicSourceRetriever, extract_pdf_pages
-from vayu_engine.research.search import ResearchEngine, ResearchSecurityError, compare_options
+from vayu_engine.research.search import (
+    ResearchEngine,
+    ResearchSecurityError,
+    compare_options,
+    validate_research_url,
+)
 from vayu_engine.safety.policy_engine import PolicyEngine, PolicyVerdict, RiskLevel
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxViolationError
 from vayu_engine.skills.registry import SkillRegistry, SkillValidationError, validate_manifest
@@ -281,6 +286,7 @@ class AddCredentialRequest(BaseModel):
     project_group: str = Field(default="default", max_length=64)
     quota_identity: str = Field(default="unknown", max_length=64)
     models: list[str] = Field(default_factory=list, max_length=20)
+    endpoint: str | None = Field(default=None, max_length=500)
 
 
 class RotateCredentialRequest(BaseModel):
@@ -879,19 +885,25 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         if app.state.agent_pause.get("paused"):
             raise HTTPException(409, "agent_paused")
 
+    persist_lock = threading.RLock()
+
     def persist_state() -> None:
         if not app.state.checkpoint_ok:
             raise HTTPException(503, "checkpoint_recovery_required")
         try:
-            runtime.checkpoints.save(
-                tasks={k: v.model_dump(mode="json") for k, v in list(runtime.orchestrator.tasks.items())[-200:]},
-                idempotency=seen,
-                calendar_events=runtime.tools.calendar_events,
-                reminders=reminders,
-                session_context=runtime.orchestrator.session_context,
-                todos=todos,
-                plans=plans,
-            )
+            with persist_lock:
+                runtime.checkpoints.save(
+                    tasks={
+                        k: v.model_dump(mode="json")
+                        for k, v in list(runtime.orchestrator.tasks.items())[-200:]
+                    },
+                    idempotency=seen,
+                    calendar_events=runtime.tools.calendar_events,
+                    reminders=reminders,
+                    session_context=runtime.orchestrator.session_context,
+                    todos=todos,
+                    plans=plans,
+                )
         except (OSError, CheckpointError):
             app.state.checkpoint_ok = False
             raise HTTPException(503, "checkpoint_recovery_required") from None
@@ -1297,6 +1309,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def owner_add_credential(req: AddCredentialRequest, request: Request) -> dict[str, Any]:
         info = app.state.require_owner(request, require_fresh_reauth=True)
         try:
+            if req.endpoint:
+                try:
+                    validate_research_url(req.endpoint, resolve_dns=True)
+                except ResearchSecurityError as exc:
+                    raise HTTPException(422, "private_endpoint_blocked") from exc
             item = runtime.vault.add_credential(
                 actor_role=info["role"],
                 actor_principal=info["principal_id"],
@@ -1306,6 +1323,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 project_group=req.project_group,
                 quota_identity=req.quota_identity,
                 models=req.models,
+                endpoint=req.endpoint,
             )
             runtime.providers.sync_configured_from_vault(runtime.vault)
             return item
@@ -1895,10 +1913,12 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 ]
                 created["provenance"] = "research_record"
             return created
-        except KeyError as exc:
-            raise HTTPException(404, "research_not_found") from exc
         except SandboxViolationError as exc:
             raise HTTPException(403, str(exc)) from exc
+        except (OSError, TimeoutError) as exc:
+            raise HTTPException(503, "storage_unavailable") from exc
+        except KeyError as exc:
+            raise HTTPException(404, "research_not_found") from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 

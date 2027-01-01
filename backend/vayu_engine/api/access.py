@@ -290,18 +290,38 @@ def protect(app, config):
                 return error(408, "body_timeout")
             except ClientDisconnect:
                 return error(400, "client_disconnected")
-        async with lock:
+        critical_control = (
+            request.method in {"GET", "HEAD"}
+            or path in {"/owner/pause", "/owner/resume"}
+            or (request.method == "DELETE" and path == "/pairing")
+            or path.endswith(("/cancel", "/pause"))
+        )
+
+        async def admit():
             if not app.state.checkpoint_ok and path != "/pairing" and not (
                 request.method == "DELETE" and path.startswith("/devices/")
             ):
                 return error(503, "checkpoint_recovery_required")
             if not pairing and not redeeming and not session_info(auth):
                 return error(401, "session_expired")
-            # Recognition takes seconds and changes no shared state, so it must not hold up Stop.
-            if path != RECORDING_PATH:
-                response = await call_next(request)
-        if path == RECORDING_PATH:
+            return None
+
+        # Slow provider work holds the request lock. Stop, pause, sign-out and reads must not wait.
+        if path != RECORDING_PATH and critical_control:
+            denied = await admit()
+            if denied is not None:
+                return denied
             response = await call_next(request)
+        else:
+            async with lock:
+                denied = await admit()
+                if denied is not None:
+                    return denied
+                # Recognition takes seconds and changes no shared state, so it must not hold up Stop.
+                if path != RECORDING_PATH:
+                    response = await call_next(request)
+            if path == RECORDING_PATH:
+                response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Request-ID"] = req_id
         response.headers["Server-Timing"] = f"engine;dur={(time.monotonic() - start) * 1000:.2f}"

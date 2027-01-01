@@ -450,6 +450,7 @@ class SQLiteDurableStore:
             now_dt = now_dt.replace(tzinfo=UTC)
         fired: list[dict[str, Any]] = []
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             if account_id:
                 rows = conn.execute(
                     "SELECT * FROM schedules WHERE status = 'active' AND account_id = ?", (account_id,)
@@ -502,10 +503,14 @@ class SQLiteDurableStore:
                     nxt_dt = nxt_dt + interval
                 nxt = nxt_dt.isoformat()
                 new_status = "expired" if (end_dt and nxt_dt > end_dt) else "active"
-                conn.execute(
-                    "UPDATE schedules SET run_count = run_count + 1, last_run_slot = ?, next_run_utc = ?, status = ? WHERE schedule_id = ?",
-                    (slot, nxt, new_status, row["schedule_id"]),
+                claimed = conn.execute(
+                    """UPDATE schedules
+                    SET run_count = run_count + 1, last_run_slot = ?, next_run_utc = ?, status = ?
+                    WHERE schedule_id = ? AND COALESCE(last_run_slot, '') != ?""",
+                    (slot, nxt, new_status, row["schedule_id"], slot),
                 )
+                if claimed.rowcount != 1:
+                    continue
                 zone = ZoneInfo(row["timezone"])
                 pref = prefs.get(row["account_id"])
                 quiet_zone = ZoneInfo(pref["timezone"]) if pref and pref["timezone"] else zone

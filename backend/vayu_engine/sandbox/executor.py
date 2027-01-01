@@ -11,7 +11,9 @@ Security invariants:
 
 from __future__ import annotations
 
+import os
 import shutil
+import tempfile
 import time
 import uuid
 from collections.abc import Callable
@@ -149,7 +151,17 @@ class SandboxExecutor:
         previous = target.read_bytes() if existed else None
         # Bytes keep the content hash stable. Text mode rewrites newlines on Windows.
         written = content.encode("utf-8")
-        target.write_bytes(written)
+        fd, tmp_name = tempfile.mkstemp(prefix=f"{target.name}.", suffix=".tmp", dir=target.parent)
+        tmp_path = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(written)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(tmp_path, target)
+        except Exception:
+            tmp_path.unlink(missing_ok=True)
+            raise
 
         def undo() -> str:
             if (

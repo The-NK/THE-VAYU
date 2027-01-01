@@ -242,6 +242,7 @@ class OwnerCredentialVault:
             "overlap_until": rec.get("overlap_until"),
             "rotation_pending": bool(rec.get("pending_secret")),
             "models": list(rec.get("models") or []),
+            "endpoint": rec.get("endpoint"),
             "created_at": rec["created_at"],
             "updated_at": rec["updated_at"],
         }
@@ -326,6 +327,7 @@ class OwnerCredentialVault:
         project_group: str = "default",
         quota_identity: str = "unknown",
         models: list[str] | None = None,
+        endpoint: str | None = None,
     ) -> dict[str, Any]:
         self._require_owner(actor_role)
         prov = _normalize_provider(provider)
@@ -333,6 +335,14 @@ class OwnerCredentialVault:
         if not clean_label:
             raise VaultError("Label is required.")
         clean_secret = _validate_secret_format(secret_value)
+        clean_endpoint = (endpoint or "").strip() or None
+        if clean_endpoint:
+            from vayu_engine.research.search import ResearchSecurityError, validate_research_url
+
+            try:
+                validate_research_url(clean_endpoint, resolve_dns=True)
+            except ResearchSecurityError as exc:
+                raise VaultError("private_endpoint_blocked") from exc
         snapshot = self._snapshot()
         tag = self._dedup_tag(prov, clean_secret)
         for existing in self._records.values():
@@ -355,6 +365,7 @@ class OwnerCredentialVault:
             "reentry_required": False,
             "overlap_until": None,
             "models": list(models or [])[:20],
+            "endpoint": clean_endpoint,
             "created_at": now,
             "updated_at": now,
         }
@@ -646,6 +657,32 @@ class OwnerCredentialVault:
         started = time.perf_counter()
         raw_secret = rec.get("secret") or ""
         pending_secret = rec.get("pending_secret") or ""
+        endpoint = str(rec.get("endpoint") or "").strip()
+        if endpoint:
+            from vayu_engine.research.search import ResearchSecurityError, validate_research_url
+
+            try:
+                validate_research_url(endpoint, resolve_dns=True)
+            except ResearchSecurityError:
+                msg = "Custom provider endpoint is blocked. The credential was not transmitted."
+                scrubbed = redact_secrets(msg, [raw_secret, pending_secret])
+                self._log_admin(
+                    actor_principal=actor_principal,
+                    action="credential.tested",
+                    credential_id=credential_id,
+                    provider=rec["provider"],
+                    detail=scrubbed,
+                )
+                return {
+                    "credential_id": credential_id,
+                    "provider": rec["provider"],
+                    "ok": False,
+                    "status": "private_endpoint_blocked",
+                    "message": scrubbed,
+                    "latency_ms": 0,
+                    "secrets_exposed": False,
+                    "retry_external_effect": False,
+                }
         if rec["status"] != "enabled" or not raw_secret:
             msg = f"Credential {credential_id} is {rec['status']} and cannot be used."
             ok = False
