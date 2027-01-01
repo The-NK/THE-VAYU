@@ -327,6 +327,10 @@ Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resume
 
 Product head `8ba385315732c5761965add3e260d406b692c389` lets a task be renamed, pinned, archived, and exported. Session-state passed 111. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-Ds8HLWkX.js` is 193.18 kB. R100.01, R100.02, R100.03, R100.05, R100.07, R100.08, and R100.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R100.06 moved to `IMPLEMENTED_NOT_VERIFIED` because Assistant and Settings stayed current while a stand-in task updated. Agent A now has 1085 `NOT_RUN`, 293 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine execution order was not observed.
 
+## Speech languages and mixed text
+
+Product head `1db3f09686f4ec6e452f84117ed9072cae3a03a8` offers the speech languages, keeps mixed-language text as typed, and stops the palette from clearing a search typed as it opens. Session-state passed 114. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-BRHzmsCh.js` is 201.36 kB. R105.01, R105.04, and R105.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R105.09 stays `NOT_RUN` because multilingual voice was not observed. Agent A now has 1067 `NOT_RUN`, 311 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Spoken recognition was not observed.
+
 ## Research session sources
 
 Product head `5478dee788cfc97cc54f2ea34db3bec3f70a0818` shows research session state, source read state, reversible pin and exclude, confirmation marks, and a source export. Palette Enter now uses the filtered action. Session-state passed 113. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-6owmQzse.js` is 201.10 kB. R103.01 through R103.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1070 `NOT_RUN`, 308 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Live retrieval was not observed.
