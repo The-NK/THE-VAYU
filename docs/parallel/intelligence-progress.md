@@ -1125,11 +1125,24 @@ Tested source SHA: 645cbdcd34a90d950e0db590a7b0f47f3c6f66fc. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. EXEC-270 backend logout passed; Agent A UI cache cleanup stays open. EXEC-278 native installer scan stays with Agent A. EXEC-292 and EXEC-294 stay NOT_RUN for native UI evidence. The product LICENSE file is still absent. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 141
+
+A video attachment was stored without a provider call. The summary and the frame request both said frame analysis is not implemented and asked for a still image or a text transcript. A PNG signature with no readable header returned 422 `image_decode_failed` and stored nothing. Valid image fixtures now include a readable header. The backup flip check now changes a middle character so the mutated blob cannot stay identical.
+
+Interface notes for Agent A:
+
+- Video uploads return `supported: false`, `limitation`, and `next_step`.
+- Unreadable image bytes return 422 `image_decode_failed`.
+
+Tested source SHA: 5e79752be72cb1119f94834c991f82b49679dc23. Verification: ruff clean; pytest **737 passed**; contract check 1125/1125 and 280/280. Pytest digest `cc02fa3392836ef13c9e6c77230436131262e8f87ca1a9b05482977671242949`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1237, IMPLEMENTED_NOT_VERIFIED 1110, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. EXEC-270 backend logout passed; Agent A UI cache cleanup stays open. EXEC-278 native installer scan stays with Agent A. EXEC-292 and EXEC-294 stay NOT_RUN for native UI evidence. EXEC-296 stays open until an approved vision model exists. EXEC-297 stays open for UI privacy evidence. EXEC-300 stays open for caption review against a source image. The product LICENSE file is still absent. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `645cbdcd34a90d950e0db590a7b0f47f3c6f66fc`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `5e79752be72cb1119f94834c991f82b49679dc23`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
