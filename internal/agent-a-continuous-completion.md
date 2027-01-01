@@ -250,6 +250,10 @@ Product `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops a stale microphone stre
 
 Product `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation and releases the microphone on Stop and page hide. Session-state passed 88. Security-client passed 45. R25.01, R25.02, R25.03, and R25.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A: 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Recognition review
+
+Product `ed1e548655c9aca5ff141765b496f9ea37f042a6` labels partial and final recognition and keeps an editable draft after a recognition error. Session-state passed 89. Security-client passed 45. R26.02, R26.04, R26.05, and R26.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R26.01, R26.03, R26.06, R26.07, and R26.09 stay `NOT_RUN`. Agent A: 1144 `NOT_RUN`, 234 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next: R26 recognition rows that can be checked without a physical microphone. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

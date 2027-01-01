@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773`. Dictation can pause and resume, and Stop or page hide releases the microphone. Session-state passed 88. Security-client passed 45. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `ed1e548655c9aca5ff141765b496f9ea37f042a6`. Recognition labels a partial transcript separately from the final transcript, shows confidence only when the recognizer provides it, and keeps an editable draft after a recognition error. Session-state passed 89. Security-client passed 45. R26.01, R26.03, R26.06, R26.07, and R26.09 stay `NOT_RUN`. Agent A now has 1144 `NOT_RUN`, 234 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 

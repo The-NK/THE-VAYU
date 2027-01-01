@@ -323,6 +323,10 @@ Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops the previous micro
 
 Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resumes it, and releases the microphone on Stop and page hide. Session-state passed 88. Security-client passed 45. R25.01, R25.02, R25.03, and R25.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The stand-in stream is not a physical microphone.
 
+## Recognition review
+
+Product head `ed1e548655c9aca5ff141765b496f9ea37f042a6` labels partial and final recognition, shows confidence only when provided, and keeps an editable draft after a recognition error. Session-state passed 89. Security-client passed 45. R26.02, R26.04, R26.05, and R26.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R26.01, R26.03, R26.06, R26.07, and R26.09 stay `NOT_RUN`. Agent A now has 1144 `NOT_RUN`, 234 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Stand-in recognition is not a live speech observation.
+
 ## Speech, revoke, and Android requirements
 
 Product head `1ef8db7a3d26bd4150abcdcfef7e71ea47cba99f` queues speech by sentence, stops playback, keeps text readable when muted or when no local voice exists, shows device last-seen state, and asks before revoke. The quick start records minSdk 26 and targetSdk 35. Session-state passed 86. Security-client passed 45. Android unit tests: 168/0/1. R27.01, R27.02, R27.03, R27.05, R27.06, R27.07, R32.09, R35.06, and R35.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R27.04, R27.08, and R27.09 stay `NOT_RUN`. Agent A now has 1167 `NOT_RUN`, 211 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Audible playback and a phone install were not observed.
