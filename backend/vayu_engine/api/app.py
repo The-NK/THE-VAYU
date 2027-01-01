@@ -647,7 +647,7 @@ class AnswerAssistRequest(BaseModel):
 
 class StateRestoreRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    backup_blob: str = Field(min_length=10, max_length=16000)
+    backup_blob: str = Field(min_length=10, max_length=500000)
     sha256: str | None = Field(default=None, max_length=64)
 
 
@@ -3068,7 +3068,16 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         ):
             raise HTTPException(409, "backup_held_for_review")
         try:
-            return runtime.sqlite.export_encrypted_backup()
+            records = runtime.notes_store.export_records()
+            tasks = [
+                task.model_dump(mode="json")
+                for task in runtime.orchestrator.tasks.values()
+            ]
+            return runtime.sqlite.export_encrypted_backup(
+                notes=records["notes"],
+                conversations=records["conversations"],
+                tasks=tasks,
+            )
         except SQLiteIntegrityError as exc:
             raise HTTPException(500, str(exc)) from exc
 
@@ -3076,7 +3085,28 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def api_state_restore(req: StateRestoreRequest, request: Request) -> dict[str, Any]:
         app.state.require_owner(request, require_fresh_reauth=True)
         try:
-            return runtime.sqlite.restore_encrypted_backup(req.backup_blob, req.sha256)
+            restored = runtime.sqlite.restore_encrypted_backup(req.backup_blob, req.sha256)
+            notes = restored.pop("notes", [])
+            conversations = restored.pop("conversations", [])
+            tasks = restored.pop("tasks", [])
+            try:
+                note_counts = runtime.notes_store.restore_records(notes, conversations)
+            except ValueError as exc:
+                raise SQLiteIntegrityError(str(exc)) from exc
+            restored.update(note_counts)
+            restored_tasks = 0
+            for item in tasks:
+                try:
+                    task = TaskSession.model_validate(item)
+                except Exception as exc:
+                    raise SQLiteIntegrityError("invalid_backup_tasks") from exc
+                if task.task_id not in runtime.orchestrator.tasks:
+                    runtime.orchestrator.tasks[task.task_id] = task
+                    restored_tasks += 1
+            if restored_tasks:
+                persist_state()
+            restored["restored_tasks"] = restored_tasks
+            return restored
         except SQLiteIntegrityError as exc:
             runtime.audit.record(
                 session_id="state",

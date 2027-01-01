@@ -334,3 +334,34 @@ class NotesAndConversationsStore:
             "turns": turns,
             "turn_count": len(turns),
         }
+
+    @_read
+    def export_records(self) -> dict[str, list[dict[str, Any]]]:
+        return {
+            "notes": [dict(note) for note in self._notes.values()],
+            "conversations": [dict(conv) for conv in self._conversations.values()],
+        }
+
+    @_transaction
+    def restore_records(
+        self,
+        notes: list[dict[str, Any]],
+        conversations: list[dict[str, Any]],
+    ) -> dict[str, int]:
+        restored_notes = 0
+        restored_conversations = 0
+        for note in notes:
+            if not isinstance(note, dict) or not note.get("note_id") or not note.get("account_id"):
+                raise ValueError("invalid_backup_notes")
+            note_id = str(note["note_id"])
+            if note_id not in self._notes:
+                self._notes[note_id] = dict(note)
+                restored_notes += 1
+        for conv in conversations:
+            if not isinstance(conv, dict) or not conv.get("conversation_id") or not conv.get("account_id"):
+                raise ValueError("invalid_backup_conversations")
+            conversation_id = str(conv["conversation_id"])
+            if conversation_id not in self._conversations:
+                self._conversations[conversation_id] = dict(conv)
+                restored_conversations += 1
+        return {"restored_notes": restored_notes, "restored_conversations": restored_conversations}

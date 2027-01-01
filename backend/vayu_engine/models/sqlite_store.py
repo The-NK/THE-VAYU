@@ -54,7 +54,8 @@ class SQLiteDurableStore:
     """Durable WAL SQLite store for migrations, idempotency, approvals, schedules, and notifications."""
 
     SCHEMA_VERSION = 2
-    SUPPORTED_BACKUP_SCHEMAS = frozenset({1, 2})
+    BACKUP_SCHEMA_VERSION = 3
+    SUPPORTED_BACKUP_SCHEMAS = frozenset({1, 2, 3})
 
     def __init__(self, db_path: Path, fernet: Fernet) -> None:
         self.db_path = db_path
@@ -613,15 +614,24 @@ class SQLiteDurableStore:
         return [dict(r) for r in rows]
 
     # --- Encrypted Backup & Isolated Restore ---
-    def export_encrypted_backup(self) -> dict[str, Any]:
+    def export_encrypted_backup(
+        self,
+        *,
+        notes: list[dict[str, Any]] | None = None,
+        conversations: list[dict[str, Any]] | None = None,
+        tasks: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
         if not self.verify_integrity():
             raise SQLiteIntegrityError("sqlite_integrity_check_failed")
         with self._connect() as conn:
             data = {
-                "schema_version": self.SCHEMA_VERSION,
+                "schema_version": self.BACKUP_SCHEMA_VERSION,
                 "exported_at": _now_iso(),
                 "schedules": [dict(r) for r in conn.execute("SELECT * FROM schedules").fetchall()],
                 "notifications": [dict(r) for r in conn.execute("SELECT * FROM notifications").fetchall()],
+                "notes": list(notes or []),
+                "conversations": list(conversations or []),
+                "tasks": list(tasks or []),
                 "contains_secrets": False,
             }
         raw = json.dumps(data, sort_keys=True).encode()
@@ -630,9 +640,9 @@ class SQLiteDurableStore:
             "backup_blob": token,
             "sha256": hashlib.sha256(raw).hexdigest(),
             "contains_secrets": False,
-            "contents": ["schedules", "notifications"],
+            "contents": ["schedules", "notifications", "notes", "conversations", "tasks"],
             "retention": "kept until the owner deletes the backup blob",
-            "schema_version": self.SCHEMA_VERSION,
+            "schema_version": self.BACKUP_SCHEMA_VERSION,
         }
 
     def restore_encrypted_backup(self, backup_blob: str, expected_sha256: str | None = None) -> dict[str, Any]:
@@ -663,8 +673,19 @@ class SQLiteDurableStore:
         for item in schedules:
             if not isinstance(item, dict) or not required.issubset(item):
                 raise SQLiteIntegrityError("invalid_backup_schema")
+        notes = data.get("notes", [])
+        conversations = data.get("conversations", [])
+        tasks = data.get("tasks", [])
+        notifications = data.get("notifications", [])
+        if data.get("schema_version") == self.BACKUP_SCHEMA_VERSION and not all(
+            isinstance(section, list) for section in (notes, conversations, tasks, notifications)
+        ):
+            raise SQLiteIntegrityError("invalid_backup_schema")
         restored_s = 0
-        with self._connect() as conn:
+        restored_n = 0
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
             for s in schedules:
                 conn.execute(
                     """INSERT OR IGNORE INTO schedules
@@ -677,5 +698,40 @@ class SQLiteDurableStore:
                     ),
                 )
                 restored_s += 1
+            if isinstance(notifications, list):
+                for item in notifications:
+                    if not isinstance(item, dict) or not item.get("notification_id"):
+                        raise SQLiteIntegrityError("invalid_backup_schema")
+                    conn.execute(
+                        """INSERT OR IGNORE INTO notifications
+                        (notification_id, account_id, dedup_key, severity, message, count, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                        (
+                            item["notification_id"],
+                            item["account_id"],
+                            item["dedup_key"],
+                            item["severity"],
+                            item["message"],
+                            item.get("count", 1),
+                            item["updated_at"],
+                        ),
+                    )
+                    restored_n += 1
             conn.commit()
-        return {"restored_schedules": restored_s, "sha256": actual_sha}
+        except SQLiteIntegrityError:
+            conn.rollback()
+            raise
+        except Exception as exc:
+            conn.rollback()
+            raise SQLiteIntegrityError("restore_interrupted") from exc
+        finally:
+            conn.close()
+        return {
+            "restored_schedules": restored_s,
+            "restored_notifications": restored_n,
+            "notes": notes if isinstance(notes, list) else [],
+            "conversations": conversations if isinstance(conversations, list) else [],
+            "tasks": tasks if isinstance(tasks, list) else [],
+            "sha256": actual_sha,
+            "schema_version": data.get("schema_version"),
+        }

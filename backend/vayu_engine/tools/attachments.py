@@ -116,6 +116,8 @@ def parse_attachment(
         _reject_zip_bomb(raw)
         raise AttachmentError("unsupported_content_type")
     if kind == "application/pdf":
+        if not raw.startswith(b"%PDF"):
+            raise AttachmentError("content_type_mismatch")
         try:
             extracted = extract_pdf_pages(raw)
         except RetrievalError as exc:

@@ -49,7 +49,7 @@ def test_backup_restore_keeps_schema_keys_and_account_bounds(tmp_path: Path, mon
         json={"title": "User slot", "timezone": "UTC", "interval_minutes": 30, "start_at_utc": "2026-12-30T11:00:00+00:00"},
     ).json()
     backup = owner.post("/state/backup").json()
-    assert backup["contents"] == ["schedules", "notifications"]
+    assert backup["contents"] == ["schedules", "notifications", "notes", "conversations", "tasks"]
     assert backup["retention"]
     assert backup["contains_secrets"] is False
     assert OWNER_KEY not in json.dumps(backup)
