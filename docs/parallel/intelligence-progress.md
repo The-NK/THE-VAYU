@@ -1483,11 +1483,19 @@ Tested source SHA: 9f8fcb2f92f5e38def5cd4185eb10a0cf6e72f2e. Verification: ruff 
 
 CE-043 and CE-048 stay open because the fixture answers said the page was not opened. BX-096 stays open until an authorized live provider key is available. BX-118 still needs recalculation in a compatible spreadsheet. BX-144 stays open for a release secret scan. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 173
+
+A simulated quota exhaustion stayed distinct from a rate limit. Credential checks and the router classified auth, entitlement, timeout, unavailable, and malformed failures. The spend preview estimated the cost and started no paid call. Two concurrent reservations kept one hold and refused the other. A repeated research query hit the same account cache and missed for the other account. A missing cell and a nonnumeric cell were counted. The chart kept both labels, the INR unit, and the plotted values. Two kilometers converted to 2000 meters, the product was 6000, and division by zero was refused.
+
+Tested source SHA: f5533c5a3483df553371ac63b54a151de5dd77ac. Verification: ruff clean; pytest **920 passed**; contract check 1125/1125 and 280/280. Pytest digest `449d34617784ed92b177908d681a695fa4db5a3af2ebf76f3f72a28e373a6631`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1037, IMPLEMENTED_NOT_VERIFIED 1310, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-066 stays open because the workbook export does not yet emit relative references or a zero-division formula. CE-067 stays open for date and Telugu label checks. CE-043 and CE-048 stay open because the fixture answers said the page was not opened. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `9f8fcb2f92f5e38def5cd4185eb10a0cf6e72f2e`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `f5533c5a3483df553371ac63b54a151de5dd77ac`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
