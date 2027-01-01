@@ -373,6 +373,7 @@ class WorkflowBriefRequest(BaseModel):
     relative_path: str = Field(min_length=1, max_length=120)
     test_fixture: str | None = Field(default=None, max_length=40)
     halt_after_research: StrictBool = False
+    halt_during_render: StrictBool = False
 
 
 class WorkflowResumeRequest(BaseModel):
@@ -2315,6 +2316,26 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(503, "workflow_recovery_required")
         runtime.workflows.save(app.state.workflow_records)
 
+    def _redact_brief_text(text: str) -> str:
+        return re.sub(
+            r"sk-[A-Za-z0-9_\-]{8,}|AIza[A-Za-z0-9_\-]{10,}|Bearer\s+\S{12,}",
+            "[redacted]",
+            text or "",
+        )
+
+    def _brief_sections(record: dict[str, Any]) -> list[dict[str, str]]:
+        rows = ["Source|Claim"]
+        for item in record.get("evidence_rows") or []:
+            title = _redact_brief_text(str(item.get("title") or "Source")).replace("|", "/")
+            claim = _redact_brief_text(str(item.get("snippet") or "")).replace("|", "/")
+            rows.append(f"{title}|{claim[:120]}")
+        sources = "\n".join(record.get("citations") or []) or "No source URL was retained."
+        return [
+            {"heading": "Answer", "body": _redact_brief_text(record.get("answer") or "No cited answer.")},
+            {"heading": "Table", "body": "\n".join(rows)},
+            {"heading": "Sources", "body": sources},
+        ]
+
     def _run_brief(record: dict[str, Any], *, test_fixture: str | None, halt_after_research: bool) -> dict[str, Any]:
         account = record["account_id"]
         if not record.get("research_complete"):
@@ -2339,6 +2360,15 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             ]
             record["citations"] = citations
             record["answer"] = (result.get("answer") or {}).get("text") or ""
+            record["evidence_rows"] = [
+                {
+                    "title": str(item.get("title") or "Source"),
+                    "snippet": str(item.get("snippet") or ""),
+                    "url": str(item.get("url") or ""),
+                }
+                for item in result.get("evidence") or []
+                if not item.get("quarantined")
+            ]
             record["research_complete"] = True
             record["network_stopped"] = False
         if halt_after_research:
@@ -2353,19 +2383,52 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         if not runtime.memory.permission_granted("files.sandbox", account):
             raise HTTPException(403, "permission_required")
         sandbox = runtime.tools.sandbox_for_account(account)
-        exported = export_pdf(
-            sandbox,
-            relative_path=record["relative_path"],
-            title="Research brief",
-            sections=[{"heading": "Answer", "body": record.get("answer") or "No cited answer."}],
-            citations=record.get("citations") or [],
-        )
+        cancel_key = (account, record["relative_path"])
+        if record.get("halt_during_render"):
+            runtime.export_cancels.add(cancel_key)
+
+        def cancelled() -> bool:
+            return cancel_key in runtime.export_cancels
+
+        try:
+            exported = export_pdf(
+                sandbox,
+                relative_path=record["relative_path"],
+                title="Research brief",
+                sections=_brief_sections(record),
+                citations=_redact_brief_text("\n".join(record.get("citations") or [])).splitlines(),
+                cancel_check=cancelled,
+            )
+        except ValueError as exc:
+            runtime.export_cancels.discard(cancel_key)
+            if str(exc) == "export_cancelled":
+                record["status"] = "interrupted"
+                record["artifact"] = None
+                record["export_count"] = 0
+                record["render_stopped"] = True
+                _save_workflows()
+                return dict(record)
+            raise
+        runtime.export_cancels.discard(cancel_key)
         record["artifact"] = exported
         record["export_count"] = 1
         record["status"] = "completed"
         record["network_stopped"] = False
+        record["render_stopped"] = False
         _save_workflows()
         return dict(record)
+
+    @app.post("/workflows/brief/preview")
+    def api_preview_brief(req: WorkflowBriefRequest, request: Request) -> dict[str, Any]:
+        req_account(request)
+        return {
+            "dispatched": False,
+            "written": False,
+            "query": req.query,
+            "relative_path": req.relative_path,
+            "sections": ["Answer", "Table", "Sources"],
+            "explanation": "Preview only. No research PDF was written and page geometry is not claimed.",
+        }
 
     @app.post("/workflows/brief")
     def api_start_brief(req: WorkflowBriefRequest, request: Request) -> dict[str, Any]:
@@ -2383,8 +2446,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "export_count": 0,
             "citations": [],
             "answer": "",
+            "evidence_rows": [],
             "artifact": None,
             "network_stopped": False,
+            "halt_during_render": req.halt_during_render,
+            "render_stopped": False,
         }
         app.state.workflow_records[workflow_id] = record
         return _run_brief(
@@ -2402,6 +2468,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(404, "workflow_not_found")
         if record.get("status") == "completed":
             return dict(record)
+        record["halt_during_render"] = False
         return _run_brief(record, test_fixture=req.test_fixture, halt_after_research=False)
 
     @app.post("/artifacts/export/cancel")

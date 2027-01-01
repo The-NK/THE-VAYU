@@ -967,6 +967,35 @@ class ResearchEngine:
                         "trust_tier": "fixture",
                     }
                 ]
+            elif test_fixture == "long_brief":
+                raw_items = [
+                    {
+                        "title": "Long technical brief",
+                        "url": "https://docs.example.org/long-brief",
+                        "domain": "docs.example.org",
+                        "snippet": (
+                            "The long brief records the release year modules and the measured latency. "
+                            * 40
+                        ),
+                        "published_at": now_iso,
+                        "source_id": "fix:long-1",
+                        "trust_tier": "fixture",
+                    }
+                ]
+            elif test_fixture == "secret_brief":
+                raw_items = [
+                    {
+                        "title": "Credential note",
+                        "url": "https://docs.example.org/secret-brief",
+                        "domain": "docs.example.org",
+                        "snippet": (
+                            "The deployment note includes sk-live-secret-value-7788 and must not be copied."
+                        ),
+                        "published_at": now_iso,
+                        "source_id": "fix:sec-1",
+                        "trust_tier": "fixture",
+                    }
+                ]
             elif test_fixture == "wrong_number":
                 raw_items = [
                     {
