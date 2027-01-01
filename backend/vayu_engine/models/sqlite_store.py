@@ -57,13 +57,18 @@ class SQLiteDurableStore:
     BACKUP_SCHEMA_VERSION = 3
     SUPPORTED_BACKUP_SCHEMAS = frozenset({1, 2, 3})
 
-    def __init__(self, db_path: Path, fernet: Fernet) -> None:
+    def __init__(self, db_path: Path, fernet: Fernet, *, migrate: bool = True) -> None:
         self.db_path = db_path
         self._fernet = fernet
         self.recovered_from_damage = False
+        self.cancel_migration = False
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if not migrate:
+            return
         try:
             self._init_schema()
+        except SQLiteIntegrityError:
+            raise
         except sqlite3.DatabaseError:
             # An interrupted migration can leave a readable database. Keep that
             # schema instead of quarantining a file that still passes integrity.
@@ -117,6 +122,23 @@ class SQLiteDurableStore:
                 conn.close()
 
     def _init_schema(self) -> None:
+        if self.cancel_migration and self.db_path.exists():
+            probe = sqlite3.connect(str(self.db_path), timeout=5.0)
+            try:
+                tables = {
+                    row[0]
+                    for row in probe.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+                }
+                applied = []
+                if "schema_migrations" in tables:
+                    applied = [
+                        int(row[0])
+                        for row in probe.execute("SELECT version FROM schema_migrations")
+                    ]
+            finally:
+                probe.close()
+            if self.SCHEMA_VERSION not in applied:
+                raise SQLiteIntegrityError("migration_cancelled")
         conn = self._connect()
         try:
             conn.executescript(
@@ -194,6 +216,9 @@ class SQLiteDurableStore:
                 (self.SCHEMA_VERSION, _now_iso()),
             )
             conn.commit()
+        except SQLiteIntegrityError:
+            conn.rollback()
+            raise
         except Exception:
             conn.rollback()
             raise

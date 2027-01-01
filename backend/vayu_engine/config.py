@@ -40,6 +40,7 @@ class VayuConfig:
         "tauri://localhost",
         "http://tauri.localhost",
     )
+    migrate_on_start: bool = True
     batch_confirmation_threshold: int = 5
     voice_latency_budget_ms: int = 450
     llm_provider: str = "deterministic_local"

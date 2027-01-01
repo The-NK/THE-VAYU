@@ -738,6 +738,11 @@ class StateRestoreRequest(BaseModel):
     sha256: str | None = Field(default=None, max_length=64)
 
 
+class MigrationApplyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    cancel: StrictBool = False
+
+
 class AnalyzeDocumentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     filename: str = Field(min_length=1, max_length=120)
@@ -869,7 +874,11 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     retriever = PublicSourceRetriever()
     research = ResearchEngine(vault=vault, retriever=retriever)
     skills = SkillRegistry()
-    sqlite = SQLiteDurableStore(cfg.data_dir / "vayu_state.db", memory._fernet)
+    sqlite = SQLiteDurableStore(
+        cfg.data_dir / "vayu_state.db",
+        memory._fernet,
+        migrate=cfg.migrate_on_start,
+    )
     orchestrator.durable_store = sqlite
     file_ops = BulkFileOperationManager(memory._fernet)
     return VayuRuntime(
@@ -3459,6 +3468,73 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 "structured_long_form": req.length == "long",
             },
             "note": "Text concept only — no image/video provider invoked.",
+        }
+
+    @app.post("/state/backup/preview")
+    def api_state_backup_preview(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        records = runtime.notes_store.export_records()
+        tasks = [task for task in runtime.orchestrator.tasks.values()]
+        return {
+            "operation": "backup",
+            "dispatched": False,
+            "mutated": False,
+            "claims_integrity_valid": False,
+            "note_count": len(records["notes"]),
+            "task_count": len(tasks),
+            "sqlite_integrity_ok": runtime.sqlite.verify_integrity(),
+            "schema_version": runtime.sqlite.migration_status()["schema_version"],
+            "explanation": "Preview only. No backup blob was written.",
+        }
+
+    @app.post("/state/restore/preview")
+    def api_state_restore_preview(req: StateRestoreRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        before = [row["title"] for row in runtime.sqlite.list_schedules(account_id="owner")]
+        try:
+            raw = runtime.sqlite._fernet.decrypt(req.backup_blob.encode("ascii"))
+        except Exception as exc:
+            raise HTTPException(422, "invalid_backup_token") from exc
+        if req.sha256 and hashlib.sha256(raw).hexdigest() != req.sha256:
+            raise HTTPException(422, "backup_sha256_mismatch")
+        payload = json.loads(raw.decode("utf-8"))
+        after = [row["title"] for row in runtime.sqlite.list_schedules(account_id="owner")]
+        return {
+            "operation": "restore",
+            "dispatched": False,
+            "mutated": before != after,
+            "claims_integrity_valid": False,
+            "schema_version": payload.get("schema_version"),
+            "note_count": len(payload.get("notes") or []),
+            "task_count": len(payload.get("tasks") or []),
+            "explanation": "Preview only. The current database was not restored.",
+        }
+
+    @app.post("/state/migration/apply")
+    def api_state_migration_apply(req: MigrationApplyRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        before = runtime.sqlite.migration_status()["applied_versions"]
+        runtime.sqlite.cancel_migration = req.cancel
+        try:
+            runtime.sqlite._init_schema()
+        except SQLiteIntegrityError as exc:
+            runtime.sqlite.cancel_migration = False
+            status = runtime.sqlite.migration_status()
+            return {
+                "cancelled": True,
+                "reason": str(exc),
+                "schema_version": status["applied_versions"][-1],
+                "applied_versions": status["applied_versions"],
+                "unchanged": status["applied_versions"] == before,
+                "integrity_ok": runtime.sqlite.verify_integrity(),
+            }
+        runtime.sqlite.cancel_migration = False
+        status = runtime.sqlite.migration_status()
+        return {
+            "cancelled": False,
+            "schema_version": status["schema_version"],
+            "applied_versions": status["applied_versions"],
+            "integrity_ok": runtime.sqlite.verify_integrity(),
         }
 
     @app.post("/state/backup")
