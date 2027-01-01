@@ -4,10 +4,10 @@ The owner asked to convert the native-product work into evidence-backed requirem
 
 - Branch: `cursor/native-product-agent-a-be14`
 - PR: https://github.com/The-NK/THE-VAYU/pull/10
-- Product head: `e566dc823bc2f648a99d701b1283d70a18440a93`
+- Product head: `3cb1ab9b3b6979429d6812240166cd6cebd91a79`
 - Baseline: `7c0bd66ae6c87080b49ca365dbe84042b0dd7a89`
 
-This wave finished task-card actions, floating-orb controls, palette Stop, localized App notices, Android user-facing controls, and a hidden place-restore show guard. Session-state passed 26. Voice gates passed 58. Security-client passed 45. Cargo passed 58 with 38 ignored. Android unit tests passed 162 with 1 skip. Diamond passed on the rebuilt 8080 client, bundle `index-D_Nx33wc.js`. Seventeen Agent A ledger rows moved from `NOT_RUN` to `IMPLEMENTED_NOT_VERIFIED` with browser or stand-in evidence. No row is marked verified. Agent C acceptance is not claimed. Hardware blockers were not re-probed.
+This wave finished task-card actions, floating-orb controls, palette Stop, localized App notices, Android user-facing controls, Android status banners, memory and owner-vault labels, and two Windows overlay restore guards. Session-state passed 27 after one first-case 5000 ms timeout; the timeout was not raised. Voice gates passed 58. Security-client passed 45. Cargo passed 59 with 38 ignored on `ac288a5`. Android unit tests passed 163 with 1 skip on `fde08a8`. Diamond passed on the rebuilt 8080 client, bundle `index-CU_yeMhi.js`. Seventeen Agent A ledger rows remain `IMPLEMENTED_NOT_VERIFIED` with browser or stand-in evidence. No row is marked verified. Agent C acceptance is not claimed. Hardware blockers were not re-probed. After an environment reset, Cargo and the Android SDK were not present for a post-reset rerun.
 
 Next packages are in `internal/agent-a-module-backlog.md`. Do not replace the installed app, enable wake, or install the APK.
 

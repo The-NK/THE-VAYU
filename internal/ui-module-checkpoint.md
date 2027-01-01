@@ -101,3 +101,5 @@ On `cursor/premium-ui-a11y-be14` in `C:\agent\worktrees\a-ui-be14`, rerun `npm r
 Coordinator continuation: U12 `1b57cc82bc7e5d6f734bc30c7f7a5c06fd9063a0` moved remaining composer and history labels. U13 `432bd734464ae3e7471192bd40dc88dd6a3e20f6` moved remaining onboarding copy. U14 `15d816a869fde44995334676292ccb8dc48c1bb6` moved native orb chrome labels. Session-state passed 22. Diamond passed on the rebuilt 8080 client.
 
 Accelerator `e566dc823bc2f648a99d701b1283d70a18440a93`: task-card actions, in-page and native orb state labels, palette chrome, and App notices follow the display catalog. Stop stays available while a request is in flight. Session-state passed 26. Diamond passed on the rebuilt 8080 client, bundle `index-D_Nx33wc.js`. No row is marked verified.
+
+Accelerator `8135a00` and `3cb1ab9b3b6979429d6812240166cd6cebd91a79`: memory, permission, PC-control, phone-pairing, owner-vault, reminder, idea, and mode-help labels follow the display catalog. Session-state passed 27 after one first-case 5000 ms timeout. The timeout was not raised. Diamond passed on the rebuilt 8080 client, bundle `index-CU_yeMhi.js`.

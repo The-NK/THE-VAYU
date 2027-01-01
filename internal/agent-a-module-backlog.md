@@ -1,6 +1,6 @@
 # Agent A module backlog
 
-Base: `0d4115d51b8c6ddfb092f4f061d6ae1c899c0833`. PR #10. Release stays **NOT READY**. Central AX ledger, historical ledgers, and `docs/parallel/native-ledger.csv` stay unchanged. No row is marked verified by this backlog.
+Base: `0d4115d51b8c6ddfb092f4f061d6ae1c899c0833`. PR #10. Release stays **NOT READY**. Central AX ledger and historical ledgers stay unchanged. `docs/parallel/native-ledger.csv` records accelerator evidence. No row is marked verified by this backlog.
 
 ## Ledger reconciliation
 
@@ -137,12 +137,19 @@ Completed on `e566dc8`:
 - V12: voice inspection found no remaining voice-owned English that skipped the existing voice catalog. Voice gates passed 58. Wake stayed off.
 - S15: security-client passed 45. No product change.
 
+Completed after `e566dc8`:
+
+- A15 `fde08a8`: Android banners and overlay chrome follow the display catalog. Unit tests: 163 tests, 0 failures, 1 skipped.
+- U18 `8135a00`: memory, permission, PC-control, and phone-pairing labels. Session-state passed 27.
+- W16 `ac288a5`: failed always-on-top restore rolls visibility back. Cargo: 59 passed, 0 failed, 38 ignored.
+- U19 `3cb1ab9`: owner-vault and remaining assistant labels. Diamond passed, bundle `index-CU_yeMhi.js`.
+
 ## Next packages
 
-Continue these after the accelerator wave. Hardware blockers stay recorded and are not re-probed.
+Continue these after the later accelerator commits. Hardware blockers stay recorded and are not re-probed.
 
 | ID | Module | Product change | Test criterion | Evidence destination |
 | --- | --- | --- | --- | --- |
-| A15 | Android lifecycle | Map remaining ViewModel status banners through the display catalog at the UI boundary. Keep the English strings that unit tests assert. Keep the AT-306 finding. Do not install the APK. | `android\gradlew.bat testDebugUnitTest --rerun-tasks`. Preserve 162 tests, 0 failures, 1 skip unless new coverage replaces that count. | `internal/android-module-checkpoint.md` |
-| U18 | UI and accessibility | Inspect remaining settings and memory English after the task, orb, palette, and notice catalog. Change code only for a remaining user-facing string. | `npm run typecheck` and `desktop/session_state.mjs` with Edge. Do not raise the 5000 ms timeout. | `internal/ui-module-checkpoint.md` |
-| W16 | Windows runtime | Inspect the next hardware-independent native defect after the failed place-restore show guard. Do not claim a native-window observation. | `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop`. Keep `live_9` at 100 ms. | `internal/windows-module-checkpoint.md` |
+| A16 | Android lifecycle | Inspect the next hardware-independent Android defect after banner mapping. Keep the AT-306 finding. Do not install the APK. | `android\gradlew.bat testDebugUnitTest --rerun-tasks` when the Android SDK is present. Preserve 163 tests, 0 failures, 1 skip unless new coverage replaces that count. | `internal/android-module-checkpoint.md` |
+| U20 | UI and accessibility | Inspect remaining user-facing English after the owner-vault catalog, including native tray labels if they can follow display language without a native observation claim. | `npm run typecheck` and `desktop/session_state.mjs` with Edge. Do not raise the 5000 ms timeout. | `internal/ui-module-checkpoint.md` |
+| W17 | Windows runtime | Inspect the next hardware-independent native defect after the always-on-top restore guard. Do not claim a native-window observation. | `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop` when Cargo and the MSVC linker are present. Keep `live_9` at 100 ms. | `internal/windows-module-checkpoint.md` |

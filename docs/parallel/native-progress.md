@@ -277,13 +277,18 @@ Remaining hardware-independent work includes task-card actions other than Approv
 
 ## Accelerator wave after `7c0bd66`
 
-Product head `e566dc823bc2f648a99d701b1283d70a18440a93`.
+Product head `3cb1ab9b3b6979429d6812240166cd6cebd91a79`.
 
 - Task cards: Run in Agent mode, Cancel, Approve plan, Verify current state, Put windows back, and Stop now work from the conversation card. Stop stays available while another request is in flight and posts `/tasks/{id}/cancel`. Listening Stop still does not cancel a running task.
 - Floating orb: in-page and native state names follow the display catalog. The in-page orb offers Stop while thinking, planning, or executing. Native Stop while a command is in flight now posts cancel.
 - Palette and App notices: chrome, disconnect confirmation, mode notices, and remaining App notices follow the display catalog. English labels used by current tests stay the same.
 - Android: user-facing Compose controls follow `UiCopy` for `en`, `en-XA`, and `ar-XA`. Display language is selectable on Safety. ViewModel status and banner assertions stay English. Device observation remains blocked.
 - Windows: a failed hidden place restore no longer shows the orb. Cargo: 58 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed.
-- Checks: typecheck passed. Session-state passed 26. Voice gates passed 58. Security-client passed 45. Android unit tests: 162 tests, 0 failures, 1 skipped. Diamond passed on the rebuilt 8080 client, bundle `index-D_Nx33wc.js`.
-- Ledger: 17 Agent A rows moved from `NOT_RUN` to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1353 `NOT_RUN`, 25 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. AT-013 stays `NOT_RUN` because screen-reader evidence was not collected. AT-041 and AT-042 stay `NOT_RUN` because the native orb window was not observed.
+- Android banners `fde08a8`: ViewModel and policy strings stay English. Command, pairing, safety, and floating-orb surfaces show the chosen display locale. Unit tests: 163 tests, 0 failures, 1 skipped. APK was not installed.
+- Memory, PC control, and phone pairing `8135a00`: remaining labels follow the display catalog. Session-state passed 27, including memory labels restored to English. Diamond scanned memory.
+- Windows `ac288a5`: a failed always-on-top restore is treated as an overlay restore failure. Cargo: 59 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed. AT-044 stays `NOT_RUN`.
+- Owner vault and remaining assistant chrome `3cb1ab9`: owner-vault, reminder, idea, and mode-help labels follow the display catalog. English labels used by current tests stay the same. Typecheck passed. Session-state first run hit the 5000 ms first-case timeout; the immediate rerun passed 27. The timeout was not raised. Voice gates passed 58. Security-client passed 45. Diamond passed on the rebuilt 8080 client, bundle `index-CU_yeMhi.js`. The owner vault itself was not opened in Diamond.
+- Checks on the first accelerator commit remain: session-state 26, Cargo 58, Android 162. Later commits supersede those counts where noted above.
+- Ledger: 17 Agent A rows remain `IMPLEMENTED_NOT_VERIFIED`. Agent A has 1353 `NOT_RUN`, 25 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. AT-013 stays `NOT_RUN` because screen-reader evidence was not collected. AT-041 and AT-042 stay `NOT_RUN` because the native orb window was not observed.
+- After an environment reset, Cargo and the Android SDK were absent, so those suites were not rerun on `3cb1ab9`. The product changes after `ac288a5` and `fde08a8` are desktop catalog changes.
 - Research cancel still needs Agent B. `/research/query` still returns the research id only when the request finishes. Agent C acceptance is not claimed. Release stays **NOT READY**.
