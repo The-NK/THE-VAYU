@@ -177,7 +177,7 @@ class ReminderRequest(Input):
 
 class PlanTaskInput(Input):
     title: str = Field(min_length=1, max_length=120)
-    duration_minutes: int = Field(default=30, ge=1, le=1440)
+    duration_minutes: int | None = Field(default=None, ge=1, le=1440)
     depends_on: list[str] = Field(default_factory=list, max_length=8)
     date: str | None = Field(default=None, max_length=32)
     decision: str | None = Field(default=None, max_length=120)
@@ -3116,9 +3116,21 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             for event in owned_events:
                 if str(event.get("when", "")).startswith(date):
                     conflicts.append({"date": date, "event_id": event["event_id"], "title": event["title"]})
-        total = sum(task["duration_minutes"] for task in task_rows)
+        unknown_durations = [
+            task["title"] for task in task_rows if task["duration_minutes"] is None
+        ]
+        known_durations = [
+            task["duration_minutes"]
+            for task in task_rows
+            if task["duration_minutes"] is not None
+        ]
+        total = None if unknown_durations else sum(known_durations)
         alternative = None
-        if req.constraint_minutes is not None and total > req.constraint_minutes:
+        if (
+            req.constraint_minutes is not None
+            and total is not None
+            and total > req.constraint_minutes
+        ):
             alternative = "Shorten the plan or move lower priority tasks past the constraint."
         reminder_id = None
         if req.authorize_reminder and not conflicts and dates:
@@ -3151,9 +3163,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 {"task_id": task["task_id"], "depends_on": task["depends_on"]} for task in task_rows
             ],
             "materials": req.materials,
-            "unknowns": [],
-            "assumptions": ["Durations are estimates supplied with the plan."],
+            "unknowns": [f"{title} duration was not measured" for title in unknown_durations],
+            "assumptions": (
+                ["No measured duration was supplied. No minute total was invented."]
+                if unknown_durations
+                else ["Durations are estimates supplied with the plan."]
+            ),
             "estimated_minutes": total,
+            "duration_complete": not unknown_durations,
             "conflicts": conflicts,
             "review_required": bool(conflicts),
             "alternative": alternative,

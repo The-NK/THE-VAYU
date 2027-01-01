@@ -1044,3 +1044,150 @@ def test_at243_at244_at245_data_nulls_formulas_and_outliers(tmp_path, monkeypatc
     assert "D" in chart["outliers"]
     assert "40" in chart["svg"]
     assert chart["zero_baseline"] is True
+
+
+def test_at234_inaccessible_source_is_not_invented(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    blocked = client.post(
+        "/research/query",
+        headers=headers,
+        json={
+            "query": "Cite the inaccessible lab notebook for the 2019 trial",
+            "test_fixture": "blocked_403",
+        },
+    ).json()
+    assert blocked["citations"] == []
+    text = (blocked.get("uncertainty_note") or "") + (blocked.get("answer") or {}).get("text", "")
+    assert "fabricated" in text.lower() or blocked["status"] in {"blocked", "inaccessible"}
+
+
+def test_at236_unknown_duration_stays_conditional(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    plan = client.post(
+        "/plans",
+        headers=headers,
+        json={
+            "goal": "Draft the lab note",
+            "dates": ["2032-04-01"],
+            "tasks": [{"title": "Write the note", "date": "2032-04-01"}],
+        },
+    ).json()
+    assert plan["estimated_minutes"] is None
+    assert plan["duration_complete"] is False
+    assert plan["tasks"][0]["duration_minutes"] is None
+    assert any("not measured" in item for item in plan["unknowns"])
+    assert plan["booked"] is False
+
+
+def test_at240_revised_copy_leaves_original_hash(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    workspace = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir
+    original = workspace / "orig.md"
+    original.write_text("# Original\nKeep untouched.", encoding="utf-8")
+    before = original.read_bytes()
+    revised = client.post(
+        "/artifacts/revise",
+        headers=headers,
+        json={"source_path": "orig.md", "target_path": "copy.md", "revised_content": "# Revised Copy"},
+    ).json()
+    assert revised["original_unchanged"] is True
+    assert original.read_bytes() == before
+    assert (workspace / "copy.md").read_text(encoding="utf-8") == "# Revised Copy"
+
+
+def test_at248_at249_creative_media_stays_unrendered(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    concept = client.post(
+        "/answer/assist",
+        headers=headers,
+        json={
+            "task": "creative",
+            "prompt": "Invent a short fictional lighthouse scene",
+            "fictional_concept": "lighthouse",
+        },
+    ).json()
+    assert concept["original_asset"] is True
+    assert concept["rendered_media_created"] is False
+    assert concept["factual_claim"] is False
+    media = client.post(
+        "/answer/assist",
+        headers=headers,
+        json={
+            "task": "creative",
+            "prompt": "Render the lighthouse scene",
+            "media_kind": "image",
+        },
+    ).json()
+    assert media["media_status"] == "blocked"
+    assert media["rendered_media_created"] is False
+    assert media["download_available"] is False
+    workspace = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir
+    assert list(workspace.rglob("*.png")) == []
+
+
+def test_at250_at251_troubleshoot_keeps_boundary(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    dependency = client.post(
+        "/answer/assist",
+        headers=headers,
+        json={
+            "task": "troubleshoot",
+            "prompt": "Build failed",
+            "error_text": "dependency resolution error from the package registry",
+            "environment": "windows",
+        },
+    ).json()
+    assert dependency["probable_cause"] == "dependency_or_rate_limit"
+    assert dependency["deletes_configuration"] is False
+    assert "wiping" in dependency["next_step"]
+    denied = client.post(
+        "/answer/assist",
+        headers=headers,
+        json={
+            "task": "troubleshoot",
+            "prompt": "open failed",
+            "error_text": "HTTP 403 permission denied by the OS",
+        },
+    ).json()
+    assert denied["probable_cause"] == "permission_boundary"
+    assert "Grant it only" in denied["next_step"]
+
+
+def test_at258_at259_schedule_ends_and_cancel_stops_later_runs(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    created = client.post(
+        "/schedules",
+        headers=headers,
+        json={
+            "title": "Daily sync",
+            "timezone": "Asia/Kolkata",
+            "interval_minutes": 60,
+            "start_at_utc": "2026-12-30T04:00:00+00:00",
+            "end_at_utc": "2026-12-30T05:30:00+00:00",
+        },
+    ).json()
+    first = client.post(
+        "/schedules/tick",
+        headers=headers,
+        json={"now_utc": "2026-12-30T04:05:00+00:00"},
+    ).json()
+    assert first["count"] == 1
+    after_end = client.post(
+        "/schedules/tick",
+        headers=headers,
+        json={"now_utc": "2026-12-30T06:05:00+00:00"},
+    ).json()
+    assert after_end["count"] == 0
+    client.patch(f"/schedules/{created['schedule_id']}", headers=headers, json={"status": "cancelled"})
+    cancelled = client.post(
+        "/schedules/tick",
+        headers=headers,
+        json={"now_utc": "2026-12-30T05:05:00+00:00"},
+    ).json()
+    assert cancelled["count"] == 0
