@@ -292,3 +292,7 @@ Product head `3cb1ab9b3b6979429d6812240166cd6cebd91a79`.
 - Ledger: 17 Agent A rows remain `IMPLEMENTED_NOT_VERIFIED`. Agent A has 1353 `NOT_RUN`, 25 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. AT-013 stays `NOT_RUN` because screen-reader evidence was not collected. AT-041 and AT-042 stay `NOT_RUN` because the native orb window was not observed.
 - After an environment reset, Cargo and the Android SDK were absent, so those suites were not rerun on `3cb1ab9`. The product changes after `ac288a5` and `fde08a8` are desktop catalog changes.
 - Research cancel still needs Agent B. `/research/query` still returns the research id only when the request finishes. Agent C acceptance is not claimed. Release stays **NOT READY**.
+
+## Nested virtualization rebuild pause
+
+Product head `c854c26bc2d1d5d8ddd2b382269887bd9fd5a0d4`. Mode changes wait for a safe boundary. Session-state passed 31. Security-client passed 45. Voice gates passed 58. Diamond passed, bundle `index-BGmcYfVg.js`. The ledger was not updated after this product commit. Agent A remains 1353 `NOT_RUN`, 25 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Cargo and Android unit tests were not rerun. The full pause record is `internal/agent-a-pause-checkpoint.md`.

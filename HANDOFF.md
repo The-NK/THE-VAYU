@@ -1,3 +1,24 @@
+# Agent A safe pause for nested virtualization rebuild · NOT READY
+
+The owner asked to stop and save a recoverable checkpoint before the environment is rebuilt for nested virtualization. Work stopped on the recovery branch. Nothing was merged and nothing was deployed. Release stays **NOT READY**.
+
+- Branch: `cursor/native-product-agent-a-be14`
+- PR: https://github.com/The-NK/THE-VAYU/pull/10
+- Product head: `c854c26bc2d1d5d8ddd2b382269887bd9fd5a0d4`
+- Last previously pushed head: `5389fb19f2d6545707adc8e9459722afbb0323a2`
+- Pause record: `internal/agent-a-pause-checkpoint.md`
+- Confirm the pause head with `git rev-parse HEAD` after this checkpoint commit is pushed.
+
+`c854c26` holds a mode change until the current task reaches a safe boundary, keeps a draft through an offline disconnect, shows the active mode in the composer, and keeps an unavailable mode visible with its reason. Typecheck passed. Session-state passed 31. Security-client passed 45. Voice gates passed 58. Wake stayed off. Diamond passed on `http://127.0.0.1:8080`, bundle `index-BGmcYfVg.js`. `desktop/dist` and regenerated screenshots were not committed.
+
+The native ledger was not updated after `c854c26`. `docs/parallel/native-ledger.csv` still has 2339 rows. Agent A leads 1380: 1353 `NOT_RUN`, 25 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`. No row is marked verified. Rows with new browser evidence that are still `NOT_RUN` are AT-017, AT-040, R12.04, R12.05, R12.07, and R12.08. Agent C acceptance is not claimed.
+
+Cargo was not rerun after the environment reset. The MSVC linker `link.exe` is absent. A GNU toolchain attempt did not link. Android unit tests were not rerun because the Android SDK is absent. The APK was not installed. Hardware blockers were not re-probed. No worker was running at pause.
+
+Resume only after the owner asks. Read `internal/agent-a-pause-checkpoint.md` first. Do not replace the installed app, enable wake, or install the APK.
+
+---
+
 # Agent A accelerator · NOT READY
 
 The owner asked to convert the native-product work into evidence-backed requirement progress. Work stayed on the recovery branch. Nothing was merged and nothing was deployed. Release stays **NOT READY**.
