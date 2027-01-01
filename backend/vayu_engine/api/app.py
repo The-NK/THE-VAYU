@@ -84,6 +84,8 @@ from vayu_engine.tools.data_analysis import analyze_csv, generate_svg_chart
 from vayu_engine.tools.documents import analyze_document, generate_artifact
 from vayu_engine.tools.exporters import (
     UNSUPPORTED_EXPORT_FORMATS,
+    bundled_font_assets,
+    export_multilingual_markdown,
     export_pdf,
     export_slides_html,
     export_xlsx,
@@ -407,6 +409,21 @@ class WorkflowChartRequest(BaseModel):
 
 
 class WorkflowChartResumeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workflow_id: str = Field(min_length=1, max_length=80)
+
+
+class WorkflowMultilingualRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    relative_path: str = Field(min_length=1, max_length=120)
+    title: str = Field(default="Language sample", max_length=80)
+    text: str = Field(min_length=1, max_length=4000)
+    format: str = Field(default="md", max_length=24)
+    font_url: str = Field(default="", max_length=300)
+    halt_during_font_load: StrictBool = False
+
+
+class WorkflowMultilingualResumeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     workflow_id: str = Field(min_length=1, max_length=80)
 
@@ -2727,6 +2744,114 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         record["halt_after_chart"] = False
         try:
             return _run_chart(record)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    def _run_multilingual(record: dict[str, Any]) -> dict[str, Any]:
+        if record.get("font_url"):
+            raise ValueError("font_source_unverified")
+        if record.get("format") not in {"", "md", "markdown"}:
+            raise ValueError("shaping_not_implemented")
+        if not record.get("fonts_checked"):
+            assets = bundled_font_assets()
+            record["font_assets"] = assets
+            record["font_load_calls"] = int(record.get("font_load_calls") or 0) + 1
+            record["fonts_checked"] = True
+        if record.get("halt_during_font_load"):
+            record["status"] = "fonts_checked"
+            record["artifact"] = None
+            record["export_count"] = 0
+            _save_workflows()
+            return dict(record)
+        if record.get("export_count"):
+            record["status"] = "completed" if not record.get("fallback") else "fallback"
+            _save_workflows()
+            return dict(record)
+        account = record["account_id"]
+        if not runtime.memory.permission_granted("files.sandbox", account):
+            raise HTTPException(403, "permission_required")
+        saved = record.get("font_assets") or {}
+        current = bundled_font_assets()
+        if [item["sha256"] for item in saved.get("fonts") or []] != [
+            item["sha256"] for item in current["fonts"]
+        ]:
+            raise ValueError("font_checkpoint_mismatch")
+        sandbox = runtime.tools.sandbox_for_account(account)
+        exported = export_multilingual_markdown(
+            sandbox,
+            relative_path=record["relative_path"],
+            title=record["title"],
+            text=record["text"],
+            font_assets=current,
+        )
+        record["artifact"] = exported
+        record["export_count"] = 1
+        record["fallback"] = exported["fallback"]
+        record["status"] = "fallback" if exported["fallback"] else "completed"
+        _save_workflows()
+        return dict(record)
+
+    @app.post("/workflows/multilingual/preview")
+    def api_preview_multilingual(req: WorkflowMultilingualRequest, request: Request) -> dict[str, Any]:
+        req_account(request)
+        return {
+            "dispatched": False,
+            "written": False,
+            "format": "md",
+            "shaping_claimed": False,
+            "pdf_written": False,
+            "relative_path": req.relative_path,
+            "explanation": (
+                "Preview only. Complex-script shaping is not implemented, "
+                "so the planned output is labeled UTF-8 Markdown. No file was written."
+            ),
+        }
+
+    @app.post("/workflows/multilingual")
+    def api_start_multilingual(req: WorkflowMultilingualRequest, request: Request) -> dict[str, Any]:
+        if not app.state.workflow_ok:
+            raise HTTPException(503, "workflow_recovery_required")
+        workflow_id = "wf_" + uuid.uuid4().hex[:16]
+        record = {
+            "workflow_id": workflow_id,
+            "account_id": req_account(request),
+            "kind": "multilingual",
+            "relative_path": req.relative_path,
+            "title": req.title,
+            "text": req.text,
+            "format": req.format.strip().lower(),
+            "font_url": req.font_url.strip(),
+            "halt_during_font_load": req.halt_during_font_load,
+            "fonts_checked": False,
+            "font_load_calls": 0,
+            "export_count": 0,
+            "artifact": None,
+            "status": "started",
+        }
+        app.state.workflow_records[workflow_id] = record
+        try:
+            return _run_multilingual(record)
+        except ValueError as exc:
+            record["status"] = "refused"
+            _save_workflows()
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/workflows/multilingual/resume")
+    def api_resume_multilingual(req: WorkflowMultilingualResumeRequest, request: Request) -> dict[str, Any]:
+        if not app.state.workflow_ok:
+            raise HTTPException(503, "workflow_recovery_required")
+        record = app.state.workflow_records.get(req.workflow_id)
+        if (
+            record is None
+            or record.get("account_id") != req_account(request)
+            or record.get("kind") != "multilingual"
+        ):
+            raise HTTPException(404, "workflow_not_found")
+        if record.get("status") in {"completed", "fallback"}:
+            return dict(record)
+        record["halt_during_font_load"] = False
+        try:
+            return _run_multilingual(record)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 

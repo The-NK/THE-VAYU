@@ -1312,3 +1312,84 @@ def share_document_copy(
         "original_unchanged": original == original_after,
         "copy_sha256": hashlib.sha256(dst_path.read_bytes()).hexdigest(),
     }
+
+
+def bundled_font_assets() -> dict[str, Any]:
+    """Return hashes for the shipped Noto fonts. This does not claim shaping."""
+    from vayu_engine.tools.pdf_fonts import FONT_DIR, FONT_FILES, load_fonts
+
+    license_path = FONT_DIR / "OFL.txt"
+    if not license_path.is_file():
+        raise ValueError("font_license_missing")
+    license_text = license_path.read_text(encoding="utf-8")
+    if "SIL OPEN FONT LICENSE" not in license_text:
+        raise ValueError("font_license_missing")
+    fonts = []
+    for name, path in FONT_FILES:
+        if not path.is_file():
+            raise ValueError("font_unavailable")
+        data = path.read_bytes()
+        fonts.append({"name": name, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)})
+    load_fonts()
+    return {
+        "license": "SIL Open Font License 1.1",
+        "fonts": fonts,
+        "shaping": "not_implemented",
+    }
+
+
+def missing_font_glyphs(text: str) -> list[str]:
+    return sorted({char for char in text if not char.isspace() and font_for(char) is None})
+
+
+def export_multilingual_markdown(
+    sandbox: SandboxExecutor,
+    *,
+    relative_path: str,
+    title: str,
+    text: str,
+    font_assets: dict[str, Any],
+) -> dict[str, Any]:
+    """Write labeled UTF-8 Markdown. Complex-script shaping is not claimed."""
+    rel = relative_path.strip()
+    if not rel.lower().endswith(".md"):
+        rel = f"{rel}.md"
+    target = sandbox.resolve_safe_path(rel)
+    missing = missing_font_glyphs(text)
+    lines = [
+        f"# {title}",
+        "",
+        "Format: UTF-8 Markdown",
+        "Shaping: not claimed",
+        "PDF: not written because complex-script shaping is not implemented",
+        f"Font license: {font_assets['license']}",
+        "",
+    ]
+    if missing:
+        lines.extend(
+            [
+                "Fallback: a required glyph is unavailable in the bundled fonts.",
+                "PDF: not written",
+                "",
+            ]
+        )
+    lines.append(text)
+    lines.append("")
+    body = "\n".join(lines)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(body, encoding="utf-8")
+    written = target.read_text(encoding="utf-8")
+    if written != body or text not in written:
+        raise ValueError("markdown_readback_failed")
+    return {
+        "relative_path": rel,
+        "format": "md",
+        "verified": True,
+        "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+        "shaping_claimed": False,
+        "pdf_written": False,
+        "fallback": bool(missing),
+        "missing_glyphs": len(missing),
+        "font_license": font_assets["license"],
+        "font_hashes": [item["sha256"] for item in font_assets["fonts"]],
+    }
