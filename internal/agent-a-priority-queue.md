@@ -12,6 +12,7 @@ Product checkpoint: `998f40e38d493026df4b2a6991c2c7593400911f`.
 Product checkpoint: `64dba4018cc3ae357cb77095a0fbfd1c03aada58`.
 Product checkpoint: `7bcdeac0cf3ecd82e7e8d177dedb82429a3568bf`.
 Evidence checkpoint: `16bb44f8d0fce21ad7de493f27d71ab094e82dbe`.
+Product checkpoint: `450156cfb3936ae7bc0972db11c8ba36ef63a1c3`.
 
 ## Done on this pass
 
@@ -43,13 +44,15 @@ Evidence checkpoint: `16bb44f8d0fce21ad7de493f27d71ab094e82dbe`.
 | Draft storage | R07.09 | IMPLEMENTED_NOT_VERIFIED from session-state |
 | Attachment inspect | R07.02 | Still NOT_RUN. The composer inspects metadata and can remove the file. The command stream has no attachment field, and the microphone was not observed. |
 | Correction send guard | R07.04 | IMPLEMENTED_NOT_VERIFIED from stand-in recognition. Not microphone evidence. |
+| Ask and Plan | R12.01, R12.02 | IMPLEMENTED_NOT_VERIFIED from session-state. Engine side-effect refusal is not claimed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Streamed partial | R08.02 | Local Thinking stayed visible and scroll stayed put. A streamed partial still needs to be observed separately from that local status. | Browser session-state |
-| 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
+| 1 | Agent mode | R12.03 | Agent actions should stay behind confirmation and tool policy. | Browser session-state |
+| 2 | Streamed partial | R08.02 | Local Thinking stayed visible and scroll stayed put. A streamed partial still needs to be observed separately from that local status. | Browser session-state |
+| 3 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked
 

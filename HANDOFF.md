@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `450156cfb3936ae7bc0972db11c8ba36ef63a1c3`. Ask shows Read-only answers and sends mode ask. Plan shows Proposal only and sends mode plan, with Run in Agent mode and no execute call. A planned step without a decision stays visible. Session-state passed 57. R12.01 and R12.02 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1313 `NOT_RUN`, 65 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: Agent mode confirmation, remaining mode controls, and a streamed partial.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Evidence head `16bb44f8d0fce21ad7de493f27d71ab094e82dbe`. Session-state passed 55. A scrolled conversation stayed in place while an Ask request showed Thinking and then the answer. The task summary could be selected. R08.02 stays `NOT_RUN` because a streamed partial was not observed separately from the local Thinking status. R08.09 stays `NOT_RUN` because screen-reader observation is blocked. Agent A remains 1315 `NOT_RUN`, 63 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Resume from the latest pushed head. Next: a streamed partial that is separate from the local status, and the remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

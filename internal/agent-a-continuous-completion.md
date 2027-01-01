@@ -110,4 +110,10 @@ Evidence `16bb44f8d0fce21ad7de493f27d71ab094e82dbe` kept conversation scroll in 
 
 ## Resume
 
-Continue from the latest pushed head on `cursor/native-product-agent-a-be14`. Next: observe a streamed partial separately from the local Thinking status, then continue the remaining hardware-independent Agent A rows. Do not re-probe virtualization.
+## Ask and Plan
+
+Product `450156cfb3936ae7bc0972db11c8ba36ef63a1c3` keeps a planned step visible when its decision is missing. Session-state passed 57. Ask sent mode ask and Plan sent mode plan. R12.01 and R12.02 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1313 `NOT_RUN`, 65 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are Agent mode confirmation and a streamed partial.
