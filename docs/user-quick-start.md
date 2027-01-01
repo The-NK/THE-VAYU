@@ -4,6 +4,16 @@ This guide is for the Windows app and the Android app. The browser page at `http
 
 Release stays **NOT READY**. Do not replace an already installed app to try this branch.
 
+## Install, uninstall, and permissions
+
+The Windows package is named Vayu, version 0.4.0, identifier `com.vayu.desktop`. The desktop bundle targets are MSI and NSIS for Windows, plus DMG, DEB, and AppImage. This branch has Windows checks. macOS and Linux packages were not tested here.
+
+An earlier recovery install on this machine wrote `vayu-desktop.exe` under the current user's local Vayu folder. Uninstall from Windows installed-apps settings, or with the uninstaller that came with that package. This continuation did not reinstall or uninstall that app, and it did not replace an already installed copy.
+
+Windows permissions stay off until you grant them. Microphone capture starts only when you dictate or test the microphone. PC control stays off until you turn it on. The tray, always-on-top control, and system shortcuts need the Windows app. The browser page cannot grant those.
+
+The Android app asks for internet, microphone, notifications, a foreground service, and an optional overlay. Grant only what you use. Overlay access is optional. This guide does not claim a phone install.
+
 ## Device requirements
 
 The Android build sets `minSdk` 26 and `targetSdk` 35. That means Android 8.0 or later. The manifest asks for internet, microphone, notifications, a foreground service, and an optional overlay. On-device speech recognition in this app starts only on Android 12 or later, and only when the device offers it. Otherwise the phone keeps text input. These lines come from the current Gradle and manifest files. This guide does not claim a phone install.
@@ -56,4 +66,4 @@ The in-page orb and the native always-on-top control are different. Always on to
 - If a provider is limited, cooling down, or not configured, AI settings show that state. Vayu does not invent a quota.
 - If pairing fails, the previous session stays signed in.
 
-Tested desktop client for this guide: `df464054d6836ecc3e4c5a64d447f00c323204a0`.
+Tested desktop client for the earlier guide: `df464054d6836ecc3e4c5a64d447f00c323204a0`. The install note uses the current `tauri.conf.json` and Android manifest. It does not claim a new install of this branch.
