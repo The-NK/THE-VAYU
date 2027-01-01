@@ -275,11 +275,27 @@ class BulkFileOperationManager:
         for idx, raw in enumerate(operations):
             if not isinstance(raw, dict):
                 raise FileOperationError(f"operation_{idx}_must_be_object")
+            unknown = sorted(set(raw) - {"op", "source", "file_id", "destination"})
+            if unknown:
+                raise FileOperationError(f"unknown_field:{unknown[0]}")
+            if "destination" not in raw or raw.get("destination") in {None, ""}:
+                raise FileOperationError("missing_destination")
+            if not isinstance(raw.get("destination"), str):
+                raise FileOperationError("wrong_type:destination")
+            if "source" in raw and raw.get("source") is not None and not isinstance(raw.get("source"), str):
+                raise FileOperationError("wrong_type:source")
+            if "file_id" in raw and raw.get("file_id") is not None and not isinstance(raw.get("file_id"), str):
+                raise FileOperationError("wrong_type:file_id")
+            if "op" in raw and raw.get("op") is not None and not isinstance(raw.get("op"), str):
+                raise FileOperationError("wrong_type:op")
+            raw_src_value = raw.get("source") or raw.get("file_id") or ""
+            if len(str(raw_src_value)) > 240 or len(raw["destination"]) > 240:
+                raise FileOperationError("argument_too_large")
             op = str(raw.get("op") or "rename").strip().lower()
             if op not in {"rename", "move"}:
                 raise FileOperationError(f"unsupported_op:{op}")
-            raw_src = str(raw.get("source") or raw.get("file_id") or "")
-            raw_dst = str(raw.get("destination") or "")
+            raw_src = str(raw_src_value)
+            raw_dst = raw["destination"]
             if raw_src.startswith("f_") and "/" not in raw_src and "\\" not in raw_src:
                 raw_src = resolve_file_id(base, raw_src)
             try:
