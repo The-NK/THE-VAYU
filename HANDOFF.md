@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `95d70c13ddf43c171a97244cf1e660ae6aa54dc7`. Shell text, muted help text, and the selected settings button stayed at or above 4.5:1 in light and dark, with high contrast off and on. No custom color input was present. Session-state passed 71. R16.07 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1278 `NOT_RUN`, 100 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: provider settings and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `bd6f6b209c8896b165ae441a5146fd9bbff95f0e`. AI settings show configured and unconfigured providers, configured model choices, stand-in latency, a connection check, and a redacted check message. The page says API usage is not included unless the engine reports a verified plan. Session-state passed 72. Security-client passed 45. R18.01, R18.02, R18.04, R18.06, R18.08, and R18.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1272 `NOT_RUN`, 106 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: device and permission settings, then the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 

@@ -166,6 +166,10 @@ Evidence `1fa232dfef22569c1fa921b566e4bf857b6d9c73` checked Light, Dark, and Sys
 
 Evidence `95d70c13ddf43c171a97244cf1e660ae6aa54dc7` measured shell text, muted help text, and the selected settings button at or above 4.5:1 in light and dark, with high contrast off and on. No custom color input was present. Session-state passed 71. R16.07 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1278 `NOT_RUN`, 100 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Provider settings
+
+Product `bd6f6b209c8896b165ae441a5146fd9bbff95f0e` shows configured and unconfigured providers, configured model choices, stand-in latency, a connection check, and a redacted check message. The page says API usage is not included unless the engine reports a verified plan. Session-state passed 72. Security-client passed 45. R18.01, R18.02, R18.04, R18.06, R18.08, and R18.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1272 `NOT_RUN`, 106 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is provider settings. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is device and permission settings. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
