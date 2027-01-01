@@ -72,6 +72,9 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         sessionToken = usableSessionToken(token)
     }
 
+    /** True when [restoreSession] would keep this token as a live session. */
+    fun canRestoreSession(token: String?) = usableSessionToken(token) != null
+
     /** Desktop rejects empty, overlong, or whitespace-bearing session tokens. */
     private fun usableSessionToken(raw: String?): String? {
         val token = raw?.trim().orEmpty()

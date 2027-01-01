@@ -169,6 +169,42 @@ class SessionRestoreTest {
     }
 
     @Test
+    fun whitespaceStoredTokenDoesNotReuseTheSavedConversationId() {
+        val model = CommandViewModel(
+            repository = VayuRepository(),
+            savedSessionToken = "live token",
+            savedSessionId = "reconnectsession"
+        )
+        assertFalse(model.uiState.value.paired)
+        assertTrue(model.uiState.value.activeSessionId.isNotBlank())
+        assertTrue(model.uiState.value.activeSessionId != "reconnectsession")
+    }
+
+    @Test
+    fun overlongStoredTokenDoesNotReuseTheSavedConversationId() {
+        val model = CommandViewModel(
+            repository = VayuRepository(),
+            savedSessionToken = "a".repeat(257),
+            savedSessionId = "reconnectsession"
+        )
+        assertFalse(model.uiState.value.paired)
+        assertTrue(model.uiState.value.activeSessionId.isNotBlank())
+        assertTrue(model.uiState.value.activeSessionId != "reconnectsession")
+    }
+
+    @Test
+    fun blankStoredTokenKeepsAFreshConversationIdAndUnpairedSession() {
+        val model = CommandViewModel(
+            repository = VayuRepository(),
+            savedSessionToken = "   ",
+            savedSessionId = "reconnectsession"
+        )
+        assertFalse(model.uiState.value.paired)
+        assertTrue(model.uiState.value.activeSessionId.isNotBlank())
+        assertTrue(model.uiState.value.activeSessionId != "reconnectsession")
+    }
+
+    @Test
     fun failedPermissionReadDoesNotTurnSafetyOff() = runBlocking {
         var permissionReads = 0
         val micGranted =

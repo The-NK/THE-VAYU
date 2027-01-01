@@ -85,7 +85,7 @@ class CommandViewModel(
 
     private fun restoredSessionId(token: String?, savedId: String?): String {
         val id = savedId?.trim().orEmpty()
-        return if (!token.isNullOrBlank() && id.isNotEmpty()) id else newSessionId()
+        return if (repository.canRestoreSession(token) && id.isNotEmpty()) id else newSessionId()
     }
 
     private fun restorePersistedSession(token: String?) {

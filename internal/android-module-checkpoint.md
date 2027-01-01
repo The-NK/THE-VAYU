@@ -4,9 +4,9 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 
 - Worker branch: `cursor/android-overlay-lifecycle-be14`
 - Worktree: `C:\agent\worktrees\a-android-be14`
-- Inspected head: `1bca8c15a74346fe3652fd2bdb55bb1b7dec1372`
+- Inspected head: `76c5c6e1a34adab1d186e7b162ffe6e0893626d8`
 - Base commit: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Package: A8 Android lifecycle
+- Package: A9 Android lifecycle
 - AT-306 inspection commit: `9bcde3f9df757d88bd2122d8b38ba9876e9dadcf`
 - Permission/follow session product commit: `1f61b111f1a672a7a205d27ef0b5fef358936279`
 - Routines/memory failed-read product commit: `912bea6153fd0294a847c9259a972bedecfd7bfd`
@@ -15,7 +15,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 - A2 confirmation/plan failed-reply product commit: `bd58de9` (integrated from worker `982f835`)
 - A3 lost-command stub product commit: `35ec8c59f5a8b2860b98a4bb1a49a416dd51e328`
 - Follow-ownership product commit: `6dd2f47b9bfa2ada0c71e2f5db325f18e506dcae`
-- A9 product commit: `63430fe3e062e0c7ca53ac91071fa8b3fd3b4059`
+- A9 overlay Hide product commit: `63430fe3e062e0c7ca53ac91071fa8b3fd3b4059`
 - Ownership: `android/**` plus this checkpoint
 - Contract focus: R10, R32.02, R138.08, R139, AT-306, plus pairing/reconnect R19.03, R29.09, R35
 - Push: not performed
@@ -43,6 +43,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 - An unreadable command stays the `offline_` `UNCERTAIN` stub
 - An unreadable `/memory` or `/security/status` body keeps shown memory and security status
 - A missing or blank pairing token does not claim a live session
+- A pairing or restored token that contains whitespace or is longer than 256 characters does not claim a live session
 
 ## Prioritized backlog
 
@@ -63,7 +64,8 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 | P1 | A21 | R139.05 | On `7f9e2ca`, `submitCommand`, `fetchTask`, `fetchTasks`, `resolveConfirmation`, and `executePlan` still called `parseTaskSession()` directly. A 200 body with no task id became a failed card with an empty id. | Integrated before A6. Those paths now require a named task id and status. An unreadable command stays the `offline_` `UNCERTAIN` stub. |
 | P1 | A22 | R139.05 | On `1ccbe2d`, a successful `/memory` body of `{}` became an empty list, and a successful `/security/status` body of `{}` became a default dashboard. | Integrated before A7. An unreadable or incomplete successful body keeps the shown state. |
 | P1 | A23 | R19.03, R29.09, R139.05 | On `f863333`, `pair()` stored a blank or whitespace session token, and `paired()` was true whenever `sessionToken` was not null. | Integrated before A8. A missing or blank token does not claim paired. A 401 pairing stays unpaired. |
-| P1 | A24 | R19.03, R29.09, R139.05 | On `1bca8c1`, `pair()` trimmed only the ends of a session token, and `restoreSession()` accepted any non-empty trimmed token. A token with an internal space or longer than 256 characters claimed a live session and was stored. | Fixed in this slice. Such a token does not claim paired and is not stored. A valid non-empty token without whitespace and at most 256 characters still pairs. A 401 pairing stays unpaired. |
+| P1 | A24 | R19.03, R29.09, R139.05 | On `1bca8c1`, `pair()` trimmed only the ends of a session token, and `restoreSession()` accepted any non-empty trimmed token. | Integrated before this slice. A token with whitespace or longer than 256 characters does not claim paired and is not stored. |
+| P1 | A25 | R29.09, R139.05 | On `76c5c6e`, `restoredSessionId()` reused the saved conversation id whenever the stored token was merely non-blank. `restoreSession()` then rejected a whitespace or overlong token, so `paired()` stayed false, but the constructor had already chosen the saved conversation id. | Fixed in this slice. A stored token that `restoreSession()` would reject does not reuse the saved conversation id and does not claim paired. A valid stored token still restores the saved conversation id and the live session. A blank stored token still gets a fresh conversation id. |
 | P1 | A4 | R10.06, EXEC-176 | Overlay placement ignored density, insets, IME, rotation, and drag. | Fixed in `6d0e012` in code. Drag/rotation still need a device. |
 | P1 | A5 | R139.03, R139.04 | Show/Stop used background-unsafe `startService`. | Fixed in `6d0e012`. Device observation remains open. |
 | P1 | A6 | R10.02, R139.01 | Overlay grant jumped to system settings with no in-context explanation. | Fixed in `6b29577`. Dialog appearance needs a device. |
@@ -73,25 +75,27 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 | P2 | A9 | R10.03 | Overlay had Stop, not a separate Hide that keeps the service. | Fixed in `63430fe`. Device observation remains open. |
 | P2 | A10 | R10.09, R32.07, R139.09, AT-046..049, AT-156 | Device/emulator overlay traces are unobserved. | Blocked: no usable Android virtualization on this VM |
 
-## A8 inspection on `1bca8c1`
+## A9 inspection on `76c5c6e`
 
-Worktree was already clean at `1bca8c15a74346fe3652fd2bdb55bb1b7dec1372`. No further reset was required.
+Worktree was already clean at `76c5c6e1a34adab1d186e7b162ffe6e0893626d8`. No further reset was required.
 
 ### Source on this head
 
-`pair()` stored `obj["token"]?.jsonPrimitive?.content?.trim()` when the trimmed value was not empty. An internal space survived that trim, so `{"token":"live token"}` returned `PAIRED` and `paired()` became true. A 257-character token with no whitespace also paired and was stored.
+`CommandViewModel` chose `sessionId` in `restoredSessionId()` before `restorePersistedSession()` ran. That helper reused the saved conversation id whenever the stored token was merely non-blank:
 
-`restoreSession()` stored `token?.trim()?.takeIf { it.isNotEmpty() }`. A restored token with an internal space or longer than 256 characters also claimed a live session.
+```
+return if (!token.isNullOrBlank() && id.isNotEmpty()) id else newSessionId()
+```
 
-A 401 pairing reply still threw in the HTTPS interceptor before any token was stored. A valid non-empty token without whitespace still paired.
+`restoreSession()` already rejected a token that contains whitespace or is longer than 256 characters, so `paired()` stayed false. The constructor had already copied the saved conversation id into `sessionId` and `activeSessionId`.
 
-### Genuine token-rule defect
+A blank stored token already failed `isNullOrBlank()`, so it already received a fresh conversation id and stayed unpaired. A valid stored token still restored the saved conversation id and the live session.
 
-The desktop client rejects a session token that is empty, longer than 256 characters, or contains any whitespace. Android accepted the internal-space and overlong tokens that desktop rejects.
+### Genuine conversation-id defect
 
-Inspection tests on the unrepaired tree failed for a pairing token with an internal space, a pairing token longer than 256 characters, a restored internal-space token, and a restored overlong token.
+Inspection tests on the unrepaired tree failed for a stored token with an internal space and for a stored token longer than 256 characters. Both left the UI unpaired, but both reused `reconnectsession`.
 
-Repair: `pair()` and `restoreSession()` now keep a token only when the trimmed value is non-empty, at most 256 characters, and contains no whitespace. Otherwise the repository stays unpaired and stores nothing. A token of exactly 256 characters still pairs. A 401 pairing stays unpaired.
+Repair: `restoredSessionId()` now reuses the saved conversation id only when `restoreSession()` would keep that token. A rejected stored token gets a fresh conversation id and stays unpaired. A valid stored token still restores. A blank stored token still gets a fresh conversation id.
 
 ## AT-306 inspection kept
 
@@ -105,16 +109,16 @@ No product change for listening. Capture still cannot survive a hidden main wind
 
 Decision: do not add a notification action that stops listening. Listening cannot start while `MainActivity` is not visible, and any capture that began in the main window is cancelled as soon as that window hides. AT-306 was not marked verified. Device microphone evidence was not collected. Device evidence stays blocked.
 
-Files inspected this slice: `VayuRepository.kt`, `CommandViewModel.kt`, `SessionVault.kt`, `MainActivity.kt`, `EnginePairingTest.kt`, `SessionRestoreTest.kt`.
+Files inspected this slice: `CommandViewModel.kt`, `VayuRepository.kt`, `MainActivity.kt`, `SessionRestoreTest.kt`.
 
 ## Tests
 
 Command: `android\gradlew.bat testDebugUnitTest --offline --rerun-tasks` in `C:\agent\worktrees\a-android-be14`
 
-- Result after this slice: **145 tests, 0 failures, 1 skipped** (`EnginePairingTest.liveEngine` without `VAYU_LIVE_LINK`)
-- Existing 139 tests preserved, including the expected liveEngine skip
+- Result after this slice: **148 tests, 0 failures, 1 skipped** (`EnginePairingTest.liveEngine` without `VAYU_LIVE_LINK`)
+- Existing 145 tests preserved, including the expected liveEngine skip
 - The existing 15 second follow-disconnect wait was not changed. `prolongedFollowDisconnectIsLabeledAndLaterUsesTheEngineResult` passed
-- New coverage this slice: an internal-space pairing token stays unpaired; a pairing token longer than 256 characters stays unpaired; restored internal-space and overlong tokens stay unpaired; a valid restored token still pairs; a 256-character pairing token still pairs
+- New coverage this slice: a whitespace stored token and an overlong stored token leave a fresh conversation id and an unpaired session; a blank stored token still keeps a fresh conversation id
 - AT-306 finding kept. No overlay Stop-listening action was added.
 
 Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and device were not re-probed.
@@ -127,4 +131,4 @@ Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and de
 
 ## Resume
 
-Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding: capture still ends in `MainActivity.onStop()`. Hardware-independent A8 repair on `1bca8c1` rejects a session token that contains whitespace or is longer than 256 characters. Remaining work is device observation (A10) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime. Release stays **NOT READY**.
+Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding: capture still ends in `MainActivity.onStop()`. Hardware-independent A9 repair on `76c5c6e` refuses to reuse a saved conversation id when the stored token would be rejected. Remaining work is device observation (A10) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime. Release stays **NOT READY**.
