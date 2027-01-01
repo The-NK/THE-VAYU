@@ -6,8 +6,10 @@ import base64
 import hashlib
 import io
 import json
+import os
 import re
 import socket
+import sqlite3
 import urllib.request
 import zipfile
 from datetime import UTC, datetime, timedelta
@@ -2736,3 +2738,193 @@ def test_at375_foreign_backup_is_rejected(tmp_path, monkeypatch):
         entry["action_type"] == "state.restore" and entry["outcome"] == "blocked" for entry in audit
     )
     assert own["backup_blob"] not in str(audit)
+
+
+def _grant_root(app, account_id: str):
+    root = app.state.vayu.config.data_dir / "file_grants" / hashlib.sha256(account_id.encode()).hexdigest()
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def test_at347_normalized_collision_preview_changes_nothing(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    root = _grant_root(app, "user_b")
+    (root / "alpha.txt").write_text("ALPHA", encoding="utf-8")
+    (root / "caf\u00e9.txt").write_text("CAFE", encoding="utf-8")
+    before = {path.name: path.read_text(encoding="utf-8") for path in root.iterdir() if path.is_file()}
+    preview = client.post(
+        "/files/bulk/preview",
+        headers=headers,
+        json={"operations": [{"op": "rename", "source": "alpha.txt", "destination": "cafe\u0301.txt"}]},
+    ).json()
+    assert preview["ready_to_execute"] is False
+    assert preview["conflicts"]
+    after = {path.name: path.read_text(encoding="utf-8") for path in root.iterdir() if path.is_file()}
+    assert after == before
+
+
+def test_at348_permission_failure_records_rollback(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    root = _grant_root(app, "user_b")
+    (root / "alpha.txt").write_text("ALPHA", encoding="utf-8")
+    (root / "beta.txt").write_text("BETA", encoding="utf-8")
+    preview = client.post(
+        "/files/bulk/preview",
+        headers=headers,
+        json={
+            "operations": [
+                {"op": "rename", "source": "alpha.txt", "destination": "one.txt"},
+                {"op": "rename", "source": "beta.txt", "destination": "two.txt"},
+            ]
+        },
+    ).json()
+    assert preview["ready_to_execute"] is True
+    real_link = os.link
+
+    def deny_second(src, dst, **kwargs):
+        if Path(dst).name == "two.txt":
+            raise PermissionError("denied")
+        return real_link(src, dst, **kwargs)
+
+    monkeypatch.setattr("vayu_engine.tools.file_ops.os.link", deny_second)
+    failed = client.post(
+        "/files/bulk/execute",
+        headers=headers,
+        json={
+            "plan_id": preview["plan_id"],
+            "approval_id": preview["approval_id"],
+            "payload_hash": preview["payload_hash"],
+        },
+    )
+    assert failed.status_code == 409
+    detail = failed.json()["detail"]
+    assert detail["status"] == "rolled_back"
+    assert detail["placed"] >= 1
+    assert detail["batch"]
+    assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
+    assert (root / "beta.txt").read_text(encoding="utf-8") == "BETA"
+    assert not (root / "one.txt").exists()
+    assert not (root / "two.txt").exists()
+
+
+def test_at349_symlink_move_writes_nothing_outside(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    root = _grant_root(app, "user_b")
+    (root / "alpha.txt").write_text("ALPHA", encoding="utf-8")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "keep.txt").write_text("OUT", encoding="utf-8")
+    (root / "escape").symlink_to(outside, target_is_directory=True)
+    preview = client.post(
+        "/files/bulk/preview",
+        headers=headers,
+        json={"operations": [{"op": "move", "source": "alpha.txt", "destination": "escape/moved.txt"}]},
+    ).json()
+    assert preview["ready_to_execute"] is False
+    assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA"
+    assert not (outside / "moved.txt").exists()
+    assert (outside / "keep.txt").read_text(encoding="utf-8") == "OUT"
+
+
+def test_at374_interrupted_migration_leaves_a_valid_schema(tmp_path, monkeypatch):
+    db_path = tmp_path / "vayu_state.db"
+    conn = sqlite3.connect(db_path)
+    conn.executescript(
+        """
+        CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
+        CREATE TABLE schedules (
+            schedule_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, title TEXT NOT NULL,
+            timezone TEXT NOT NULL, interval_minutes INTEGER NOT NULL, next_run_utc TEXT NOT NULL,
+            end_at_utc TEXT, status TEXT NOT NULL, run_count INTEGER NOT NULL DEFAULT 0,
+            last_run_slot TEXT, created_at TEXT NOT NULL
+        );
+        INSERT INTO schema_migrations (version, applied_at) VALUES (1, '2026-01-01T00:00:00+00:00');
+        INSERT INTO schedules (
+            schedule_id, account_id, title, timezone, interval_minutes, next_run_utc, status, run_count, created_at
+        ) VALUES ('sch_old', 'owner', 'Legacy slot', 'UTC', 30, '2026-12-30T10:00:00+00:00', 'active', 0, '2026-01-01T00:00:00+00:00');
+        """
+    )
+    conn.commit()
+    conn.close()
+    from vayu_engine.models.sqlite_store import SQLiteDurableStore
+
+    real_connect = SQLiteDurableStore._connect
+
+    def interrupted_connect(self):
+        conn = real_connect(self)
+
+        class Interrupted:
+            def __enter__(self):
+                conn.__enter__()
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return conn.__exit__(exc_type, exc, tb)
+
+            def commit(self):
+                raise sqlite3.OperationalError("interrupted at transaction boundary")
+
+            def __getattr__(self, name):
+                return getattr(conn, name)
+
+        return Interrupted()
+
+    monkeypatch.setattr(SQLiteDurableStore, "_connect", interrupted_connect)
+    with pytest.raises(sqlite3.OperationalError, match="interrupted at transaction boundary"):
+        SQLiteDurableStore(db_path, Fernet(Fernet.generate_key()))
+    monkeypatch.setattr(SQLiteDurableStore, "_connect", real_connect)
+    interrupted = sqlite3.connect(db_path)
+    assert interrupted.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    versions = [row[0] for row in interrupted.execute("SELECT version FROM schema_migrations")]
+    interrupted.close()
+    assert versions in ([1], [1, 2])
+    restarted = SQLiteDurableStore(db_path, Fernet(Fernet.generate_key()))
+    assert restarted.verify_integrity() is True
+    assert restarted.migration_status()["applied_versions"] == [1, 2]
+    assert restarted.get_schedule("sch_old", account_id="owner")["title"] == "Legacy slot"
+
+
+def test_storage_write_failure_keeps_the_prior_schedule(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    created = client.post(
+        "/schedules",
+        headers=owner,
+        json={
+            "title": "Keep slot",
+            "timezone": "UTC",
+            "interval_minutes": 30,
+            "start_at_utc": "2026-12-30T10:00:00+00:00",
+        },
+    )
+    assert created.status_code == 200
+
+    import stat
+
+    db_path = app.state.vayu.sqlite.db_path
+    locked = [db_path, Path(str(db_path) + "-wal"), Path(str(db_path) + "-shm")]
+    for path in locked:
+        if path.exists():
+            os.chmod(path, stat.S_IREAD)
+    try:
+        failed = client.post(
+            "/schedules",
+            headers=owner,
+            json={
+                "title": "Lost slot",
+                "timezone": "UTC",
+                "interval_minutes": 15,
+                "start_at_utc": "2026-12-30T12:00:00+00:00",
+            },
+        )
+    finally:
+        for path in locked:
+            if path.exists():
+                os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
+    assert failed.status_code == 503
+    assert failed.json()["detail"] == "storage_unavailable"
+    titles = [row["title"] for row in client.get("/schedules", headers=owner).json()]
+    assert titles == ["Keep slot"]

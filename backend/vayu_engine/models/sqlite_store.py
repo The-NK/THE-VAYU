@@ -64,6 +64,10 @@ class SQLiteDurableStore:
         try:
             self._init_schema()
         except sqlite3.DatabaseError:
+            # An interrupted migration can leave a readable database. Keep that
+            # schema instead of quarantining a file that still passes integrity.
+            if self._database_integrity_ok():
+                raise
             self._quarantine_damaged()
             self.recovered_from_damage = True
             self._init_schema()
@@ -100,8 +104,23 @@ class SQLiteDurableStore:
             raise
         return conn
 
+    def _database_integrity_ok(self) -> bool:
+        if not self.db_path.exists():
+            return False
+        conn = None
+        try:
+            conn = sqlite3.connect(str(self.db_path), timeout=5.0)
+            row = conn.execute("PRAGMA integrity_check;").fetchone()
+            return bool(row and str(row[0]).lower() == "ok")
+        except sqlite3.DatabaseError:
+            return False
+        finally:
+            if conn is not None:
+                conn.close()
+
     def _init_schema(self) -> None:
-        with self._connect() as conn:
+        conn = self._connect()
+        try:
             conn.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -177,6 +196,11 @@ class SQLiteDurableStore:
                 (self.SCHEMA_VERSION, _now_iso()),
             )
             conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def migration_status(self) -> dict[str, Any]:
         with self._connect() as conn:
