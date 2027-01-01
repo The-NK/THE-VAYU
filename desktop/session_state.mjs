@@ -3614,6 +3614,35 @@ const cases = {
     await t.context.close();
   },
 
+  async "browser speech asks before a non-local recognition path"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.evaluate(() => {
+      window.__confirm = [];
+      window.confirm = (message) => {
+        window.__confirm.push(message);
+        return window.__allowCloud === true;
+      };
+      window.__allowCloud = false;
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__confirm.length === 1);
+    assert.match(await t.page.evaluate(() => window.__confirm[0]), /may send audio to its speech provider/);
+    assert.equal(await t.page.getByText("Microphone capture is active.", { exact: true }).count(), 0);
+    assert.equal(await t.page.getByRole("heading", { name: "Listening", exact: true }).count(), 0);
+    await t.page.evaluate(() => { window.__allowCloud = true; });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor();
+    assert.equal(t.state.calls.filter((call) => call.includes("/voice/transcribe")).length, 0);
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
