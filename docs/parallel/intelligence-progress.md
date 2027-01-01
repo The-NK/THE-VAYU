@@ -1475,11 +1475,19 @@ Tested source SHA: c3af37d7e155ca28dfc8a4fa23a6799ea644f360. Verification: ruff 
 
 BX-096 stays open until an authorized live provider key is available. BX-118 still needs recalculation in a compatible spreadsheet. BX-144 stays open for a release secret scan. BX-075, BX-097, and BX-102 stay open as previously recorded. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 172
+
+An unsupported provider key was rejected. Tavily and Brave key names resolved, and search stayed unverified without a live call. Empty, rate-limited, blocked, conflicting, and markup fixtures stayed distinct. The dated answer kept the publication and event dates and said the page was not opened. Two latency definitions stayed in conflict. An unsupported figure stayed unverified. The capability list marked messaging and desktop control unavailable. An unsupported teleport command was not marked completed. A case collision and a reserved name were refused. A symlink, a directory loop, and a parent path were refused. A denied second rename rolled the batch back. Moved files kept their hashes. The slide export wrote HTML, and a pptx request created no file. A mixed preview changed nothing until approval, and rollback restored both files.
+
+Tested source SHA: 9f8fcb2f92f5e38def5cd4185eb10a0cf6e72f2e. Verification: ruff clean; pytest **912 passed**; contract check 1125/1125 and 280/280. Pytest digest `a7167343a0619c6c764255f4670fdc38f8abbf01483e2f562c72ea0707a3b9e3`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1045, IMPLEMENTED_NOT_VERIFIED 1302, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-043 and CE-048 stay open because the fixture answers said the page was not opened. BX-096 stays open until an authorized live provider key is available. BX-118 still needs recalculation in a compatible spreadsheet. BX-144 stays open for a release secret scan. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `c3af37d7e155ca28dfc8a4fa23a6799ea644f360`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `9f8fcb2f92f5e38def5cd4185eb10a0cf6e72f2e`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
