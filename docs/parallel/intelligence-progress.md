@@ -1031,13 +1031,21 @@ Tested source SHA: 851412b96dbd278ba99e5bcfe6043837d51cd0b7. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 133
+
+The mean of `0`, `null`, and `10` was `5`. Zero stayed in the sample and the null cell stayed unfilled. Quoted `1,234.56` and `1.234,56` were flagged and left out of the numeric summary. Unquoted thousands separators split the row, and those malformed rows no longer entered the total. Command-like cells `=CMD()`, `+1+1`, `@SUM(A1)`, and `-2+3` stayed quoted text. The workbook `SUM(B2:B4)` cached `6.60`, matching the independent decimal sum. No Excel or LibreOffice install was present, so the formula was not recalculated in a spreadsheet app. A zero bar kept the zero baseline and labeled `0`, `4`, and `9`. Duplicate id `A` was reported and all three rows stayed in the analysis.
+
+Tested source SHA: d129bf11e658a6dbc1bd55ae0831e3f185062662. Verification: ruff clean; pytest **682 passed**; contract check 1125/1125 and 280/280. Pytest digest `26318cb3679a6b50fef3ba889ac95a3028f4ead4320da5ad8fc4dc374d1e3047`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1292, IMPLEMENTED_NOT_VERIFIED 1055, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `851412b96dbd278ba99e5bcfe6043837d51cd0b7`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `d129bf11e658a6dbc1bd55ae0831e3f185062662`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
+3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
