@@ -257,8 +257,8 @@ await new Promise((resolve) => partialServer.listen(0, "127.0.0.1", resolve));
 const partialPort = partialServer.address().port;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/chromium" });
 
-async function open(tasks) {
-  const context = await browser.newContext();
+async function open(tasks, options = {}) {
+  const context = await browser.newContext(options);
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const state = { tasks, account: "", calls: [], sent: [], hold: {}, next: () => task("new", "completed") };
@@ -2866,6 +2866,100 @@ const cases = {
     assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 1);
     assert.equal(await t.page.getByRole("button", { name: "Dictate", exact: true }).count(), 1);
     await t.context.close();
+  },
+
+  async "responsive layout keeps controls reachable across sizes and locales"() {
+    const due = "2026-12-30T15:04:00Z";
+    const t = await open({
+      a: [],
+    });
+    t.state.reminders = [
+      { reminder_id: "rem_locale", title: "Locale check", due_at_input: due, due_at_utc: due, timezone: "UTC", private: true, status: "scheduled", delivery: "pending" },
+    ];
+    await t.signIn("a");
+    const pageOverflow = async () => t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const destinations = ["Assistant", "Inspector", "Activity", "Memory", "Permissions", "Settings"];
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 844, height: 390 },
+      { width: 768, height: 1024 },
+      { width: 1280, height: 800 },
+    ]) {
+      await t.page.setViewportSize(size);
+      for (const name of destinations) {
+        await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name, exact: true }).waitFor();
+      }
+      await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+      await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+      await t.page.getByRole("button", { name: "Send", exact: true }).waitFor();
+      assert.ok(await pageOverflow() <= 1, `${size.width}x${size.height} overflow ${await pageOverflow()}`);
+    }
+
+    await t.page.setViewportSize({ width: 390, height: 844 });
+    const navSize = await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).evaluate((node) => parseFloat(getComputedStyle(node.querySelector("span") || node).fontSize));
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("130");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByLabel("Display language", { exact: true }).selectOption("en-XA");
+    await t.page.getByRole("navigation", { name: "[Prîmàrý nàvîgàtîön]" }).getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "[Cömmànd]", exact: true }).waitFor();
+    const largeNav = await t.page.getByRole("navigation", { name: "[Prîmàrý nàvîgàtîön]" }).locator("button span").first().evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    assert.ok(largeNav >= navSize, `${largeNav} ${navSize}`);
+    assert.ok(await pageOverflow() <= 1, `long overflow ${await pageOverflow()}`);
+    await t.page.getByRole("button", { name: "[Sènd còmmànd]", exact: true }).waitFor();
+
+    assert.match(await t.page.locator('meta[name="viewport"]').getAttribute("content"), /viewport-fit=cover/);
+    assert.match(await t.page.evaluate(() => [...document.styleSheets].flatMap((sheet) => {
+      try { return [...sheet.cssRules].map((rule) => rule.cssText); } catch { return []; }
+    }).join("\n")), /safe-area-inset-top/);
+
+    await t.page.setViewportSize({ width: 1280, height: 800 });
+    await t.page.getByRole("navigation", { name: "[Prîmàrý nàvîgàtîön]" }).getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "[Sèttîngs sèctîöns]" }).getByRole("button", { name: "[Gènèràl sèttîngs]", exact: true }).click();
+    await t.page.getByText("nöt dîsplày-tèstèd", { exact: false }).waitFor();
+    await t.page.getByLabel("[Dîsplày làngüàgè]", { exact: true }).selectOption("ar-XA");
+    await t.page.waitForFunction(() => document.documentElement.dir === "rtl");
+    await t.page.getByText("جزئية", { exact: false }).waitFor();
+    const rtl = await t.page.evaluate(() => {
+      const aside = document.querySelector("aside");
+      const main = document.querySelector("main");
+      if (!(aside instanceof HTMLElement) || !(main instanceof HTMLElement)) return false;
+      return aside.getBoundingClientRect().left > main.getBoundingClientRect().left;
+    });
+    assert.equal(rtl, true);
+
+    const speech = t.page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "المساعد", exact: true });
+    await speech.click();
+    const speechBox = t.page.getByLabel("لغة الكلام", { exact: true });
+    await speechBox.selectOption("hi-IN");
+    await t.page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "الإعدادات", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "أقسام الإعدادات" }).getByRole("button", { name: "عام", exact: true }).click();
+    await t.page.getByLabel("لغة العرض", { exact: true }).selectOption("en");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Speech language", { exact: true }).inputValue(), "hi-IN");
+
+    const englishWhen = await t.page.evaluate((value) => new Date(value).toLocaleString("en", { timeZone: "UTC" }), due);
+    const arabicWhen = await t.page.evaluate((value) => new Date(value).toLocaleString("ar", { timeZone: "UTC" }), due);
+    assert.notEqual(englishWhen, arabicWhen);
+    await t.page.getByText("Locale check", { exact: true }).waitFor();
+    await t.page.getByText(englishWhen, { exact: false }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByLabel("Display language", { exact: true }).selectOption("ar-XA");
+    await t.page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "المساعد", exact: true }).click();
+    await t.page.getByText(arabicWhen, { exact: false }).waitFor();
+    await t.page.getByText("التسليم", { exact: false }).waitFor();
+    await t.context.close();
+
+    const hi = await open({ a: [] }, { deviceScaleFactor: 2, viewport: { width: 1280, height: 800 } });
+    await hi.signIn("a");
+    assert.equal(await hi.page.evaluate(() => window.devicePixelRatio), 2);
+    assert.equal(await hi.page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize)), 16);
+    await hi.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await hi.page.getByRole("button", { name: "Send", exact: true }).waitFor();
+    assert.ok(await hi.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1);
+    await hi.context.close();
   },
 
   async "a planned step without a decision stays visible"() {

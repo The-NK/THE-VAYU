@@ -37,7 +37,7 @@ import {
   type ThemeChoice,
   type VayuSettings,
 } from "../settings";
-import { LOCALES, type Copy, type DisplayLocale } from "../i18n";
+import { LOCALES, formatDisplayTime, type Copy, type DisplayLocale } from "../i18n";
 import { vayuApi } from "../api/client";
 import { PhoneLink } from "./PhoneLink";
 import { OwnerAdminPanel } from "./OwnerAdminPanel";
@@ -370,7 +370,7 @@ export function SettingsCenter({
               <div>
                 <strong>{copy.displayLanguage}</strong>
                 <div className="vayu-muted">
-                  {copy.displayLanguageHelp}
+                  {copy.displayLanguageHelp} {copy.untestedDisplayLanguages}
                 </div>
               </div>
               <select
@@ -939,7 +939,7 @@ export function SettingsCenter({
               <div className="review-box">
                 <p>
                   {copy.accountId} <code>{challenge.account_id}</code> · {copy.singleUseChallenge} ({copy.expiresLabel}{" "}
-                  {new Date(challenge.expires_at).toLocaleTimeString()}):{" "}
+                  {formatDisplayTime(challenge.expires_at, settings.displayLocale)}):{" "}
                   <code className="mono">{challenge.code}</code>
                   <button type="button" onClick={() => setChallenge(null)}>{copy.hideCode}</button>
                 </p>
@@ -965,7 +965,7 @@ export function SettingsCenter({
                       ? copy.deviceConnected
                       : copy.deviceDisconnected}{" "}
                     · {d.revoked ? copy.deviceRevoked : copy.deviceActive} · {copy.lastSeen}{" "}
-                    {new Date(d.last_seen).toLocaleTimeString()}
+                    {formatDisplayTime(d.last_seen, settings.displayLocale)}
                   </div>
                 </div>
                 {!d.revoked && (

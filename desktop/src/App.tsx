@@ -31,7 +31,7 @@ import { OnboardingCard } from "./components/OnboardingCard";
 import { ResearchPanel } from "./components/ResearchPanel";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
-import { LOCALES, fillCopy, navLabel, phaseLabel } from "./i18n";
+import { LOCALES, fillCopy, formatDisplayDateTime, formatDisplayTime, navLabel, phaseLabel } from "./i18n";
 import { native, pc, useNativeOrb, usePcControl } from "./native";
 import { acknowledged, answered, focusOf, listed, NO_WORK, sendsOnEnter, type Work } from "./session";
 import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from "./settings";
@@ -90,13 +90,12 @@ function safeAuditText(value: string) {
   return value.replace(/\b(password|secret|token|credential|api[_-]?key)\s*[:=]\s*\S+/gi, "$1=[hidden]");
 }
 
-function reminderTime(item: ReminderItem) {
-  const instant = new Date(item.due_at_utc);
+function reminderTime(item: ReminderItem, locale: Parameters<typeof formatDisplayDateTime>[1]) {
   try {
-    return instant.toLocaleString(undefined, { timeZone: item.timezone }) + " (" + item.timezone + ")";
+    return formatDisplayDateTime(item.due_at_utc, locale, item.timezone) + " (" + item.timezone + ")";
   } catch {
     // Older engines accepted invalid zone names on offset-qualified timestamps.
-    return instant.toUTCString() + " (saved timezone unavailable)";
+    return new Date(item.due_at_utc).toUTCString() + " (saved timezone unavailable)";
   }
 }
 
@@ -776,9 +775,14 @@ export function App() {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
       const dueMs = Date.now() + duration;
       if (mode !== "agent") {
-        const target = offline ? "this tab only" : "your paired account";
+        const target = offline ? copy.reminderPreviewTab : copy.reminderPreviewAccount;
         return notice(
-          `Preview only · ${reminder[3]} · ${new Date(dueMs).toLocaleString()} (${tz}) · ${target}. Nothing scheduled. Use Agent to schedule.`,
+          fillCopy(copy.reminderPreview, {
+            title: reminder[3],
+            when: formatDisplayDateTime(dueMs, settings.displayLocale),
+            tz,
+            target,
+          }),
         );
       }
       if (offline) {
@@ -1195,9 +1199,11 @@ export function App() {
         {alarms.map((a, i) => (
           <article role="status" key={a.due}>
             <Bell aria-hidden="true" />{" "}
-            {now >= a.due ? copy.dueNow : new Date(a.due).toLocaleTimeString()} ·{" "}
-            {settings.privateNotifications ? copy.privateReminderAlert : a.text} ·{" "}
-            {copy.onlyInThisTab}{" "}
+            {fillCopy(copy.reminderAlarm, {
+              when: now >= a.due ? copy.dueNow : formatDisplayTime(a.due, settings.displayLocale),
+              title: settings.privateNotifications ? copy.privateReminderAlert : a.text,
+              scope: copy.onlyInThisTab,
+            })}{" "}
             <button onClick={() => remind(alarms.filter((_, j) => i !== j))}>
               {copy.dismissReminder}
             </button>
@@ -1521,7 +1527,7 @@ export function App() {
                     <div>
                       <strong>{r.title}</strong>
                       <div className="vayu-muted">
-                        {reminderTime(r)} · {r.status} · {copy.reminderDelivery} {r.delivery || "pending"}
+                        {fillCopy(copy.reminderMeta, { when: reminderTime(r, settings.displayLocale), status: r.status, deliveryLabel: copy.reminderDelivery, delivery: r.delivery || "pending" })}
                       </div>
                       <label>
                         {copy.editReminderTime}
@@ -1560,7 +1566,7 @@ export function App() {
                     <div>
                       <strong>{r.title}</strong>
                       <div className="vayu-muted">
-                        {reminderTime(r)} · {r.status} · {copy.reminderDelivery} {r.delivery || "delivered"}
+                        {fillCopy(copy.reminderMeta, { when: reminderTime(r, settings.displayLocale), status: r.status, deliveryLabel: copy.reminderDelivery, delivery: r.delivery || "delivered" })}
                       </div>
                     </div>
                     <button type="button" disabled={busy} onClick={() => change(() =>
@@ -1578,7 +1584,7 @@ export function App() {
                     <div>
                       <strong>{r.title}</strong>
                       <div className="vayu-muted">
-                        {reminderTime(r)} · {r.status} · {copy.reminderDelivery} {r.delivery}
+                        {fillCopy(copy.reminderMeta, { when: reminderTime(r, settings.displayLocale), status: r.status, deliveryLabel: copy.reminderDelivery, delivery: r.delivery })}
                       </div>
                     </div>
                     <button type="button" disabled={busy} onClick={() => change(() =>

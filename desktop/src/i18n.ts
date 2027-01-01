@@ -638,6 +638,12 @@ export interface Copy {
   stepStopping: string;
   deviceListUnavailable: string;
   diagnosticsUnavailable: string;
+  reminderMeta: string;
+  reminderAlarm: string;
+  reminderPreview: string;
+  untestedDisplayLanguages: string;
+  reminderPreviewTab: string;
+  reminderPreviewAccount: string;
 }
 
 const en: Copy = {
@@ -1287,6 +1293,12 @@ const en: Copy = {
   stepStopping: "Stopping",
   deviceListUnavailable: "Paired device list is unavailable.",
   diagnosticsUnavailable: "Diagnostics are unavailable.",
+  reminderMeta: "{when} · {status} · {deliveryLabel} {delivery}",
+  reminderAlarm: "{when} · {title} · {scope}",
+  reminderPreview: "Preview only · {title} · {when} ({tz}) · {target}. Nothing scheduled. Use Agent to schedule.",
+  untestedDisplayLanguages: "English is the checked display language. en-XA and ar-XA are layout tests, and ar-XA is partial. Other languages are not display-tested.",
+  reminderPreviewTab: "this tab only",
+  reminderPreviewAccount: "your paired account",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -1938,6 +1950,12 @@ const enXA: Copy = {
   stepStopping: "[Stöppîng]",
   deviceListUnavailable: "[Pàîrèd dèvîcè lîst îs ünàvàîlàblè.]",
   diagnosticsUnavailable: "[Dîàgnöstîcs àrè ünàvàîlàblè.]",
+  reminderMeta: "[{when} · {status} · {deliveryLabel} {delivery}]",
+  reminderAlarm: "[{when} · {title} · {scope}]",
+  reminderPreview: "[Prèvîèw önlý · {title} · {when} ({tz}) · {target}. Nöthîng schèdülèd. Üsè Àgènt tö schèdülè.]",
+  untestedDisplayLanguages: "[Ènglîsh îs thè chèckèd dîsplày làngüàgè. èn-XA ànd àr-XA àrè làýöüt tèsts, ànd àr-XA îs pàrtîàl. Öthèr làngüàgès àrè nöt dîsplày-tèstèd.]",
+  reminderPreviewTab: "[thîs tàb önlý]",
+  reminderPreviewAccount: "[ýöür pàîrèd àccöünt]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -2585,6 +2603,12 @@ const arXA: Copy = {
   stepStopping: "يتوقف",
   deviceListUnavailable: "قائمة الأجهزة المرتبطة غير متاحة.",
   diagnosticsUnavailable: "التشخيص غير متاح.",
+  reminderMeta: "{when} · {status} · {deliveryLabel} {delivery}",
+  reminderAlarm: "{when} · {title} · {scope}",
+  reminderPreview: "معاينة فقط · {title} · {when} ({tz}) · {target}. لم يُجدول شيء. استخدم وضع الوكيل للجدولة.",
+  untestedDisplayLanguages: "الإنجليزية هي لغة العرض التي فُحصت. en-XA وar-XA اختبارا تخطيط، وar-XA جزئية. اللغات الأخرى غير مفحوصة للعرض.",
+  reminderPreviewTab: "هذا التبويب فقط",
+  reminderPreviewAccount: "حسابك المقترن",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */
@@ -2628,6 +2652,18 @@ export function navLabel(copy: Copy, tab: string) {
   }
 }
 
+
+export function displayFormatLocale(locale: DisplayLocale): string {
+  return locale === "ar-XA" ? "ar" : "en";
+}
+
+export function formatDisplayDateTime(value: string | number | Date, locale: DisplayLocale, timeZone?: string) {
+  return new Date(value).toLocaleString(displayFormatLocale(locale), timeZone ? { timeZone } : undefined);
+}
+
+export function formatDisplayTime(value: string | number | Date, locale: DisplayLocale) {
+  return new Date(value).toLocaleTimeString(displayFormatLocale(locale));
+}
 
 export function fillCopy(template: string, vars: Record<string, string | number>) {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? ""));
