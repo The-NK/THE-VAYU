@@ -508,6 +508,7 @@ class ExportArtifactRequest(BaseModel):
     sheet_name: str = Field(default="Sheet1", max_length=31)
     include_references: bool = False
     locale: str = Field(default="en", pattern="^[a-z]{2}(-[A-Za-z]{2})?$", max_length=8)
+    image_path: str | None = Field(default=None, max_length=160)
     headers: list[str] = Field(default_factory=list, max_length=20)
     rows: list[list[Any]] = Field(default_factory=list, max_length=100)
     slides: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
@@ -2225,6 +2226,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 def cancelled() -> bool:
                     return cancel_key in runtime.export_cancels
 
+                image_png = None
+                if req.image_path:
+                    image_file = sandbox.resolve_safe_path(req.image_path)
+                    if not image_file.is_file():
+                        raise ValueError("image_missing")
+                    image_png = image_file.read_bytes()
+                    if len(image_png) > 1_000_000:
+                        raise ValueError("image_too_large")
                 try:
                     return export_pdf(
                         sandbox,
@@ -2234,6 +2243,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                         citations=req.citations,
                         intent=req.intent,
                         cancel_check=cancelled,
+                        image_png=image_png,
                     )
                 finally:
                     runtime.export_cancels.discard(cancel_key)

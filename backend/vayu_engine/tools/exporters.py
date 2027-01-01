@@ -59,6 +59,102 @@ def _paginate_pdf_lines(lines: list[str], headings: set[str], per_page: int = 44
     return pages or [[]]
 
 
+def _png_chunk(kind: bytes, payload: bytes) -> bytes:
+    crc = zlib.crc32(kind + payload) & 0xFFFFFFFF
+    return len(payload).to_bytes(4, "big") + kind + payload + crc.to_bytes(4, "big")
+
+
+def encode_rgb_png(width: int, height: int, rgb: bytes) -> bytes:
+    """Write an uncompressed-filter 8-bit RGB PNG."""
+    if width < 1 or height < 1 or len(rgb) != width * height * 3:
+        raise ValueError("image_invalid")
+    raw = b"".join(b"\x00" + rgb[row * width * 3 : (row + 1) * width * 3] for row in range(height))
+    ihdr = width.to_bytes(4, "big") + height.to_bytes(4, "big") + bytes([8, 2, 0, 0, 0])
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", ihdr)
+        + _png_chunk(b"IDAT", zlib.compress(raw, 9))
+        + _png_chunk(b"IEND", b"")
+    )
+
+
+def decode_rgb_png(raw: bytes) -> tuple[int, int, bytes]:
+    """Read an 8-bit RGB PNG with no interlace."""
+    if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("image_unsupported")
+    offset = 8
+    width = height = 0
+    compressed = bytearray()
+    while offset + 8 <= len(raw):
+        length = int.from_bytes(raw[offset : offset + 4], "big")
+        kind = raw[offset + 4 : offset + 8]
+        payload = raw[offset + 8 : offset + 8 + length]
+        offset += 12 + length
+        if kind == b"IHDR":
+            width = int.from_bytes(payload[0:4], "big")
+            height = int.from_bytes(payload[4:8], "big")
+            if payload[8] != 8 or payload[9] != 2 or payload[12] != 0:
+                raise ValueError("image_unsupported")
+        elif kind == b"IDAT":
+            compressed.extend(payload)
+        elif kind == b"IEND":
+            break
+    if width < 1 or height < 1 or width > 1200 or height > 1200:
+        raise ValueError("image_invalid")
+    data = zlib.decompress(bytes(compressed))
+    stride = width * 3
+    rows: list[bytes] = []
+    cursor = 0
+    previous = bytes(stride)
+    for _ in range(height):
+        filter_type = data[cursor]
+        cursor += 1
+        scan = bytearray(data[cursor : cursor + stride])
+        cursor += stride
+        if filter_type == 0:
+            recon = bytes(scan)
+        elif filter_type == 1:
+            for index in range(stride):
+                left = scan[index - 3] if index >= 3 else 0
+                scan[index] = (scan[index] + left) & 255
+            recon = bytes(scan)
+        elif filter_type == 2:
+            for index in range(stride):
+                scan[index] = (scan[index] + previous[index]) & 255
+            recon = bytes(scan)
+        else:
+            raise ValueError("image_unsupported")
+        rows.append(recon)
+        previous = recon
+    return width, height, b"".join(rows)
+
+
+def _figure_page(
+    add_obj,
+    *,
+    pages_id: int,
+    font_ref: str,
+    image_id: int,
+    page_number: int,
+    page_count: int,
+) -> int:
+    stream = (
+        "BT /F1 11 Tf 50 740 Td (Figure) Tj ET\n"
+        "q 240 0 0 160 50 520 cm /Im1 Do Q\n"
+        f"BT /F1 9 Tf 50 48 Td (Page {page_number} of {page_count}) Tj ET"
+    ).encode("latin-1")
+    content_id = add_obj(
+        f"<< /Length {len(stream)} >>\nstream\n".encode("ascii") + stream + b"\nendstream"
+    )
+    return add_obj(
+        (
+            f"<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 612 792] "
+            f"/Resources << /Font << /F1 {font_ref} >> /XObject << /Im1 {image_id} 0 R >> >> "
+            f"/Contents {content_id} 0 R >>"
+        ).encode("ascii")
+    )
+
+
 def export_pdf(
     sandbox: SandboxExecutor,
     *,
@@ -68,6 +164,7 @@ def export_pdf(
     citations: list[str] | None = None,
     intent: str = "report",
     cancel_check: Any = None,
+    image_png: bytes | None = None,
 ) -> dict[str, Any]:
     """Generate a genuine pure-Python multi-page PDF 1.4 file verified by read-back."""
     rel = relative_path.strip()
@@ -109,6 +206,7 @@ def export_pdf(
     if sum(map(len,content)) > 100_000:
         raise ValueError("PDF input exceeds 100,000 characters")
     joined = "\n".join(content)
+    image_rgb = decode_rgb_png(image_png) if image_png else None
     if any(ord(ch) > 255 for ch in joined):
         require_glyphs(joined)
         return _export_unicode_pdf(
@@ -121,6 +219,7 @@ def export_pdf(
             rendered_sections=rendered_sections,
             citations=citations,
             cancel_check=cancel_check,
+            image_rgb=image_rgb,
         )
     lines = []
     for block in content:
@@ -133,6 +232,9 @@ def export_pdf(
     page_texts = _paginate_pdf_lines(lines, headings)
     if len(page_texts) > 10:
         raise ValueError("PDF exceeds 10 pages. Split the report into smaller sections.")
+    if image_rgb is not None and len(page_texts) > 9:
+        raise ValueError("PDF exceeds 10 pages. Split the report into smaller sections.")
+    page_total = len(page_texts) + (1 if image_rgb is not None else 0)
 
     objects: list[bytes] = []
 
@@ -171,7 +273,7 @@ def export_pdf(
         stream_lines = ["BT", "/F1 11 Tf", "50 760 Td", "15 TL"]
         for ln in page_lines:
             stream_lines.append(f"({_pdf_escape(ln)}) Tj T*")
-        stream_lines.extend(["ET", f"BT /F1 9 Tf 50 48 Td (Page {number} of {len(page_texts)}) Tj ET"])
+        stream_lines.extend(["ET", f"BT /F1 9 Tf 50 48 Td (Page {number} of {page_total}) Tj ET"])
         stream_bytes = "\n".join(stream_lines).encode("latin-1")
         content_id = add_obj(
             f"<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii")
@@ -190,6 +292,29 @@ def export_pdf(
             ).encode("ascii")
         )
         page_ids.append(pid)
+
+    if image_rgb is not None:
+        width, height, rgb = image_rgb
+        compressed = zlib.compress(rgb, 9)
+        image_id = add_obj(
+            (
+                f"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} "
+                f"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode "
+                f"/Length {len(compressed)} >>\nstream\n"
+            ).encode("ascii")
+            + compressed
+            + b"\nendstream"
+        )
+        page_ids.append(
+            _figure_page(
+                add_obj,
+                pages_id=pages_id,
+                font_ref=f"{font_id} 0 R",
+                image_id=image_id,
+                page_number=page_total,
+                page_count=page_total,
+            )
+        )
 
     kids = " ".join(f"{pid} 0 R" for pid in page_ids)
     objects[pages_id - 1] = f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>".encode("ascii")
@@ -226,7 +351,10 @@ def export_pdf(
         "sha256": sha,
         "page_count": len(page_ids),
         "verified_pages": len(parsed["pages"]),
-        "verified": read_back == pdf_bytes and len(parsed["pages"]) == len(page_ids),
+        "verified": read_back == pdf_bytes
+        and len(parsed["pages"]) == len(page_ids)
+        and (image_rgb is None or b"/Subtype /Image" in read_back),
+        "image_embedded": image_rgb is not None,
         "links": linked,
         "content_model": {
             "title": title,
@@ -285,6 +413,7 @@ def _export_unicode_pdf(
     rendered_sections: list[dict[str, Any]],
     citations: list[str] | None,
     cancel_check: Any = None,
+    image_rgb: tuple[int, int, bytes] | None = None,
 ) -> dict[str, Any]:
     lines: list[str] = []
     for block in content:
@@ -297,6 +426,9 @@ def _export_unicode_pdf(
     page_texts = _paginate_pdf_lines(lines, headings)
     if len(page_texts) > 10:
         raise ValueError("PDF exceeds 10 pages. Split the report into smaller sections.")
+    if image_rgb is not None and len(page_texts) > 9:
+        raise ValueError("PDF exceeds 10 pages. Split the report into smaller sections.")
+    page_total = len(page_texts) + (1 if image_rgb is not None else 0)
 
     used: dict[str, dict[int, tuple[int, str]]] = {}
     next_cid = 1
@@ -433,7 +565,7 @@ def _export_unicode_pdf(
             flush_run(x, y, run_font, run, stream_lines)
             y -= 15
         stream_lines.append("ET")
-        stream_lines.append(f"BT /F1 9 Tf 50 48 Td (Page {number} of {len(page_texts)}) Tj ET")
+        stream_lines.append(f"BT /F1 9 Tf 50 48 Td (Page {number} of {page_total}) Tj ET")
         stream_bytes = "\n".join(stream_lines).encode("latin-1")
         content_id = add_obj(
             f"<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii") + stream_bytes + b"\nendstream"
@@ -447,6 +579,29 @@ def _export_unicode_pdf(
                     f"<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 612 792] "
                     f"/Resources << /Font << {resources} >> >> /Contents {content_id} 0 R >>"
                 ).encode("ascii")
+            )
+        )
+
+    if image_rgb is not None:
+        width, height, rgb = image_rgb
+        compressed = zlib.compress(rgb, 9)
+        image_id = add_obj(
+            (
+                f"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} "
+                f"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode "
+                f"/Length {len(compressed)} >>\nstream\n"
+            ).encode("ascii")
+            + compressed
+            + b"\nendstream"
+        )
+        page_ids.append(
+            _figure_page(
+                add_obj,
+                pages_id=pages_id,
+                font_ref=f"{courier_id} 0 R",
+                image_id=image_id,
+                page_number=page_total,
+                page_count=page_total,
             )
         )
 
@@ -484,6 +639,8 @@ def _export_unicode_pdf(
         verified = verified and "తెలుగు" in extracted
     if "हिन्दी" in source:
         verified = verified and "हिन्दी" in extracted
+    if image_rgb is not None:
+        verified = verified and b"/Subtype /Image" in read_back
     return {
         "path": rel,
         "format": "pdf",
@@ -491,6 +648,7 @@ def _export_unicode_pdf(
         "sha256": hashlib.sha256(read_back).hexdigest(),
         "page_count": len(page_ids),
         "verified_pages": len(parsed["pages"]),
+        "image_embedded": image_rgb is not None,
         "verified": verified,
         "links": [],
         "content_model": {
