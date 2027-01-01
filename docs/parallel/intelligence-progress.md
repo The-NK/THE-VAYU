@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `4d52c7903881bac2fe326fdd22cc0b783feec5e7`
+- Tested source SHA: `cdbdfb98e1c67e5f2c0b6b85d61762dedc157174`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -919,6 +919,14 @@ Tested source SHA: 2490a32811edfa0d0790808022a34dcc09b61265. Verification: ruff 
 A plan task with no supplied duration now stays unmeasured and no minute total is invented. An inaccessible academic source returned no citations. A revised copy left the original bytes unchanged. Creative image requests stayed blocked and wrote no file. Dependency and permission troubleshooting kept the existing boundary. A schedule fired inside its window and stopped after the end time and after cancel. AT-150 stays NOT_RUN. Native file rows AT-237 through AT-239 stay NOT_RUN.
 
 Tested source SHA: 4d52c7903881bac2fe326fdd22cc0b783feec5e7. Verification: ruff clean; pytest **579 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest cdaefc58b74c86ead185d2991dc92928c15ba8d2062a88c1c8378a9b686d6a7b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1425, IMPLEMENTED_NOT_VERIFIED 923, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 122
+
+The backend container failure on `63bdc01145917911b631033b809e94f02755e6b8` was a Docker Hub 502 while pulling moby/buildkit before the image build. The later run of that same check on the same commit succeeded as job 164404414106. Product code was not changed for that flake and no image was published.
+
+An opened workbook recomputed the Cost total as 5. Long slide text was split and every source token stayed in the rendered deck. A missing-page summary named the unreadable page and invented no page text. PDF conversion kept table units and the footnote and recorded the text limitations. A rendered chart slide kept Eng 450 and Sales 120 and rejected a false highest claim. Editing a message body invalidated the prior approval. Two clients resumed one note task and wrote one file. A revoked device replay returned 401 while the other session stayed valid. A scheduler restart did not deliver the same slot twice. A revoked credential blocked a new call and the secret stayed out of the audit. A tampered checkpoint kept the valid backup. An isolated restore kept the owner schedule on the owner account. A failed approval commit sent nothing and the restored draft stayed awaiting confirmation. An older client stayed compatible and a future client received an upgrade notice. A non-owner credential request returned 403. Inspecting an untrusted script ran no command. AT-150 stays NOT_RUN. Native file rows AT-237 through AT-239 stay NOT_RUN.
+
+Tested source SHA: cdbdfb98e1c67e5f2c0b6b85d61762dedc157174. Verification: ruff clean; pytest **595 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 9986a4d22388c691d5c5ed24e37c77eb2c21e4238806dcb352a55931aee04d55. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1408, IMPLEMENTED_NOT_VERIFIED 940, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Resume instructions
 
