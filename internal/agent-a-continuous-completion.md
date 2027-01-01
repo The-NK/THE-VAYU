@@ -142,6 +142,10 @@ Product `6e840c023379886c9dc184569f79e1415be765aa` leaves Approve plan unfocused
 
 Product `bc1dc76225b72f7cae43020fd438456fafece11a` invalidates the previous approval after a recipient edit. Session-state passed 65. Security-client passed 45. R14.04 moved to `IMPLEMENTED_NOT_VERIFIED`. Server invalidation was not observed. Agent A: 1297 `NOT_RUN`, 81 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Decision logging
+
+Product `c4cd009c46816f761bd17d1289fe9d7e628e11d4` shows the stand-in activity decision and hides secret-looking audit text. Session-state passed 66. R14.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1296 `NOT_RUN`, 82 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are decision logging and settings. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is settings. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

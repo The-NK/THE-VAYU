@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `c4cd009c46816f761bd17d1289fe9d7e628e11d4`. Activity shows the stand-in decision and outcome, and hides secret-looking token and password text. Session-state passed 66. R14.09 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1296 `NOT_RUN`, 82 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: settings modules and the remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `bc1dc76225b72f7cae43020fd438456fafece11a`. A recipient edit from Sam to Alex showed that the previous approval no longer applies, and no confirm was sent. Session-state passed 65. Security-client passed 45. R14.04 is `IMPLEMENTED_NOT_VERIFIED`. Server invalidation was not observed. Agent A now has 1297 `NOT_RUN`, 81 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: decision logging without secrets, settings modules, and the remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
