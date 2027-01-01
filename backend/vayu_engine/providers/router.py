@@ -230,6 +230,7 @@ class ProviderRouter:
         self._model_events: deque[dict[str, Any]] = deque(maxlen=50)
         self._privacy: dict[str, str] = {}
         self._response_stages: dict[str, dict[str, Any]] = {}
+        self._discovered: dict[str, dict[str, Any]] = {}
         self.last_route_blocker: dict[str, Any] | None = None
         self._daily_spend_usd: float = 0.0
         self._reserved_usd: float = 0.0
@@ -1128,6 +1129,66 @@ class ProviderRouter:
             "source": "static_catalog",
             "guessed": False,
             "model_count": len(self.catalog),
+        }
+
+    def apply_discovery_snapshot(
+        self,
+        *,
+        endpoint: str,
+        max_models: int,
+        discovered: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Apply an owner-approved discovery snapshot from the documented models endpoint."""
+        documented = "https://integrate.api.nvidia.com/v1/models"
+        if endpoint != documented:
+            raise ValueError("undocumented_endpoint")
+        if max_models < 1 or max_models > 32 or len(discovered) > max_models:
+            raise ValueError("discovery_limit_exceeded")
+        supported = {"text", "vision", "tools", "planning"}
+        accepted: dict[str, dict[str, Any]] = {}
+        excluded: list[str] = []
+        for item in discovered:
+            model_id = str(item.get("model_id") or "")
+            modalities = [str(value) for value in item.get("modalities") or []]
+            if not model_id or len(model_id) > 200:
+                raise ValueError("invalid_discovered_model")
+            if not modalities or any(modality not in supported for modality in modalities):
+                excluded.append(model_id)
+                continue
+            accepted[model_id] = {
+                "model_id": model_id,
+                "provider": "nvidia",
+                "modalities": modalities,
+                "capability_verification": "unverified",
+                "enabled": False,
+                "available": False,
+                "invalidated": False,
+                "endpoint": documented,
+            }
+        previous = set(self._discovered)
+        invalidated = sorted(previous - set(accepted))
+        for model_id in invalidated:
+            stale = dict(self._discovered[model_id])
+            stale["invalidated"] = True
+            stale["available"] = False
+            stale["enabled"] = False
+            self._discovered[model_id] = stale
+        self._discovered.update(accepted)
+        snapshot = [
+            dict(row)
+            for row in sorted(self._discovered.values(), key=lambda row: row["model_id"])
+        ]
+        return {
+            "status": "snapshot",
+            "source": "owner_approved_snapshot",
+            "endpoint": documented,
+            "guessed": False,
+            "live_called": False,
+            "max_models": max_models,
+            "accepted": sorted(accepted),
+            "excluded_unsupported": excluded,
+            "invalidated": invalidated,
+            "snapshot": snapshot,
         }
 
     def set_model_enabled(self, model_id: str, enabled: bool) -> dict[str, Any]:

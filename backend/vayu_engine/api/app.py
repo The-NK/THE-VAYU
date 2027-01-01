@@ -48,6 +48,7 @@ from vayu_engine.models.memory import (
     assert_no_credentials,
 )
 from vayu_engine.models.sqlite_store import SQLiteDurableStore, SQLiteIntegrityError
+from vayu_engine.models.workflow_store import WorkflowStore, WorkflowStoreError
 from vayu_engine.providers.nvidia import inventory as nvidia_inventory
 from vayu_engine.providers.router import ProviderRouter
 from vayu_engine.providers.vault import OwnerCredentialVault, VaultConflictError, VaultError
@@ -351,6 +352,33 @@ class CredentialTestRequest(BaseModel):
 class CatalogToggleRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: StrictBool
+
+
+class DiscoveredModelRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_id: str = Field(min_length=1, max_length=200)
+    modalities: list[str] = Field(min_length=1, max_length=8)
+
+
+class CatalogRefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    endpoint: str = Field(min_length=8, max_length=200)
+    max_models: int = Field(default=8, ge=1, le=32)
+    discovered: list[DiscoveredModelRequest] = Field(default_factory=list, max_length=32)
+
+
+class WorkflowBriefRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=300)
+    relative_path: str = Field(min_length=1, max_length=120)
+    test_fixture: str | None = Field(default=None, max_length=40)
+    halt_after_research: StrictBool = False
+
+
+class WorkflowResumeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workflow_id: str = Field(min_length=1, max_length=80)
+    test_fixture: str | None = Field(default=None, max_length=40)
 
 
 class TaskRouteRequest(BaseModel):
@@ -797,6 +825,7 @@ class VayuRuntime:
     file_ops: BulkFileOperationManager
     analyses: dict[str, dict[str, Any]]
     export_cancels: set[tuple[str, str]]
+    workflows: WorkflowStore
 
 
 def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
@@ -865,6 +894,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         file_ops=file_ops,
         analyses={},
         export_cancels=set(),
+        workflows=WorkflowStore(cfg.data_dir / "workflows.enc", memory._fernet),
     )
 
 
@@ -932,6 +962,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         )
     except (CheckpointError, ValueError):
         app.state.checkpoint_ok = False
+
+    app.state.workflow_ok = True
+    app.state.workflow_records = {}
+    try:
+        app.state.workflow_records = runtime.workflows.load()
+    except WorkflowStoreError:
+        app.state.workflow_ok = False
 
     pause_path = runtime.config.data_dir / "agent_pause.json"
 
@@ -1587,9 +1624,20 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return runtime.providers.adapter_contracts()
 
     @app.post("/owner/catalog/refresh")
-    def owner_refresh_catalog(request: Request) -> dict[str, Any]:
+    def owner_refresh_catalog(
+        request: Request, req: CatalogRefreshRequest | None = None
+    ) -> dict[str, Any]:
         app.state.require_owner(request, require_fresh_reauth=True)
-        return runtime.providers.refresh_catalog()
+        if req is None:
+            return runtime.providers.refresh_catalog()
+        try:
+            return runtime.providers.apply_discovery_snapshot(
+                endpoint=req.endpoint,
+                max_models=req.max_models,
+                discovered=[item.model_dump() for item in req.discovered],
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.patch("/owner/providers/{provider_id}")
     def owner_toggle_provider(
@@ -2201,6 +2249,100 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             return generate_svg_chart(title=req.title, labels=req.labels, values=req.values, unit=req.unit)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+    def _save_workflows() -> None:
+        if not app.state.workflow_ok:
+            raise HTTPException(503, "workflow_recovery_required")
+        runtime.workflows.save(app.state.workflow_records)
+
+    def _run_brief(record: dict[str, Any], *, test_fixture: str | None, halt_after_research: bool) -> dict[str, Any]:
+        account = record["account_id"]
+        if not record.get("research_complete"):
+            record["research_calls"] = int(record.get("research_calls") or 0) + 1
+            result = runtime.research.query(
+                account_id=account,
+                query=record["query"],
+                test_fixture=test_fixture,
+                force_refresh=True,
+            )
+            record["research_status"] = result.get("status")
+            if result.get("status") != "completed":
+                record["status"] = "interrupted"
+                record["network_stopped"] = True
+                record["artifact"] = None
+                _save_workflows()
+                return dict(record)
+            citations = [
+                item.get("url")
+                for item in result.get("evidence") or []
+                if item.get("url")
+            ]
+            record["citations"] = citations
+            record["answer"] = (result.get("answer") or {}).get("text") or ""
+            record["research_complete"] = True
+            record["network_stopped"] = False
+        if halt_after_research:
+            record["status"] = "interrupted"
+            record["network_stopped"] = True
+            _save_workflows()
+            return dict(record)
+        if record.get("export_count"):
+            record["status"] = "completed"
+            _save_workflows()
+            return dict(record)
+        if not runtime.memory.permission_granted("files.sandbox", account):
+            raise HTTPException(403, "permission_required")
+        sandbox = runtime.tools.sandbox_for_account(account)
+        exported = export_pdf(
+            sandbox,
+            relative_path=record["relative_path"],
+            title="Research brief",
+            sections=[{"heading": "Answer", "body": record.get("answer") or "No cited answer."}],
+            citations=record.get("citations") or [],
+        )
+        record["artifact"] = exported
+        record["export_count"] = 1
+        record["status"] = "completed"
+        record["network_stopped"] = False
+        _save_workflows()
+        return dict(record)
+
+    @app.post("/workflows/brief")
+    def api_start_brief(req: WorkflowBriefRequest, request: Request) -> dict[str, Any]:
+        if not app.state.workflow_ok:
+            raise HTTPException(503, "workflow_recovery_required")
+        workflow_id = "wf_" + uuid.uuid4().hex[:16]
+        record = {
+            "workflow_id": workflow_id,
+            "account_id": req_account(request),
+            "query": req.query,
+            "relative_path": req.relative_path,
+            "status": "started",
+            "research_complete": False,
+            "research_calls": 0,
+            "export_count": 0,
+            "citations": [],
+            "answer": "",
+            "artifact": None,
+            "network_stopped": False,
+        }
+        app.state.workflow_records[workflow_id] = record
+        return _run_brief(
+            record,
+            test_fixture=req.test_fixture,
+            halt_after_research=req.halt_after_research,
+        )
+
+    @app.post("/workflows/brief/resume")
+    def api_resume_brief(req: WorkflowResumeRequest, request: Request) -> dict[str, Any]:
+        if not app.state.workflow_ok:
+            raise HTTPException(503, "workflow_recovery_required")
+        record = app.state.workflow_records.get(req.workflow_id)
+        if record is None or record.get("account_id") != req_account(request):
+            raise HTTPException(404, "workflow_not_found")
+        if record.get("status") == "completed":
+            return dict(record)
+        return _run_brief(record, test_fixture=req.test_fixture, halt_after_research=False)
 
     @app.post("/artifacts/export/cancel")
     def api_cancel_export(req: GenerateArtifactRequest, request: Request) -> dict[str, Any]:
