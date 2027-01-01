@@ -1563,11 +1563,19 @@ Tested source SHA: c42d64b327086a040771a84636e1fd0d8c5e8716. Verification: ruff 
 
 CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-129 stays open because specialist model performance was not independently demonstrated. CE-061 still needs a visual page review. CE-043 and CE-048 stay open because the fixture answers said the page was not opened. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 183
+
+An isolated restore kept the seeded note and task, and the database integrity check passed. Backup and restore previews wrote nothing and did not claim that integrity was already proven. A flipped backup byte was refused and the original note stayed. The other account could not restore or preview the owner backup. A cancelled migration left schema version 1 and the legacy schedule title. Resume then reached schema 2 and kept that row. After a corrupt restore was refused, a valid isolated restore still kept the note and task.
+
+Tested source SHA: e65257a1a4995583019e2bdd93afdec2e8d804db. Verification: ruff clean; pytest **960 passed**; contract check 1125/1125 and 280/280. Pytest digest `5811c209c8dd7c78f44b0ec7ebd1421cb2a430ecd1cffebf92e5ab33f8146100`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 996, IMPLEMENTED_NOT_VERIFIED 1351, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-488 stays open for independent reviewer evidence. WQ-225 through WQ-232 stay open until an authorized live search key is available. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-129 stays open because specialist model performance was not independently demonstrated. CE-061 still needs a visual page review. CE-043 and CE-048 stay open because the fixture answers said the page was not opened. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `c42d64b327086a040771a84636e1fd0d8c5e8716`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `e65257a1a4995583019e2bdd93afdec2e8d804db`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
