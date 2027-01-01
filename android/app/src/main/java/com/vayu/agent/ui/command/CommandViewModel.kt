@@ -476,6 +476,10 @@ class CommandViewModel(
             _uiState.value = _uiState.value.copy(isThinking = true)
             val updated = repository.executePlan(taskId)
             if (!live(started)) return@launch
+            if (!repository.paired()) {
+                dropExpiredSession(started)
+                return@launch
+            }
             val updatedList = _uiState.value.recentTasks.map {
                 if (it.taskId == taskId) updated else it
             }
@@ -507,6 +511,10 @@ class CommandViewModel(
             _uiState.value = _uiState.value.copy(isThinking = true, statusBanner = null)
             val result = action()
             if (!live(started)) return@launch
+            if (!repository.paired()) {
+                dropExpiredSession(started)
+                return@launch
+            }
             val state = _uiState.value
             if (result == null) {
                 _uiState.value = state.copy(isThinking = false, statusBanner = failed)
@@ -532,6 +540,10 @@ class CommandViewModel(
         viewModelScope.launch {
             val cancelled = repository.cancelTask(taskId)
             if (!live(started)) return@launch
+            if (!repository.paired()) {
+                dropExpiredSession(started)
+                return@launch
+            }
             if (cancelled != null) replaceTask(cancelled)
             else _uiState.value = _uiState.value.copy(statusBanner = "Couldn’t confirm the stop. Check your PC.")
             refreshAuditAndSecurity(started)
@@ -551,6 +563,10 @@ class CommandViewModel(
                 approvalDigest = target?.approvalDigest
             )
             if (!live(started)) return@launch
+            if (!repository.paired()) {
+                dropExpiredSession(started)
+                return@launch
+            }
             val updatedList = _uiState.value.recentTasks.map {
                 if (it.taskId == taskId) updated else it
             }
@@ -570,6 +586,10 @@ class CommandViewModel(
         viewModelScope.launch {
             val ok = repository.reverseAuditEntry(entryId)
             if (!live(started)) return@launch
+            if (!repository.paired()) {
+                dropExpiredSession(started)
+                return@launch
+            }
             _uiState.value = _uiState.value.copy(
                 statusBanner = if (ok) "Action reversed safely." else "Reversal unavailable for this item."
             )
@@ -580,7 +600,13 @@ class CommandViewModel(
     fun togglePermission(permissionId: String, granted: Boolean) {
         val started = generation
         viewModelScope.launch {
-            if (!repository.togglePermission(permissionId, granted) || !live(started)) return@launch
+            val ok = repository.togglePermission(permissionId, granted)
+            if (!live(started)) return@launch
+            if (!repository.paired()) {
+                dropExpiredSession(started)
+                return@launch
+            }
+            if (!ok) return@launch
             if (permissionId == ClientPermissionPolicy.MICROPHONE && !granted) stopVoice()
             val updated = _uiState.value.permissions.map {
                 if (it.permissionId == permissionId) it.copy(granted = granted) else it
@@ -599,7 +625,13 @@ class CommandViewModel(
     fun wipeAllMemory() {
         val started = generation
         viewModelScope.launch {
-            if (!repository.wipeAllMemory() || !live(started)) return@launch
+            val wiped = repository.wipeAllMemory()
+            if (!live(started)) return@launch
+            if (!repository.paired()) {
+                dropExpiredSession(started)
+                return@launch
+            }
+            if (!wiped) return@launch
             refreshDashboard()
             _uiState.value = _uiState.value.copy(
                 memoryItems = emptyList(),
