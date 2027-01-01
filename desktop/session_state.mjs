@@ -4166,6 +4166,82 @@ const cases = {
     await t.context.close();
   },
 
+  async "first phase, stop, polling, and a slow narrow command stay responsive"() {
+    const t = await open({ a: [] }, { viewport: { width: 390, height: 844 } });
+    const localSpeech = [];
+    t.page.on("request", (request) => {
+      if (/\/local|english\.tar/.test(request.url())) localSpeech.push(request.url());
+    });
+    await t.signIn("a");
+    const idleBefore = t.state.calls.filter((call) => call === "GET /tasks").length;
+    await t.page.clock.runFor(3200);
+    const idleAfter = t.state.calls.filter((call) => call === "GET /tasks").length;
+    assert.equal(idleAfter, idleBefore);
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    t.state.streamPartial = true;
+    t.state.streamPhase = "Thinking";
+    t.state.next = () => task("perf-done", "completed", { mode: "ask", normalized_input: "list notes", summary: "Two notes are saved." });
+    const started = Date.now();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Thinking", exact: true }).waitFor();
+    const firstPhaseMs = Date.now() - started;
+    assert.equal(await t.page.getByText("Two notes are saved.", { exact: true }).count(), 0);
+    await t.page.getByText("Working…", { exact: true }).waitFor();
+    partial.gate.open();
+    await t.page.getByText("Two notes are saved.", { exact: true }).waitFor();
+
+    t.state.tasks.a = [task("perf-run", "executing", { normalized_input: "open notes", summary: "Opening Notes." })];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).waitFor();
+    const pollBefore = t.state.calls.filter((call) => call === "GET /tasks").length;
+    let pollAfter = pollBefore;
+    for (let i = 0; i < 8 && pollAfter === pollBefore; i++) {
+      await t.page.clock.runFor(1600);
+      await t.page.waitForTimeout(50);
+      pollAfter = t.state.calls.filter((call) => call === "GET /tasks").length;
+    }
+    assert.ok(pollAfter > pollBefore, `running poll ${pollBefore} -> ${pollAfter}`);
+
+    const slow = gate();
+    t.state.streamPartial = false;
+    t.state.hold["/commands/stream"] = slow.wait;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Working…", { exact: true }).waitFor();
+    const stopStarted = Date.now();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.calls.includes("POST /tasks/perf-run/cancel"); i++) await t.page.waitForTimeout(25);
+    const stopMs = Date.now() - stopStarted;
+    assert.ok(t.state.calls.includes("POST /tasks/perf-run/cancel"), t.state.calls.join("|"));
+    slow.open();
+    assert.deepEqual(localSpeech, []);
+    console.log("perf", JSON.stringify({ first_phase_ms: firstPhaseMs, stop_ms: stopMs, idle_task_reads: idleAfter - idleBefore, running_task_reads: pollAfter - pollBefore }));
+    await t.context.close();
+  },
+
+  async "activity keeps at most the latest hundred entries"() {
+    const t = await open({ a: [] });
+    t.state.audit = Array.from({ length: 120 }, (_, index) => ({
+      entry_id: `aud-${index}`,
+      timestamp: "2027-01-01T00:00:00Z",
+      device: "desktop",
+      action_type: "note",
+      summary: `Audit row ${index}`,
+      verdict: "allow",
+      risk_level: "low",
+      outcome: "succeeded",
+      reason: "Recorded.",
+      reversible: false,
+    }));
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Activity", exact: true }).click();
+    await t.page.getByText("Audit row 0", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Audit row 99", { exact: true }).count(), 1);
+    assert.equal(await t.page.getByText("Audit row 100", { exact: true }).count(), 0);
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");

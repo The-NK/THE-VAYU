@@ -525,7 +525,7 @@ export function App() {
     if (page === "audit") {
       const audit = await vayuApi.listAudit();
       if (mine !== signIn.current) return;
-      setAudit(audit);
+      setAudit(audit.slice(0, 100));
     }
     if (page === "security") {
       const security = await vayuApi.getSecurityStatus();
