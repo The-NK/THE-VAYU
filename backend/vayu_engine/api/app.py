@@ -32,6 +32,7 @@ from vayu_engine.agent.orchestrator import (
     TaskSession,
 )
 from vayu_engine.api.access import compatible_client, protect
+from vayu_engine.api.workload import BackoffGate, BoundedTaskQueue, directory_bytes
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome, redact_text
 from vayu_engine.config import VayuConfig
 from vayu_engine.desktop.broker import DesktopJob
@@ -142,6 +143,14 @@ class ProviderCheckRequest(Input):
     simulated_status: int | None = Field(default=None, ge=100, le=599)
     retry_after: int | None = Field(default=None, ge=1, le=86400)
     quota_exhausted: StrictBool = False
+
+
+class ProviderBackoffRequest(Input):
+    delay_ms: int = Field(ge=50, le=5000)
+
+
+class QueueTaskRequest(Input):
+    label: str = Field(min_length=1, max_length=80)
 
 
 class ProviderRetryRequest(Input):
@@ -830,6 +839,16 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     stream_logs: dict[str, dict[str, Any]] = {}
     stream_order: deque[str] = deque()
     app.state.stream_logs = stream_logs
+    app.state.backoff = BackoffGate()
+    app.state.task_queue = BoundedTaskQueue(cap=2)
+
+    def _reject_if_storage_full(incoming_bytes: int) -> None:
+        limit = runtime.config.storage_limit_bytes
+        if limit is None:
+            return
+        used = directory_bytes(runtime.config.data_dir)
+        if used + incoming_bytes > limit:
+            raise HTTPException(507, "storage_limit_exceeded")
 
     # Load durable checkpoint safely without overwriting valid files on error
     app.state.checkpoint_ok = True
@@ -1133,6 +1152,17 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 {"id": "research", "label": "Research", "status": "available", "side_effects": "read_only_grounded"},
             ],
             "omnipotent": False,
+            "cloud_tasks": {
+                "status": (
+                    "unavailable"
+                    if not any(
+                        runtime.providers.provider_configured(name)
+                        for name in ("gemini", "openai", "nvidia", "anthropic")
+                    )
+                    else "configured_unverified"
+                ),
+                "inference": "not_run",
+            },
             "capability_catalog": [
                 {"id": "question_answering", "mode": "ask", "side_effects": "read_only"},
                 {"id": "research", "mode": "research", "side_effects": "read_only_grounded"},
@@ -1907,12 +1937,15 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.post("/artifacts/analyze")
     def api_analyze_document(req: AnalyzeDocumentRequest) -> dict[str, Any]:
         try:
-            return analyze_document(req.filename, req.content)
+            result = analyze_document(req.filename, req.content)
+            result["bounded"] = True
+            return result
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
     @app.post("/artifacts/generate")
     def api_generate_artifact(req: GenerateArtifactRequest, request: Request) -> dict[str, Any]:
+        _reject_if_storage_full(len(req.content.encode("utf-8")))
         try:
             created = generate_artifact(
                 runtime.tools.sandbox_for_account(req_account(request)),
@@ -2163,6 +2196,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def api_create_note(req: NoteCreateRequest, request: Request) -> dict[str, Any]:
         _require_running()
         require_notes_write(req_account(request), getattr(request.state, "device_id", None))
+        _reject_if_storage_full(len(req.content.encode("utf-8")) + len(req.title.encode("utf-8")))
         try:
             assert_no_credentials(req.content)
             assert_no_credentials(req.title)
@@ -3209,6 +3243,26 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "modality": res.modality,
         }
 
+    @app.post("/providers/backoff")
+    def providers_backoff(req: ProviderBackoffRequest) -> dict[str, Any]:
+        return app.state.backoff.schedule(req.delay_ms / 1000)
+
+    @app.post("/providers/backoff/cancel")
+    def providers_backoff_cancel() -> dict[str, Any]:
+        return app.state.backoff.cancel()
+
+    @app.get("/providers/backoff")
+    def providers_backoff_status() -> dict[str, Any]:
+        return app.state.backoff.snapshot()
+
+    @app.post("/tasks/queue")
+    def enqueue_bounded_task(req: QueueTaskRequest) -> dict[str, Any]:
+        return app.state.task_queue.enqueue(req.label)
+
+    @app.get("/tasks/queue")
+    def bounded_task_queue() -> dict[str, Any]:
+        return app.state.task_queue.status()
+
     @app.post("/providers/retry")
     def providers_retry(req: ProviderRetryRequest) -> dict[str, Any]:
         """One simulated cloud failure, then a local text fallback. No paid call."""
@@ -3712,7 +3766,14 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(404, "stream_not_found")
         if not record["finished"]:
             raise HTTPException(409, "stream_in_progress")
-        replay = [item for item in record["events"] if int(item["seq"]) > after_seq]
+        replay = []
+        seen_seq: set[int] = set()
+        for item in record["events"]:
+            seq = int(item["seq"])
+            if seq <= after_seq or seq in seen_seq:
+                continue
+            seen_seq.add(seq)
+            replay.append(item)
 
         def events():
             for item in replay:
@@ -3786,8 +3847,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     yield json.dumps(stamp(item)) + "\n"
             finally:
                 cancel.set()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await asyncio.shield(worker)
+                while not worker.done():
+                    try:
+                        await asyncio.shield(worker)
+                    except asyncio.CancelledError:
+                        continue
                 while not queue.empty():
                     item = queue.get_nowait()
                     if item is not None:

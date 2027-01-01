@@ -45,6 +45,7 @@ class VayuConfig:
     llm_provider: str = "deterministic_local"
     llm_model: str = ""
     llm_api_key: str = ""
+    storage_limit_bytes: int | None = None
 
     @property
     def sandbox_workspace_dir(self) -> Path:
