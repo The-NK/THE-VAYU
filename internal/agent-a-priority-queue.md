@@ -32,6 +32,7 @@ Product checkpoint: `424a2fc00c09d80a5366c99eb80f8a626bf38793`.
 Product checkpoint: `50ef7774b2696baa610db2ac4e54c4d35deb8445`.
 Product checkpoint: `1727acff9499c07900e4c0895014babfee2fde61`.
 Product checkpoint: `6ffaf4e54932259a816205f3df127d435b9b6870`.
+Product checkpoint: `df34e95dcbdfa367c864997a7e17f08d9be790be`.
 
 ## Done on this pass
 
@@ -83,12 +84,13 @@ Product checkpoint: `6ffaf4e54932259a816205f3df127d435b9b6870`.
 | Privacy controls | R20.01, R20.02, R20.03, R20.05, R20.06, R20.07, R20.08 | IMPLEMENTED_NOT_VERIFIED from session-state. Stand-in listening and the mic test are not physical microphone evidence. R20.04 and R20.09 stay NOT_RUN. |
 | Onboarding | R05.01, R05.02, R05.03, R05.04, R05.05, R05.07, R05.08, R05.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R05.06 stays NOT_RUN because an actual microphone signal was not measured. |
 | Reminders | R24.03, R24.04, R24.05, R24.06, R24.07, R24.08, R24.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R24.01 and R24.02 stay NOT_RUN. Restart deduplication was not observed. |
+| Conversation corrections | R28.01, R28.02, R28.03, R28.04, R28.06, R28.07, R28.08, R28.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R28.05 stays NOT_RUN. Engine checkpoint timing was not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Conversation corrections | R28.01, R28.02, R28.03, R28.04, R28.06, R28.07, R28.08, R28.09 | Reminders are checked. Stop versus dictation, recipient correction, scope change, clarification, pause, and uncertain completion still need a direct check. R28.05 stays voice-session sensitive. | Browser session-state |
+| 1 | Accessibility | R21.01, R21.02, R21.03, R21.04, R21.06, R21.07, R21.08 | Conversation corrections are checked. Roles, keyboard order, dialog focus, text scale, status text, reduced motion, and text alternatives for voice still need a direct check. R21.05 overlaps appearance contrast. R21.09 stays assistive-technology sensitive. | Browser session-state |
 | 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked

@@ -186,6 +186,10 @@ Product `1727acff9499c07900e4c0895014babfee2fde61` shows the onboarding workflow
 
 Product `6ffaf4e54932259a816205f3df127d435b9b6870` schedules, edits, cancels, and retries reminders, and separates completed reminders from failed delivery. Session-state passed 76. Security-client passed 45. R24.03, R24.04, R24.05, R24.06, R24.07, R24.08, and R24.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R24.01 and R24.02 stay `NOT_RUN`. Agent A: 1245 `NOT_RUN`, 133 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Conversation corrections
+
+Product `df34e95dcbdfa367c864997a7e17f08d9be790be` asks which contact, replaces a pending plan, and shows uncertain results without Retry. Session-state passed 77. Security-client passed 45. R28.01, R28.02, R28.03, R28.04, R28.06, R28.07, R28.08, and R28.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R28.05 stays `NOT_RUN`. Agent A: 1237 `NOT_RUN`, 141 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is conversation corrections. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is accessibility. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
