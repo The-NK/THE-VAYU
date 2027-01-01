@@ -2193,6 +2193,7 @@ class AgentOrchestrator:
         if action in {
             "search_personal_notes",
             "summarize_personal_note",
+            "save_note_summary",
             "read_personal_note",
             "clarify_personal_note",
             "select_personal_note",
@@ -2486,6 +2487,47 @@ class AgentOrchestrator:
                 True,
                 summary,
                 artifacts={"candidates": candidates, "effect": "none"},
+            )
+        if action == "save_note_summary":
+            if not self.memory.permission_granted(
+                "files.sandbox", task.account_id, task.devices[-1] if task.devices else None
+            ):
+                return ToolExecutionResult(False, "permission_required")
+            note_ids = [str(item) for item in (params.get("note_ids") or [])]
+            if len(note_ids) < 2:
+                return ToolExecutionResult(False, "two_notes_required")
+            sources: list[dict[str, Any]] = []
+            for note_id in note_ids:
+                try:
+                    sources.append(self.notes_store.get_note(note_id, account_id=account_id))
+                except KeyError:
+                    return ToolExecutionResult(False, "note_not_found", artifacts={"effect": "none"})
+            lines = []
+            for note in sources:
+                excerpt = " ".join(str(note.get("content") or "").split())
+                if len(excerpt) > 180:
+                    excerpt = excerpt[:177] + "..."
+                lines.append(f"{note['note_id']} {note['title']}: {excerpt}")
+            saved = self.notes_store.create_note(
+                account_id=account_id,
+                title="Summary of selected notes",
+                content="\n".join(lines),
+                tags=["summary"],
+            )
+            for note in sources:
+                current = self.notes_store.get_note(note["note_id"], account_id=account_id)
+                if current.get("content") != note.get("content") or int(
+                    current.get("revision") or 1
+                ) != int(note.get("revision") or 1):
+                    return ToolExecutionResult(False, "source_note_changed")
+            return ToolExecutionResult(
+                True,
+                f"Saved summary note {saved['note_id']}. Source notes were left unchanged.",
+                artifacts={
+                    "note_id": saved["note_id"],
+                    "source_note_ids": note_ids,
+                    "effect": "created",
+                },
             )
         if action == "summarize_personal_note":
             query = str(params.get("query") or "")
@@ -3168,6 +3210,23 @@ class AgentOrchestrator:
                     summary="Which item should that command change? Nothing ran.",
                     raw_utterance=raw_input,
                     parameters={"prompt": "Which item should that command change? Nothing ran."},
+                )
+            ], ctx
+
+        saved_summary = re.fullmatch(
+            r"(?:please\s+)?summarize notes (note_[a-f0-9]{10}) and (note_[a-f0-9]{10}) and save",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if saved_summary and self.notes_store is not None:
+            note_ids = [saved_summary.group(1).lower(), saved_summary.group(2).lower()]
+            return [
+                ActionProposal(
+                    action_type="save_note_summary",
+                    target_app="Notes",
+                    summary="Save a summary of the selected notes",
+                    raw_utterance=raw_input,
+                    parameters={"note_ids": note_ids},
                 )
             ], ctx
 
