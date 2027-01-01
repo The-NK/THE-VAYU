@@ -258,6 +258,10 @@ Product `ed1e548655c9aca5ff141765b496f9ea37f042a6` labels partial and final reco
 
 Tested head `3e33a41c78a9b590f35fea949dcb1461d7c638c2` kept an expired session, a foreign account task, an offline device, and a revoked session closed. Session-state passed 91. R35.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1142 `NOT_RUN`, 236 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Install note
+
+Docs `9a78bd4bb0d590d154c3514dc9618bb5c3e90192` record install, uninstall, and permissions. R33.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R33.08 stays `NOT_RUN`. Agent A: 1141 `NOT_RUN`, 237 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
