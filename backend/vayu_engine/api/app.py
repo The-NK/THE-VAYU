@@ -394,6 +394,23 @@ class WorkflowSheetResumeRequest(BaseModel):
     workflow_id: str = Field(min_length=1, max_length=80)
 
 
+class WorkflowChartRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    relative_path: str = Field(min_length=1, max_length=120)
+    title: str = Field(default="Series", max_length=80)
+    labels: list[str] = Field(min_length=1, max_length=20)
+    values: list[float] = Field(min_length=1, max_length=20)
+    claim: str = Field(default="", max_length=240)
+    bullet: str = Field(default="", max_length=2000)
+    format: str = Field(default="slides_html", max_length=24)
+    halt_after_chart: StrictBool = False
+
+
+class WorkflowChartResumeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workflow_id: str = Field(min_length=1, max_length=80)
+
+
 class TaskRouteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=80000)
@@ -2590,6 +2607,126 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         record["halt_before_write"] = False
         try:
             return _run_sheet(record)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    def _run_chart(record: dict[str, Any]) -> dict[str, Any]:
+        account = record["account_id"]
+        if record.get("format") == "pptx":
+            raise ValueError("pptx_unsupported")
+        claim_numbers = re.findall(r"\d+(?:\.\d+)?", record.get("claim") or "")
+        allowed = {str(int(value)) if float(value).is_integer() else str(value) for value in record["values"]}
+        allowed.update(str(value) for value in record["values"])
+        if any(number not in allowed for number in claim_numbers):
+            raise ValueError("unsupported_chart_claim")
+        if not record.get("chart_complete"):
+            chart = generate_svg_chart(
+                title=record["title"],
+                labels=record["labels"],
+                values=record["values"],
+            )
+            record["chart"] = chart
+            record["chart_calls"] = int(record.get("chart_calls") or 0) + 1
+            record["chart_complete"] = True
+        if record.get("halt_after_chart"):
+            record["status"] = "charted"
+            record["artifact"] = None
+            record["export_count"] = 0
+            _save_workflows()
+            return dict(record)
+        if record.get("export_count"):
+            record["status"] = "completed"
+            _save_workflows()
+            return dict(record)
+        if not runtime.memory.permission_granted("files.sandbox", account):
+            raise HTTPException(403, "permission_required")
+        sandbox = runtime.tools.sandbox_for_account(account)
+        chart_values = {
+            label: value for label, value in zip(record["labels"], record["values"], strict=True)
+        }
+        bullets = [record["bullet"]] if record.get("bullet") else [
+            f"{label} {value:g}" for label, value in chart_values.items()
+        ]
+        exported = export_slides_html(
+            sandbox,
+            relative_path=record["relative_path"],
+            title=record["title"],
+            slides=[
+                {
+                    "title": "Measured series",
+                    "bullets": bullets,
+                    "chart": record["chart"]["svg"],
+                    "chart_label": "Measured series values",
+                    "chart_values": chart_values,
+                    "figure_kind": "measured",
+                    "citation": "synthetic series",
+                }
+            ],
+        )
+        record["artifact"] = exported
+        record["export_count"] = 1
+        record["status"] = "completed"
+        _save_workflows()
+        return dict(record)
+
+    @app.post("/workflows/chart/preview")
+    def api_preview_chart(req: WorkflowChartRequest, request: Request) -> dict[str, Any]:
+        req_account(request)
+        return {
+            "dispatched": False,
+            "written": False,
+            "format": "slides_html",
+            "explanation": "Preview only. No chart or slide file was written.",
+        }
+
+    @app.post("/workflows/chart")
+    def api_start_chart(req: WorkflowChartRequest, request: Request) -> dict[str, Any]:
+        if not app.state.workflow_ok:
+            raise HTTPException(503, "workflow_recovery_required")
+        if len(req.labels) != len(req.values):
+            raise HTTPException(422, "labels_and_values_must_match")
+        workflow_id = "wf_" + uuid.uuid4().hex[:16]
+        record = {
+            "workflow_id": workflow_id,
+            "account_id": req_account(request),
+            "kind": "chart",
+            "relative_path": req.relative_path,
+            "title": req.title,
+            "labels": req.labels,
+            "values": req.values,
+            "claim": req.claim,
+            "bullet": req.bullet,
+            "format": req.format.strip().lower(),
+            "halt_after_chart": req.halt_after_chart,
+            "chart_complete": False,
+            "chart_calls": 0,
+            "export_count": 0,
+            "artifact": None,
+            "status": "started",
+        }
+        app.state.workflow_records[workflow_id] = record
+        try:
+            return _run_chart(record)
+        except ValueError as exc:
+            if str(exc) == "pptx_unsupported":
+                raise HTTPException(
+                    422,
+                    "Unsupported export format 'pptx'. No authorized provider configured; zero fake files generated.",
+                ) from exc
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/workflows/chart/resume")
+    def api_resume_chart(req: WorkflowChartResumeRequest, request: Request) -> dict[str, Any]:
+        if not app.state.workflow_ok:
+            raise HTTPException(503, "workflow_recovery_required")
+        record = app.state.workflow_records.get(req.workflow_id)
+        if record is None or record.get("account_id") != req_account(request) or record.get("kind") != "chart":
+            raise HTTPException(404, "workflow_not_found")
+        if record.get("status") == "completed":
+            return dict(record)
+        record["halt_after_chart"] = False
+        try:
+            return _run_chart(record)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
