@@ -27,6 +27,10 @@ The Android app owns pairing completion, the phone microphone, overlay permissio
 - Owner credential routes stay under `/owner/*`. A user session must not receive those controls.
 - Stop must cancel the running task even while a command is in flight.
 
+## Existing architecture
+
+Android still uses Kotlin and Jetpack Compose. The desktop app still uses Tauri, Rust, and React. The engine still uses FastAPI. This branch did not replace those stacks. Native runtime soundness was not retested on the current rebuild.
+
 ## Shared dependencies
 
 Agent B owns the research-cancel contract and the command attachment field. Agent A can show the missing capability. Agent A cannot treat a finished research reply as cancel evidence.
