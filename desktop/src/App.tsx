@@ -785,6 +785,10 @@ export function App() {
       ].includes(voice.phase)
     )
       return;
+    if (offline) {
+      notice(copy.engineUnreachableNotice);
+      return;
+    }
     voice.stop();
     notice("");
     preview("");

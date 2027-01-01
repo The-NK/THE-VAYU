@@ -4242,6 +4242,60 @@ const cases = {
     await t.context.close();
   },
 
+  async "the same prompt stays read-only in Ask and waits in Agent"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    t.state.next = () => task("same-ask", "completed", { mode: "ask", normalized_input: "open notes", summary: "Notes are listed." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const askCard = t.page.locator("article.task-card").filter({ hasText: "open notes" });
+    await askCard.getByText("Notes are listed.", { exact: true }).waitFor();
+    assert.equal(t.state.streams.at(-1).mode, "ask");
+    assert.equal(t.state.streams.at(-1).text, "open notes");
+    assert.equal(await askCard.getByRole("button", { name: "Approve plan", exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Agent", exact: true }).click();
+    t.state.next = () => review("same-agent");
+    t.state.tasks.a = [review("same-agent")];
+    t.state.tasks.a[0].normalized_input = "open notes";
+    t.state.tasks.a[0].mode = "agent";
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+    assert.equal(t.state.streams.at(-1).mode, "agent");
+    assert.equal(t.state.streams.at(-1).text, "open notes");
+    assert.equal(t.state.sent.some((item) => item[0] === "execute" || item[0] === "confirm"), false);
+    await t.context.close();
+  },
+
+  async "missing capability, permission, and connectivity fail without executing"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [
+      { permission_id: "voice.microphone", title: "Microphone", description: "Voice capture", scope: "account", granted: false },
+    ];
+    t.state.devices = [{ device_id: "phone-1", name: "Pocket", last_seen: "2020-01-01T00:00:00Z", revoked: false }];
+    await t.signIn("a");
+    t.state.capabilitiesFail = true;
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Capability inventory is unavailable.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Enable Microphone & Voice in Permissions first.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Microphone capture is active.", { exact: true }).count(), 0);
+    await t.context.setOffline(true);
+    await t.page.getByText("Offline", { exact: true }).waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Engine unreachable. Check the connection and refresh history.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "open notes");
+    assert.equal((t.state.streams ?? []).length, 0);
+    assert.equal(t.state.sent.some((item) => item[0] === "execute"), false);
+    await t.context.setOffline(false);
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
