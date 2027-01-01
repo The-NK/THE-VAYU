@@ -274,3 +274,16 @@ Resume checks and later packages:
 - A13 `726ba573e87238dc508cdfffc3f28ce4d1391255`: restore coverage now checks that a leading-space or spaces-only stored token clears the saved session id. No further product change. Android unit tests: 159 tests, 0 failures, 1 skipped. APK was not installed.
 
 Remaining hardware-independent work includes task-card actions other than Approve plan, in-page orb labels other than the catalogued Stop, Voice, and Hide controls, palette chrome, App notices, Android user-visible English, and native orb state labels that still come from `STATE_META`. Research cancel still needs Agent B. Last recorded B head remains `d2507e2`. `/research/query` still returns the research id only when the request finishes. Agent C acceptance is not claimed.
+
+## Accelerator wave after `7c0bd66`
+
+Product head `e566dc823bc2f648a99d701b1283d70a18440a93`.
+
+- Task cards: Run in Agent mode, Cancel, Approve plan, Verify current state, Put windows back, and Stop now work from the conversation card. Stop stays available while another request is in flight and posts `/tasks/{id}/cancel`. Listening Stop still does not cancel a running task.
+- Floating orb: in-page and native state names follow the display catalog. The in-page orb offers Stop while thinking, planning, or executing. Native Stop while a command is in flight now posts cancel.
+- Palette and App notices: chrome, disconnect confirmation, mode notices, and remaining App notices follow the display catalog. English labels used by current tests stay the same.
+- Android: user-facing Compose controls follow `UiCopy` for `en`, `en-XA`, and `ar-XA`. Display language is selectable on Safety. ViewModel status and banner assertions stay English. Device observation remains blocked.
+- Windows: a failed hidden place restore no longer shows the orb. Cargo: 58 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed.
+- Checks: typecheck passed. Session-state passed 26. Voice gates passed 58. Security-client passed 45. Android unit tests: 162 tests, 0 failures, 1 skipped. Diamond passed on the rebuilt 8080 client, bundle `index-D_Nx33wc.js`.
+- Ledger: 17 Agent A rows moved from `NOT_RUN` to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1353 `NOT_RUN`, 25 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. AT-013 stays `NOT_RUN` because screen-reader evidence was not collected. AT-041 and AT-042 stay `NOT_RUN` because the native orb window was not observed.
+- Research cancel still needs Agent B. `/research/query` still returns the research id only when the request finishes. Agent C acceptance is not claimed. Release stays **NOT READY**.

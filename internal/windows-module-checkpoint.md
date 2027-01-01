@@ -74,6 +74,7 @@ Inspected `hide_for_lock` and `reveal_after_lock` in `desktop/src-tauri/src/host
 
 W13 `993215dbc745b5e2612bf7febe6a3b06b324ef91`: a failed restore show or hide puts the window back and keeps the saved visibility. Cargo 56 passed, 38 ignored.
 W14 `7bfa123739db4e9ad27243056c1f702142b68e67`: a failed settle or restore move does not save the place the window did not take. Cargo 57 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed.
+W15 `e566dc823bc2f648a99d701b1283d70a18440a93`: a failed hidden place restore no longer shows the orb. Cargo 58 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed.
 
 ## Resume
 

@@ -1,3 +1,18 @@
+# Agent A accelerator · NOT READY
+
+The owner asked to convert the native-product work into evidence-backed requirement progress. Work stayed on the recovery branch. Nothing was merged and nothing was deployed. Release stays **NOT READY**.
+
+- Branch: `cursor/native-product-agent-a-be14`
+- PR: https://github.com/The-NK/THE-VAYU/pull/10
+- Product head: `e566dc823bc2f648a99d701b1283d70a18440a93`
+- Baseline: `7c0bd66ae6c87080b49ca365dbe84042b0dd7a89`
+
+This wave finished task-card actions, floating-orb controls, palette Stop, localized App notices, Android user-facing controls, and a hidden place-restore show guard. Session-state passed 26. Voice gates passed 58. Security-client passed 45. Cargo passed 58 with 38 ignored. Android unit tests passed 162 with 1 skip. Diamond passed on the rebuilt 8080 client, bundle `index-D_Nx33wc.js`. Seventeen Agent A ledger rows moved from `NOT_RUN` to `IMPLEMENTED_NOT_VERIFIED` with browser or stand-in evidence. No row is marked verified. Agent C acceptance is not claimed. Hardware blockers were not re-probed.
+
+Next packages are in `internal/agent-a-module-backlog.md`. Do not replace the installed app, enable wake, or install the APK.
+
+---
+
 # Agent A resume · NOT READY
 
 The owner asked to resume. Work continued on the recovery branch. Nothing was merged and nothing was deployed. Release stays **NOT READY**.

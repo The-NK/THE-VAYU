@@ -21,7 +21,7 @@ Agent A lead rows still waiting on evidence or a blocker:
 | BX-024 | BLOCKED | Microphone and installed lifecycle observation are unavailable. Do not re-probe. | `docs/parallel/native-progress.md` |
 | AX-27.1 | BLOCKED | Android runtime is unavailable. Do not install the APK. | `docs/parallel/native-progress.md` |
 
-The 1370 Agent A `NOT_RUN` rows stay `NOT_RUN`. Hardware-independent product work continues against `docs/contract.txt` without rewriting those rows.
+After the accelerator wave on `e566dc8`, Agent A has 1353 `NOT_RUN`, 25 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. Seventeen rows moved to `IMPLEMENTED_NOT_VERIFIED` with browser or stand-in evidence. No row is marked verified. Hardware-independent product work continues against `docs/contract.txt`.
 
 ## Already preserved
 
@@ -127,16 +127,22 @@ Continue from the latest recovery head on `cursor/native-product-agent-a-be14`. 
 - Pause: the user asked to stop for transfer. Product head before the pause commit is `81d18b74b6544d3483adae35c872c85427fe577e`. Resume from `internal/agent-a-pause-checkpoint.md`. Hardware blockers stay recorded and are not re-probed.
 - Resume: R1 voice gates 57, R2 diamond after U12, U12 composer and history catalog, W13 restore visibility, A12 rejected stored token clear, V11 speech-failed locale with 58 gates, S14 inspection with security-client 45, U13 onboarding catalog, U14 native orb chrome catalog, W14 failed place-move save, A13 rejected-token session-id coverage. Product head after those packages: `726ba573e87238dc508cdfffc3f28ce4d1391255`.
 
+## Accelerator packages
+
+Completed on `e566dc8`:
+
+- U15/U16/U17: task-card actions, in-page and native orb labels, palette chrome, and App notices. Stop stays available during an in-flight request. Session-state passed 26. Diamond passed, bundle `index-D_Nx33wc.js`.
+- A14: Android user-facing controls follow the display catalog. Unit tests: 162 tests, 0 failures, 1 skipped. APK was not installed.
+- W15: a failed hidden place restore no longer shows the orb. Cargo: 58 passed, 0 failed, 38 ignored. Native orb window was not observed.
+- V12: voice inspection found no remaining voice-owned English that skipped the existing voice catalog. Voice gates passed 58. Wake stayed off.
+- S15: security-client passed 45. No product change.
+
 ## Next packages
 
-Continue these after the resume wave. Hardware blockers stay recorded and are not re-probed.
+Continue these after the accelerator wave. Hardware blockers stay recorded and are not re-probed.
 
 | ID | Module | Product change | Test criterion | Evidence destination |
 | --- | --- | --- | --- | --- |
-| U15 | UI and accessibility | Move remaining task-card actions into the display catalog, starting with Run in Agent mode, Cancel, Swap sides, and Edit target. English labels used by current tests stay the same. | `npm run typecheck` and `desktop/session_state.mjs` with Edge. Do not raise the 5000 ms timeout. Diamond runs after the coordinator rebuilds the 8080 client. | `internal/ui-module-checkpoint.md` |
-| U16 | UI and accessibility | Move remaining in-page orb panel labels and `STATE_META` state names into the display catalog. English labels used by current tests stay the same. | `npm run typecheck` and `desktop/session_state.mjs` with Edge. Do not raise the 5000 ms timeout. | `internal/ui-module-checkpoint.md` |
-| U17 | UI and accessibility | Move remaining palette chrome, the disconnect confirmation, and remaining App notices into the display catalog. English labels used by current tests stay the same. | `npm run typecheck` and `desktop/session_state.mjs` with Edge. Do not raise the 5000 ms timeout. Diamond runs after the coordinator rebuilds the 8080 client. | `internal/ui-module-checkpoint.md` |
-| A14 | Android lifecycle | Inspect the next hardware-independent Android defect after the rejected stored-token clear. Keep the AT-306 finding. Do not install the APK. Android user-visible English is still open and is not device evidence. | `android\gradlew.bat testDebugUnitTest --rerun-tasks`. Preserve 159 tests, 0 failures, 1 skip unless new coverage replaces that count. Do not change the 15 second follow wait. | `internal/android-module-checkpoint.md` |
-| W15 | Windows runtime | Inspect the next hardware-independent native defect after the failed place-move repair. Do not claim a native-window observation. | `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop`. Keep `live_9` at 100 ms. Run the live suite only if typing, click, Undo, or Stop behavior changes. | `internal/windows-module-checkpoint.md` |
-| V12 | Voice control | Inspect remaining voice-owned English after the speech-failed locale repair. Change voice code only for a confirmed voice-owned string. Do not edit Agent B. Do not enable wake. | `node desktop/voice_gates.mjs` with Edge. Wake stays off. | `internal/voice-module-checkpoint.md` |
-| S15 | Security and permissions | Add coverage only for a remaining fail-closed gap that inspection confirms. Change product code only if that case fails. Do not weaken the permission policy. Do not print keys. | `npm run typecheck` and `node desktop/security_client.mjs`. Run `desktop/security_native.mjs` only if product code changes and port 5173 is free. | `internal/security-module-checkpoint.md` |
+| A15 | Android lifecycle | Map remaining ViewModel status banners through the display catalog at the UI boundary. Keep the English strings that unit tests assert. Keep the AT-306 finding. Do not install the APK. | `android\gradlew.bat testDebugUnitTest --rerun-tasks`. Preserve 162 tests, 0 failures, 1 skip unless new coverage replaces that count. | `internal/android-module-checkpoint.md` |
+| U18 | UI and accessibility | Inspect remaining settings and memory English after the task, orb, palette, and notice catalog. Change code only for a remaining user-facing string. | `npm run typecheck` and `desktop/session_state.mjs` with Edge. Do not raise the 5000 ms timeout. | `internal/ui-module-checkpoint.md` |
+| W16 | Windows runtime | Inspect the next hardware-independent native defect after the failed place-restore show guard. Do not claim a native-window observation. | `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop`. Keep `live_9` at 100 ms. | `internal/windows-module-checkpoint.md` |
