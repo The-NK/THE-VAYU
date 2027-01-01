@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `9078a43b222f13f0e4a6fc777ec5907b3cadf4a5`. Research now shows checked claims, keeps filters inside one sign-in, and refuses javascript source links. Session-state passed 100. Security-client passed 45. R64.01 through R64.06, R64.08, R64.09, R83.01, R83.02, R83.03, and R83.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R64.07 stays `NOT_RUN` because `/research/query` returns the id only when the request finishes. Agent A now has 1119 `NOT_RUN`, 259 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Live retrieval was not observed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `a5e221a7a7794f78634f7dddc24793a93fa1daa5`. Disabled and busy text now uses the secondary color. Light and dark contrast stayed at least 4.5:1, visible controls stayed hittable, and one Edge sample recorded frame timing, heap, and CPU after palette use. Session-state passed 97. Security-client passed 45. Android unit tests: 169/0/1. Production bundle `index-DfeFJg5s.js` is 182.73 kB. R03.08, R04.07, and R44.02 moved to `IMPLEMENTED_NOT_VERIFIED`. R44.01 and R44.03 stay `NOT_RUN`. Agent A now has 1131 `NOT_RUN`, 247 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

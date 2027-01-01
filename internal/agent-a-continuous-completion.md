@@ -282,6 +282,10 @@ Product `37077466873fcd42ec895df0a53bcacf02ba0cbe` refuses foreign native naviga
 
 Product `a5e221a7a7794f78634f7dddc24793a93fa1daa5` keeps disabled text readable. Session-state passed 97. Security-client passed 45. Android unit tests: 169/0/1. R03.08, R04.07, and R44.02 moved to `IMPLEMENTED_NOT_VERIFIED`. R44.01 and R44.03 stay `NOT_RUN`. Agent A: 1131 `NOT_RUN`, 247 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Research evidence and source links
+
+Product `9078a43b222f13f0e4a6fc777ec5907b3cadf4a5` shows research claims and refuses unsafe source links. Session-state passed 100. Security-client passed 45. R64.01 through R64.06, R64.08, R64.09, R83.01, R83.02, R83.03, and R83.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R64.07 stays `NOT_RUN`. Agent A: 1119 `NOT_RUN`, 259 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
