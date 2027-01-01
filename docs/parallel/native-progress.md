@@ -246,3 +246,11 @@ Later integrated work: W8 keyboard-nudge window restore, S9 remaining client cov
 Later integrated work: U9 remaining palette and field labels, A9 rejected stored-token conversation id, V8 voice-notice inspection, W10 failed expand window restore, and S11 rejected pairing key before sign-out. Coordinator reruns: security-client 43, security-native 5, cargo 53 passed and 38 ignored, Android 148 with 1 skip, session-state 22 after one first-case 5000 ms timeout, voice gates 57, diamond passed on the rebuilt 8080 client. Agent B head remains `e1517e1`. The research query still returns the id only when the request finishes. No parallel row is marked verified. Release stays **NOT READY**.
 
 Later integrated work: U10 remaining header and palette mode labels, A10 surrounding-whitespace session tokens, V9 research-panel inspection, W11 failed orb show or hide, and S12 rejected returned pairing token. Coordinator reruns: security-client 44, security-native 5, cargo 54 passed and 38 ignored, Android 154 with 1 skip, session-state 22 after one first-case 5000 ms timeout, voice gates 57, diamond passed on the rebuilt 8080 client. Agent B head is now `d2507e2`. The research query still returns the id only when the request finishes. No parallel row is marked verified. Release stays **NOT READY**.
+
+## Pause for transfer
+
+The user asked to pause. Product head before this pause commit: `81d18b74b6544d3483adae35c872c85427fe577e`. Resume details are in `internal/agent-a-pause-checkpoint.md`.
+
+Integrated in this wave: S13 security-client 45 on the security tree and the integrated tree; W12 cargo 55 passed, 0 failed, 38 ignored on the Windows tree and the integrated tree; U11 session-state 22 on the UI tree and again on the integrated rerun after one first-case 5000 ms timeout; A11 Android 159 tests, 0 failures, 1 skipped on the worker tree and the integrated tree; V10 voice gates 57 on the voice tree. Integrated voice gates and diamond were not rerun after U11. The 8080 client was not rebuilt for U11.
+
+`docs/parallel/native-ledger.csv` still has 1370 Agent A `NOT_RUN` rows, 8 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. Those statuses were not changed. The next-step text on those 10 open rows now records the pause. No row is marked verified. Release stays **NOT READY**.

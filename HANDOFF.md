@@ -1,3 +1,19 @@
+# Agent A pause · NOT READY
+
+Work is paused for transfer. Nothing was merged and nothing was deployed. Release stays **NOT READY**.
+
+- Branch: `cursor/native-product-agent-a-be14`
+- PR: https://github.com/The-NK/THE-VAYU/pull/10
+- Product head before this pause commit: `81d18b74b6544d3483adae35c872c85427fe577e`
+- Last previously pushed head: `96935c53b78ef74c109ba0f08666436acff491aa`
+- Resume record: `internal/agent-a-pause-checkpoint.md`
+
+Integrated and independently checked in this wave: S13 security-client 45, W12 cargo 55 passed and 38 ignored, U11 session-state 22 after one first-case 5000 ms timeout, A11 Android 159 tests with 1 skip, and V10 voice gates 57 on the voice tree. Integrated voice gates and diamond were not rerun after U11. No ledger status was changed. No row is marked verified.
+
+Resume only after the owner asks. First rerun integrated voice gates, then rebuild the 8080 client and rerun diamond. Do not re-probe missing hardware. Do not replace the installed app, enable wake, or install the APK.
+
+---
+
 # Pause checkpoint · NOT READY
 
 Work is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

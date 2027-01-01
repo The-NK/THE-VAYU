@@ -27,3 +27,7 @@ Later browser misses, also not a stop: `session_state.mjs` again failed only the
 This later module pass pushed recovery head `6be924f` and updated PR #10. Worker packages were then integrated only after independent reruns. Integrated `session_state.mjs` again failed only the first case on the existing 5 second navigation timeout; the rerun passed 18. A Hinglish check against `http://127.0.0.1:1421` showed `Engine unreachable` because that origin is outside the disposable engine CORS list. The same check passed on `http://127.0.0.1:1420`. These are recorded misses, not a session timeout or quota event. The run event log was read again during this pass and still contains only the pull-request creation event.
 
 A later integrated `session_state.mjs` run after the foreign task-list repair also failed only the first case on the same 5 second navigation timeout. The rerun passed 18. The timeout was not raised.
+
+## Pause for transfer
+
+The user asked to pause Agent A safely and wait for transfer. This is an owner pause, not a quota, timeout, or exhausted backlog. Product head before the pause commit: `81d18b74b6544d3483adae35c872c85427fe577e`. Workers were idle and their commits were already integrated. Resume from `internal/agent-a-pause-checkpoint.md`. Do not restart work until the owner asks. Release stays **NOT READY**.
