@@ -420,6 +420,17 @@ class BulkFileExecuteRequest(BaseModel):
     payload_hash: str = Field(min_length=64, max_length=64)
 
 
+class BulkFileCancelRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    plan_id: str = Field(min_length=1, max_length=64)
+
+
+class BulkFileReviseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    plan_id: str = Field(min_length=1, max_length=64)
+    destination: str = Field(min_length=1, max_length=240)
+
+
 class BulkFileRollbackRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     batch_id: str = Field(min_length=1, max_length=64)
@@ -1824,6 +1835,29 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(403, str(exc)) from exc
         except FileOperationError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/files/bulk/cancel")
+    def api_files_bulk_cancel(req: BulkFileCancelRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.file_ops.cancel_bulk(account_id=req_account(request), plan_id=req.plan_id)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except FileOperationError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.post("/files/bulk/revise")
+    def api_files_bulk_revise(req: BulkFileReviseRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.file_ops.revise_bulk(
+                _authorized_files_root(request),
+                account_id=req_account(request),
+                plan_id=req.plan_id,
+                destination=req.destination,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except FileOperationError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
     @app.post("/files/bulk/execute")
     def api_files_bulk_execute(req: BulkFileExecuteRequest, request: Request) -> dict[str, Any]:

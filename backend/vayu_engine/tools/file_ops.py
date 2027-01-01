@@ -448,6 +448,7 @@ class BulkFileOperationManager:
             "ready_to_execute": ready,
             "requires_approval": True,
             "consumed": False,
+            "cancelled": False,
             "deadline": time.monotonic() + self.APPROVAL_TTL,
             "created_at": datetime.now(UTC).isoformat(),
         }
@@ -623,6 +624,52 @@ class BulkFileOperationManager:
             except OSError:
                 pass
 
+    def cancel_bulk(self, *, account_id: str, plan_id: str) -> dict[str, Any]:
+        with self._lock:
+            plan = self._plans.get(plan_id)
+            if not plan or plan["account_id"] != account_id:
+                raise KeyError("plan_not_found")
+            if plan["consumed"]:
+                raise FileOperationError("approval_already_consumed")
+            plan["cancelled"] = True
+            return {
+                "plan_id": plan_id,
+                "cancelled": True,
+                "approval_id": plan["approval_id"],
+                "payload_hash": plan["payload_hash"],
+            }
+
+    def revise_bulk(
+        self,
+        root: Path,
+        *,
+        account_id: str,
+        plan_id: str,
+        destination: str,
+    ) -> dict[str, Any]:
+        with self._lock:
+            plan = self._plans.get(plan_id)
+            if not plan or plan["account_id"] != account_id:
+                raise KeyError("plan_not_found")
+            if plan["consumed"] or plan.get("cancelled"):
+                raise FileOperationError("approval_no_longer_valid")
+            previous_hash = plan["payload_hash"]
+            previous_approval = plan["approval_id"]
+            operations = [
+                {
+                    "op": item["op"],
+                    "source": item["source"],
+                    "destination": destination if index == 0 else item["destination"],
+                }
+                for index, item in enumerate(plan["items"])
+            ]
+            plan["cancelled"] = True
+        revised = self.preview_bulk(root, account_id=account_id, operations=operations)
+        revised["previous_approval_id"] = previous_approval
+        revised["previous_payload_hash"] = previous_hash
+        revised["approval_replaced"] = previous_hash != revised["payload_hash"]
+        return revised
+
     def execute_bulk(
         self,
         root: Path,
@@ -638,6 +685,8 @@ class BulkFileOperationManager:
                 raise KeyError("plan_not_found")
             if time.monotonic() >= plan["deadline"]:
                 raise FileOperationError("approval_expired_preview_again")
+            if plan.get("cancelled"):
+                raise FileOperationError("approval_cancelled")
             if plan["consumed"]:
                 raise FileOperationError("approval_already_consumed")
             if plan["approval_id"] != approval_id:
