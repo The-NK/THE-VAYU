@@ -107,6 +107,16 @@ export interface Copy {
   alwaysOnTop: string;
   telemetryOptOut: string;
   keepDraftsOnError: string;
+  telemetryOptOutVisible: string;
+  keepDraftsVisible: string;
+  activeProvider: string;
+  measuredLatency: string;
+  pairedDevices: string;
+  capabilityInventory: string;
+  hideCode: string;
+  exportPersonalData: string;
+  clearSessionHistory: string;
+  wipeMemory: string;
 }
 
 const en: Copy = {
@@ -216,6 +226,16 @@ const en: Copy = {
   alwaysOnTop: "Always on top",
   telemetryOptOut: "Telemetry opt-out",
   keepDraftsOnError: "Keep drafts on error",
+  telemetryOptOutVisible: "Opt out of optional telemetry",
+  keepDraftsVisible: "Keep unsent draft on error",
+  activeProvider: "Active provider",
+  measuredLatency: "Measured latency",
+  pairedDevices: "Paired devices",
+  capabilityInventory: "Capability inventory",
+  hideCode: "Hide code",
+  exportPersonalData: "Export personal data",
+  clearSessionHistory: "Clear session history",
+  wipeMemory: "Wipe memory",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -326,6 +346,16 @@ const enXA: Copy = {
   alwaysOnTop: "[Àlwàýs ön töp]",
   telemetryOptOut: "[Tèlèmètrý öpt-öüt]",
   keepDraftsOnError: "[Kèèp dràfts ön èrrör]",
+  telemetryOptOutVisible: "[Öpt öüt öf öptîönàl tèlèmètrý]",
+  keepDraftsVisible: "[Kèèp ünsènt dràft ön èrrör]",
+  activeProvider: "[Àctîvè prövîdèr]",
+  measuredLatency: "[Mèàsürèd làtèncý]",
+  pairedDevices: "[Pàîrèd dèvîcès]",
+  capabilityInventory: "[Càpàbîlîtý învèntörý]",
+  hideCode: "[Hîdè cödè]",
+  exportPersonalData: "[Èxpört pèrsönàl dàtà]",
+  clearSessionHistory: "[Clèàr sèssîön hîstörý]",
+  wipeMemory: "[Wîpè mèmörý]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -436,6 +466,16 @@ const arXA: Copy = {
   alwaysOnTop: "دائماً في المقدمة",
   telemetryOptOut: "إلغاء الاشتراك في القياس",
   keepDraftsOnError: "الاحتفاظ بالمسودات عند الخطأ",
+  telemetryOptOutVisible: "إلغاء الاشتراك في القياس الاختياري",
+  keepDraftsVisible: "الاحتفاظ بالمسودة غير المرسلة عند الخطأ",
+  activeProvider: "المزود النشط",
+  measuredLatency: "زمن الاستجابة المقاس",
+  pairedDevices: "الأجهزة المقترنة",
+  capabilityInventory: "جرد القدرات",
+  hideCode: "إخفاء الرمز",
+  exportPersonalData: "تصدير البيانات الشخصية",
+  clearSessionHistory: "مسح سجل الجلسة",
+  wipeMemory: "مسح الذاكرة",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

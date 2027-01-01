@@ -723,7 +723,7 @@ export function SettingsCenter({
               <div className="provider-list">
                 <div className="setting-row">
                   <div>
-                    <strong>Active provider</strong>
+                    <strong>{copy.activeProvider}</strong>
                     <div className="vayu-muted">
                       {providers.active_provider} · {providers.active_model}
                     </div>
@@ -736,7 +736,7 @@ export function SettingsCenter({
                 </div>
                 <div className="setting-row">
                   <div>
-                    <strong>Measured latency</strong>
+                    <strong>{copy.measuredLatency}</strong>
                     <div className="vayu-muted">
                       Samples: {providers.latency.samples} · p50:{" "}
                       {providers.latency.p50_ms ?? "—"} ms · p95:{" "}
@@ -790,12 +790,12 @@ export function SettingsCenter({
                   Account ID <code>{challenge.account_id}</code> · Single-use challenge code (expires{" "}
                   {new Date(challenge.expires_at).toLocaleTimeString()}):{" "}
                   <code className="mono">{challenge.code}</code>
-                  <button type="button" onClick={() => setChallenge(null)}>Hide code</button>
+                  <button type="button" onClick={() => setChallenge(null)}>{copy.hideCode}</button>
                 </p>
                 <PhoneLink onNotice={onNotice} />
               </div>
             )}
-            <h3>Paired devices</h3>
+            <h3>{copy.pairedDevices}</h3>
             {pairedDevices.map((d) => (
               <div className="setting-row" key={d.device_id}>
                 <div>
@@ -820,7 +820,7 @@ export function SettingsCenter({
                 )}
               </div>
             ))}
-            <h3>Capability inventory</h3>
+            <h3>{copy.capabilityInventory}</h3>
             {capabilities?.tools.map((t) => (
               <div className="setting-row" key={t.id}>
                 <div>
@@ -863,7 +863,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Opt out of optional telemetry</strong>
+                <strong>{copy.telemetryOptOutVisible}</strong>
                 <div className="vayu-muted">On by default. Only local redacted diagnostics run.</div>
               </div>
               <input
@@ -875,7 +875,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Keep unsent draft on error</strong>
+                <strong>{copy.keepDraftsVisible}</strong>
                 <div className="vayu-muted">Preserves text in memory if offline or interrupted.</div>
               </div>
               <input
@@ -887,13 +887,13 @@ export function SettingsCenter({
             </div>
             <div className="row setting-actions">
               <button type="button" onClick={handleExport}>
-                <Download aria-hidden="true" /> Export personal data
+                <Download aria-hidden="true" /> {copy.exportPersonalData}
               </button>
               <button type="button" onClick={onClearHistory}>
-                <Trash2 aria-hidden="true" /> Clear session history
+                <Trash2 aria-hidden="true" /> {copy.clearSessionHistory}
               </button>
               <button type="button" className="danger" onClick={onWipeMemory}>
-                Wipe memory
+                {copy.wipeMemory}
               </button>
             </div>
           </>

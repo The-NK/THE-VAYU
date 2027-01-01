@@ -3,7 +3,7 @@
 Agent A worker for premium floating UI and accessibility.
 Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
-Inspected head: `1ccbe2dbd6cbdf7215c13d19cb7d310327a384b3`
+Inspected head: `f8633335d6adf09015b2f9848de827f6ac269992`
 
 ## Already completed (do not redo)
 
@@ -26,43 +26,46 @@ Inspected head: `1ccbe2dbd6cbdf7215c13d19cb7d310327a384b3`
 - U3: High contrast, RTL layout, Output device, TTS voice, Playback speed, Local TTS voice, and the remaining command-palette Go to labels follow the display catalog
 - U4: Default agent mode, Microphone test, Show floating voice orb, Accessibility high contrast, and Accessibility theme mode follow the display catalog
 - U5: Test mic, Testing…, Settings mic meter, Default mode, Accessibility density, Accessibility text scale, and Accessibility reduced motion follow the display catalog
+- U6: Settings sections, Show floating orb, Orb snap edge, Always on top, Telemetry opt-out, Keep drafts on error, Snap edge, and Always on top follow the display catalog
 
 ## This package
 
-U6: move Settings sections, Show floating orb, Orb snap edge, Always on top, Telemetry opt-out, and Keep drafts on error into the display catalog, including the visible Snap edge and Always on top headings. English labels stay the same.
+U7: move the remaining SettingsCenter headings and actions that stay English into the display catalog: Opt out of optional telemetry, Keep unsent draft on error, Active provider, Measured latency, Paired devices, Capability inventory, Hide code, Export personal data, Clear session history, and Wipe memory. English labels stay the same.
 
 ## Product change
 
-- `desktop/src/i18n.ts` now holds Settings sections, Show floating orb, Orb snap edge, Snap edge, Always on top, Telemetry opt-out, and Keep drafts on error.
-- English catalog values stay `Settings sections`, `Show floating orb`, `Orb snap edge`, `Snap edge`, `Always on top`, `Telemetry opt-out`, and `Keep drafts on error`.
-- `SettingsCenter` uses those catalog values for the named accessible names and the visible Snap edge and Always on top headings.
+- `desktop/src/i18n.ts` now holds Opt out of optional telemetry, Keep unsent draft on error, Active provider, Measured latency, Paired devices, Capability inventory, Hide code, Export personal data, Clear session history, and Wipe memory.
+- English catalog values stay `Opt out of optional telemetry`, `Keep unsent draft on error`, `Active provider`, `Measured latency`, `Paired devices`, `Capability inventory`, `Hide code`, `Export personal data`, `Clear session history`, and `Wipe memory`.
+- `SettingsCenter` uses those catalog values for the named headings and actions.
 - en-XA and ar-XA catalog text were added. `ar-XA` strings are layout-test catalog text, not verified translations.
-- No current `.mjs` test queries those accessible names, so `session_state.mjs` and `diamond_e2e.mjs` were left unchanged.
+- `pairing_lifecycle.mjs` still clicks `Hide code`. The English name did not change, so that test was left unchanged. `session_state.mjs` and `diamond_e2e.mjs` were left unchanged.
 - Diamond was not run in this pass.
-- `App.tsx` was not edited. The command-palette Show floating orb label stays in that file.
+- `App.tsx` was not edited.
 
 ## Inspection
 
-Inspected head `1ccbe2dbd6cbdf7215c13d19cb7d310327a384b3`.
+Inspected head `f8633335d6adf09015b2f9848de827f6ac269992`.
 
-- Settings sections, Show floating orb, Orb snap edge, Snap edge, Always on top, Telemetry opt-out, and Keep drafts on error were still hardcoded English in `SettingsCenter`.
-- No current desktop `.mjs` test queries those accessible names.
+- The named SettingsCenter headings and actions were still hardcoded English.
+- `pairing_lifecycle.mjs` queries `Hide code`. The English name stayed `Hide code`.
 - No genuine keyboard, contrast, motion, scale, or narrow-layout defect was confirmed in this pass, so no layout repair was made.
 - Native orb chrome was not edited. No native-window observation is claimed.
 
 ## Tests
 
 - `npm run typecheck`: passed.
-- `desktop/session_state.mjs` with Edge: 22 passed. The existing 5000 ms timeout was not raised. The first case did not hit that timeout.
-- Port 5173 was free before session-state.
+- First `desktop/session_state.mjs` run with Edge: the first case hit the 5000 ms timeout. The later 21 cases passed. Exit 1.
+- Rerun once: 22 passed. Exit 0. The existing 5000 ms timeout was not raised.
+- Port 5173 was free before both session-state runs.
 - Diamond was not run.
 - Voice gates were not run.
+- `pairing_lifecycle.mjs` stayed unrun because `VAYU_TESTER_KEY` is unset.
 
 ## Remaining English copy
 
 Still English, and not moved in this pass:
 
-- Settings help text, option names, pairing and diagnostics body copy, and visible privacy headings Opt out of optional telemetry and Keep unsent draft on error
+- Settings help text, option names, pairing and diagnostics body copy, including Create pairing challenge, Single-use challenge code, Revoke, Ready, and Cooldown
 - Other command-palette labels such as Switch to Ask mode, Start new topic, and Show floating orb in `App.tsx`
 - Pairing placeholder, Connecting…, and onboarding copy, including Test microphone
 - Task card actions other than Approve plan
