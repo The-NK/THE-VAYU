@@ -364,7 +364,10 @@ export function useVoice(
     void refreshDevices();
   });
 
+  const capturePaused = useRef(false);
+
   function stop() {
+    capturePaused.current = false;
     ttsGen.current += 1;
     listenSeq.current += 1;
     cleanup.current();
@@ -779,10 +782,22 @@ export function useVoice(
     speak,
     timing,
     pause: () => {
+      if (phase === "Listening" || phase === "Testing mic" || micActive) {
+        capturePaused.current = true;
+        stop();
+        capturePaused.current = true;
+        set("Paused");
+        return;
+      }
       speechSynthesis.pause();
       set("Paused");
     },
     resume: () => {
+      if (capturePaused.current) {
+        capturePaused.current = false;
+        void listen();
+        return;
+      }
       speechSynthesis.resume();
       set("Speaking");
     },

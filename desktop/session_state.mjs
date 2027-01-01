@@ -3534,6 +3534,49 @@ const cases = {
     await t.context.close();
   },
 
+  async "audio capture pauses, resumes, and releases on stop"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.evaluate(() => {
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      window.__tracks = [];
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        const stream = await original(constraints);
+        stream.getTracks().forEach((track) => {
+          const stop = track.stop.bind(track);
+          const row = { stopped: false };
+          track.stop = () => { row.stopped = true; stop(); };
+          window.__tracks.push(row);
+        });
+        return stream;
+      };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Pause", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Paused", exact: true }).waitFor();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor({ state: "hidden" });
+    assert.equal(await t.page.evaluate(() => window.__tracks.every((row) => row.stopped)), true);
+    await t.page.getByRole("button", { name: "Resume", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor({ state: "hidden" });
+    assert.equal(await t.page.evaluate(() => window.__tracks.every((row) => row.stopped)), true);
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor();
+    await t.page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor({ state: "hidden" });
+    assert.equal(await t.page.evaluate(() => window.__tracks.every((row) => row.stopped)), true);
+    const stored = await t.page.evaluate(() => JSON.stringify({ ...localStorage }));
+    assert.doesNotMatch(stored, /audio|recording/i);
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {

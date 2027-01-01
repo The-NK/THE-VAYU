@@ -1340,7 +1340,7 @@ export function App() {
                   <button onClick={voice.stop}>
                     <Square aria-hidden="true" /> {copy.stop}
                   </button>
-                  {voice.phase === "Speaking" && (
+                  {(voice.phase === "Speaking" || voice.phase === "Listening" || voice.phase === "Testing mic") && (
                     <button onClick={voice.pause}>{copy.pause}</button>
                   )}
                   {voice.phase === "Paused" && (
