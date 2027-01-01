@@ -142,6 +142,75 @@ def test_at150_draft_keeps_target_and_writes_nothing(tmp_path, monkeypatch):
     assert tools.sent_messages == []
 
 
+def test_r9109_synthetic_and_authorized_attachments_are_verified(tmp_path, monkeypatch):
+    import base64
+
+    client, app = _client(tmp_path, monkeypatch)
+    synthetic = client.post(
+        "/attachments",
+        json={
+            "filename": "synthetic.txt",
+            "content_type": "text/plain",
+            "content_base64": base64.b64encode(b"Synthetic sample used 12 mL").decode("ascii"),
+            "task_id": "task_eval",
+        },
+    ).json()
+    assert synthetic["extracted_text"] == "Synthetic sample used 12 mL"
+    synthetic_summary = client.post(f"/attachments/{synthetic['attachment_id']}/summary").json()
+    assert "12 mL" in synthetic_summary["summary"]
+    assert synthetic_summary["provider_sent"] is False
+    authorized = client.post(
+        "/attachments",
+        json={
+            "filename": "owner-authorized.txt",
+            "content_type": "text/plain",
+            "content_base64": base64.b64encode(b"Owner authorized note says 15 mL").decode("ascii"),
+            "task_id": "task_eval",
+        },
+    ).json()
+    assert authorized["extracted_text"] == "Owner authorized note says 15 mL"
+    authorized_summary = client.post(f"/attachments/{authorized['attachment_id']}/summary").json()
+    assert "15 mL" in authorized_summary["summary"]
+    assert "12 mL" not in authorized_summary["summary"]
+    other = TestClient(app)
+    other_token = other.post("/pair", headers={"Authorization": f"Bearer {USER_B_KEY}"}).json()["token"]
+    denied = other.get(
+        f"/attachments/{authorized['attachment_id']}",
+        headers={"Authorization": f"Bearer {other_token}"},
+    )
+    assert denied.status_code == 404
+    blocked = client.post(
+        "/attachments",
+        json={
+            "filename": "tool.exe",
+            "content_type": "application/x-msdownload",
+            "content_base64": base64.b64encode(b"MZ").decode("ascii"),
+            "task_id": "task_eval",
+        },
+    )
+    assert blocked.status_code == 422
+
+
+def test_r10408_comparison_cites_retrieved_sources_without_endorsement(tmp_path, monkeypatch):
+    client, _app = _client(tmp_path, monkeypatch)
+    researched = client.post(
+        "/research/query",
+        json={"query": "Compare plan prices", "test_fixture": "price_facts", "force_refresh": True},
+    ).json()
+    compared = client.post(
+        "/research/compare",
+        json={"research_id": researched["research_id"], "region": "IN", "target_unit": "month"},
+    ).json()
+    assert compared["citations"] == [
+        "https://prices.example.org/north",
+        "https://prices.example.org/south",
+    ]
+    recommendation = compared["recommendation"].lower()
+    assert "best value" not in recommendation
+    assert "award-winning" not in recommendation
+    assert compared["purchase_executed"] is False
+
+
 def test_exec009_stale_proof_is_not_a_current_pass():
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"],
