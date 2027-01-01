@@ -808,6 +808,13 @@ h1.page-title {
   pointer-events: none;
   transition: transform 100ms ease-out;
 }
+.orb-root[data-orb-state="idle"][data-orb-motion="full"] .orb-ring {
+  animation: vayu-orb-idle 3.6s ease-in-out infinite;
+}
+@keyframes vayu-orb-idle {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 0.46; }
+}
 .orb-root[data-orb-tone="warn"] .orb-ring {
   border-color: var(--amber);
 }

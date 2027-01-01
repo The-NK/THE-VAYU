@@ -107,6 +107,7 @@ export function App() {
   const [systemReducedMotion, setSystemReducedMotion] = useState(
     () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches),
   );
+  const [batterySaving, setBatterySaving] = useState(false);
   const [tab, setTab] = useState<Tab>("command");
   const [mode, setMode] = useState<AgentMode>(() => settings.defaultMode);
   const [heldMode, setHeldMode] = useState<AgentMode | null>(null);
@@ -333,6 +334,34 @@ export function App() {
     const listener = (e: MediaQueryListEvent) => setSystemReducedMotion(e.matches);
     mq.addEventListener?.("change", listener);
     return () => mq.removeEventListener?.("change", listener);
+  }, []);
+
+  useEffect(() => {
+    const host = navigator as Navigator & {
+      getBattery?: () => Promise<{
+        level: number;
+        charging: boolean;
+        addEventListener: (type: string, listener: () => void) => void;
+        removeEventListener: (type: string, listener: () => void) => void;
+      }>;
+    };
+    if (!host.getBattery) return;
+    let live = true;
+    let battery: Awaited<ReturnType<NonNullable<typeof host.getBattery>>> | undefined;
+    const update = () => {
+      if (live && battery) setBatterySaving(!battery.charging && battery.level <= 0.2);
+    };
+    void host.getBattery().then((next) => {
+      battery = next;
+      update();
+      next.addEventListener("levelchange", update);
+      next.addEventListener("chargingchange", update);
+    }).catch(() => {});
+    return () => {
+      live = false;
+      battery?.removeEventListener("levelchange", update);
+      battery?.removeEventListener("chargingchange", update);
+    };
   }, []);
 
   useEffect(() => {
@@ -2164,7 +2193,7 @@ export function App() {
               return next;
             })
           }
-          reducedMotion={settings.reducedMotion || systemReducedMotion}
+          reducedMotion={settings.reducedMotion || systemReducedMotion || batterySaving}
           busy={busy}
           micActive={voice.micActive}
           noticeText={message}

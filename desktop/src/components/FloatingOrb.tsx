@@ -241,6 +241,7 @@ export function FloatingOrb({
       className="orb-root"
       style={{ left: safePos.x, top: safePos.y }}
       data-orb-state={state}
+      data-orb-motion={reducedMotion ? "reduced" : "full"}
       data-orb-tone={meta.tone}
       data-expanded={expanded ? "true" : "false"}
       data-snap-edge={snapEdge}

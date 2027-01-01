@@ -3370,6 +3370,118 @@ const cases = {
     await t.context.close();
   },
 
+  async "floating orb states stay labeled and motion stays bounded"() {
+    const t = await open({ a: [] }, { browser: true });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const orb = t.page.locator(".orb-root");
+    await orb.waitFor();
+    assert.equal(await orb.getAttribute("data-orb-state"), "idle");
+    assert.equal(await t.page.getByRole("meter", { name: "Live microphone signal level" }).count(), 0);
+    assert.equal(await orb.locator(".orb-ring").evaluate((node) => getComputedStyle(node).animationName), "vayu-orb-idle");
+    await t.page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await orb.locator(".orb-ring").evaluate((node) => getComputedStyle(node).animationName), "none");
+    await t.page.emulateMedia({ reducedMotion: "no-preference" });
+    await t.page.addInitScript(() => {
+      navigator.getBattery = async () => ({
+        level: 0.1,
+        charging: false,
+        addEventListener() {},
+        removeEventListener() {},
+      });
+    });
+    await t.page.reload();
+    await t.signIn("a");
+    if (await skip.isVisible()) await skip.click();
+    await t.page.locator(".orb-root").waitFor();
+    assert.equal(await t.page.locator(".orb-root").getAttribute("data-orb-motion"), "reduced");
+    await t.page.getByRole("button", { name: /Vayu floating orb: Idle/ }).click();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Idle", { exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.locator('.orb-root[data-orb-state="listening"]').waitFor();
+    const meter = t.page.getByRole("meter", { name: "Live microphone signal level" });
+    await meter.waitFor();
+    const level = Number(await meter.getAttribute("aria-valuenow"));
+    assert.ok(level >= 0 && level <= 100, String(level));
+    await t.page.getByRole("button", { name: "Finish dictation", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).waitFor();
+    const slow = gate();
+    t.state.next = () => review("orb-review");
+    t.state.hold["/commands/stream"] = slow.wait;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("what time is it");
+    await t.page.locator('button[aria-label="Send"]').click();
+    await t.page.locator('.orb-root[data-orb-state="thinking"]').waitFor();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Thinking", { exact: true }).waitFor();
+    slow.open();
+    await t.page.locator('.orb-root[data-orb-state="awaiting_approval"]').waitFor();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Waiting for approval", { exact: true }).waitFor();
+    await t.page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    await t.page.locator('.orb-root[data-orb-state="offline"]').waitFor();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Offline", { exact: true }).waitFor();
+    t.state.tasks.a = [review("orb-review")];
+    await t.page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await t.page.locator('.orb-root[data-orb-state="awaiting_approval"]').waitFor();
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).click();
+    t.state.tasks.a = [task("orb-review", "cancelled")];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByRole("button", { name: "Approve plan", exact: true }).waitFor({ state: "hidden" });
+    const planButton = t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Plan", exact: true });
+    assert.equal(await planButton.count(), 1);
+    await planButton.click();
+    await t.page.waitForFunction(() => document.querySelector('[aria-label="Agent mode"] button[aria-pressed="true"]')?.textContent === "Plan");
+    const planHold = gate();
+    t.state.next = () => task("orb-plan", "planned", { mode: "plan", normalized_input: "draft a visit", summary: "A visit is proposed." });
+    t.state.hold["/commands/stream"] = planHold.wait;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("draft a visit");
+    await t.page.locator('button[aria-label="Send"]').click();
+    await t.page.locator('.orb-root[data-orb-state="planning"]').waitFor();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Planning", { exact: true }).waitFor();
+    planHold.open();
+    await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Agent", exact: true }).click();
+    const runHold = gate();
+    t.state.next = () => task("orb-run", "executing", { normalized_input: "open notes" });
+    t.state.hold["/commands/stream"] = runHold.wait;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open notes");
+    await t.page.locator('button[aria-label="Send"]').click();
+    runHold.open();
+    await t.page.locator('.orb-root[data-orb-state="executing"]').waitFor();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Applying", { exact: true }).waitFor();
+    t.state.tasks.a = [task("orb-run", "completed", { normalized_input: "open notes", summary: "Notes opened." })];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.locator('.orb-root[data-orb-state="completed"]').waitFor();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Completed", { exact: true }).waitFor();
+    t.state.next = () => task("orb-fail", "failed", { normalized_input: "open missing", summary: "The action failed." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open missing");
+    await t.page.locator('button[aria-label="Send"]').click();
+    await t.page.locator('.orb-root[data-orb-state="error"]').waitFor();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Failed", { exact: true }).waitFor();
+    t.state.tasks.a = [task("orb-speak", "completed", { normalized_input: "read this", summary: "Spoken result." })];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.waitForFunction(() => speechSynthesis.getVoices().some((voice) => voice.localService));
+    await t.page.evaluate(() => {
+      window.speechSynthesis.speak = () => {};
+      window.speechSynthesis.pause = () => {};
+      window.speechSynthesis.resume = () => {};
+      window.speechSynthesis.cancel = () => {};
+    });
+    await t.page.locator("article.task-card").filter({ hasText: "read this" }).getByRole("button", { name: "Read aloud", exact: true }).click();
+    await t.page.locator('.orb-root[data-orb-state="speaking"]').waitFor();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Speaking", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Pause", exact: true }).click();
+    await t.page.locator('.orb-root[data-orb-state="paused"]').waitFor();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Paused", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
