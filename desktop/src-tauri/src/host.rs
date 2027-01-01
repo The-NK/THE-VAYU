@@ -699,17 +699,30 @@ pub fn orb_nudge(app: AppHandle, dx: i32, dy: i32) -> Result<OrbPosition, String
     );
     orb.set_position(tauri::PhysicalPosition::new(place.x, place.y))
         .map_err(|e| e.to_string())?;
+    persist_nudge(&host, place, display)?;
+    Ok(place)
+}
+
+/// Remembers a keyboard place. A failed save restores `free_place` from the last
+/// saved `orb_free` so a later settle cannot write the unsaved place as free.
+fn persist_nudge(host: &Host, place: OrbPosition, display: Option<String>) -> Result<(), String> {
     host.free_place.store(true, Ordering::SeqCst);
-    let saved = lock(&host.saved);
-    if saved.orb != Some(place) || saved.orb_display != display || !saved.orb_free {
-        drop(saved);
-        let _ = host.update(|s| {
+    let needs_save = {
+        let saved = lock(&host.saved);
+        saved.orb != Some(place) || saved.orb_display != display || !saved.orb_free
+    };
+    if needs_save {
+        if let Err(err) = host.update(|s| {
             s.orb = Some(place);
             s.orb_display = display;
             s.orb_free = true;
-        });
+        }) {
+            let free = lock(&host.saved).orb_free;
+            host.free_place.store(free, Ordering::SeqCst);
+            return Err(err);
+        }
     }
-    Ok(place)
+    Ok(())
 }
 
 /// Grow away from the nearest screen edges so the round button never moves.
@@ -1132,6 +1145,84 @@ mod tests {
         assert!(!lock(&host.saved).orb_visible);
         let saved = read_saved_file(&file);
         assert!(!saved.orb_visible);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_keyboard_save_restores_the_saved_free_place_flag() {
+        let dir =
+            std::env::temp_dir().join(format!("vayu-native-nudge-fail-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let blocker = dir.join("not-a-dir");
+        std::fs::write(&blocker, b"x").unwrap();
+        let previous = OrbPosition { x: 16, y: 120 };
+        let host = test_host(
+            blocker.join("native.json"),
+            Saved {
+                orb: Some(previous),
+                orb_display: Some("primary".into()),
+                orb_free: false,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        let err = persist_nudge(
+            &host,
+            OrbPosition { x: 200, y: 120 },
+            Some("primary".into()),
+        )
+        .unwrap_err();
+        assert_eq!(err, "This PC couldn’t save the setting.");
+        assert!(!host.free_place.load(Ordering::SeqCst));
+        let saved = lock(&host.saved);
+        assert_eq!(saved.orb, Some(previous));
+        assert!(!saved.orb_free);
+        drop(saved);
+
+        let kept = test_host(
+            blocker.join("native.json"),
+            Saved {
+                orb: Some(previous),
+                orb_display: Some("primary".into()),
+                orb_free: true,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        persist_nudge(
+            &kept,
+            OrbPosition { x: 220, y: 140 },
+            Some("primary".into()),
+        )
+        .unwrap_err();
+        assert!(kept.free_place.load(Ordering::SeqCst));
+        let saved = lock(&kept.saved);
+        assert_eq!(saved.orb, Some(previous));
+        assert!(saved.orb_free);
+        drop(saved);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_successful_keyboard_save_keeps_the_free_place_flag() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-nudge-ok-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("native.json");
+        let host = test_host(file.clone(), Saved::default());
+        let place = OrbPosition { x: 200, y: 120 };
+        persist_nudge(&host, place, Some("primary".into())).unwrap();
+        assert!(host.free_place.load(Ordering::SeqCst));
+        let saved = lock(&host.saved);
+        assert_eq!(saved.orb, Some(place));
+        assert!(saved.orb_free);
+        drop(saved);
+        let loaded = read_saved_file(&file);
+        assert_eq!(loaded.orb, Some(place));
+        assert!(loaded.orb_free);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
