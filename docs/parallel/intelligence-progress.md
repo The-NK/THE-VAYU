@@ -1603,12 +1603,21 @@ Tested source SHA: bd4600360000b8f5716aa7fa349fe99c0b7ee5de. Verification: ruff 
 
 WQ-264 stays open for independent reviewer evidence. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. WQ-248 stays open for independent reviewer evidence and a visual page audit. CE-061 still needs a visual page review. WQ-240 stays open for independent reviewer evidence. CE-043 stays open because the claim-source check opened disposable fixture pages rather than a live public source. CE-048 stays open because the fixture answers said the page was not opened. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 188
+
+A measured series produced an SVG chart and an HTML deck with the same labels and values. No PPTX was written. The preview wrote nothing. A long bullet was split and every token stayed. An invented benchmark was refused. Stopping after the chart wrote no deck. After restart, resume reused the saved chart and wrote one deck, and the other account received 404.
+
+Tested source SHA: 0dd3bd4bcecfc2b5964691152338609d2b8f80d8. Verification: ruff clean; pytest **994 passed**; contract check 1125/1125 and 280/280. Pytest digest `41bada350bf0bda84a9245fab02d9c2ab43ab2f78cdfecaf7a27d1efb2c46f31`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 962, IMPLEMENTED_NOT_VERIFIED 1385, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-272 stays open for independent reviewer evidence and a slide contact sheet. WQ-264 stays open for independent reviewer evidence. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. WQ-248 stays open for a visual page audit. CE-061 still needs a visual page review. WQ-240 stays open for independent reviewer evidence. CE-043 stays open because the claim-source check opened disposable fixture pages rather than a live public source. CE-048 stays open because the fixture answers said the page was not opened. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `bd4600360000b8f5716aa7fa349fe99c0b7ee5de`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `0dd3bd4bcecfc2b5964691152338609d2b8f80d8`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
+5. Next offline package is WQ-249 through WQ-255, the multilingual PDF gate. Do not mark shaping verified without rendered page inspection.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 
