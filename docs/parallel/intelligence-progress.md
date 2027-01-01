@@ -1651,14 +1651,22 @@ Tested source SHA: 6d2e9c13bcc423eff05b53237addb2cdec79391f. Verification: ruff 
 
 CE-135 stays open for the Agent A UI correlation and Agent C joint observation. CE-134 stays open for Agent C joint observation. CE-133 stays open for Agent C joint observation. WQ-256 stays open for independent reviewer evidence and rendered page inspection. WQ-272 stays open for independent reviewer evidence and a slide contact sheet. WQ-264 stays open for independent reviewer evidence. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. WQ-248 stays open for a visual page audit. CE-061 still needs a visual page review. WQ-240 stays open for independent reviewer evidence. CE-043 stays open because the claim-source check opened disposable fixture pages rather than a live public source. CE-048 stays open because the fixture answers said the page was not opened. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 194
+
+A planned task received simulated DNS, TLS, disconnect, and slow provider faults. Each fault returned a safe message, stayed within two attempts, made no network or paid call, and fell back to the local result `4`. The interrupted partial was recovered once, and a second recovery did not apply it again. The other account received 404 for the owner task.
+
+Tested source SHA: b03b155c38f19203e8baea482e3b16cfa1e9e82c. Verification: ruff clean; pytest **1010 passed**; contract check 1125/1125 and 280/280. Pytest digest `dda300244cffc7b01747a1494fccfc119aa0ace7d847187862566321cfa93ff6`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 950, IMPLEMENTED_NOT_VERIFIED 1397, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-132 stays open for Agent C joint observation. The network faults were disposable simulations, not a live DNS or TLS outage. CE-135 stays open for the Agent A UI correlation and Agent C joint observation. CE-134 stays open for Agent C joint observation. CE-133 stays open for Agent C joint observation. WQ-256 stays open for independent reviewer evidence and rendered page inspection. WQ-272 stays open for independent reviewer evidence and a slide contact sheet. WQ-264 stays open for independent reviewer evidence. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. WQ-248 stays open for a visual page audit. CE-061 still needs a visual page review. WQ-240 stays open for independent reviewer evidence. CE-043 stays open because the claim-source check opened disposable fixture pages rather than a live public source. CE-048 stays open because the fixture answers said the page was not opened. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `6d2e9c13bcc423eff05b53237addb2cdec79391f`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `b03b155c38f19203e8baea482e3b16cfa1e9e82c`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
-5. Next offline package is CE-132, injected provider network failure with bounded retries. Do not mark CE-135 from backend logs alone. Do not mark WQ-256 from text extraction alone.
+5. Next offline package is CE-138, a machine-readable count of the working ledger sets. Do not rewrite the central ledgers. Do not mark CE-132 as a live network outage. Do not mark WQ-256 from text extraction alone.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
