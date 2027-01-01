@@ -648,6 +648,14 @@ export interface Copy {
   taskToolResults: string;
   taskNoToolResult: string;
   taskNotComplete: string;
+  taskObjective: string;
+  taskContext: string;
+  taskChecklist: string;
+  taskProgress: string;
+  taskStepReason: string;
+  taskNeedsApproval: string;
+  taskNeedsHardware: string;
+  taskNoEstimate: string;
   stepPending: string;
   stepInProgress: string;
   stepSucceeded: string;
@@ -1323,6 +1331,14 @@ const en: Copy = {
   taskToolResults: "Tool results",
   taskNoToolResult: "No tool result yet.",
   taskNotComplete: "This result is not complete. A step is still pending, in progress, or uncertain.",
+  taskObjective: "Objective",
+  taskContext: "Context: {device}",
+  taskChecklist: "Checklist",
+  taskProgress: "{done} of {total} steps succeeded.",
+  taskStepReason: "Reason: {reason}",
+  taskNeedsApproval: "This step needs approval before it runs.",
+  taskNeedsHardware: "This step needs {target}.",
+  taskNoEstimate: "No time estimate is shown because this task has no measured duration.",
   stepPending: "Pending",
   stepInProgress: "In progress",
   stepSucceeded: "Succeeded",
@@ -2000,6 +2016,14 @@ const enXA: Copy = {
   taskToolResults: "[Tööl rèsülts]",
   taskNoToolResult: "[Nö tööl rèsült ýèt.]",
   taskNotComplete: "[Thîs rèsült îs nöt cömplètè. À stèp îs stîll pèndîng, în prögrèss, ör üncèrtàîn.]",
+  taskObjective: "[Öbjèctîvè]",
+  taskContext: "[Cöntèxt: {device}]",
+  taskChecklist: "[Chècklîst]",
+  taskProgress: "[{done} öf {total} stèps süccèèdèd.]",
+  taskStepReason: "[Rèàsön: {reason}]",
+  taskNeedsApproval: "[Thîs stèp nèèds àpprövàl bèförè ît rüns.]",
+  taskNeedsHardware: "[Thîs stèp nèèds {target}.]",
+  taskNoEstimate: "[Nö tîmè èstîmàtè îs shöwn bècàüsè thîs tàsk hàs nö mèàsürèd düràtîön.]",
   stepPending: "[Pèndîng]",
   stepInProgress: "[În prögrèss]",
   stepSucceeded: "[Süccèèdèd]",
@@ -2673,6 +2697,14 @@ const arXA: Copy = {
   taskToolResults: "نتائج الأدوات",
   taskNoToolResult: "لا توجد نتيجة أداة بعد.",
   taskNotComplete: "هذه النتيجة غير مكتملة. ما زالت خطوة معلّقة أو قيد التنفيذ أو غير مؤكدة.",
+  taskObjective: "الهدف",
+  taskContext: "السياق: {device}",
+  taskChecklist: "قائمة التحقق",
+  taskProgress: "نجحت {done} من {total} خطوات.",
+  taskStepReason: "السبب: {reason}",
+  taskNeedsApproval: "تحتاج هذه الخطوة إلى موافقة قبل تشغيلها.",
+  taskNeedsHardware: "تحتاج هذه الخطوة إلى {target}.",
+  taskNoEstimate: "لا يُعرض تقدير زمني لأن هذه المهمة بلا مدة مقاسة.",
   stepPending: "معلّق",
   stepInProgress: "قيد التنفيذ",
   stepSucceeded: "نجح",

@@ -143,6 +143,39 @@ export function TaskCard({
         <small>{copy.taskUserText}</small>
         <h3>{task.normalized_input}</h3>
       </section>
+      <section aria-label={copy.taskObjective}>
+        <small>{copy.taskObjective}</small>
+        <p>{task.normalized_input}</p>
+        <p className="vayu-muted">{fillCopy(copy.taskContext, { device: task.active_device || task.origin_device })}</p>
+      </section>
+      {task.steps.length > 0 && (
+        <section aria-label={copy.taskChecklist}>
+          <small>{copy.taskChecklist}</small>
+          <p role="status">
+            {fillCopy(copy.taskProgress, {
+              done: task.steps.filter((step) => step.status === "completed" || step.status === "succeeded").length,
+              total: task.steps.length,
+            })}
+          </p>
+          <ol>
+            {task.steps.map((step) => (
+              <li key={`check-${step.step_id}`}>
+                {step.proposal?.summary || copy.taskNoToolResult}
+                {" · "}
+                {stepStatusLabel(copy, step.status)}
+                {(step.status === "skipped" || step.status === "failed" || step.decision?.verdict === "hard_block") && step.decision?.reason && (
+                  <small> {fillCopy(copy.taskStepReason, { reason: step.decision.reason })}</small>
+                )}
+                {step.decision?.verdict === "require_confirmation" && <small> {copy.taskNeedsApproval}</small>}
+                {(step.proposal?.target_app || step.proposal?.target_path) && (
+                  <small> {fillCopy(copy.taskNeedsHardware, { target: step.proposal.target_app || step.proposal.target_path || "" })}</small>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {typeof task.elapsed_ms !== "number" && <p className="vayu-muted">{copy.taskNoEstimate}</p>}
       <section aria-label={copy.taskAssistantOutput}>
         <small>{copy.taskAssistantOutput}</small>
         <p>{safeText(task.summary, copy.taskSecretHidden)}</p>

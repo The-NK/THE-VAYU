@@ -3136,6 +3136,33 @@ const cases = {
     await member.context.close();
   },
 
+  async "task progress shows objective, checklist, and reasons"() {
+    const t = await open({
+      a: [task("visit-plan", "planned", {
+        mode: "plan",
+        normalized_input: "draft a visit",
+        summary: "A visit is proposed.",
+        steps: [
+          { step_id: "s1", status: "completed", proposal: { action_type: "calendar", summary: "Find the visit", target_app: "Calendar" }, decision: { verdict: "allow", risk_level: "low", reason: "Read only", rule_id: "r1" } },
+          { step_id: "s2", status: "skipped", proposal: { action_type: "message", summary: "Send the visit" }, decision: { verdict: "require_confirmation", risk_level: "high", reason: "The recipient was not confirmed", rule_id: "r2" }, result_summary: "Skipped" },
+        ],
+      })],
+    });
+    await t.signIn("a");
+    const card = t.page.locator("article.task-card").filter({ hasText: "draft a visit" });
+    await card.getByText("Objective", { exact: true }).waitFor();
+    await card.getByText("Context: desktop", { exact: true }).waitFor();
+    await card.getByText("Checklist", { exact: true }).waitFor();
+    await card.getByText("1 of 2 steps succeeded.", { exact: true }).waitFor();
+    await card.getByText("This step needs Calendar.", { exact: true }).waitFor();
+    await card.getByText("This step needs approval before it runs.", { exact: true }).waitFor();
+    await card.getByText("Reason: The recipient was not confirmed", { exact: true }).waitFor();
+    await card.getByText("No time estimate is shown because this task has no measured duration.", { exact: true }).waitFor();
+    assert.equal(await card.getByText("%", { exact: false }).count(), 0);
+    await card.getByRole("button", { name: "Run in Agent mode", exact: true }).waitFor();
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
