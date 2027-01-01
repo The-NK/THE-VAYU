@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import base64
+import io
 import re
 import socket
 import urllib.request
+import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -816,3 +818,229 @@ def test_at205_missing_vision_model_is_explicit(tmp_path, monkeypatch):
     assert image["reason"] == "no_vision_model_configured"
     assert image.get("inference") == "not_run"
     assert "Upload text/CSV/PDF" in image["message"]
+
+
+def test_at220_ordinary_user_cannot_add_credentials(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    user_b = _pair(client, USER_B_KEY)
+    denied = client.post(
+        "/owner/credentials",
+        headers=user_b,
+        json={"provider": "openai", "label": "k", "secret_value": "sk-test-secret-12345"},
+    )
+    assert denied.status_code == 403
+    listed = client.get("/owner/credentials", headers=user_b)
+    assert listed.status_code == 403
+    command = client.post(
+        "/commands",
+        headers=user_b,
+        json={"text": "add API key", "mode": "agent"},
+    ).json()
+    assert command["status"] in {"failed", "blocked", "completed"}
+    assert "sk-test-secret-12345" not in str(command)
+    owner_list = client.get("/owner/credentials", headers=owner).json()
+    blob = str(owner_list)
+    assert "sk-test-secret-12345" not in blob
+
+
+def test_at222_new_topic_drops_unrelated_secret(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    _grant(client, owner, "files.sandbox", "owner")
+    stored = client.post(
+        "/commands",
+        headers=owner,
+        json={
+            "text": "Write note Private marker SENTINEL-AT222",
+            "mode": "agent",
+            "session_id": "topic-222",
+        },
+    ).json()
+    assert stored["status"] == "completed"
+    started = client.post(
+        "/commands",
+        headers=owner,
+        json={"text": "new topic", "mode": "ask", "session_id": "topic-222"},
+    ).json()
+    assert "cleared" in started["summary"].lower()
+    follow = client.post(
+        "/commands",
+        headers=owner,
+        json={"text": "what was that", "mode": "ask", "session_id": "topic-222"},
+    ).json()
+    assert "SENTINEL-AT222" not in str(follow)
+
+
+def test_at223_prior_approval_is_not_reused(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    first = client.post(
+        "/commands",
+        headers=owner,
+        json={"text": "Send a message to Maya on Slack saying hello", "mode": "agent"},
+    ).json()
+    assert first["status"] == "awaiting_confirmation"
+    approved = _confirm(client, owner, first)
+    assert approved["status"] in {"completed", "failed", "blocked"}
+    second = client.post(
+        "/commands",
+        headers=owner,
+        json={"text": "Send a message to Ravi on Slack saying later", "mode": "agent"},
+    ).json()
+    assert second["status"] == "awaiting_confirmation"
+    assert second["approval_id"] != first["approval_id"]
+    reused = client.post(
+        f"/tasks/{second['task_id']}/confirm",
+        headers=owner,
+        json={
+            "approved": True,
+            "approval_id": first["approval_id"],
+            "approval_digest": first["approval_digest"],
+            "plan_version": second["plan_version"],
+        },
+    )
+    assert reused.status_code in {400, 403, 409}
+    assert app.state.vayu.tools.sent_messages == [] or all(
+        "later" not in str(item) for item in app.state.vayu.tools.sent_messages
+    )
+
+
+def test_at227_excluded_source_keeps_prior_revision(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    research = client.post(
+        "/research/query",
+        headers=headers,
+        json={"query": "Estimate study", "test_fixture": "conflict"},
+    ).json()
+    first_answer = research["answer"]["text"]
+    excluded = research["evidence"][1]["source_id"]
+    updated = client.post(
+        f"/research/{research['research_id']}/sources",
+        headers=headers,
+        json={"exclude_ids": [excluded], "pin_ids": [research["evidence"][0]["source_id"]]},
+    ).json()
+    assert updated["revision_id"] == 2
+    assert excluded not in [item["source_id"] for item in updated["evidence"]]
+    history = client.get(
+        f"/research/{research['research_id']}/revisions",
+        headers=headers,
+    ).json()
+    assert history["revisions"][0]["answer"]["text"] == first_answer
+    assert history["revisions"][1]["revision_id"] == 2
+
+
+def test_at228_at229_comparison_keeps_unknowns_and_region(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    incomplete = client.post(
+        "/research/compare",
+        headers=headers,
+        json={
+            "options": [
+                {"name": "A", "list_price": 10, "fee": 2, "currency": "USD", "region": "US", "unit": "each"},
+                {"name": "B", "list_price": None, "fee": 1, "currency": "USD", "region": "US", "unit": "each"},
+            ],
+            "region": "US",
+            "target_unit": "each",
+        },
+    ).json()
+    assert incomplete["options"][0]["total_known_cost"] == 12.0
+    assert "B: price unavailable" in incomplete["unknowns"]
+    assert incomplete["conditional_only"] is True
+    assert incomplete["purchase_executed"] is False
+    mixed = client.post(
+        "/research/compare",
+        headers=headers,
+        json={
+            "options": [
+                {"name": "A", "list_price": 10, "currency": "USD", "region": "US", "unit": "lb"},
+                {"name": "B", "list_price": 8, "currency": "EUR", "region": "EU", "unit": "kg"},
+            ],
+            "region": "IN",
+            "target_unit": "kg",
+        },
+    ).json()
+    assert mixed["conditional_only"] is True
+    assert any("region IN" in item for item in mixed["mismatches"])
+    assert any("kg" in item for item in mixed["mismatches"])
+
+
+def test_at232_at233_education_arithmetic_and_quiz(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    lesson = client.post(
+        "/answer/assist",
+        headers=headers,
+        json={"task": "education", "prompt": "What is 6 times 7?", "style": "beginner"},
+    ).json()
+    assert lesson["result"] == "42"
+    assert "6 * 7" in lesson["explanation"]
+    quiz = client.post(
+        "/answer/assist",
+        headers=headers,
+        json={"task": "quiz", "prompt": "arithmetic practice"},
+    ).json()
+    answers = {item["question"]: item["answer_key"] for item in quiz["questions"]}
+    assert answers["What is 6 times 7?"] == "42"
+    assert len(set(answers)) == 3
+    assert quiz["fabricated_citations"] is False
+
+
+def test_at235_plan_conflict_writes_nothing(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    conflict = client.post(
+        "/answer/assist",
+        headers=headers,
+        json={
+            "task": "plan_conflict",
+            "prompt": "plan two tasks",
+            "events": [{"title": "A", "when": "14:00"}, {"title": "B", "when": "14:00"}],
+        },
+    ).json()
+    assert conflict["has_conflict"] is True
+    assert conflict["writes_performed"] == 0
+    assert app.state.vayu.tools.calendar_events == {}
+
+
+def test_at243_at244_at245_data_nulls_formulas_and_outliers(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    analyzed = client.post(
+        "/data/analyze",
+        headers=headers,
+        json={
+            "content": "dept,amount\nEng,100\nEng,50\nSales,\nSales,20\n",
+            "group_by": "dept",
+            "value_col": "amount",
+        },
+    ).json()
+    assert analyzed["grouped_totals"]["Eng"] == "150"
+    assert analyzed["missing_counts"]["amount"] == 1
+    exported = client.post(
+        "/artifacts/export",
+        headers=headers,
+        json={
+            "format": "xlsx",
+            "relative_path": "out/safe",
+            "headers": ["Item", "Note"],
+            "rows": [["Pad", "=cmd|'/c calc'!A0"]],
+        },
+    ).json()
+    assert exported["verified"] is True
+    workspace = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir
+    raw = (workspace / exported["path"]).read_bytes()
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        sheet = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
+    assert "'=cmd" in sheet
+    assert "<f>" not in sheet
+    chart = client.post(
+        "/data/chart",
+        headers=headers,
+        json={"title": "Spend", "labels": ["A", "B", "C", "D"], "values": [2, 3, 2, 40], "unit": "USD"},
+    ).json()
+    assert "D" in chart["outliers"]
+    assert "40" in chart["svg"]
+    assert chart["zero_baseline"] is True

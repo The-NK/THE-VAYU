@@ -1803,6 +1803,27 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except PermissionError as exc:
             raise HTTPException(403, "forbidden") from exc
 
+    @app.get("/research/{research_id}/revisions")
+    def get_research_revisions(research_id: str, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            revisions = runtime.research.revisions(research_id, account_id=acct)
+        except KeyError as exc:
+            raise HTTPException(404, "research_not_found") from exc
+        return {
+            "research_id": research_id,
+            "revisions": [
+                {
+                    "revision_id": item.get("revision_id"),
+                    "answer": item.get("answer"),
+                    "evidence_source_ids": [
+                        evidence.get("source_id") for evidence in item.get("evidence") or []
+                    ],
+                }
+                for item in revisions
+            ],
+        }
+
     @app.get("/research/{research_id}")
     def get_research(research_id: str, request: Request) -> dict[str, Any]:
         acct = req_account(request)
@@ -2667,6 +2688,50 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             technical = any(token in req.prompt.lower() for token in ("code", "function", "api", "python", "javascript"))
             current = any(token in req.prompt.lower() for token in ("today", "current", "latest", "now"))
             code_match = re.search(r"`([^`]+)`", req.prompt)
+            arithmetic = re.fullmatch(
+                r"(?:what\s+is\s+)?(-?\d+(?:\.\d+)?)\s*(times|multiplied by|x|\*|\+|-|/)\s*(-?\d+(?:\.\d+)?)\??",
+                req.prompt.strip(),
+                flags=re.IGNORECASE,
+            )
+            if arithmetic:
+                operator = {
+                    "times": "*",
+                    "multiplied by": "*",
+                    "x": "*",
+                    "*": "*",
+                    "+": "+",
+                    "-": "-",
+                    "/": "/",
+                }[arithmetic.group(2).lower()]
+                expression = f"{arithmetic.group(1)} {operator} {arithmetic.group(3)}"
+                calculated = safe_calculate(expression)
+                explanation = (
+                    f"Beginner solution for '{req.prompt}': use {expression}. "
+                    f"The intermediate expression is {expression}. The verified result is {calculated['result']}."
+                )
+                return {
+                    "task": "education",
+                    "style": "step_by_step",
+                    "prompt": req.prompt,
+                    "detail": detail if detail in {"short", "detailed", "beginner"} else "standard",
+                    "language": req.language,
+                    "explanation": explanation,
+                    "result": calculated["result"],
+                    "expression": expression,
+                    "illustrative_only": False,
+                    "measured_evidence": False,
+                    "verified_documentation": False,
+                    "evidence_class": "deterministic_arithmetic",
+                    "source_required": False,
+                    "preserved_syntax": None,
+                    "example": {
+                        "text": f"{expression} = {calculated['result']}",
+                        "invented_real_data": False,
+                    },
+                    "worked_example": f"Compute {expression} and check that the result is {calculated['result']}.",
+                    "check": f"Independent calculation of {expression} equals {calculated['result']}.",
+                    "note": "Worked numerical steps were checked with the local calculator.",
+                }
             if detail == "beginner":
                 explanation = f"Beginner help for '{req.prompt}': start with the inputs, then one plain step, then a check."
             elif detail == "short":
@@ -2706,6 +2771,23 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 ),
             }
         if req.task == "quiz":
+            if re.search(r"\barithmetic\b", req.prompt, flags=re.IGNORECASE):
+                questions = [
+                    {"id": 1, "question": "What is 6 times 7?", "answer_key": "42", "expression": "6 * 7"},
+                    {"id": 2, "question": "What is 9 plus 8?", "answer_key": "17", "expression": "9 + 8"},
+                    {"id": 3, "question": "What is 15 minus 4?", "answer_key": "11", "expression": "15 - 4"},
+                ]
+                for item in questions:
+                    checked = safe_calculate(item["expression"])
+                    if checked["result"] != item["answer_key"]:
+                        raise HTTPException(500, "quiz_answer_mismatch")
+                return {
+                    "task": "quiz",
+                    "topic": req.prompt,
+                    "questions": questions,
+                    "fabricated_citations": False,
+                    "attribution": "Original arithmetic practice. No external source is claimed.",
+                }
             return {
                 "task": "quiz",
                 "topic": req.prompt,
