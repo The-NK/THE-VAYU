@@ -254,6 +254,19 @@ class AudioValidateRequest(BaseModel):
     audio_base64: str = Field(min_length=1, max_length=12000)
 
 
+class SpeechScopeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    selection: str = Field(pattern="^(local|cloud_speech)$")
+    consent: StrictBool = False
+    approved_scope: str = Field(pattern="^(local_transcription|cloud_speech)$")
+
+
+class TranscriptReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=4000)
+    destination: str = Field(default="cloud_model", pattern="^cloud_model$")
+
+
 class PreferenceRequest(Input):
     key: str
     value: str
@@ -928,6 +941,20 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         }
 
     app.state.agent_pause = _load_pause()
+    app.state.speech_scopes: dict[str, dict[str, Any]] = {}
+
+    def _speech_scope(account_id: str) -> dict[str, Any]:
+        return app.state.speech_scopes.setdefault(
+            account_id,
+            {
+                "provider": "local",
+                "cloud_speech_authorized": False,
+                "consent": False,
+                "approved_scope": "local_transcription",
+                "cloud_speech_available": False,
+                "uploaded": False,
+            },
+        )
 
     def _save_pause() -> None:
         pause_path.parent.mkdir(parents=True, exist_ok=True)
@@ -3456,6 +3483,20 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except SpeechBusy:
             raise HTTPException(429, "speech_busy") from None
         except SpeechFailed:
+            runtime.audit.record(
+                session_id="speech",
+                device=getattr(request.state, "device_id", "owner"),
+                account_id=req_account(request),
+                action_type="speech.recognition_failed",
+                summary="Local speech recognition failed",
+                verdict=PolicyVerdict.ALLOW,
+                risk_level=RiskLevel.LOW,
+                rule_id="speech.failure_redacted",
+                outcome=AuditOutcome.FAILED,
+                reason="speech_recognition_failed",
+                metadata={"language": language, "audio_attached": False, "phrase_attached": False},
+                persist_metadata=True,
+            )
             raise HTTPException(502, "speech_recognition_failed") from None
         except ValueError:
             raise HTTPException(422, "invalid_audio_format") from None
@@ -3463,7 +3504,78 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "text": text,
             "language": language,
             "stored": False,
+            "provider": "local",
+            "raw_audio_uploaded": False,
             "elapsed_ms": round((time.perf_counter() - start) * 1000),
+        }
+
+    @app.get("/voice/speech-scope")
+    def get_speech_scope(request: Request) -> dict[str, Any]:
+        return dict(_speech_scope(req_account(request)))
+
+    @app.post("/voice/speech-scope")
+    def set_speech_scope(req: SpeechScopeRequest, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        if req.selection == "cloud_speech" and (not req.consent or req.approved_scope != "cloud_speech"):
+            raise HTTPException(403, "cloud_speech_consent_required")
+        if req.selection == "local" and req.approved_scope != "local_transcription":
+            raise HTTPException(403, "scope_not_approved")
+        scope = {
+            "provider": "local" if req.selection == "local" else "cloud_speech",
+            "cloud_speech_authorized": req.selection == "cloud_speech",
+            "consent": bool(req.consent) if req.selection == "cloud_speech" else False,
+            "approved_scope": req.approved_scope,
+            "cloud_speech_available": False,
+            "uploaded": False,
+        }
+        app.state.speech_scopes[account_id] = scope
+        runtime.audit.record(
+            session_id="speech",
+            device=getattr(request.state, "device_id", "owner"),
+            account_id=account_id,
+            action_type="speech.scope",
+            summary="Speech scope recorded",
+            verdict=PolicyVerdict.ALLOW,
+            risk_level=RiskLevel.LOW,
+            rule_id="speech.scope",
+            outcome=AuditOutcome.EXECUTED,
+            reason=req.approved_scope,
+            metadata={
+                "provider": scope["provider"],
+                "consent": scope["consent"],
+                "approved_scope": scope["approved_scope"],
+                "uploaded": False,
+            },
+            persist_metadata=True,
+        )
+        return dict(scope)
+
+    @app.post("/voice/cloud-transcribe")
+    def cloud_transcribe(request: Request, raw: bytes = Depends(recording_body)) -> dict[str, Any]:
+        del raw
+        scope = _speech_scope(req_account(request))
+        if not scope["cloud_speech_authorized"] or not scope["consent"]:
+            raise HTTPException(403, "cloud_speech_consent_required")
+        if scope["approved_scope"] != "cloud_speech":
+            raise HTTPException(403, "scope_not_approved")
+        return {
+            "status": "cloud_speech_unavailable",
+            "provider": "cloud_speech",
+            "uploaded": False,
+            "raw_audio_uploaded": False,
+            "approved_scope": scope["approved_scope"],
+        }
+
+    @app.post("/voice/transcript-review")
+    def review_transcript_submission(req: TranscriptReviewRequest, request: Request) -> dict[str, Any]:
+        del request
+        return {
+            "destination": req.destination,
+            "payload_type": "text",
+            "raw_audio_included": False,
+            "text": req.text,
+            "provider_called": False,
+            "submission_preview": {"kind": "text", "text": req.text},
         }
 
     @app.post("/plans")
