@@ -230,3 +230,11 @@ The user asked to resume from `9cc9962`.
 Remaining display copy is still only partly localized. Device and native-window observations remain blocked. Agent B research cancel remains unimplemented on this branch. No parallel row is marked verified. Release stays **NOT READY**.
 
 Later: the idle prompt, voice phase heading, Stop, Pause, Resume, and the in-page orb Stop, Voice, and Hide controls now follow the display catalog. English labels are unchanged. `npm run typecheck` passed. Integrated `session_state.mjs` passed 22, including the en-XA idle prompt. Integrated `voice_gates.mjs` passed 51. The rebuilt `http://127.0.0.1:8080` client passed diamond, including the en-XA overflow scan. Native orb chrome labels stay English. Other settings copy is still partly English. The ar-XA strings are layout-test catalog text, not a verified translation. Release stays **NOT READY**.
+
+## Full-scope continuation from `0d4115d`
+
+`docs/parallel/native-ledger.csv` still has 2339 rows. Agent A leads 1380: 1370 `NOT_RUN`, 8 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`. Those labels were not changed.
+
+Agent B head is now `bd25b64bdef46f975f0f2206573e8707e6164917`. A live query stores a `running` record before provider work, and `cancel()` still requires that record. `/research/query` still returns the research id only when the request finishes. The desktop client has no in-flight id. This branch's engine still stores the record when the query returns. Agent B was not edited. This source read is not a live cancel observation.
+
+The next packages are Windows runtime, Android lifecycle, voice control, remaining display copy, and security. Hardware blockers were not re-probed. Release stays **NOT READY**.
