@@ -1058,7 +1058,7 @@ export function App() {
                   ref={field}
                   rows={1}
                   aria-label={copy.commandLabel}
-                  placeholder="Type a command"
+                  placeholder={copy.commandPlaceholder}
                   value={input}
                   disabled={busy}
                   maxLength={1500}
@@ -1192,7 +1192,7 @@ export function App() {
                   setInput("");
                   preview("");
                   retry.current = { text: "", id: "" };
-                  notice("Started a fresh topic context.");
+                  notice(copy.freshTopicNotice);
                   field.current?.focus();
                 }}
               >
@@ -1201,20 +1201,22 @@ export function App() {
               <button
                 type="button"
                 aria-pressed={maskPrivate}
-                aria-label={copy.hidePrivatePreviews}
+                aria-label={
+                  maskPrivate ? copy.showPrivatePreviews : copy.hidePrivatePreviews
+                }
                 disabled={presenting}
                 onClick={() => setHidePrivate((v) => !v)}
               >
-                {maskPrivate ? "Show private previews" : copy.hidePrivatePreviews}
+                {maskPrivate ? copy.showPrivatePreviews : copy.hidePrivatePreviews}
               </button>
               <select
                 aria-label={copy.filterTasksByStatus}
                 value={taskFilter}
                 onChange={(e) => setTaskFilter(e.target.value as "all" | "active" | "completed")}
               >
-                <option value="all">All tasks</option>
-                <option value="active">Active / pending</option>
-                <option value="completed">Completed</option>
+                <option value="all">{copy.filterAllTasks}</option>
+                <option value="active">{copy.filterActivePending}</option>
+                <option value="completed">{copy.filterCompletedTasks}</option>
               </select>
               <span className="grow" />
               <label>
@@ -1231,7 +1233,7 @@ export function App() {
                 aria-label={copy.clearHistory}
                 onClick={() =>
                   confirm(
-                    "Clear all session conversations and pending plans? Files and audit records remain.",
+                    copy.clearHistoryConfirm,
                   ) && change(vayuApi.clear)
                 }
               >
@@ -1241,25 +1243,25 @@ export function App() {
             <small>{[voice.timing, metric].filter(Boolean).join(" · ")}</small>
             {maskPrivate && (
               <div className="review-box" role="status">
-                <strong>Private previews hidden.</strong>{" "}
+                <strong>{copy.privatePreviewsHidden}</strong>{" "}
                 {presenting
-                  ? "Presentation mode is on, so task history stays masked."
-                  : "Sensitive task history is masked on shared screens."}
+                  ? copy.presentationHistoryMasked
+                  : copy.sensitiveHistoryMasked}
               </div>
             )}
             {!tasks.length && (
               <div className="empty">
                 <AudioLines aria-hidden="true" />
-                <b>No commands yet</b>
+                <b>{copy.noCommandsYet}</b>
                 <p>
-                  Choose a suggestion above. Manage tool access in Permissions.
+                  {copy.emptyHistoryHelp}
                 </p>
               </div>
             )}
             {tasks.length > 0 && visibleTasks.length === 0 && !maskPrivate && (
               <div className="empty" role="status">
-                <b>No matching commands</b>
-                <p>Clear the search or choose All tasks to see the rest of this history.</p>
+                <b>{copy.noMatchingCommands}</b>
+                <p>{copy.noMatchingHelp}</p>
               </div>
             )}
             {!maskPrivate &&
@@ -1646,7 +1648,7 @@ export function App() {
             }}
             onClearHistory={() => {
               if (
-                confirm("Clear all session conversations and pending plans?")
+                confirm(copy.clearHistoryConfirm)
               ) {
                 change(vayuApi.clear);
               }
@@ -1677,7 +1679,7 @@ export function App() {
             { id: "nav-memory", label: copy.paletteGoMemory, category: "Tab", run: () => navigate("memory") },
             { id: "nav-security", label: copy.paletteGoPermissions, category: "Tab", run: () => navigate("security") },
             { id: "nav-settings", label: copy.paletteGoSettings, category: "Tab", run: () => navigate("settings") },
-            { id: "new-topic", label: copy.paletteNewTopic, category: "Workspace", run: () => { setTab("command"); setInput(""); preview(""); retry.current = { text: "", id: "" }; notice("Started a fresh topic context."); } },
+            { id: "new-topic", label: copy.paletteNewTopic, category: "Workspace", run: () => { setTab("command"); setInput(""); preview(""); retry.current = { text: "", id: "" }; notice(copy.freshTopicNotice); } },
             { id: "toggle-orb", label: (native ? pcControl.status?.orb_visible : settings.orbEnabled) ? copy.hideFloatingOrb : copy.showFloatingOrb, category: "View", shortcut: "Ctrl+Shift+V", run: toggleOrb },
             { id: "toggle-theme", label: dark ? copy.paletteLightTheme : copy.paletteDarkTheme, category: "View", run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
             { id: "native-launch", label: copy.paletteOpenApp, category: "Native", disabled: !!pcUnavailable, disabledReason: pcUnavailable, run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },

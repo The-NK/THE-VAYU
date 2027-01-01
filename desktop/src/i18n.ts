@@ -250,6 +250,20 @@ export interface Copy {
   filterTasksByStatus: string;
   searchHistory: string;
   clearHistory: string;
+  showPrivatePreviews: string;
+  commandPlaceholder: string;
+  filterAllTasks: string;
+  filterActivePending: string;
+  filterCompletedTasks: string;
+  clearHistoryConfirm: string;
+  freshTopicNotice: string;
+  privatePreviewsHidden: string;
+  presentationHistoryMasked: string;
+  sensitiveHistoryMasked: string;
+  noCommandsYet: string;
+  emptyHistoryHelp: string;
+  noMatchingCommands: string;
+  noMatchingHelp: string;
 }
 
 const en: Copy = {
@@ -502,6 +516,24 @@ const en: Copy = {
   filterTasksByStatus: "Filter tasks by status",
   searchHistory: "Search history",
   clearHistory: "Clear history",
+  showPrivatePreviews: "Show private previews",
+  commandPlaceholder: "Type a command",
+  filterAllTasks: "All tasks",
+  filterActivePending: "Active / pending",
+  filterCompletedTasks: "Completed",
+  clearHistoryConfirm:
+    "Clear all session conversations and pending plans? Files and audit records remain.",
+  freshTopicNotice: "Started a fresh topic context.",
+  privatePreviewsHidden: "Private previews hidden.",
+  presentationHistoryMasked:
+    "Presentation mode is on, so task history stays masked.",
+  sensitiveHistoryMasked: "Sensitive task history is masked on shared screens.",
+  noCommandsYet: "No commands yet",
+  emptyHistoryHelp:
+    "Choose a suggestion above. Manage tool access in Permissions.",
+  noMatchingCommands: "No matching commands",
+  noMatchingHelp:
+    "Clear the search or choose All tasks to see the rest of this history.",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -755,6 +787,25 @@ const enXA: Copy = {
   filterTasksByStatus: "[Fîltèr tàsks bý stàtüs]",
   searchHistory: "[Sèàrch hîstòrý]",
   clearHistory: "[Clèàr hîstòrý]",
+  showPrivatePreviews: "[Shöw prîvàtè prèvîèws]",
+  commandPlaceholder: "[Týpè à cömmànd]",
+  filterAllTasks: "[Àll tàsks]",
+  filterActivePending: "[Àctîvè / pèndîng]",
+  filterCompletedTasks: "[Cömplètèd]",
+  clearHistoryConfirm:
+    "[Clèàr àll sèssîön cönvèrsàtîöns ànd pèndîng plàns? Fîlès ànd àüdît rècörds rèmàîn.]",
+  freshTopicNotice: "[Stàrtèd à frèsh töpîc cöntèxt.]",
+  privatePreviewsHidden: "[Prîvàtè prèvîèws hîddèn.]",
+  presentationHistoryMasked:
+    "[Prèsèntàtîön mödè îs ön, sö tàsk hîstòrý stàýs màskèd.]",
+  sensitiveHistoryMasked:
+    "[Sènsîtîvè tàsk hîstòrý îs màskèd ön shàrèd scrèèns.]",
+  noCommandsYet: "[Nö cömmànds ýèt]",
+  emptyHistoryHelp:
+    "[Chöösè à süggèstîön àbövè. Mànàgè tööl àccèss în Pèrmîssîöns.]",
+  noMatchingCommands: "[Nö màtchîng cömmànds]",
+  noMatchingHelp:
+    "[Clèàr thè sèàrch ör chöösè Àll tàsks tö sèè thè rèst öf thîs hîstòrý.]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -1008,6 +1059,21 @@ const arXA: Copy = {
   filterTasksByStatus: "تصفية المهام حسب الحالة",
   searchHistory: "البحث في السجل",
   clearHistory: "مسح السجل",
+  showPrivatePreviews: "إظهار المعاينات الخاصة",
+  commandPlaceholder: "اكتب أمراً",
+  filterAllTasks: "كل المهام",
+  filterActivePending: "نشطة / معلّقة",
+  filterCompletedTasks: "مكتملة",
+  clearHistoryConfirm:
+    "مسح كل محادثات الجلسة والخطط المعلّقة؟ تبقى الملفات وسجلات التدقيق.",
+  freshTopicNotice: "بدأ سياق موضوع جديد.",
+  privatePreviewsHidden: "المعاينات الخاصة مخفية.",
+  presentationHistoryMasked: "وضع العرض مفعّل، لذلك يبقى سجل المهام مخفياً.",
+  sensitiveHistoryMasked: "سجل المهام الحساس مخفي على الشاشات المشتركة.",
+  noCommandsYet: "لا توجد أوامر بعد",
+  emptyHistoryHelp: "اختر اقتراحاً أعلاه. أدِر وصول الأدوات من الأذونات.",
+  noMatchingCommands: "لا توجد أوامر مطابقة",
+  noMatchingHelp: "امسح البحث أو اختر كل المهام لرؤية بقية هذا السجل.",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */
