@@ -1580,9 +1580,13 @@ try {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page.getByText("locale research answer").waitFor();
     await page.getByRole("button", { name: "Re-synthesize" }).click();
-    await page.getByRole("alert").waitFor();
+    await page.getByRole("alert").filter({
+      hasText: "Re-synthesized answer (revision 2).",
+    }).waitFor();
     assert.equal(
-      await page.getByRole("alert").innerText(),
+      await page.getByRole("alert").filter({
+        hasText: "Re-synthesized answer (revision 2).",
+      }).innerText(),
       "Re-synthesized answer (revision 2).",
     );
     await page.getByRole("button", { name: "Settings", exact: true }).click();
