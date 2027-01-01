@@ -223,32 +223,45 @@ class CommandViewModel(
 
     fun pair(key: String, challengeAccount: String? = null) {
         if (_uiState.value.isThinking) return
-        beginSession()
+        val keepLiveSession = repository.paired()
+        if (!keepLiveSession) beginSession()
         val started = generation
-        _uiState.value = signedOut().copy(isThinking = true)
+        _uiState.value = if (keepLiveSession) {
+            _uiState.value.copy(isThinking = true, statusBanner = null)
+        } else {
+            signedOut().copy(isThinking = true)
+        }
         viewModelScope.launch {
             val result = repository.pair(key, challengeAccount)
             if (!live(started)) return@launch
             val paired = result == VayuRepository.PairResult.PAIRED
-            _uiState.value = signedOut(
-                when (result) {
-                    VayuRepository.PairResult.PAIRED -> null
-                    VayuRepository.PairResult.UPGRADE -> "Update Vayu to match the engine, then pair again."
-                    VayuRepository.PairResult.UNTRUSTED ->
-                        "This isn’t the PC you paired with. Scan a new QR code on your PC."
-                    VayuRepository.PairResult.UNREACHABLE ->
-                        "Can’t reach your PC. Use the same network and check that Vayu is running there."
-                    VayuRepository.PairResult.CONSUMED ->
-                        "That code was already used. Create a new one on your PC."
-                    VayuRepository.PairResult.EXPIRED ->
-                        "That code expired. Create a new one on your PC."
-                    VayuRepository.PairResult.WRONG_ACCOUNT ->
-                        "That code is for a different account. Scan a new QR code on your PC."
-                    VayuRepository.PairResult.REJECTED ->
-                        if (challengeAccount != null) "Code not accepted. Create a new one on your PC."
-                        else "Pairing key not accepted."
-                }
-            ).copy(paired = paired, activeSessionId = sessionId)
+            val banner = when (result) {
+                VayuRepository.PairResult.PAIRED -> null
+                VayuRepository.PairResult.UPGRADE -> "Update Vayu to match the engine, then pair again."
+                VayuRepository.PairResult.UNTRUSTED ->
+                    "This isn’t the PC you paired with. Scan a new QR code on your PC."
+                VayuRepository.PairResult.UNREACHABLE ->
+                    "Can’t reach your PC. Use the same network and check that Vayu is running there."
+                VayuRepository.PairResult.CONSUMED ->
+                    "That code was already used. Create a new one on your PC."
+                VayuRepository.PairResult.EXPIRED ->
+                    "That code expired. Create a new one on your PC."
+                VayuRepository.PairResult.WRONG_ACCOUNT ->
+                    "That code is for a different account. Scan a new QR code on your PC."
+                VayuRepository.PairResult.REJECTED ->
+                    if (challengeAccount != null) "Code not accepted. Create a new one on your PC."
+                    else "Pairing key not accepted."
+            }
+            if (keepLiveSession && !paired) {
+                _uiState.value = _uiState.value.copy(
+                    paired = true,
+                    isThinking = false,
+                    statusBanner = banner
+                )
+                return@launch
+            }
+            if (paired && keepLiveSession) beginSession()
+            _uiState.value = signedOut(banner).copy(paired = paired, activeSessionId = sessionId)
             if (paired) {
                 persistLiveSession()
                 refreshDashboard()

@@ -96,13 +96,16 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                 val request = chain.request().newBuilder()
                     .header("X-Vayu-Client-Version", BuildConfig.VERSION_NAME).build()
                 if (!request.url.isHttps) throw java.io.IOException("HTTPS required")
-                val authorized = if (request.url.encodedPath in setOf("/pair", "/pairing/redeem")) request else {
+                val pairing = request.url.encodedPath in setOf("/pair", "/pairing/redeem")
+                val authorized = if (pairing) request else {
                     val token = sessionToken ?: throw java.io.IOException("Pair first")
                     request.newBuilder().header("Authorization", "Bearer $token").build()
                 }
                 val response = chain.proceed(authorized)
                 if (!response.isSuccessful) {
-                    if ((response.code == 401 || response.code == 426) && current(started)) sessionToken = null
+                    if (!pairing && (response.code == 401 || response.code == 426) && current(started)) {
+                        sessionToken = null
+                    }
                     response.close()
                     throw RejectedException(response.code)
                 }
@@ -142,7 +145,6 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
     }
 
     suspend fun pair(secret: String, challengeAccount: String? = null): PairResult = withContext(Dispatchers.IO) {
-        restart()
         val started = epoch
         val active = connection
         try {
@@ -165,9 +167,10 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                 if (!current(started)) return@withContext PairResult.UNREACHABLE
                 val token = usableSessionToken(obj["token"]?.jsonPrimitive?.content)
                 if (token == null) {
-                    sessionToken = null
                     return@withContext PairResult.REJECTED
                 }
+                if (!current(started)) return@withContext PairResult.UNREACHABLE
+                restart()
                 sessionToken = token
                 PairResult.PAIRED
             }

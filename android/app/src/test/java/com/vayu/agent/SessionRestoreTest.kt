@@ -95,6 +95,37 @@ class SessionRestoreTest {
     }
 
     @Test
+    fun aFailedRePairKeepsThePreviouslyStoredToken() = runBlocking {
+        val vault = MemorySessionVault()
+        var pairing = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/pairing/redeem" -> {
+                    pairing += 1
+                    if (pairing == 1) MockResponse().setBody("""{"token":"live-token"}""")
+                    else MockResponse().setResponseCode(401)
+                }
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        serve()
+        val model = CommandViewModel(
+            repository = VayuRepository().apply { use(endpoint()) },
+            saveSessionToken = vault::saveSessionToken,
+            saveSessionId = vault::saveSessionId
+        )
+        model.pair("one-time-code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired || vault.getSessionToken() == null) delay(20) }
+        val session = model.uiState.value.activeSessionId
+        model.pair("wrong-code", "owner")
+        withTimeout(10_000) { while (model.uiState.value.isThinking) delay(20) }
+        assertTrue(model.uiState.value.paired)
+        assertEquals("live-token", vault.getSessionToken())
+        assertEquals(session, vault.getSessionId())
+        assertEquals(session, model.uiState.value.activeSessionId)
+    }
+
+    @Test
     fun processRestartRestoresTheSameSessionAndDropsItWhenRevoked() = runBlocking {
         val vault = MemorySessionVault()
         var authorized = 0

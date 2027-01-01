@@ -328,7 +328,7 @@ class EnginePairingTest {
     }
 
     @Test
-    fun aRefusedPairingDropsThePreviousSession() = runBlocking {
+    fun aRefusedPairingLeavesThePreviousSession() = runBlocking {
         var accept = true
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = when (request.path) {
@@ -343,8 +343,14 @@ class EnginePairingTest {
         assertEquals(PairResult.PAIRED, repository.pair("code", "owner"))
         accept = false
         assertEquals(PairResult.REJECTED, repository.pair("wrong", "owner"))
-        assertFalse(repository.paired())
+        assertTrue(repository.paired())
+        assertEquals("old", repository.sessionForStore())
         assertEquals(emptyList<Any>(), repository.fetchPermissions())
+        server.takeRequest()
+        server.takeRequest()
+        val authed = server.takeRequest()
+        assertEquals("/permissions", authed.path)
+        assertEquals("Bearer old", authed.getHeader("Authorization"))
     }
 
     @Test
@@ -772,5 +778,117 @@ class EnginePairingTest {
         repository.restoreSession("live-token ")
         assertFalse(repository.paired())
         assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun aFailedRePairLeavesThePreviousSessionTokenAndConnection() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/pairing/redeem" -> if (request.body.readUtf8().contains("wrong")) {
+                    MockResponse().setResponseCode(401)
+                } else {
+                    MockResponse().setBody("""{"token":"old"}""")
+                }
+                "/permissions" -> MockResponse().setBody("[]")
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        serve(leaf().build())
+        val repository = VayuRepository().apply { use(endpoint()) }
+        assertEquals(PairResult.PAIRED, repository.pair("code", "owner"))
+        assertEquals(PairResult.REJECTED, repository.pair("wrong", "owner"))
+        assertTrue(repository.paired())
+        assertEquals("old", repository.sessionForStore())
+        assertEquals(emptyList<Any>(), repository.fetchPermissions())
+        val paired = server.takeRequest()
+        assertEquals("/pairing/redeem", paired.path)
+        val refused = server.takeRequest()
+        assertEquals("/pairing/redeem", refused.path)
+        val authed = server.takeRequest()
+        assertEquals("/permissions", authed.path)
+        assertEquals("Bearer old", authed.getHeader("Authorization"))
+    }
+
+    @Test
+    fun aRejectedReturnedTokenLeavesThePreviousSessionTokenAndConnection() = runBlocking {
+        var tokens = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/pairing/redeem" -> {
+                    tokens += 1
+                    if (tokens == 1) MockResponse().setBody("""{"token":"old"}""")
+                    else MockResponse().setBody("""{"token":" live-token"}""")
+                }
+                "/permissions" -> MockResponse().setBody("[]")
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        serve(leaf().build())
+        val repository = VayuRepository().apply { use(endpoint()) }
+        assertEquals(PairResult.PAIRED, repository.pair("code", "owner"))
+        assertNotEquals(PairResult.PAIRED, repository.pair("code", "owner"))
+        assertTrue(repository.paired())
+        assertEquals("old", repository.sessionForStore())
+        assertEquals(emptyList<Any>(), repository.fetchPermissions())
+        server.takeRequest()
+        server.takeRequest()
+        val authed = server.takeRequest()
+        assertEquals("/permissions", authed.path)
+        assertEquals("Bearer old", authed.getHeader("Authorization"))
+    }
+
+    @Test
+    fun anInFlightLiveRequestSurvivesAFailedRePair() = runBlocking {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        var pairing = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/pairing/redeem" -> {
+                    pairing += 1
+                    if (pairing == 1) MockResponse().setBody("""{"token":"old"}""")
+                    else MockResponse().setResponseCode(401)
+                }
+                "/permissions" -> {
+                    entered.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                    MockResponse().setBody("[]")
+                }
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        serve(leaf().build())
+        val repository = VayuRepository().apply { use(endpoint()) }
+        assertEquals(PairResult.PAIRED, repository.pair("code", "owner"))
+        val live = async(Dispatchers.IO) { repository.readPermissions() }
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        assertEquals(PairResult.REJECTED, repository.pair("wrong", "owner"))
+        release.countDown()
+        assertEquals(emptyList<Any>(), live.await())
+        assertTrue(repository.paired())
+        assertEquals("old", repository.sessionForStore())
+    }
+
+    @Test
+    fun aSuccessfulRePairStillReplacesTheSession() = runBlocking {
+        var tokens = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/pairing/redeem" -> MockResponse().setBody("""{"token":"t${++tokens}"}""")
+                "/permissions" -> MockResponse().setBody("[]")
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        serve(leaf().build())
+        val repository = VayuRepository().apply { use(endpoint()) }
+        assertEquals(PairResult.PAIRED, repository.pair("code", "owner"))
+        assertEquals(PairResult.PAIRED, repository.pair("code", "owner"))
+        assertTrue(repository.paired())
+        assertEquals("t2", repository.sessionForStore())
+        assertEquals(emptyList<Any>(), repository.fetchPermissions())
+        server.takeRequest()
+        server.takeRequest()
+        val authed = server.takeRequest()
+        assertEquals("Bearer t2", authed.getHeader("Authorization"))
     }
 }
