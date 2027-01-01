@@ -154,6 +154,10 @@ Product `ade8d39db148713c1a78d700208b8676b3971247` keeps the nine settings secti
 
 Product `a5edc9c02195aac3ac48c5cecf02510e42602539` shows each preference setting's control and effect, separates device-local preferences from account memory, shows an unavailable Calendar reason, applies theme, text scale, and density immediately, and keeps an older theme and default mode while clamping an invalid text scale. Telemetry help now matches the default opt-out. Session-state passed 68. R15.02, R15.04, R15.05, R15.07, and R15.08 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1288 `NOT_RUN`, 90 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Settings toggles
+
+Product `ab7c3408d1a31089ca8a6eee0493504ff277aae2` makes each of the 13 displayed settings toggles change an observable result. Mute blocks the microphone test and shows a muted status. Hands-free shows its indicator only while listening. Noise suppression changes the requested capture constraint. Telemetry opt-out changes the About status. Session-state passed 69. Security-client passed 45. R15.09 moved to `IMPLEMENTED_NOT_VERIFIED`. This is not native-window or microphone evidence. Agent A: 1287 `NOT_RUN`, 91 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is R15.09 toggle behavior, then R16 appearance. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is R16 appearance. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
