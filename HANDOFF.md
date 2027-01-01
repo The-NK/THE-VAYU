@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Evidence head `bbc3eb2fb1502ae15f202a4f545b80511fa277b3`. Session-state passed 47. Enter sent the composer text, Shift+Enter kept a newline, Ctrl+K focused the composer, and Ctrl+Shift+P opened the command palette. A finished task stayed `completed` without Stop, while an executing task kept Stop. A live task update left the current page and conversation scroll in place. R06.04, R06.05, R07.05, and R08.08 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1325 `NOT_RUN`, 53 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: workspace discoverability, example commands, and settings escape paths.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Latest product head `3314e9275e96209d822607d19d51a76de98aab99`. A failed paired-device read and a failed diagnostics read now stay visible instead of looking empty or stuck loading. Session-state passed 44. R08.06 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1329 `NOT_RUN`, 49 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: keyboard shortcuts and historical status.
 
 The previous checkpoint remains below.

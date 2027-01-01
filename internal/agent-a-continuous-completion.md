@@ -72,4 +72,10 @@ Product `3314e9275e96209d822607d19d51a76de98aab99` keeps a failed paired-device 
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are keyboard shortcuts, historical status, and scroll stability.
+## Shortcuts, history status, and scroll
+
+Evidence head `bbc3eb2fb1502ae15f202a4f545b80511fa277b3` checked Enter submit, Shift+Enter newline, Ctrl+K, Ctrl+Shift+P, completed versus executing status, and page plus scroll stability while a live task updated. Session-state passed 47. R06.04, R06.05, R07.05, and R08.08 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1325 `NOT_RUN`, 53 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are workspace discoverability, example commands, and settings escape paths.

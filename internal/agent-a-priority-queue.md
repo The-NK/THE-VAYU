@@ -6,6 +6,7 @@ Head at queue start: `cb17ecec60a1659fb274b2ffabbc1b3ff8f0eafe`.
 Product checkpoint: `783e2d4b721365878083e1803acd69398bc5d179`.
 Evidence checkpoint: `a74f61f5039d3b6e990331e6983497ba8fec66ab`.
 Product checkpoint: `3314e9275e96209d822607d19d51a76de98aab99`.
+Evidence checkpoint: `bbc3eb2fb1502ae15f202a4f545b80511fa277b3`.
 
 ## Done on this pass
 
@@ -26,14 +27,18 @@ Product checkpoint: `3314e9275e96209d822607d19d51a76de98aab99`.
 | Android retry and edit | R08.03, R08.04 | Android unit test retried a failed Ask and refused a failed Agent retry. Device observation stays open. |
 | Draft recovery | R07.08 | IMPLEMENTED_NOT_VERIFIED from session-state |
 | Empty and error states | R08.06 | IMPLEMENTED_NOT_VERIFIED from session-state |
+| Keyboard shortcuts | R06.05, R07.05 | IMPLEMENTED_NOT_VERIFIED from session-state |
+| History status | R08.08 | IMPLEMENTED_NOT_VERIFIED from session-state |
+| Scroll and navigation | R06.04 | IMPLEMENTED_NOT_VERIFIED from session-state |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Keyboard shortcuts | R06.05, R07.05 | Composer shortcuts are shown. Remaining keyboard paths still need a dedicated check. | Browser session-state |
-| 2 | History status | R08.08 | Historical status should not imply a finished task is still active. | Browser session-state |
-| 3 | Scroll and navigation | R06.04 | Page navigation and scroll should stay stable while live tasks update. | Browser session-state |
+| 1 | Workspace discoverability | R06.01, R06.02, R06.03 | History, settings, devices, and permissions should stay reachable from the primary workspace. | Browser session-state |
+| 2 | Example commands | R07.01 | The composer should start with useful examples instead of a marketing dashboard. | Browser session-state |
+| 3 | Settings escape | R06.07, R06.08 | Nested settings should offer a predictable way back. | Browser session-state |
+| 4 | Mobile navigation | R06.09 | Narrow layout navigation targets need a dedicated check. | Browser session-state |
 
 ## Blocked
 
