@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `50ef7774b2696baa610db2ac4e54c4d35deb8445`. Privacy explains what is sent and what local deletion does not erase. Capture status stays visible on every destination while stand-in listening or a mic test is active. A secret-looking command is refused before send. Export, history clear, memory wipe, and microphone revoke were checked in the browser stand-in. Session-state passed 74. Security-client passed 45. R20.01, R20.02, R20.03, R20.05, R20.06, R20.07, and R20.08 are `IMPLEMENTED_NOT_VERIFIED`. R20.04 and R20.09 stay `NOT_RUN`. Agent A now has 1260 `NOT_RUN`, 118 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: onboarding and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `424a2fc00c09d80a5366c99eb80f8a626bf38793`. Tools and devices show Connected or Disconnected, create and hide a stand-in pairing challenge, and revoke a device. Permissions separate account permissions from local PC control. Revoking Calendar left Dictate able to start stand-in listening. Session-state passed 73. Security-client passed 45. R19.02, R19.03, R19.04, R19.06, and R19.07 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1267 `NOT_RUN`, 111 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: privacy controls and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
