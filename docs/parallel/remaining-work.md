@@ -22,6 +22,8 @@ Client display stays open for Agent A: browser credential form, frontend visibil
 
 Owner pause of new background work already returns 409 for a later command and schedule tick. AT-054 restart resume, AT-345 delayed-write verify, R136.06 upgrade rebuild, AT-378 stream reconnect, AT-312 handoff restore, and AT-324 backend revoke now have backend checks. Agent C retest stays open. AT-094 stays open because Docker is not installed.
 
+AT-237 through AT-239 now have backend grant checks. Native folder grants stay open. AT-350 has a PDFium reopen of English, Telugu, and Hindi. Complex-script shaping stays limited to the font cmap. Agent C retest stays open.
+
 Final review stays open: module 125 cannot close while lead rows remain `NOT_RUN`.
 
 Shared handoff stays open: `HANDOFF.md` was not rewritten.

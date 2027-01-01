@@ -1005,13 +1005,29 @@ Tested source SHA: a9b2fe5867b360fc6a84f6af5c4b4d4071d43d1b. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 131
+
+Authorized file listing now records a read-scope audit with the returned relative paths and no file contents. A sibling folder was not listed. A colliding rename preview required approval, refused execute, and left the directory hash unchanged. A move onto an existing file returned 409 and both files kept their bytes. Native folder grants were not exercised.
+
+PDF export embeds the shipped Noto Sans, Noto Sans Devanagari, and Noto Sans Telugu fonts when the text leaves WinAnsi. pypdf and PDFium both reopened `English తెలుగు हिन्दी` and recovered those strings. The PDFium page showed the glyphs and no missing-glyph boxes. Unsupported CJK still returned 422. Complex-script shaping stays limited to the font cmap. Existing Courier PDFs stay on the WinAnsi path.
+
+Interface notes for Agent A:
+
+- `GET /files/list` writes an account-scoped `files.list` audit entry whose metadata lists the returned relative paths.
+- PDF export of Hindi or Telugu now returns a verified PDF instead of 422 when those glyphs are present.
+- A character missing from the shipped fonts still returns 422 and asks for UTF-8 Markdown.
+
+Tested source SHA: b747eb278d9663a26df75d8fb6590518167a37ca. Verification: ruff clean; pytest **665 passed**; contract check 1125/1125 and 280/280. Pytest digest `92df066edcb3eaccd18c03b34956911acb5e06798f97af1d15204ccbe92ab429`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1309, IMPLEMENTED_NOT_VERIFIED 1038, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `a9b2fe5867b360fc6a84f6af5c4b4d4071d43d1b`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `b747eb278d9663a26df75d8fb6590518167a37ca`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
+3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 open for native folder grants. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
