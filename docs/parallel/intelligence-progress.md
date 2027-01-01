@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `b0088a79c32f75f804e102d1741ca1857d422967`
+- Tested source SHA: `3d518ab0e13749dffff826b022da6272fc38c759`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -878,22 +878,21 @@ Offline catalog refresh kept the same model ids. A vision request generated no i
 
 Tested source SHA: b0088a79c32f75f804e102d1741ca1857d422967. Verification: ruff clean; pytest **514 passed**; contract check 1125/1125 and 280/280. Pytest digest e39e279a26acb191daa4d9419de709e3c2e81a548290857e7eaaa87641273838. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1500, IMPLEMENTED_NOT_VERIFIED 848, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
-## Pause checkpoint
+## Repair wave 116
 
-Work is paused on request. The last fully ledgered checkpoint remains wave 115. Tested source SHA `b0088a79c32f75f804e102d1741ca1857d422967` passed 514 tests with digest `e39e279a26acb191daa4d9419de709e3c2e81a548290857e7eaaa87641273838`. Ledger counts stay NOT_RUN 1500, IMPLEMENTED_NOT_VERIFIED 848, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+Work resumed from the pause checkpoint. Live Wikipedia queries returned opened source URLs published dates and claim verification. A current answer stated source dates and the older-than-30-day limit. Unavailable general search returned no citations. Irrelevant inaccessible conflicting and injected fixtures stayed honest. Cancel stopped the later query and kept the finished source record. AT-140 stays open for a frontend sanitization test. AT-141 stays open for Agent A filter persistence. One suite test skipped because the 350-row calculation fixture file is not on this runner. That skip is not a pass for AX-19.1.
 
-Partial research work is saved in code commit `019ecaffadf975af1c4903a2fe539480d0d00f17` and is not ledgered. `backend/vayu_engine/research/search.py` now records a running research row, stops later queries after cancel, keeps finished source records, and states source dates on a current answer. `backend/tests/test_research_acceptance.py` covers AT-131 through AT-139 and AT-142. Focused research acceptance tests passed 10 before the live AT-132 assertion. After that assertion, the focused AT-132 test passed. A later full run reported 523 passed and 1 skipped because the public Wikipedia API was temporarily unreachable in `tests/test_supreme.py`. That run used `-rs`, so its digest `14cccbb1d12f9fcbfc92d3b618e8da1f8219355799578c50f7eeecfa9ba11089` is not the standard `pytest -q` digest. A standard digest rerun was stopped when the pause arrived. Ruff on the paused files passed. The contract check passed before the live AT-132 assertion and was not rerun after it. AT-131 through AT-139 and AT-142 stay NOT_RUN until a completed full regression on the pause commit. AT-140 stays open for a frontend sanitization test. AT-141 stays open for Agent A filter persistence.
+Tested source SHA: 3d518ab0e13749dffff826b022da6272fc38c759. Verification: ruff clean; pytest **523 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 991c0e66081a81d2a0626222762ebfa4a0407af2b65af2941b82d33346f38eed. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1490, IMPLEMENTED_NOT_VERIFIED 858, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 Blocked or unauthorized checks stay marked. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R159.06 stays BLOCKED because live provider calls were not authorized and staging was not deployed. R76.05 stays BLOCKED because no service was deployed. R94.05 stays BLOCKED because live general web search was not authorized. R122.03 stays BLOCKED because staged deployment was not authorized and Docker is not installed. R122.07 stays BLOCKED because no built image was available to roll back. Live providers, paid usage, reminder UI, AX-21.3 delayed reply, native window observation, Android, Rust, Docker build, staging TLS, and Agent C retest stay open. AX-12.2 and the 450 dialogue score stay unverified. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
 ## Resume instructions
 
-Wait for an explicit resume instruction. Do not merge, deploy, publish, or modify Agent A's branch.
+Continue remaining offline Agent B rows from AT-143. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` and confirm the branch tip is the pause checkpoint that contains code commit `019ecaffadf975af1c4903a2fe539480d0d00f17`.
+1. Stay on `cursor/intelligence-backend-3fc5`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-3. If that regression passes and the live Wikipedia checks do not skip, ledger AT-131 through AT-139 and AT-142 as IMPLEMENTED_NOT_VERIFIED with platform `windows-server-2022-vm` and evidence class INTEGRATION. Keep AT-140 and AT-141 open.
-4. Continue remaining offline Agent B rows from AT-143. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
-5. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
+3. Keep AT-140 and AT-141 open. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
+4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
