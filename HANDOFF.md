@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `6b03321a041f64dbdff8e674fdc54d8d54505b74`. Answers can show prose, lists, tables, code, and equations, and code can be copied locally. Session-state passed 112. Security-client passed 45. R101.01, R101.02, R101.03, R101.05, R101.06, and R101.08 are `IMPLEMENTED_NOT_VERIFIED`. R101.07 stays `NOT_RUN` because a rendering failure was not forced. R101.09 stays `NOT_RUN` because the Android client was not run. Agent A now has 1079 `NOT_RUN`, 299 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `5478dee788cfc97cc54f2ea34db3bec3f70a0818`. Research results show session state, source read state, reversible pin and exclude, and a source export. Palette Enter uses the filtered action. Session-state passed 113. Security-client passed 45. R103.01 through R103.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1070 `NOT_RUN`, 308 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 

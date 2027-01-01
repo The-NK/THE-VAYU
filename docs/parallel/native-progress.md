@@ -327,6 +327,10 @@ Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resume
 
 Product head `8ba385315732c5761965add3e260d406b692c389` lets a task be renamed, pinned, archived, and exported. Session-state passed 111. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-Ds8HLWkX.js` is 193.18 kB. R100.01, R100.02, R100.03, R100.05, R100.07, R100.08, and R100.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R100.06 moved to `IMPLEMENTED_NOT_VERIFIED` because Assistant and Settings stayed current while a stand-in task updated. Agent A now has 1085 `NOT_RUN`, 293 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine execution order was not observed.
 
+## Research session sources
+
+Product head `5478dee788cfc97cc54f2ea34db3bec3f70a0818` shows research session state, source read state, reversible pin and exclude, confirmation marks, and a source export. Palette Enter now uses the filtered action. Session-state passed 113. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-6owmQzse.js` is 201.10 kB. R103.01 through R103.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1070 `NOT_RUN`, 308 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Live retrieval was not observed.
+
 ## Structured answers
 
 Product head `6b03321a041f64dbdff8e674fdc54d8d54505b74` shows prose, lists, tables, code, and equations, and copies code locally. Session-state passed 112. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CuyqrazY.js` is 198.90 kB. R101.01, R101.02, R101.03, R101.05, R101.06, and R101.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R101.07 stays `NOT_RUN` because a rendering failure was not forced. R101.09 stays `NOT_RUN` because the Android SDK was not present and the client was not run. Agent A now has 1079 `NOT_RUN`, 299 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Live retrieval was not observed.

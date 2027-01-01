@@ -322,6 +322,10 @@ Product `8ba385315732c5761965add3e260d406b692c389` adds task titles, pins, archi
 
 Product `6b03321a041f64dbdff8e674fdc54d8d54505b74` renders structured answers and copies code locally. Session-state passed 112. Security-client passed 45. R101.01, R101.02, R101.03, R101.05, R101.06, and R101.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R101.07 and R101.09 stay `NOT_RUN`. Agent A: 1079 `NOT_RUN`, 299 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Research session sources
+
+Product `5478dee788cfc97cc54f2ea34db3bec3f70a0818` shows research source states and exports a traceable source list. Session-state passed 113. Security-client passed 45. R103.01 through R103.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1070 `NOT_RUN`, 308 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
