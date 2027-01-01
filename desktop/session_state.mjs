@@ -2442,6 +2442,88 @@ const cases = {
     await t.context.close();
   },
 
+  async "onboarding explains the workflow and stays skippable"() {
+    const t = await open({ a: [task("keep-me", "completed")] });
+    t.state.permissions = [
+      { permission_id: "voice.microphone", title: "Microphone", description: "Voice capture", scope: "account", granted: true },
+    ];
+    t.state.providers = {
+      active_provider: "local",
+      active_model: "vayu-local-rules-v1",
+      credentials_configured: false,
+      in_cooldown: false,
+      cooldown_remaining_seconds: 0,
+      latency: { samples: 0, p50_ms: null, p95_ms: null, calls: 0 },
+      error_counts: {},
+      providers: [
+        { id: "local", label: "Local rules", model: "vayu-local-rules-v1", status: "ready", egress: "none", configured: true },
+        { id: "cloud", label: "Cloud model", model: "cloud-1", status: "unavailable", egress: "remote", configured: false },
+      ],
+    };
+    await t.page.evaluate(() => {
+      window.__micCalls = 0;
+      const devices = navigator.mediaDevices;
+      const original = devices.getUserMedia.bind(devices);
+      devices.getUserMedia = async (constraints) => {
+        window.__micCalls += 1;
+        return original(constraints);
+      };
+    });
+    await t.signIn("a");
+    assert.equal(await t.page.evaluate(() => window.__micCalls), 0);
+    const welcome = t.page.getByRole("region", { name: "Welcome to Vayu setup" });
+    await welcome.getByText("Basic text commands work immediately.", { exact: false }).waitFor();
+    await welcome.getByText("Example workflow: type a command, review the plan, then approve only if you want the action.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    for (let i = 0; i < 40 && !(t.state.streams ?? []).length; i++) await t.page.waitForTimeout(50);
+    assert.equal((t.state.streams ?? []).length, 1);
+    await welcome.getByRole("button", { name: "Next", exact: true }).click();
+    await welcome.getByText("Microphone access is requested only when you choose voice.", { exact: false }).waitFor();
+    assert.equal(await t.page.evaluate(() => window.__micCalls), 0);
+    await welcome.getByRole("button", { name: "Back", exact: true }).click();
+    await welcome.getByText("Example workflow: type a command, review the plan, then approve only if you want the action.", { exact: true }).waitFor();
+    await welcome.getByRole("button", { name: "Next", exact: true }).click();
+    await welcome.getByRole("button", { name: "Next", exact: true }).click();
+    await welcome.getByRole("button", { name: "Test microphone", exact: true }).click();
+    for (let i = 0; i < 40 && (await t.page.evaluate(() => window.__micCalls)) === 0; i++) await t.page.waitForTimeout(50);
+    assert.ok((await t.page.evaluate(() => window.__micCalls)) > 0);
+    await welcome.getByRole("button", { name: "Next", exact: true }).click();
+    await welcome.getByText("Provider keys stay in the engine.", { exact: false }).waitFor();
+    await welcome.getByText("Local rules", { exact: true }).waitFor();
+    await welcome.getByText("vayu-local-rules-v1 · configured", { exact: true }).waitFor();
+    await welcome.getByText("cloud-1 · not configured", { exact: true }).waitFor();
+    assert.equal(await welcome.locator('input[type="password"]').count(), 0);
+    await welcome.getByRole("button", { name: "Next", exact: true }).click();
+    await welcome.getByRole("button", { name: "Try “List events”", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "List events");
+    assert.equal((t.state.streams ?? []).length, 1);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Theme mode", { exact: true }).selectOption("dark");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByRole("button", { name: "Reset local preferences", exact: true }).click();
+    await t.page.getByText("Local preferences reset.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Theme mode", { exact: true }).inputValue(), "system");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("heading", { name: "keep-me", exact: true }).waitFor();
+    await t.page.getByRole("region", { name: "Welcome to Vayu setup" }).waitFor();
+    await t.page.getByRole("button", { name: "Skip onboarding", exact: true }).click();
+    await t.page.getByRole("region", { name: "Welcome to Vayu setup" }).waitFor({ state: "hidden" });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByRole("button", { name: "Revisit onboarding", exact: true }).click();
+    const revisited = t.page.getByRole("region", { name: "Welcome to Vayu setup" });
+    await revisited.waitFor();
+    await t.page.getByRole("heading", { name: "keep-me", exact: true }).waitFor();
+    for (let i = 0; i < 4; i++) await revisited.getByRole("button", { name: "Next", exact: true }).click();
+    await revisited.getByRole("button", { name: "Finish", exact: true }).click();
+    await revisited.waitFor({ state: "hidden" });
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
@@ -2476,7 +2558,7 @@ const cases = {
 
 let failed = 0;
 try {
-  for (const [name, run] of Object.entries(cases)) {
+    for (const [name, run] of Object.entries(cases)) {
     try {
       await run();
       console.log("ok  ", name);

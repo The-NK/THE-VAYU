@@ -113,6 +113,9 @@ export function App() {
   >([]);
   const [activeModel, setActiveModel] = useState<string | null>(null);
   const [modelKnown, setModelKnown] = useState(false);
+  const [onboardingProviders, setOnboardingProviders] = useState<
+    Array<{ id: string; label: string; model: string; configured: boolean }> | null
+  >(null);
   const [pairedDevices, setPairedDevices] = useState<PairedDevice[] | null>(null);
   const [engineTools, setEngineTools] = useState<CapabilityTable["tools"] | null>(null);
   const [capabilityFailed, setCapabilityFailed] = useState(false);
@@ -204,10 +207,21 @@ export function App() {
       const model = typeof providers.active_model === "string" ? providers.active_model.trim() : "";
       setActiveModel(model || null);
       setModelKnown(true);
+      setOnboardingProviders(
+        Array.isArray(providers.providers)
+          ? providers.providers.map((provider) => ({
+              id: provider.id,
+              label: provider.label,
+              model: provider.model,
+              configured: provider.configured === true,
+            }))
+          : null,
+      );
     } catch {
       if (mine !== signIn.current) return;
       setActiveModel(null);
       setModelKnown(true);
+      setOnboardingProviders(null);
     }
     try {
       const devices = await vayuApi.listDevices();
@@ -301,6 +315,7 @@ export function App() {
   function updateSettings(next: VayuSettings) {
     setSettings(next);
     saveSettings(next);
+    setShowOnboarding(!next.onboardingCompleted);
   }
 
   useEffect(() => {
@@ -1184,6 +1199,7 @@ export function App() {
                 onTestMic={() => void voice.testMicrophone()}
                 micLevel={voice.level}
                 micActive={voice.micActive}
+                providers={onboardingProviders}
                 onTrySample={(sample) => {
                   setInput(sample);
                   field.current?.focus();
@@ -1985,7 +2001,7 @@ export function App() {
             onRefreshDevices={() => void voice.refreshDevices()}
             onSpeakSample={voice.speak}
             onRevisitOnboarding={() => {
-              setShowOnboarding(true);
+              updateSettings({ ...settings, onboardingCompleted: false });
               setTab("command");
             }}
             onNotice={notice}

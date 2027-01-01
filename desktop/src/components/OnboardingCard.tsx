@@ -2,6 +2,13 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Mic, ShieldCheck, Wind, X } from "lucide-react";
 import { LOCALES, type DisplayLocale } from "../i18n";
 
+interface ProviderChoice {
+  id: string;
+  label: string;
+  model: string;
+  configured: boolean;
+}
+
 interface Props {
   locale: DisplayLocale;
   onFinish: () => void;
@@ -10,6 +17,7 @@ interface Props {
   micLevel: number;
   micActive: boolean;
   onTrySample: (text: string) => void;
+  providers: ProviderChoice[] | null;
 }
 
 export function OnboardingCard({
@@ -20,6 +28,7 @@ export function OnboardingCard({
   micLevel,
   micActive,
   onTrySample,
+  providers,
 }: Props) {
   const copy = LOCALES[locale] || LOCALES.en;
   const [step, setStep] = useState(0);
@@ -40,6 +49,7 @@ export function OnboardingCard({
         <div className="onboarding-body">
           <h2>{copy.onboardingTitlePrivate}</h2>
           <p className="vayu-muted">{copy.onboardingBodyPrivate}</p>
+          <p className="vayu-muted">{copy.onboardingWorkflow}</p>
         </div>
       )}
 
@@ -79,6 +89,27 @@ export function OnboardingCard({
 
       {step === 3 && (
         <div className="onboarding-body">
+          <h2>{copy.onboardingTitleProviders}</h2>
+          <p className="vayu-muted">{copy.onboardingBodyProviders}</p>
+          {providers === null ? (
+            <p className="vayu-muted" role="status">{copy.onboardingProvidersUnavailable}</p>
+          ) : (
+            providers.map((provider) => (
+              <div className="setting-row" key={provider.id}>
+                <div>
+                  <strong>{provider.label}</strong>
+                  <div className="vayu-muted">
+                    {provider.model} · {provider.configured ? copy.configured : copy.notConfigured}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {step === 4 && (
+        <div className="onboarding-body">
           <h2>{copy.onboardingTitleSample}</h2>
           <p className="vayu-muted">{copy.onboardingBodySample}</p>
           <div className="row">
@@ -104,7 +135,7 @@ export function OnboardingCard({
           <ArrowLeft aria-hidden="true" /> {copy.onboardingBack}
         </button>
         <span className="grow" />
-        {step < 3 ? (
+        {step < 4 ? (
           <button type="button" className="primary" onClick={() => setStep((s) => s + 1)}>
             {copy.onboardingNext} <ArrowRight aria-hidden="true" />
           </button>

@@ -306,6 +306,10 @@ export interface Copy {
   onboardingTitleSample: string;
   onboardingBodySample: string;
   onboardingTrySample: string;
+  onboardingWorkflow: string;
+  onboardingTitleProviders: string;
+  onboardingBodyProviders: string;
+  onboardingProvidersUnavailable: string;
   onboardingBack: string;
   onboardingNext: string;
   onboardingFinish: string;
@@ -923,7 +927,7 @@ const en: Copy = {
   noMatchingHelp:
     "Clear the search or choose All tasks to see the rest of this history.",
   onboardingWelcome: "Welcome to Vayu setup",
-  onboardingStep: "WELCOME · STEP {step} OF 4",
+  onboardingStep: "WELCOME · STEP {step} OF 5",
   onboardingSkip: "Skip",
   onboardingTitlePrivate: "Private, policy-gated action assistance",
   onboardingBodyPrivate:
@@ -940,6 +944,10 @@ const en: Copy = {
   onboardingBodySample:
     "Load a harmless preview command into the composer. You can revisit this guide anytime in Settings → General.",
   onboardingTrySample: "Try “List events”",
+  onboardingWorkflow: "Example workflow: type a command, review the plan, then approve only if you want the action.",
+  onboardingTitleProviders: "Provider setup",
+  onboardingBodyProviders: "Provider keys stay in the engine. This screen shows whether each provider is configured and never asks for a secret.",
+  onboardingProvidersUnavailable: "Provider status is unavailable.",
   onboardingBack: "Back",
   onboardingNext: "Next",
   onboardingFinish: "Finish",
@@ -1560,7 +1568,7 @@ const enXA: Copy = {
   noMatchingHelp:
     "[Clèàr thè sèàrch ör chöösè Àll tàsks tö sèè thè rèst öf thîs hîstòrý.]",
   onboardingWelcome: "[Wèlcömè tö Vàÿü sèütp]",
-  onboardingStep: "[WÈLCÖMÈ · STÈP {step} ÖF 4]",
+  onboardingStep: "[WÈLCÖMÈ · STÈP {step} ÖF 5]",
   onboardingSkip: "[Skîp]",
   onboardingTitlePrivate: "[Prîvàtè, pölîcý-gàtèd àctîön àssîstàncè]",
   onboardingBodyPrivate:
@@ -1577,6 +1585,10 @@ const enXA: Copy = {
   onboardingBodySample:
     "[Löàd à hàrmlèss prèvîèw cömmànd întö thè cömpösèr. Ýöü càn rèvîsît thîs güîdè ànýtîmè în Sèttîngs → Gènèràl.]",
   onboardingTrySample: "[Trý “Lîst èvènts”]",
+  onboardingWorkflow: "[Èxàmplè wörkflöw: týpè à cömmànd, rèvîèw thè plàn, thèn àpprövè önlý îf ýöü wànt thè àctîön.]",
+  onboardingTitleProviders: "[Prövîdèr sèütp]",
+  onboardingBodyProviders: "[Prövîdèr kèýs stày în thè èngînè. Thîs scrèèn shöws whèthèr èàch prövîdèr îs cönfîgürèd ànd nèvèr àsks för à sècrèt.]",
+  onboardingProvidersUnavailable: "[Prövîdèr stàtüs îs ünàvàîlàblè.]",
   onboardingBack: "[Bàck]",
   onboardingNext: "[Nèxt]",
   onboardingFinish: "[Fînîsh]",
@@ -2193,7 +2205,7 @@ const arXA: Copy = {
   noMatchingCommands: "لا توجد أوامر مطابقة",
   noMatchingHelp: "امسح البحث أو اختر كل المهام لرؤية بقية هذا السجل.",
   onboardingWelcome: "مرحباً بإعداد Vayu",
-  onboardingStep: "ترحيب · الخطوة {step} من 4",
+  onboardingStep: "ترحيب · الخطوة {step} من 5",
   onboardingSkip: "تخطٍ",
   onboardingTitlePrivate: "مساعدة إجراءات خاصة ومقيدة بالسياسة",
   onboardingBodyPrivate:
@@ -2210,6 +2222,10 @@ const arXA: Copy = {
   onboardingBodySample:
     "حمّل أمر معاينة غير ضار في حقل الكتابة. يمكنك العودة إلى هذا الدليل في أي وقت من الإعدادات ← عام.",
   onboardingTrySample: "جرّب “List events”",
+  onboardingWorkflow: "مثال سير العمل: اكتب أمراً، راجع الخطة، ثم وافق فقط إذا أردت الإجراء.",
+  onboardingTitleProviders: "إعداد المزود",
+  onboardingBodyProviders: "تبقى مفاتيح المزود في المحرك. تعرض هذه الشاشة ما إذا كان كل مزود مهيأ ولا تطلب أي سر.",
+  onboardingProvidersUnavailable: "حالة المزود غير متاحة.",
   onboardingBack: "رجوع",
   onboardingNext: "التالي",
   onboardingFinish: "إنهاء",
