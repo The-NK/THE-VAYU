@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `ab7c3408d1a31089ca8a6eee0493504ff277aae2`. Each of the 13 displayed settings toggles changed an observable result. Mute blocked the microphone test. Hands-free showed its indicator only while listening. Session-state passed 69. Security-client passed 45. R15.09 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1287 `NOT_RUN`, 91 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: R16 appearance and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `1fa232dfef22569c1fa921b566e4bf857b6d9c73`. Appearance checks covered Light, Dark, and System, OS theme changes, text scale, density, contrast, reduced motion, focus rings, selected settings, reload persistence, and 130% overflow. Session-state passed 70. R16.01, R16.02, R16.03, R16.04, R16.05, R16.06, R16.08, and R16.09 are `IMPLEMENTED_NOT_VERIFIED`. R16.07 stays `NOT_RUN` because secondary color contrast was not fully measured. Agent A now has 1279 `NOT_RUN`, 99 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: R16.07, then hardware-independent voice and provider rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 

@@ -25,6 +25,7 @@ Product checkpoint: `c4cd009c46816f761bd17d1289fe9d7e628e11d4`.
 Product checkpoint: `ade8d39db148713c1a78d700208b8676b3971247`.
 Product checkpoint: `a5edc9c02195aac3ac48c5cecf02510e42602539`.
 Product checkpoint: `ab7c3408d1a31089ca8a6eee0493504ff277aae2`.
+Evidence checkpoint: `1fa232dfef22569c1fa921b566e4bf857b6d9c73`.
 
 ## Done on this pass
 
@@ -69,13 +70,14 @@ Product checkpoint: `ab7c3408d1a31089ca8a6eee0493504ff277aae2`.
 | Settings grouping | R15.01, R15.03, R15.06 | IMPLEMENTED_NOT_VERIFIED from session-state. Persistence is browser reload, not a native restart. |
 | Settings scope and apply | R15.02, R15.04, R15.05, R15.07, R15.08 | IMPLEMENTED_NOT_VERIFIED from session-state. Unavailable Calendar came from the stand-in capability payload. |
 | Settings toggles | R15.09 | IMPLEMENTED_NOT_VERIFIED from session-state. Orb invokes are stand-in bridge calls, not native-window evidence. |
+| Appearance | R16.01, R16.02, R16.03, R16.04, R16.05, R16.06, R16.08, R16.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R16.07 stays NOT_RUN. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Appearance modes | R16.01, R16.02, R16.03, R16.04, R16.06, R16.08 | Light and Dark already changed the shell. System retention, contrast, motion, density, and per-device appearance still need a direct check. | Browser session-state |
-| 2 | Appearance focus and overflow | R16.05, R16.07, R16.09 | Focus rings, contrast constraints, and larger-text clipping still need a direct check. | Browser session-state |
+| 1 | Secondary contrast | R16.07 | Shell text contrast was measured. Secondary and accent colors still need a contrast check before this row can move. | Browser session-state |
+| 2 | Provider settings | R18.01, R18.02, R18.04, R18.06, R18.08, R18.09 | AI settings already refuse an incomplete provider payload. Configured model, redacted connection check, latency, and private error text still need a direct check. | Browser session-state |
 | 3 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked

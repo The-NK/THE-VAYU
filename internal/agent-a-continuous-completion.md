@@ -158,6 +158,10 @@ Product `a5edc9c02195aac3ac48c5cecf02510e42602539` shows each preference setting
 
 Product `ab7c3408d1a31089ca8a6eee0493504ff277aae2` makes each of the 13 displayed settings toggles change an observable result. Mute blocks the microphone test and shows a muted status. Hands-free shows its indicator only while listening. Noise suppression changes the requested capture constraint. Telemetry opt-out changes the About status. Session-state passed 69. Security-client passed 45. R15.09 moved to `IMPLEMENTED_NOT_VERIFIED`. This is not native-window or microphone evidence. Agent A: 1287 `NOT_RUN`, 91 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Appearance
+
+Evidence `1fa232dfef22569c1fa921b566e4bf857b6d9c73` checked Light, Dark, and System, OS theme retention, text scale, density, reduced motion, focus and selected states, appearance reload, and 130% overflow. Session-state passed 70. R16.01, R16.02, R16.03, R16.04, R16.05, R16.06, R16.08, and R16.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R16.07 stays `NOT_RUN` because secondary color contrast was not fully measured. Agent A: 1279 `NOT_RUN`, 99 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is R16 appearance. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is R16.07 secondary contrast, then provider settings. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
