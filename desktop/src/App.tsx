@@ -978,7 +978,7 @@ export function App() {
                   <AudioLines aria-hidden="true" /> VOICE ASSISTANT
                 </div>
                 <span className="grow" />
-                <div className="mode-switch" role="group" aria-label="Agent mode">
+                <div className="mode-switch" role="group" aria-label={copy.agentModeGroup}>
                   {(["ask", "plan", "agent", "research"] as AgentMode[]).map((m) => (
                     <button
                       key={m}
@@ -1032,7 +1032,7 @@ export function App() {
                 <canvas
                   width="480"
                   height="70"
-                  aria-label="Live microphone activity"
+                  aria-label={copy.liveMicActivity}
                   ref={voice.canvas}
                 />
               )}
@@ -1057,7 +1057,7 @@ export function App() {
                 <textarea
                   ref={field}
                   rows={1}
-                  aria-label="Command"
+                  aria-label={copy.commandLabel}
                   placeholder="Type a command"
                   value={input}
                   disabled={busy}
@@ -1187,7 +1187,7 @@ export function App() {
               <h2>{copy.conversation}</h2>
               <button
                 type="button"
-                aria-label="New topic"
+                aria-label={copy.newTopic}
                 onClick={() => {
                   setInput("");
                   preview("");
@@ -1196,19 +1196,19 @@ export function App() {
                   field.current?.focus();
                 }}
               >
-                New topic
+                {copy.newTopic}
               </button>
               <button
                 type="button"
                 aria-pressed={maskPrivate}
-                aria-label="Hide private previews"
+                aria-label={copy.hidePrivatePreviews}
                 disabled={presenting}
                 onClick={() => setHidePrivate((v) => !v)}
               >
-                {maskPrivate ? "Show private previews" : "Hide private previews"}
+                {maskPrivate ? "Show private previews" : copy.hidePrivatePreviews}
               </button>
               <select
-                aria-label="Filter tasks by status"
+                aria-label={copy.filterTasksByStatus}
                 value={taskFilter}
                 onChange={(e) => setTaskFilter(e.target.value as "all" | "active" | "completed")}
               >
@@ -1220,7 +1220,7 @@ export function App() {
               <label>
                 <Search aria-hidden="true" />
                 <input
-                  aria-label="Search history"
+                  aria-label={copy.searchHistory}
                   placeholder={copy.searchPlaceholder}
                   value={query}
                   onChange={(e) => search(e.target.value)}
@@ -1228,7 +1228,7 @@ export function App() {
               </label>
               <button
                 disabled={busy}
-                aria-label="Clear history"
+                aria-label={copy.clearHistory}
                 onClick={() =>
                   confirm(
                     "Clear all session conversations and pending plans? Files and audit records remain.",

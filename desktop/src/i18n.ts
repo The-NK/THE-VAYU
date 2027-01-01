@@ -242,6 +242,14 @@ export interface Copy {
   toggleFloatingOrb: string;
   refresh: string;
   disconnect: string;
+  agentModeGroup: string;
+  liveMicActivity: string;
+  commandLabel: string;
+  newTopic: string;
+  hidePrivatePreviews: string;
+  filterTasksByStatus: string;
+  searchHistory: string;
+  clearHistory: string;
 }
 
 const en: Copy = {
@@ -486,6 +494,14 @@ const en: Copy = {
   toggleFloatingOrb: "Toggle floating orb",
   refresh: "Refresh",
   disconnect: "Disconnect",
+  agentModeGroup: "Agent mode",
+  liveMicActivity: "Live microphone activity",
+  commandLabel: "Command",
+  newTopic: "New topic",
+  hidePrivatePreviews: "Hide private previews",
+  filterTasksByStatus: "Filter tasks by status",
+  searchHistory: "Search history",
+  clearHistory: "Clear history",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -731,6 +747,14 @@ const enXA: Copy = {
   toggleFloatingOrb: "[Töggle flöàtîng örb]",
   refresh: "[Rèfrèsh]",
   disconnect: "[Dîscönnèct]",
+  agentModeGroup: "[Àgènt mödè]",
+  liveMicActivity: "[Lîvè mîcröphönè àctîvîtý]",
+  commandLabel: "[Cömmànd]",
+  newTopic: "[Nèw töpîc]",
+  hidePrivatePreviews: "[Hîdè prîvàtè prèvîèws]",
+  filterTasksByStatus: "[Fîltèr tàsks bý stàtüs]",
+  searchHistory: "[Sèàrch hîstòrý]",
+  clearHistory: "[Clèàr hîstòrý]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -976,6 +1000,14 @@ const arXA: Copy = {
   toggleFloatingOrb: "تبديل الكرة العائمة",
   refresh: "تحديث",
   disconnect: "قطع الاتصال",
+  agentModeGroup: "وضع الوكيل",
+  liveMicActivity: "نشاط الميكروفون المباشر",
+  commandLabel: "الأمر",
+  newTopic: "موضوع جديد",
+  hidePrivatePreviews: "إخفاء المعاينات الخاصة",
+  filterTasksByStatus: "تصفية المهام حسب الحالة",
+  searchHistory: "البحث في السجل",
+  clearHistory: "مسح السجل",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

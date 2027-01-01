@@ -1553,7 +1553,7 @@ try {
     await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
     await page.getByLabel("[Dîsplày làngüàgè]").selectOption("ar-XA");
     await page.getByRole("button", { name: "المساعد", exact: true }).click();
-    await page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "بحث", exact: true }).click();
+    await page.getByRole("group", { name: "وضع الوكيل" }).getByRole("button", { name: "بحث", exact: true }).click();
     await page.getByLabel("استعلام البحث").waitFor();
     assert.equal(await page.getByLabel("Research query").count(), 0);
     await page.getByRole("button", { name: "الإعدادات", exact: true }).click();

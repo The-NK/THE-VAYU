@@ -3,7 +3,7 @@
 Agent A worker for premium floating UI and accessibility.
 Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
-Inspected head: `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`
+Inspected head: `96935c53b78ef74c109ba0f08666436acff491aa`
 
 ## Already completed (do not redo)
 
@@ -30,29 +30,32 @@ Inspected head: `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`
 - U7: remaining SettingsCenter headings and actions follow the display catalog
 - U8: remaining SettingsCenter help text, option names, pairing actions, Pairing key, Connecting…, the unsaved-key note, Speech language, and the palette Show floating orb and Hide floating orb labels follow the display catalog
 - U9: remaining palette and field labels, including Skip onboarding, Test microphone, Filter commands, Preference name, and Preference value, follow the display catalog
+- U10: remaining header and palette labels, including Switch theme, Open command palette, Toggle floating orb, Refresh, Disconnect, and the remaining palette mode labels, follow the display catalog
 
 ## This package
 
-U10: move the remaining header and palette labels into the display catalog: Switch to Plan mode (proposals), Switch to Agent mode (policy-gated), Switch to Research mode (live search), Switch theme, Open command palette, Toggle floating orb, Refresh, and Disconnect. English labels stay the same.
+U11: move the remaining composer and history labels into the display catalog: Agent mode, Live microphone activity, Command, New topic, Hide private previews, Filter tasks by status, Search history, and Clear history. English labels stay the same.
 
 ## Product change
 
 - `desktop/src/i18n.ts` now holds those eight labels.
-- English catalog values stay the same: `Switch to Plan mode (proposals)`, `Switch to Agent mode (policy-gated)`, `Switch to Research mode (live search)`, `Switch theme`, `Open command palette`, `Toggle floating orb`, `Refresh`, and `Disconnect`.
-- `App.tsx` uses the catalog for those header aria-labels and the remaining palette mode labels.
-- `session_state.mjs`, `voice_gates.mjs`, and `diamond_e2e.mjs` were left unchanged because the English names they query did not change.
+- English catalog values stay the same: `Agent mode`, `Live microphone activity`, `Command`, `New topic`, `Hide private previews`, `Filter tasks by status`, `Search history`, and `Clear history`.
+- `App.tsx` uses the catalog for those composer and history labels. The New topic button text and the unmasked Hide private previews button text also use the catalog.
+- `session_state.mjs` still queries `Hide private previews` while the display locale is English. That English name did not change, so the suite was not edited.
+- `diamond_e2e.mjs` still queries `Clear history`, `Agent mode`, and `Command` while the display locale is English. Those English names did not change, so diamond was not edited.
+- `voice_gates.mjs` still queries `Live microphone activity` and `Command` while the display locale is English. After ar-XA it now queries the catalog group name `وضع الوكيل`.
 - ar-XA strings are layout-test catalog text, not verified translations.
 - Diamond was not run in this pass.
-- Native orb chrome stays English.
+- Native orb chrome stays English, including the native orb `Command` field.
 
 ## Inspection
 
-Inspected head `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`.
+Inspected head `96935c53b78ef74c109ba0f08666436acff491aa`.
 
-- The eight named header and palette labels were still hardcoded English in `App.tsx`.
-- `session_state.mjs` queries `Disconnect` and `Refresh` only while the display locale is English. The English names did not change, so the suite was not edited.
-- `voice_gates.mjs` queries `Disconnect` only while the display locale is English.
-- `diamond_e2e.mjs` queries `Switch theme` only while the display locale is English.
+- The eight named composer and history labels were still hardcoded English in `App.tsx`.
+- `session_state.mjs` queries `Hide private previews` and `Command` only while the display locale is English.
+- `voice_gates.mjs` queries `Live microphone activity` and `Command` while the display locale is English. It queries `Agent mode` after the display locale changes to ar-XA, so that query was updated.
+- `diamond_e2e.mjs` queries `Clear history`, `Agent mode`, and `Command` only while the display locale is English.
 - No genuine keyboard, contrast, motion, scale, or narrow-layout defect was confirmed in this pass, so no layout repair was made.
 - Native orb chrome was not edited. No native-window observation is claimed.
 
@@ -76,8 +79,11 @@ Still English, and not moved in this pass:
 - The disconnect confirmation `Disconnect and dismiss tab reminders?`
 - Preference field placeholders `Name` and `Value`
 - Remaining onboarding copy, including the visible `Skip` button text, `Listening…`, step headings, Back, Next, and Finish
-- Task card actions other than Approve plan
-- Native orb chrome: Speak, Finish, Stop, Collapse, Open Vayu, Mic on
+- Task card actions other than Approve plan, including Run in Agent mode
+- Mode notices such as `Agent mode: policy-gated execution.`
+- Composer placeholder `Type a command` and the Show private previews button text
+- History filter options, the clear-history confirmation, and Private previews hidden
+- Native orb chrome: Speak, Finish, Stop, Collapse, Open Vayu, Mic on, and the native orb Command field
 - In-page orb panel labels and state labels other than the catalogued Listening and Speaking phases
 - Credential label
 - Voice-owned copy such as Microphone test failed, which stays in `desktop/src/voice.ts`
