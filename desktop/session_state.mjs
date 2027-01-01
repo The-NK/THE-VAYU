@@ -81,6 +81,12 @@ function fakeEngine(state) {
       if (state.devicesFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = state.devices ?? [];
     }
+    else if (path === "/attachments/inspect") {
+      const sent = request.postDataJSON();
+      state.attachment = sent;
+      if (sent.size_bytes > 5 * 1024 * 1024) return route.fulfill({ status: 413, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "attachment_too_large" }) });
+      body = { supported: true, filename: sent.filename, content_type: sent.content_type, size_bytes: sent.size_bytes, processing_destination: "local_sandbox" };
+    }
     else if (path === "/diagnostics") {
       if (state.diagnosticsFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = state.diagnostics ?? { version: "test", environment: "stand-in", request_id: "r1", checkpoint_ok: true, memory_enabled: true, task_count: 0, reminder_count: 0, calendar_event_count: 0, paired_device_count: 0, secrets_exposed: false, provider: {} };
@@ -1291,6 +1297,34 @@ const cases = {
     assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "");
     const stored = await t.page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
     assert.doesNotMatch(stored, /secret draft must not stay/);
+    await t.context.close();
+  },
+
+  async "an attached file is inspected without sending its contents"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).waitFor();
+    const chooser = t.page.getByLabel("Attach file", { exact: true });
+    await chooser.setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("private attachment body"),
+    });
+    await t.page.getByText("notes.txt · Attachment checked in the local sandbox. File contents were not sent.", { exact: true }).waitFor();
+    assert.equal(t.state.attachment.filename, "notes.txt");
+    assert.equal(t.state.attachment.size_bytes, 23);
+    assert.equal(JSON.stringify(t.state.attachment).includes("private attachment body"), false);
+    const stored = await t.page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
+    assert.doesNotMatch(stored, /private attachment body/);
+    await t.page.getByRole("button", { name: "Remove attachment", exact: true }).click();
+    assert.equal(await t.page.getByText("notes.txt", { exact: false }).count(), 0);
+    await chooser.setInputFiles({
+      name: "huge.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
+    });
+    await t.page.getByText("Attachment is larger than 5 MB.", { exact: true }).waitFor();
+    assert.equal(t.state.attachment.filename, "notes.txt");
     await t.context.close();
   },
 

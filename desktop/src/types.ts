@@ -1,5 +1,15 @@
 export type AgentMode = "ask" | "plan" | "agent" | "research";
 
+export interface AttachmentInspectResult {
+  supported: boolean;
+  filename: string;
+  content_type?: string;
+  size_bytes?: number;
+  processing_destination?: string;
+  reason?: string;
+  message?: string;
+}
+
 export type TaskStatus =
   | "planning"
   | "planned"

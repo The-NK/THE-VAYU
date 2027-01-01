@@ -5,6 +5,7 @@ import type {
   CredentialImpact,
   CredentialMetadata,
   CredentialPage,
+  AttachmentInspectResult,
   DiagnosticsSnapshot,
   FetchedUrlResult,
   MemoryExport,
@@ -413,6 +414,15 @@ export const vayuApi = {
   },
   getCapabilities: () => request<CapabilityTable>("/capabilities"),
   getDiagnostics: () => request<DiagnosticsSnapshot>("/diagnostics"),
+  inspectAttachment: (payload: {
+    filename: string;
+    content_type: string;
+    size_bytes: number;
+  }) =>
+    request<AttachmentInspectResult>("/attachments/inspect", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   getSessionMe: async () => {
     const epoch = generation;
     const me = await request<SessionMe>("/session/me");

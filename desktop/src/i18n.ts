@@ -10,6 +10,12 @@ export interface Copy {
   modeResearch: string;
   send: string;
   dictate: string;
+  attachFile: string;
+  removeAttachment: string;
+  attachmentReady: string;
+  attachmentUnsupported: string;
+  attachmentTooLarge: string;
+  attachmentInspectFailed: string;
   finishDictation: string;
   cancel: string;
   approvePlan: string;
@@ -592,6 +598,12 @@ const en: Copy = {
   modeResearch: "Research",
   send: "Send",
   dictate: "Dictate",
+  attachFile: "Attach file",
+  removeAttachment: "Remove attachment",
+  attachmentReady: "Attachment checked in the local sandbox. File contents were not sent.",
+  attachmentUnsupported: "This attachment cannot be used.",
+  attachmentTooLarge: "Attachment is larger than 5 MB.",
+  attachmentInspectFailed: "Attachment could not be checked.",
   finishDictation: "Finish dictation",
   cancel: "Cancel",
   approvePlan: "Approve plan",
@@ -1184,6 +1196,12 @@ const enXA: Copy = {
   modeResearch: "[Rèsèàrch (wèb)]",
   send: "[Sènd còmmànd]",
   dictate: "[Dîctàtè nòw]",
+  attachFile: "[Àttàch fîlè]",
+  removeAttachment: "[Rèmòvè àttàchmènt]",
+  attachmentReady: "[Àttàchmènt chèckèd în thè löcàl sàndböx. Fîlè cöntènts wèrè nöt sènt.]",
+  attachmentUnsupported: "[Thîs àttàchmènt cànnöt bè üsèd.]",
+  attachmentTooLarge: "[Àttàchmènt îs làrgèr thàn 5 MB.]",
+  attachmentInspectFailed: "[Àttàchmènt còüld nöt bè chèckèd.]",
   finishDictation: "[Fînîsh dîctàtîòn]",
   cancel: "[Càncèl àctîòn]",
   approvePlan: "[Àppròvè èxècütîòn plàn]",
@@ -1777,6 +1795,12 @@ const arXA: Copy = {
   modeResearch: "بحث",
   send: "إرسال",
   dictate: "إملاء",
+  attachFile: "إرفاق ملف",
+  removeAttachment: "إزالة المرفق",
+  attachmentReady: "تم فحص المرفق في البيئة المحلية. لم يُرسل محتوى الملف.",
+  attachmentUnsupported: "لا يمكن استخدام هذا المرفق.",
+  attachmentTooLarge: "المرفق أكبر من 5 ميغابايت.",
+  attachmentInspectFailed: "تعذر فحص المرفق.",
   finishDictation: "إنهاء",
   cancel: "إلغاء",
   approvePlan: "اعتماد الخطة",

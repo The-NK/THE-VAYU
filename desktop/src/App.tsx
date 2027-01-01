@@ -229,6 +229,9 @@ export function App() {
   });
 
   const field = useRef<HTMLTextAreaElement>(null);
+  const attachField = useRef<HTMLInputElement>(null);
+  const [attachmentNote, setAttachmentNote] = useState("");
+  const [attachmentName, setAttachmentName] = useState("");
   const work = useRef<AbortController | null>(null);
   const running = useRef(false);
   const signIn = useRef(0);
@@ -372,6 +375,9 @@ export function App() {
     setPermissions([]);
     setRoutines([]);
     setInput("");
+    setAttachmentNote("");
+    setAttachmentName("");
+    if (attachField.current) attachField.current.value = "";
     setMode(settings.defaultMode);
     setHeldMode(null);
     setEngineModes([]);
@@ -1243,6 +1249,38 @@ export function App() {
                   submit();
                 }}
               >
+                <label className="attach">
+                  <span>{copy.attachFile}</span>
+                  <input
+                    ref={attachField}
+                    type="file"
+                    aria-label={copy.attachFile}
+                    disabled={busy}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setAttachmentName(file.name);
+                      if (file.size > 5 * 1024 * 1024) {
+                        setAttachmentNote(copy.attachmentTooLarge);
+                        return;
+                      }
+                      void vayuApi
+                        .inspectAttachment({
+                          filename: file.name,
+                          content_type: file.type || "application/octet-stream",
+                          size_bytes: file.size,
+                        })
+                        .then((result) => {
+                          setAttachmentNote(
+                            result.supported
+                              ? `${file.name} · ${copy.attachmentReady}`
+                              : result.message || copy.attachmentUnsupported,
+                          );
+                        })
+                        .catch(() => setAttachmentNote(copy.attachmentInspectFailed));
+                    }}
+                  />
+                </label>
                 <button
                   className="mic"
                   aria-label={
@@ -1287,6 +1325,21 @@ export function App() {
                   </button>
                 )}
               </form>
+              {attachmentName && (
+                <div className="row fine" role="status">
+                  <span>{attachmentNote || attachmentName}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttachmentName("");
+                      setAttachmentNote("");
+                      if (attachField.current) attachField.current.value = "";
+                    }}
+                  >
+                    {copy.removeAttachment}
+                  </button>
+                </div>
+              )}
 
               <div className="row fine">
                 <select

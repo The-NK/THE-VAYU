@@ -113,6 +113,10 @@ const cases = {
     client.adoptSession("token-a");
     client.endSession();
     await assert.rejects(client.vayuApi.listTasks(), (err) => err.code === 401);
+    await assert.rejects(
+      client.vayuApi.inspectAttachment({ filename: "notes.txt", content_type: "text/plain", size_bytes: 4 }),
+      (err) => err.code === 401,
+    );
     assert.equal(called, 0);
   },
 
