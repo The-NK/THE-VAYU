@@ -411,27 +411,42 @@ export function useVoice(
       return notice(voiceText("noLanguageVoice"));
     }
     const gen = ++ttsGen.current;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = locale;
-    u.voice = chosen;
-    u.rate = Math.min(1.5, Math.max(0.75, options.rate ?? 1));
-    u.onstart = () => {
-      if (gen === ttsGen.current) set("Speaking");
-    };
-    u.onend = () => {
-      if (gen === ttsGen.current) set("");
-    };
-    u.onerror = () => {
-      if (gen === ttsGen.current) {
-        set("");
-        setSpeechError(voiceText("playbackError"));
-        notice(voiceText("playbackInterrupted"));
-      }
+    const parts = text
+      .split(/(?<=[.!?])\s+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const queue = parts.length ? parts : [text];
+    const rate = Math.min(1.5, Math.max(0.75, options.rate ?? 1));
+    let current: SpeechSynthesisUtterance | null = null;
+    const play = (index: number) => {
+      if (gen !== ttsGen.current) return;
+      const u = new SpeechSynthesisUtterance(queue[index]);
+      current = u;
+      u.lang = locale;
+      u.voice = chosen;
+      u.rate = rate;
+      u.onstart = () => {
+        if (gen === ttsGen.current) set("Speaking");
+      };
+      u.onend = () => {
+        if (gen !== ttsGen.current) return;
+        if (index + 1 < queue.length) play(index + 1);
+        else set("");
+      };
+      u.onerror = () => {
+        if (gen === ttsGen.current) {
+          set("");
+          setSpeechError(voiceText("playbackError"));
+          notice(voiceText("playbackInterrupted"));
+        }
+      };
+      synth.speak(u);
     };
     cleanup.current = () => {
-      u.onstart = u.onerror = u.onend = null;
+      if (!current) return;
+      current.onstart = current.onerror = current.onend = null;
     };
-    synth.speak(u);
+    play(0);
     // Edge can start playback without firing onstart. The visible Stop control
     // depends on the Speaking phase, so enter that phase as soon as speech starts.
     if (gen === ttsGen.current) set("Speaking");

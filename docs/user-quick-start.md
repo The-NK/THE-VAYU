@@ -4,6 +4,10 @@ This guide is for the Windows app and the Android app. The browser page at `http
 
 Release stays **NOT READY**. Do not replace an already installed app to try this branch.
 
+## Device requirements
+
+The Android build sets `minSdk` 26 and `targetSdk` 35. That means Android 8.0 or later. The manifest asks for internet, microphone, notifications, a foreground service, and an optional overlay. On-device speech recognition in this app starts only on Android 12 or later, and only when the device offers it. Otherwise the phone keeps text input. These lines come from the current Gradle and manifest files. This guide does not claim a phone install.
+
 ## Before you start
 
 1. Start the engine on the computer that will hold your data. Keep the pairing key in the environment. Do not paste it into chat, screenshots, or notes.

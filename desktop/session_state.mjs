@@ -2452,6 +2452,7 @@ const cases = {
     const gone = await t.page.getByText("Lost phone (android)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").innerText();
     assert.match(live, /Connected/);
     assert.match(live, /Active/);
+    assert.match(live, /Last seen/);
     assert.match(stale, /Disconnected/);
     assert.match(stale, /Active/);
     assert.match(gone, /Disconnected/);
@@ -2462,7 +2463,10 @@ const cases = {
     await t.page.getByText("Single-use challenge code", { exact: false }).waitFor();
     await t.page.getByRole("button", { name: "Hide code", exact: true }).click();
     assert.equal(await t.page.getByText("Single-use challenge code", { exact: false }).count(), 0);
+    let revokeAsk = "";
+    t.page.once("dialog", (dialog) => { revokeAsk = dialog.message(); });
     await t.page.getByText("Desk phone (android)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").getByRole("button", { name: "Revoke", exact: true }).click();
+    assert.match(revokeAsk, /Revoke Desk phone/);
     for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "revoke"); i++) await t.page.waitForTimeout(50);
     assert.deepEqual(t.state.sent.find((row) => row[0] === "revoke"), ["revoke", "dev_live"]);
     await t.page.getByText("Desk phone (android)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").getByText("Revoked", { exact: false }).waitFor();
@@ -3299,6 +3303,70 @@ const cases = {
     await t.page.getByText("Session expired. Pair again.").waitFor();
     await t.signIn("a");
     await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "speech output stops, stays muted, and keeps the text readable"() {
+    const t = await open({ a: [task("spoken", "completed", { normalized_input: "read this", raw_input: "read this", summary: "First sentence. Second sentence." })] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.waitForFunction(() => speechSynthesis.getVoices().some((voice) => voice.localService && voice.lang.toLowerCase().startsWith("en")));
+    const voiceUri = await t.page.evaluate(() => speechSynthesis.getVoices().find((voice) => voice.localService && voice.lang.toLowerCase().startsWith("en")).voiceURI);
+    await t.page.evaluate(() => {
+      window.__spoken = [];
+      window.__utterances = [];
+      const cancel = window.speechSynthesis.cancel.bind(window.speechSynthesis);
+      window.speechSynthesis.speak = (utterance) => {
+        window.__spoken.push({ text: utterance.text, rate: utterance.rate, voice: utterance.voice?.voiceURI || "" });
+        window.__utterances.push(utterance);
+      };
+      window.speechSynthesis.cancel = () => {
+        window.__cancelled = (window.__cancelled || 0) + 1;
+        return cancel();
+      };
+    });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("TTS voice", { exact: true }).selectOption(voiceUri);
+    await t.page.getByLabel("Playback speed", { exact: true }).fill("1.25");
+    await t.page.getByText("Playback speed (1.25×)", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Speaking" }).waitFor();
+    assert.deepEqual(await t.page.evaluate(() => window.__spoken.at(-1)), { text: "First sentence.", rate: 1.25, voice: voiceUri });
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Speaking" }).waitFor({ state: "hidden" });
+    assert.ok((await t.page.evaluate(() => window.__cancelled || 0)) >= 1);
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await t.page.waitForFunction(() => window.__spoken.some((row) => row.text === "First sentence." && row.rate === 1.25));
+    await t.page.evaluate(() => window.__utterances.at(-1).onend?.());
+    await t.page.waitForFunction(() => window.__spoken.some((row) => row.text === "Second sentence."));
+    const older = await t.page.evaluateHandle(() => window.__utterances.at(-1));
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await older.evaluate((utterance) => utterance.onend?.());
+    await t.page.getByRole("heading", { name: "Speaking" }).waitFor();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("Mute voice", { exact: true }).click();
+    const beforeMute = await t.page.evaluate(() => window.__spoken.length);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await t.page.getByRole("alert").filter({ hasText: "Audio output is muted." }).waitFor();
+    assert.equal(await t.page.evaluate(() => window.__spoken.length), beforeMute);
+    await t.page.getByText("First sentence. Second sentence.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("Mute voice", { exact: true }).click();
+    await t.page.evaluate(() => {
+      window.speechSynthesis.getVoices = () => [];
+      window.speechSynthesis.dispatchEvent(new Event("voiceschanged"));
+    });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await t.page.getByRole("alert").filter({ hasText: "No local playback voice for this language." }).waitFor();
+    await t.page.getByText("First sentence. Second sentence.", { exact: true }).waitFor();
     await t.context.close();
   },
 

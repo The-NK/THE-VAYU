@@ -16,7 +16,7 @@ PC control stays off until the owner turns it on. Typing, clicking, and closing 
 
 ## Android app
 
-The Android app owns pairing completion, the phone microphone, overlay permission, and notification entry. The debug APK from this branch was not installed over an existing app. Android unit tests are not device evidence.
+The Android app owns pairing completion, the phone microphone, overlay permission, and notification entry. The current build sets minimum SDK 26 and target SDK 35. On-device speech recognition requires Android 12 or later and a device that offers it. The debug APK from this branch was not installed over an existing app. Android unit tests are not device evidence.
 
 ## UI, native bridge, and engine
 

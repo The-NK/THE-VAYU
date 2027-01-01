@@ -216,6 +216,7 @@ export interface Copy {
   deviceLinkHelp: string;
   lastSeen: string;
   revokeDevice: string;
+  deviceRevokeConfirm: string;
   unavailable: string;
   granted: string;
   permissionRequired: string;
@@ -899,6 +900,7 @@ const en: Copy = {
   deviceLinkHelp: "Connected means the device is not revoked and was seen in the last 2 minutes.",
   lastSeen: "Last seen",
   revokeDevice: "Revoke",
+  deviceRevokeConfirm: "Revoke {device}? That device must pair again before it can use this account.",
   unavailable: "Unavailable",
   granted: "Granted",
   permissionRequired: "Permission required",
@@ -1592,6 +1594,7 @@ const enXA: Copy = {
   deviceLinkHelp: "[Cönnèctèd mèàns thè dèvîcè îs nöt rèvökèd ànd wàs sèèn în thè làst 2 mînütès.]",
   lastSeen: "[Làst sèèn]",
   revokeDevice: "[Rèvökè]",
+  deviceRevokeConfirm: "[Rèvökè {device}? Thàt dèvîcè müst pàîr àgàîn bèförè ìt càn üsè thîs àccöünt.]",
   unavailable: "[Ünàvàîlàblè]",
   granted: "[Gràntèd]",
   permissionRequired: "[Pèrmîssîön rèqüîrèd]",
@@ -2286,6 +2289,7 @@ const arXA: Copy = {
   deviceLinkHelp: "متصل يعني أن الجهاز غير ملغى وظهر خلال آخر دقيقتين.",
   lastSeen: "آخر ظهور",
   revokeDevice: "إلغاء",
+  deviceRevokeConfirm: "إلغاء {device}؟ يجب أن يقترن هذا الجهاز مرة أخرى قبل أن يستخدم هذا الحساب.",
   unavailable: "غير متاح",
   granted: "ممنوح",
   permissionRequired: "إذن مطلوب",

@@ -37,7 +37,7 @@ import {
   type ThemeChoice,
   type VayuSettings,
 } from "../settings";
-import { LOCALES, formatDisplayTime, type Copy, type DisplayLocale } from "../i18n";
+import { LOCALES, fillCopy, formatDisplayTime, type Copy, type DisplayLocale } from "../i18n";
 import { vayuApi } from "../api/client";
 import { PhoneLink } from "./PhoneLink";
 import { OwnerAdminPanel } from "./OwnerAdminPanel";
@@ -973,6 +973,7 @@ export function SettingsCenter({
                   <button
                     type="button"
                     onClick={async () => {
+                      if (!confirm(fillCopy(copy.deviceRevokeConfirm, { device: d.device_name }))) return;
                       await vayuApi.revokeDevice(d.device_id);
                       setPairedDevices(await vayuApi.listDevices());
                     }}
