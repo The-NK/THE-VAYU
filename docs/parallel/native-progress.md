@@ -306,3 +306,7 @@ Pause head `88a1f96` was confirmed. The rebuilt VM still reports firmware virtua
 ## Nested virtualization rebuild pause
 
 Product head `c854c26bc2d1d5d8ddd2b382269887bd9fd5a0d4`. Mode changes wait for a safe boundary. Session-state passed 31. Security-client passed 45. Voice gates passed 58. Diamond passed, bundle `index-BGmcYfVg.js`. The ledger was not updated after this product commit. Agent A remains 1353 `NOT_RUN`, 25 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Cargo and Android unit tests were not rerun. The full pause record is `internal/agent-a-pause-checkpoint.md`.
+
+## Visual system and browser experience
+
+Product head `1b6f429343b3883017d37be171400e178f25f676` uses shared visual tokens, the original wind mark, density, reduced motion, component states, and asset provenance. Session-state passed 84. Security-client passed 45. Android unit tests: 168/0/1. R03.08 and R04.07 stay `NOT_RUN`. Product head `de36845f612ebf2956daadec9f3aaf9f076092df` keeps browser chat and stand-in dictation available, labels missing native capabilities, keeps typing after microphone denial, and returns to pairing after reload or session expiry. Session-state passed 85. Security-client passed 45. R34.01, R34.02, R34.07, and R34.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R34.03, R34.04, R34.05, R34.06, and R34.09 stay `NOT_RUN`. Agent A now has 1176 `NOT_RUN`, 202 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The physical microphone, native tray, and actual backend were not observed.

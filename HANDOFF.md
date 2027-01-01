@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `de36845f612ebf2956daadec9f3aaf9f076092df`. A browser page without the native bridge can chat, start stand-in dictation, label missing tray and PC control, keep typing after microphone denial, and return to pairing after reload or session expiry. Session-state passed 85. Security-client passed 45. R34.03, R34.04, R34.05, R34.06, and R34.09 stay `NOT_RUN`. Agent A now has 1176 `NOT_RUN`, 202 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `1b6f429343b3883017d37be171400e178f25f676`. Shared visual tokens, the original wind mark, density, reduced motion, component states, and asset provenance are in the client. Session-state passed 84. Security-client passed 45. Android unit tests: 168/0/1. The APK was not installed. R03.08 and R04.07 stay `NOT_RUN`. Agent A now has 1180 `NOT_RUN`, 198 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

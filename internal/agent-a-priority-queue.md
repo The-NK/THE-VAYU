@@ -39,6 +39,7 @@ Product checkpoint: `299580344be0b69670a6c656951ec2ebb3448054`.
 Product checkpoint: `a9440c7badc74e0541de91d4c4a1b1d582669ecf`.
 Product checkpoint: `df464054d6836ecc3e4c5a64d447f00c323204a0`.
 Product checkpoint: `1b6f429343b3883017d37be171400e178f25f676`.
+Product checkpoint: `de36845f612ebf2956daadec9f3aaf9f076092df`.
 
 ## Done on this pass
 
@@ -100,12 +101,13 @@ Product checkpoint: `1b6f429343b3883017d37be171400e178f25f676`.
 | Capability boundaries | R02.01, R02.06 | IMPLEMENTED_NOT_VERIFIED from docs/capability-boundaries.md. |
 | Architecture | R02.02 | IMPLEMENTED_NOT_VERIFIED from the capability note. Native runtime soundness was not retested. |
 | Visual system | R03.01, R03.02, R03.03, R03.04, R03.05, R03.06, R03.07, R03.09, R04.01, R04.02, R04.03, R04.04, R04.05, R04.06, R04.08, R04.09 | IMPLEMENTED_NOT_VERIFIED. R03.08 and R04.07 stay NOT_RUN. |
+| Browser experience | R34.01, R34.02, R34.07, R34.08 | IMPLEMENTED_NOT_VERIFIED from session-state. R34.03, R34.04, R34.05, R34.06, and R34.09 stay NOT_RUN. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | Next Agent A lead family that does not need hardware | Visual system is checked. R03.08 and R04.07 stay open. | Browser or unit |
+| 1 | Remaining executable rows | Next Agent A lead family that does not need hardware | Browser experience is checked. R34.03 through R34.06 and R34.09 stay open. | Browser or unit |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
