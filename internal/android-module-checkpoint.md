@@ -11,7 +11,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 - Permission/follow session product commit: `1f61b111f1a672a7a205d27ef0b5fef358936279`
 - Routines/memory failed-read product commit: `912bea6153fd0294a847c9259a972bedecfd7bfd`
 - Audit/security failed-read product commit: `324f8dccec6f2a820bc1ec9539cea974160186a3`
-- Revoked-session action product commit: pending local commit on this slice
+- Revoked-session action product commit: `6019a1c6fbf828b7e86a127a1d38f403cb7f567f`
 - Follow-ownership product commit: `6dd2f47b9bfa2ada0c71e2f5db325f18e506dcae`
 - A9 product commit: `63430fe3e062e0c7ca53ac91071fa8b3fd3b4059`
 - Ownership: `android/**` plus this checkpoint
