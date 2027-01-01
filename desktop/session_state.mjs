@@ -603,7 +603,7 @@ const cases = {
     await t.page.getByRole("heading", { name: "What’s on your mind?", exact: true }).waitFor();
     await t.page.getByRole("button", { name: "Settings", exact: true }).click();
     await t.page.getByLabel("Display language").selectOption("en-XA");
-    await t.page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
     await t.page.getByRole("heading", { name: "[Whàt'ś ön ýöür mînd rîght nöw?]", exact: true }).waitFor();
     await t.page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
     await t.page.getByLabel("Display language").selectOption("en");

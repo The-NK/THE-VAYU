@@ -31,7 +31,7 @@ import { OnboardingCard } from "./components/OnboardingCard";
 import { ResearchPanel } from "./components/ResearchPanel";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
-import { LOCALES, phaseLabel } from "./i18n";
+import { LOCALES, navLabel, phaseLabel } from "./i18n";
 import { native, pc, useNativeOrb, usePcControl } from "./native";
 import { acknowledged, answered, focusOf, listed, NO_WORK, sendsOnEnter, type Work } from "./session";
 import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from "./settings";
@@ -858,7 +858,7 @@ export function App() {
       <aside>
         {brand}
         <nav aria-label="Primary navigation">
-          {tabs.map(([id, label, Icon]) => (
+          {tabs.map(([id, , Icon]) => (
             <button
               key={id}
               disabled={busy}
@@ -866,7 +866,7 @@ export function App() {
               onClick={() => navigate(id)}
             >
               <Icon aria-hidden="true" />
-              <span>{id === "settings" ? copy.settingsTitle : label}</span>
+              <span>{navLabel(copy, id)}</span>
             </button>
           ))}
         </nav>
@@ -876,7 +876,7 @@ export function App() {
       </aside>
       <main>
         <header>
-          <b>{tab === "settings" ? copy.settingsTitle : tabs.find((t) => t[0] === tab)?.[1]}</b>
+          <b>{navLabel(copy, tab)}</b>
           <span className="grow" />
           <small>{offline ? "Offline" : busy ? "Working…" : "Paired"}</small>
           <button

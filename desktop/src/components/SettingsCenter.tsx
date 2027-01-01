@@ -36,7 +36,7 @@ import {
   type ThemeChoice,
   type VayuSettings,
 } from "../settings";
-import { LOCALES, type DisplayLocale } from "../i18n";
+import { LOCALES, type Copy, type DisplayLocale } from "../i18n";
 import { vayuApi } from "../api/client";
 import { PhoneLink } from "./PhoneLink";
 import { OwnerAdminPanel } from "./OwnerAdminPanel";
@@ -53,17 +53,21 @@ type Section =
   | "accessibility"
   | "about";
 
-const BASE_SECTIONS: Array<[Section, string, typeof Sliders, string]> = [
-  ["general", "General", Sliders, "language locale rtl mode onboarding reset"],
-  ["voice", "Voice", Mic, "microphone input output speech rate tts vosk mute"],
-  ["appearance", "Appearance", Eye, "theme dark light density font size text scale contrast motion"],
-  ["floating", "Floating assistant", Sparkles, "orb position top overlay snap left right edge"],
-  ["ai", "AI", Cpu, "provider model latency cooldown"],
-  ["tools", "Tools & devices", Wrench, "pairing challenge revoke capabilities"],
-  ["privacy", "Privacy", Shield, "memory export wipe history notifications telemetry"],
-  ["accessibility", "Accessibility", Accessibility, "keyboard shortcuts contrast motion text scale density theme"],
-  ["about", "About", Info, "version diagnostics health request"],
+const BASE_SECTIONS: Array<[Section, keyof Copy, typeof Sliders, string]> = [
+  ["general", "settingsGeneral", Sliders, "language locale rtl mode onboarding reset general"],
+  ["voice", "settingsVoice", Mic, "microphone input output speech rate tts vosk mute voice"],
+  ["appearance", "settingsAppearance", Eye, "theme dark light density font size text scale contrast motion appearance"],
+  ["floating", "settingsFloating", Sparkles, "orb position top overlay snap left right edge floating assistant"],
+  ["ai", "settingsAi", Cpu, "provider model latency cooldown ai"],
+  ["tools", "settingsTools", Wrench, "pairing challenge revoke capabilities tools devices"],
+  ["privacy", "settingsPrivacy", Shield, "memory export wipe history notifications telemetry privacy"],
+  ["accessibility", "settingsAccessibility", Accessibility, "keyboard shortcuts contrast motion text scale density theme accessibility"],
+  ["about", "settingsAbout", Info, "version diagnostics health request about"],
 ];
+
+function sectionLabel(copy: Copy, key: keyof Copy) {
+  return String(copy[key]);
+}
 
 interface Props {
   settings: VayuSettings;
@@ -138,20 +142,18 @@ export function SettingsCenter({
   const [capabilities, setCapabilities] = useState<CapabilityTable | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsSnapshot | null>(null);
 
-  const allSections: Array<[Section, string, typeof Sliders, string]> =
+  const allSections: Array<[Section, keyof Copy, typeof Sliders, string]> =
     session?.role === "owner"
       ? [
           ...BASE_SECTIONS.slice(0, 5),
-          ["owner", "Owner AI Vault", KeyRound, "api key secret credential vault catalog budget audit"],
+          ["owner", "settingsOwner", KeyRound, "api key secret credential vault catalog budget audit owner"],
           ...BASE_SECTIONS.slice(5),
         ]
       : BASE_SECTIONS;
 
   const q = navSearch.trim().toLowerCase();
   const visibleSections = q
-    ? allSections.filter(
-        ([, label, , kw]) => label.toLowerCase().includes(q) || kw.includes(q),
-      )
+    ? allSections.filter(([, key, , kw]) => sectionLabel(copy, key).toLowerCase().includes(q) || kw.includes(q))
     : allSections;
 
   useEffect(() => {
@@ -241,7 +243,7 @@ export function SettingsCenter({
           value={navSearch}
           onChange={(e) => setNavSearch(e.target.value)}
         />
-        {visibleSections.map(([id, label, Icon]) => (
+        {visibleSections.map(([id, key, Icon]) => (
           <button
             key={id}
             type="button"
@@ -250,7 +252,7 @@ export function SettingsCenter({
             onClick={() => setSection(id)}
           >
             <Icon aria-hidden="true" />
-            <span>{label}</span>
+            <span>{sectionLabel(copy, key)}</span>
           </button>
         ))}
       </nav>
@@ -261,7 +263,7 @@ export function SettingsCenter({
         </h1>
         {section === "general" && (
           <>
-            <h2>General</h2>
+            <h2>{copy.settingsGeneral}</h2>
             <div className="setting-row">
               <div>
                 <strong>Display language</strong>
@@ -331,7 +333,7 @@ export function SettingsCenter({
 
         {section === "voice" && (
           <>
-            <h2>Voice</h2>
+            <h2>{copy.settingsVoice}</h2>
             <p className="vayu-muted">
               Processing:{" "}
               <strong>
@@ -548,7 +550,7 @@ export function SettingsCenter({
 
         {section === "appearance" && (
           <>
-            <h2>Appearance</h2>
+            <h2>{copy.settingsAppearance}</h2>
             <div className="setting-row">
               <div>
                 <strong>Theme</strong>
@@ -633,7 +635,7 @@ export function SettingsCenter({
 
         {section === "floating" && (
           <>
-            <h2>Floating assistant</h2>
+            <h2>{copy.settingsFloating}</h2>
             <div className="setting-row">
               <div>
                 <strong>Show floating voice orb</strong>
@@ -713,7 +715,7 @@ export function SettingsCenter({
 
         {section === "ai" && (
           <>
-            <h2>AI provider</h2>
+            <h2>{copy.settingsAiHeading}</h2>
             <p className="vayu-muted">
               Server-side credentials stay on the engine and are never bundled into this client.
             </p>
@@ -766,7 +768,7 @@ export function SettingsCenter({
 
         {section === "tools" && (
           <>
-            <h2>Tools &amp; paired devices</h2>
+            <h2>{copy.settingsToolsHeading}</h2>
             <div className="row setting-actions">
               <button
                 type="button"
@@ -839,7 +841,7 @@ export function SettingsCenter({
 
         {section === "privacy" && (
           <>
-            <h2>Privacy center</h2>
+            <h2>{copy.settingsPrivacyHeading}</h2>
             <p className="vayu-muted">
               Only submitted text is sent to your configured engine. Raw audio is never sent to
               FastAPI. Notes and audit logs stay in your engine’s isolated data directory. Deleting
@@ -899,7 +901,7 @@ export function SettingsCenter({
 
         {section === "accessibility" && (
           <>
-            <h2>Accessibility</h2>
+            <h2>{copy.settingsAccessibility}</h2>
             <p className="vayu-muted">
               Every orb and task status exposes a text label alongside its icon. Keyboard shortcuts:
             </p>
@@ -993,7 +995,7 @@ export function SettingsCenter({
 
         {section === "owner" && session?.role === "owner" && (
           <>
-            <h2>Owner AI Vault</h2>
+            <h2>{copy.settingsOwner}</h2>
             <OwnerAdminPanel
               session={session}
               onSessionRefresh={onSessionRefresh || (async () => {})}
@@ -1004,7 +1006,7 @@ export function SettingsCenter({
 
         {section === "about" && (
           <>
-            <h2>About &amp; Diagnostics</h2>
+            <h2>{copy.settingsAboutHeading}</h2>
             <p className="vayu-muted">
               Vayu v0.4.0 — Private, single-owner voice &amp; action assistant. Development
               candidate; open release gates documented in <code>docs/verification.md</code>.

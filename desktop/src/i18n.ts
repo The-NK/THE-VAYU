@@ -31,6 +31,25 @@ export interface Copy {
   phaseTestingMic: string;
   phaseCheckingMic: string;
   phaseLoadingSpeech: string;
+  navAssistant: string;
+  navInspector: string;
+  navActivity: string;
+  navMemory: string;
+  navPermissions: string;
+  settingsGeneral: string;
+  settingsVoice: string;
+  settingsAppearance: string;
+  settingsFloating: string;
+  settingsAi: string;
+  settingsTools: string;
+  settingsPrivacy: string;
+  settingsAccessibility: string;
+  settingsOwner: string;
+  settingsAbout: string;
+  settingsAiHeading: string;
+  settingsToolsHeading: string;
+  settingsPrivacyHeading: string;
+  settingsAboutHeading: string;
 }
 
 const en: Copy = {
@@ -64,6 +83,25 @@ const en: Copy = {
   phaseTestingMic: "Testing mic",
   phaseCheckingMic: "Checking microphone",
   phaseLoadingSpeech: "Loading local speech",
+  navAssistant: "Assistant",
+  navInspector: "Inspector",
+  navActivity: "Activity",
+  navMemory: "Memory",
+  navPermissions: "Permissions",
+  settingsGeneral: "General",
+  settingsVoice: "Voice",
+  settingsAppearance: "Appearance",
+  settingsFloating: "Floating assistant",
+  settingsAi: "AI",
+  settingsTools: "Tools & devices",
+  settingsPrivacy: "Privacy",
+  settingsAccessibility: "Accessibility",
+  settingsOwner: "Owner AI Vault",
+  settingsAbout: "About",
+  settingsAiHeading: "AI provider",
+  settingsToolsHeading: "Tools & paired devices",
+  settingsPrivacyHeading: "Privacy center",
+  settingsAboutHeading: "About & Diagnostics",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -98,9 +136,28 @@ const enXA: Copy = {
   phaseTestingMic: "[Tèstîng thè mîcröphönè]",
   phaseCheckingMic: "[Chèckîng thè mîcröphönè]",
   phaseLoadingSpeech: "[Löàdîng löcàl spèèch]",
+  navAssistant: "[Àssîstànt wörkspàcè]",
+  navInspector: "[Înspèctör plàn]",
+  navActivity: "[Àctîvîtý lögs]",
+  navMemory: "[Mèmörý stöàrè]",
+  navPermissions: "[Pèrmîssîöns cèntrè]",
+  settingsGeneral: "[Gènèràl sèttîngs]",
+  settingsVoice: "[Vöîcè sèttîngs]",
+  settingsAppearance: "[Àppèàràncè sèttîngs]",
+  settingsFloating: "[Flòàtîng àssîstànt sèttîngs]",
+  settingsAi: "[ÀÎ prövîdèr]",
+  settingsTools: "[Tööls ànd dèvîcès]",
+  settingsPrivacy: "[Prîvàcý cèntrè]",
+  settingsAccessibility: "[Àccèssîbîlîtý sèttîngs]",
+  settingsOwner: "[Öwnèr ÀÎ vàült]",
+  settingsAbout: "[Àböüt ànd dîàgnöstîcs]",
+  settingsAiHeading: "[ÀÎ prövîdèr sèttîngs]",
+  settingsToolsHeading: "[Tööls ànd pàîrèd dèvîcès]",
+  settingsPrivacyHeading: "[Prîvàcý cèntrè sèttîngs]",
+  settingsAboutHeading: "[Àböüt ànd dîàgnöstîcs pàgè]",
 };
 
-// RTL layout test catalog (marks untested human translations honestly)
+// RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
 const arXA: Copy = {
   pairTitle: "ربط جهازك الخاص",
   pairSubtitle: "أدخل مفتاح الربط الخاص بمحرك Vayu.",
@@ -132,6 +189,25 @@ const arXA: Copy = {
   phaseTestingMic: "اختبار الميكروفون",
   phaseCheckingMic: "التحقق من الميكروفون",
   phaseLoadingSpeech: "تحميل الكلام المحلي",
+  navAssistant: "المساعد",
+  navInspector: "المفتش",
+  navActivity: "النشاط",
+  navMemory: "الذاكرة",
+  navPermissions: "الأذونات",
+  settingsGeneral: "عام",
+  settingsVoice: "الصوت",
+  settingsAppearance: "المظهر",
+  settingsFloating: "المساعد العائم",
+  settingsAi: "الذكاء",
+  settingsTools: "الأدوات والأجهزة",
+  settingsPrivacy: "الخصوصية",
+  settingsAccessibility: "إمكانية الوصول",
+  settingsOwner: "خزنة المالك",
+  settingsAbout: "حول",
+  settingsAiHeading: "مزود الذكاء",
+  settingsToolsHeading: "الأدوات والأجهزة المقترنة",
+  settingsPrivacyHeading: "مركز الخصوصية",
+  settingsAboutHeading: "حول والتشخيص",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */
@@ -153,6 +229,25 @@ export function phaseLabel(copy: Copy, phase: string) {
       return copy.phaseLoadingSpeech;
     default:
       return phase;
+  }
+}
+
+export function navLabel(copy: Copy, tab: string) {
+  switch (tab) {
+    case "command":
+      return copy.navAssistant;
+    case "live":
+      return copy.navInspector;
+    case "audit":
+      return copy.navActivity;
+    case "memory":
+      return copy.navMemory;
+    case "security":
+      return copy.navPermissions;
+    case "settings":
+      return copy.settingsTitle;
+    default:
+      return tab;
   }
 }
 

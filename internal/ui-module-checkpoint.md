@@ -3,7 +3,7 @@
 Agent A worker for premium floating UI and accessibility.
 Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
-Recovery head at reset: `9dffc11a631fd7efd2fec3cf5999cda58e4c99ea`
+Inspected head: `7a679434b4cb24ef3bbb0f069ca65c0641757ad5`
 
 ## Already completed (do not redo)
 
@@ -18,52 +18,62 @@ Recovery head at reset: `9dffc11a631fd7efd2fec3cf5999cda58e4c99ea`
 - Native orb arrow-key placement through `orb_nudge`
 - Native orb collapsed listening Stop
 - Native orb Escape and pointer cancel through `orb_drag_cancel`
-- Existing display-catalog strings for Settings, reset, and approve
+- Existing display-catalog strings for Settings, reset, approve, voice controls, and the idle prompt
+- Native orb listening Stop cancels capture
+- Inspector task dump hidden with private previews
 
 ## This package
 
-P0: native orb Stop must cancel listening the same way the in-page orb does.
-Follow-up: mask the Inspector JSON dump when private previews are hidden or presentation mode is on.
+U1: move remaining settings headings and primary navigation labels into the display catalog. English labels used by current tests stay the same.
 
-## Native orb Stop defect
+## Product change
 
-Confirmed by source inspection on recovery head `9dffc11`.
+- `desktop/src/i18n.ts` now holds primary navigation labels and settings section headings.
+- English catalog values stay `Assistant`, `Inspector`, `Activity`, `Memory`, `Permissions`, `Settings`, `General`, `Voice`, `Appearance`, `Floating assistant`, `AI`, `Tools & devices`, `Privacy`, `Accessibility`, `Owner AI Vault`, `About`, `AI provider`, `Tools & paired devices`, `Privacy center`, and `About & Diagnostics`.
+- `Stop`, `Listening`, and `What’s on your mind?` were already English catalog values and were not changed.
+- `App.tsx` primary navigation and the page header use `navLabel`.
+- `SettingsCenter` section buttons and headings use the catalog.
+- `ar-XA` strings are layout-test catalog text, not verified translations.
+- `desktop/session_state.mjs` and `desktop/diamond_e2e.mjs` click the en-XA Assistant label `[Àssîstànt wörkspàcè]`. After the locale returns to English they still click `Assistant` and `Settings`.
+- Diamond was updated and was not run in this pass.
 
-- Collapsed native orb Stop sends `{ type: "stop" }`.
-- `App.tsx` mapped that action while `voice.phase === "Listening"` to `voice.end.current()`, which finishes capture and starts Understanding.
-- The in-page `FloatingOrb` Stop calls `voice.stop()`, which cancels capture.
+## Inspection
 
-A local probe of the old mapping recorded recognition calls `["stop", "abort"]`. `voice.end` stops recognition. `voice.stop` aborts it.
+Inspected head `7a679434b4cb24ef3bbb0f069ca65c0641757ad5`.
 
-## Fix
-
-While `voice.phase === "Listening"` or `voice.micActive` is true, native orb `stop` calls `voice.stop()`.
-
-Listening and a running task can overlap, because dictation can start while an earlier task is still executing. In that overlap, Stop cancels listening only and does not cancel the running task.
-
-When listening is not the active capture, Stop still calls `cancel()` and cancels the focused task only when `focus.kind === "running"`.
-
-The Inspector `tasks[0]` JSON dump is replaced with `Private previews hidden.` when `maskPrivate` is true. No native-window or real presentation-mode observation is claimed.
+- Primary navigation labels other than Settings were still hardcoded English.
+- Settings section buttons and headings were still hardcoded English.
+- Keyboard section arrows, focus-visible outlines, reduced-motion rules, text-scale attributes, and the narrow scrolling nav were already present. No new genuine keyboard, contrast, motion, scale, or narrow-layout defect was confirmed, so no layout repair was made.
+- Native orb chrome labels were left in English. `OrbView` in `desktop/src/native.ts` does not carry the display locale, and that file is outside this package. No native-window observation is claimed.
 
 ## Tests
 
-The old-mapping probe failed as required: recognition calls were `["stop", "abort"]`. That probe was not committed.
-
 - `npm run typecheck`: passed.
-- `desktop/session_state.mjs` with Edge: 21 passed. The existing 5000 ms timeout was not raised. New cases cover listening Stop aborting recognition, listening Stop leaving a running task alone, and Inspector hiding the task dump after Hide private previews.
-- `desktop/diamond_e2e.mjs` with Edge against `http://127.0.0.1:1420`: `Diamond Elite E2E suite PASSED (0 page errors, 0 axe violations)`.
-- Screenshot files `docs/screens/desktop-dark-orb.png` and `docs/screens/settings.png` changed by the diamond run were reverted and are not part of this commit.
-- `desktop/orb_listen_stop.mjs` and `desktop/ui-repro.local.mjs` were not committed.
+- `desktop/session_state.mjs` with Edge: 22 passed. The existing 5000 ms timeout was not raised. The first case did not hit that timeout.
+- Diamond was not run.
+- Voice gates were not run.
+- Port 5173 was free before session-state. `security_native` was not started by this worker.
 
-Failed reruns recorded on this pass: none after the product fix.
+## Remaining English copy
+
+Still English, and not moved in this pass:
+
+- Settings field labels and help text, including Display language, Search settings, and Reset appearance notice text
+- Command palette labels such as Go to Assistant
+- Header status Offline, Working…, Paired, and Single-owner session
+- Pairing placeholder, Connecting…, and onboarding copy
+- Task card actions other than Approve plan
+- Native orb chrome: Speak, Finish, Stop, Collapse, Open Vayu, Mic on
+- In-page orb panel labels other than the catalogued voice controls
+- Most SettingsCenter body copy
 
 ## Remaining defects
 
 - Display copy is only partly localized.
 - Native Windows orb window was not retested in this pass.
 - Screen reader output was not observed.
-- Real presentation-mode Inspector masking was not observed.
 - Release stays NOT READY.
+- No ledger row was marked verified.
 
 ## Resume action
 
