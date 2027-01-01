@@ -4,9 +4,9 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 
 - Worker branch: `cursor/android-overlay-lifecycle-be14`
 - Worktree: `C:\agent\worktrees\a-android-be14`
-- Inspected head: `f8633335d6adf09015b2f9848de827f6ac269992`
+- Inspected head: `1bca8c15a74346fe3652fd2bdb55bb1b7dec1372`
 - Base commit: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Package: A7 Android lifecycle
+- Package: A8 Android lifecycle
 - AT-306 inspection commit: `9bcde3f9df757d88bd2122d8b38ba9876e9dadcf`
 - Permission/follow session product commit: `1f61b111f1a672a7a205d27ef0b5fef358936279`
 - Routines/memory failed-read product commit: `912bea6153fd0294a847c9259a972bedecfd7bfd`
@@ -42,6 +42,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 - An unreadable cancel, undo, window choice, verify, command, confirmation, plan, task read, or task list keeps shown work
 - An unreadable command stays the `offline_` `UNCERTAIN` stub
 - An unreadable `/memory` or `/security/status` body keeps shown memory and security status
+- A missing or blank pairing token does not claim a live session
 
 ## Prioritized backlog
 
@@ -61,7 +62,8 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 | P1 | A20 | R139.05 | On `72b8ee6`, a 200 cancel, undo, window choice, or verify body with no `task_id` or `status` was parsed as a failed task with an empty id. `update()` then prepended that invented card. | Integrated before A5. Those replies now require HTTP success plus a task id and status. |
 | P1 | A21 | R139.05 | On `7f9e2ca`, `submitCommand`, `fetchTask`, `fetchTasks`, `resolveConfirmation`, and `executePlan` still called `parseTaskSession()` directly. A 200 body with no task id became a failed card with an empty id. | Integrated before A6. Those paths now require a named task id and status. An unreadable command stays the `offline_` `UNCERTAIN` stub. |
 | P1 | A22 | R139.05 | On `1ccbe2d`, a successful `/memory` body of `{}` became an empty list, and a successful `/security/status` body of `{}` became a default dashboard. | Integrated before A7. An unreadable or incomplete successful body keeps the shown state. |
-| P1 | A23 | R19.03, R29.09, R139.05 | On `f863333`, `pair()` stored a blank or whitespace session token, and `paired()` was true whenever `sessionToken` was not null. The UI then claimed a live session. | Fixed in this slice. A missing or blank token does not claim paired. A 401 or rejected pairing stays unpaired. A valid non-empty token still pairs. |
+| P1 | A23 | R19.03, R29.09, R139.05 | On `f863333`, `pair()` stored a blank or whitespace session token, and `paired()` was true whenever `sessionToken` was not null. | Integrated before A8. A missing or blank token does not claim paired. A 401 pairing stays unpaired. |
+| P1 | A24 | R19.03, R29.09, R139.05 | On `1bca8c1`, `pair()` trimmed only the ends of a session token, and `restoreSession()` accepted any non-empty trimmed token. A token with an internal space or longer than 256 characters claimed a live session and was stored. | Fixed in this slice. Such a token does not claim paired and is not stored. A valid non-empty token without whitespace and at most 256 characters still pairs. A 401 pairing stays unpaired. |
 | P1 | A4 | R10.06, EXEC-176 | Overlay placement ignored density, insets, IME, rotation, and drag. | Fixed in `6d0e012` in code. Drag/rotation still need a device. |
 | P1 | A5 | R139.03, R139.04 | Show/Stop used background-unsafe `startService`. | Fixed in `6d0e012`. Device observation remains open. |
 | P1 | A6 | R10.02, R139.01 | Overlay grant jumped to system settings with no in-context explanation. | Fixed in `6b29577`. Dialog appearance needs a device. |
@@ -71,25 +73,25 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 | P2 | A9 | R10.03 | Overlay had Stop, not a separate Hide that keeps the service. | Fixed in `63430fe`. Device observation remains open. |
 | P2 | A10 | R10.09, R32.07, R139.09, AT-046..049, AT-156 | Device/emulator overlay traces are unobserved. | Blocked: no usable Android virtualization on this VM |
 
-## A7 inspection on `f863333`
+## A8 inspection on `1bca8c1`
 
-Worktree was already clean at `f8633335d6adf09015b2f9848de827f6ac269992`. No further reset was required.
+Worktree was already clean at `1bca8c15a74346fe3652fd2bdb55bb1b7dec1372`. No further reset was required.
 
-### Missing token, 401, and a valid token
+### Source on this head
 
-A successful pairing body of `{}` already failed before storing a token, because `getValue("token")` threw and `pair()` returned `UNREACHABLE`. The repository stayed unpaired.
+`pair()` stored `obj["token"]?.jsonPrimitive?.content?.trim()` when the trimmed value was not empty. An internal space survived that trim, so `{"token":"live token"}` returned `PAIRED` and `paired()` became true. A 257-character token with no whitespace also paired and was stored.
 
-A 401 pairing reply still threw in the HTTPS interceptor before the body was stored. `pair()` returned `REJECTED`, and the repository stayed unpaired even when the 401 body named a token.
+`restoreSession()` stored `token?.trim()?.takeIf { it.isNotEmpty() }`. A restored token with an internal space or longer than 256 characters also claimed a live session.
 
-A valid non-empty token still returned `PAIRED` and made `paired()` true.
+A 401 pairing reply still threw in the HTTPS interceptor before any token was stored. A valid non-empty token without whitespace still paired.
 
-### Genuine blank-token defect
+### Genuine token-rule defect
 
-`pair()` stored `obj.getValue("token").jsonPrimitive.content` with no trim or empty check. `paired()` returned true whenever `sessionToken` was not null. An empty string is not null, so a successful body `{"token":""}` or `{"token":"   "}` stored a blank token, returned `PAIRED`, and left `paired()` true. `CommandViewModel.pair()` then set the UI paired and refreshed the dashboard.
+The desktop client rejects a session token that is empty, longer than 256 characters, or contains any whitespace. Android accepted the internal-space and overlong tokens that desktop rejects.
 
-Inspection tests on the unrepaired tree failed for the blank token, the whitespace token, and the UI blank-token case.
+Inspection tests on the unrepaired tree failed for a pairing token with an internal space, a pairing token longer than 256 characters, a restored internal-space token, and a restored overlong token.
 
-Repair: `pair()` now trims the token and returns `REJECTED` without storing it when the trimmed value is empty. `paired()` is true only for a non-blank token. A valid non-empty token is stored after trim and still pairs.
+Repair: `pair()` and `restoreSession()` now keep a token only when the trimmed value is non-empty, at most 256 characters, and contains no whitespace. Otherwise the repository stays unpaired and stores nothing. A token of exactly 256 characters still pairs. A 401 pairing stays unpaired.
 
 ## AT-306 inspection kept
 
@@ -103,16 +105,16 @@ No product change for listening. Capture still cannot survive a hidden main wind
 
 Decision: do not add a notification action that stops listening. Listening cannot start while `MainActivity` is not visible, and any capture that began in the main window is cancelled as soon as that window hides. AT-306 was not marked verified. Device microphone evidence was not collected. Device evidence stays blocked.
 
-Files inspected this slice: `VayuRepository.kt`, `CommandViewModel.kt`, `MainActivity.kt`, `EnginePairingTest.kt`.
+Files inspected this slice: `VayuRepository.kt`, `CommandViewModel.kt`, `SessionVault.kt`, `MainActivity.kt`, `EnginePairingTest.kt`, `SessionRestoreTest.kt`.
 
 ## Tests
 
 Command: `android\gradlew.bat testDebugUnitTest --offline --rerun-tasks` in `C:\agent\worktrees\a-android-be14`
 
-- Result after this slice: **139 tests, 0 failures, 1 skipped** (`EnginePairingTest.liveEngine` without `VAYU_LIVE_LINK`)
-- Existing 133 tests preserved, including the expected liveEngine skip
+- Result after this slice: **145 tests, 0 failures, 1 skipped** (`EnginePairingTest.liveEngine` without `VAYU_LIVE_LINK`)
+- Existing 139 tests preserved, including the expected liveEngine skip
 - The existing 15 second follow-disconnect wait was not changed. `prolongedFollowDisconnectIsLabeledAndLaterUsesTheEngineResult` passed
-- New coverage this slice: blank and whitespace pairing tokens stay unpaired; a missing token stays unpaired; a 401 pairing stays unpaired; a valid non-empty token still pairs; a blank token leaves the UI unpaired
+- New coverage this slice: an internal-space pairing token stays unpaired; a pairing token longer than 256 characters stays unpaired; restored internal-space and overlong tokens stay unpaired; a valid restored token still pairs; a 256-character pairing token still pairs
 - AT-306 finding kept. No overlay Stop-listening action was added.
 
 Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and device were not re-probed.
@@ -125,4 +127,4 @@ Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and de
 
 ## Resume
 
-Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding: capture still ends in `MainActivity.onStop()`. Hardware-independent A7 repair on `f863333` rejects a missing or blank pairing token so the client does not claim a live session. Remaining work is device observation (A10) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime. Release stays **NOT READY**.
+Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding: capture still ends in `MainActivity.onStop()`. Hardware-independent A8 repair on `1bca8c1` rejects a session token that contains whitespace or is longer than 256 characters. Remaining work is device observation (A10) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime. Release stays **NOT READY**.

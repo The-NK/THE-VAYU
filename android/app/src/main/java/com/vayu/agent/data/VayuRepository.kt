@@ -69,7 +69,14 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
      * key is not involved. A later 401 still drops the token.
      */
     fun restoreSession(token: String?) {
-        sessionToken = token?.trim()?.takeIf { it.isNotEmpty() }
+        sessionToken = usableSessionToken(token)
+    }
+
+    /** Desktop rejects empty, overlong, or whitespace-bearing session tokens. */
+    private fun usableSessionToken(raw: String?): String? {
+        val token = raw?.trim().orEmpty()
+        if (token.isEmpty() || token.length > 256 || token.any { it.isWhitespace() }) return null
+        return token
     }
 
     private fun current(started: Long) = started == epoch
@@ -153,8 +160,8 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
             active.client.newCall(request).execute().use { response ->
                 val obj = json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
                 if (!current(started)) return@withContext PairResult.UNREACHABLE
-                val token = obj["token"]?.jsonPrimitive?.content?.trim().orEmpty()
-                if (token.isEmpty()) {
+                val token = usableSessionToken(obj["token"]?.jsonPrimitive?.content)
+                if (token == null) {
                     sessionToken = null
                     return@withContext PairResult.REJECTED
                 }

@@ -677,4 +677,62 @@ class EnginePairingTest {
         assertFalse(model.uiState.value.paired)
         assertTrue(model.uiState.value.recentTasks.none { it.status == TaskStage.COMPLETED })
     }
+
+    @Test
+    fun internalSpacePairingTokenDoesNotClaimALiveSession() {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setBody("""{"token":"live token"}"""))
+        val repository = VayuRepository().apply { use(endpoint()) }
+        val result = runBlocking { repository.pair("code", "owner") }
+        assertNotEquals(PairResult.PAIRED, result)
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun overlongPairingTokenDoesNotClaimALiveSession() {
+        serve(leaf().build())
+        val token = "a".repeat(257)
+        server.enqueue(MockResponse().setBody("""{"token":"$token"}"""))
+        val repository = VayuRepository().apply { use(endpoint()) }
+        val result = runBlocking { repository.pair("code", "owner") }
+        assertNotEquals(PairResult.PAIRED, result)
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun restoredInternalSpaceTokenDoesNotClaimALiveSession() {
+        val repository = VayuRepository()
+        repository.restoreSession("live token")
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun restoredOverlongTokenDoesNotClaimALiveSession() {
+        val repository = VayuRepository()
+        repository.restoreSession("a".repeat(257))
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun restoredValidTokenStillClaimsALiveSession() {
+        val repository = VayuRepository()
+        repository.restoreSession("restored-token")
+        assertTrue(repository.paired())
+        assertEquals("restored-token", repository.sessionForStore())
+    }
+
+    @Test
+    fun maxLengthPairingTokenStillPairs() {
+        serve(leaf().build())
+        val token = "a".repeat(256)
+        server.enqueue(MockResponse().setBody("""{"token":"$token"}"""))
+        val repository = VayuRepository().apply { use(endpoint()) }
+        assertEquals(PairResult.PAIRED, runBlocking { repository.pair("code", "owner") })
+        assertTrue(repository.paired())
+        assertEquals(token, repository.sessionForStore())
+    }
 }
