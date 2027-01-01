@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `f86836ec197682311a4256eb65f1d896411861e1`
+- Tested source SHA: `8865539fe5ef8cd4981d6740204a69f53dca5202`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -900,9 +900,17 @@ Personal temporary calendar writes again complete on `Schedule` and `Create even
 
 Tested source SHA: 8e6160a88ca1faf073b27beb78567bd00d0ba984. Relevant backend tests passed: policy engine, orchestrator calendar flow, account isolation, document acceptance, and supreme acceptance. Ledger after this repair: NOT_RUN 1481, IMPLEMENTED_NOT_VERIFIED 867, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
+## Repair wave 119
+
+Search then message now finishes the read-only search and still waits for confirmation before any send. A failed read before confirmation stays uncommitted so the existing confirmation gate still runs. Calendar events that name a timezone keep the requested local text and store the matching UTC instant. An ambiguous or nonexistent local time stores nothing. Personal calendar writes still complete without approval so the existing smoke path stays intact. AT-150 stays NOT_RUN. Desktop UI and smoke tests were not edited.
+
+Live Python documentation opened with a locator, but AT-166 stays NOT_RUN because the check did not answer a versioned API question. AT-164 and AT-167 through AT-169 stay NOT_RUN because live general search was not authorized. AT-191 stays NOT_RUN because the education reply is an outline rather than a checked answer. AT-195 and AT-196 stay NOT_RUN because workbook results and rendered slides were not independently checked. AT-204 stays NOT_RUN because no approved vision model was available. AT-163 and AT-214 stay NOT_RUN as release reviews.
+
+Tested source SHA: 8865539fe5ef8cd4981d6740204a69f53dca5202. Verification: ruff clean; pytest **565 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 8f292346afd29853302961fb9e98eef53141649aa0d63358b7006eae1ac11c79. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1446, IMPLEMENTED_NOT_VERIFIED 902, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
 ## Resume instructions
 
-Continue remaining offline Agent B rows from AT-162. Do not merge, deploy, publish, or modify Agent A's branch.
+Continue remaining offline Agent B rows from AT-164. Do not merge, deploy, publish, or modify Agent A's branch.
 
 1. Stay on `cursor/intelligence-backend-3fc5`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
