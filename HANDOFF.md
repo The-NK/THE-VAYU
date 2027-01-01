@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `1db3f09686f4ec6e452f84117ed9072cae3a03a8`. Speech languages stay offered, mixed-language text stays as typed, and opening the palette no longer clears a search typed immediately afterward. Session-state passed 114. Security-client passed 45. R105.01, R105.04, and R105.08 are `IMPLEMENTED_NOT_VERIFIED`. R105.09 stays `NOT_RUN` because multilingual voice was not observed. Agent A now has 1067 `NOT_RUN`, 311 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `1db3f09686f4ec6e452f84117ed9072cae3a03a8`. Speech languages stay offered, mixed-language text stays as typed, and opening the palette no longer clears a search typed immediately afterward. Session-state passed 114. Security-client passed 45. R105.01, R105.04, and R105.08 are `IMPLEMENTED_NOT_VERIFIED`. R105.09 stays `NOT_RUN` because multilingual voice was not observed. R92.04 is `IMPLEMENTED_NOT_VERIFIED` because a completed task hid step details until Steps was expanded. Agent A now has 1066 `NOT_RUN`, 312 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 
