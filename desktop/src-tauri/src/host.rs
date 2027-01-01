@@ -674,17 +674,29 @@ fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
         return Ok(());
     }
     let previous_lock_hidden = host.lock_hidden.load(Ordering::SeqCst);
+    let previous_visible = lock(&host.saved).orb_visible;
     if !visible {
         host.lock_hidden.store(false, Ordering::SeqCst);
     }
     if let Some(orb) = app.get_webview_window("orb") {
-        if visible {
+        let previous_window_visible = orb.is_visible().unwrap_or(previous_visible);
+        let window_change = if visible {
             if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
                 let _ = restore_place(app, &orb);
             }
-            let _ = orb.show();
+            orb.show().map_err(|e| e.to_string())
         } else {
-            let _ = orb.hide();
+            orb.hide().map_err(|e| e.to_string())
+        };
+        if let Err(err) = window_change {
+            restore_visibility_after_failed_show_or_hide(&host, previous_lock_hidden);
+            let back = window_visibility_after_failed_show_or_hide(previous_window_visible);
+            if back {
+                let _ = orb.show();
+            } else {
+                let _ = orb.hide();
+            }
+            return Err(err);
         }
     }
     if let Err(err) = host.update(|s| s.orb_visible = visible) {
@@ -695,6 +707,18 @@ fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
     }
     announce(app);
     Ok(())
+}
+
+/// After a failed show or hide, keep the previous lock_hidden flag. Saved
+/// visibility is unchanged because the new flag is written only after the window change.
+fn restore_visibility_after_failed_show_or_hide(host: &Host, previous_lock_hidden: bool) {
+    host.lock_hidden
+        .store(previous_lock_hidden, Ordering::SeqCst);
+}
+
+/// Window visibility to restore after a failed show or hide.
+fn window_visibility_after_failed_show_or_hide(previous_visible: bool) -> bool {
+    previous_visible
 }
 
 #[tauri::command]
@@ -1640,6 +1664,40 @@ mod tests {
         let saved = lock(&host.saved);
         assert_eq!(saved.orb, Some(previous));
         drop(saved);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_orb_show_or_hide_keeps_the_previous_visibility() {
+        let dir = std::env::temp_dir().join(format!(
+            "vayu-native-visibility-fail-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let host = test_host(
+            dir.join("native.json"),
+            Saved {
+                orb_visible: true,
+                orb_on_top: true,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        host.lock_hidden.store(true, Ordering::SeqCst);
+        host.lock_hidden.store(false, Ordering::SeqCst);
+        restore_visibility_after_failed_show_or_hide(&host, true);
+        assert!(host.lock_hidden.load(Ordering::SeqCst));
+        assert!(lock(&host.saved).orb_visible);
+        assert!(window_visibility_after_failed_show_or_hide(true));
+        assert!(!window_visibility_after_failed_show_or_hide(false));
+
+        host.lock_hidden.store(false, Ordering::SeqCst);
+        lock(&host.saved).orb_visible = false;
+        restore_visibility_after_failed_show_or_hide(&host, false);
+        assert!(!host.lock_hidden.load(Ordering::SeqCst));
+        assert!(!lock(&host.saved).orb_visible);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

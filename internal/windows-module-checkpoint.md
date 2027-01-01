@@ -4,15 +4,15 @@ Release stays **NOT READY**. This file is the Agent A Windows-module checkpoint 
 
 - Worktree: `C:\agent\worktrees\a-windows-be14`
 - Branch: `cursor/windows-native-recovery-be14`
-- Inspected head: `76c5c6e1a34adab1d186e7b162ffe6e0893626d8`
-- Package: W10
+- Inspected head: `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`
+- Package: W11
 - Coordinator checkout left untouched by this worker: `C:\agent\repos\THE-VAYU`
 - Ownership: `desktop/src-tauri/**` plus this checkpoint
 - Push: not requested and not done
 
 ## Worktree
 
-The worktree was reset to `cursor/windows-native-recovery-be14` at `76c5c6e1a34adab1d186e7b162ffe6e0893626d8` and was clean before this inspection. The W9 failed reset-restore rollback is already on this head.
+The worktree was reset to `cursor/windows-native-recovery-be14` at `ef347ad1dc82a3535f8d880bc0db718e24c7ceae` and was clean before this inspection. The W10 failed expand rollback is already on this head.
 
 ## Environment blockers recorded, not re-probed
 
@@ -35,22 +35,23 @@ The worktree was reset to `cursor/windows-native-recovery-be14` at `76c5c6e1a34a
 - Failed settle or restore place save that puts the window back to the position it had before that failed move
 - Failed keyboard-nudge save that puts the window back to the position it had before that nudge
 - Failed reset restore that restores the previous saved place, display, and free flag
+- Failed expand resize or move that restores the previous expanded flag, saved anchor, and window size and place
 
 ## Inspection finding
 
-A genuine hardware-independent defect was found and fixed in the orb expand path.
+A genuine hardware-independent defect was found and fixed in the orb visibility path.
 
-Inspected `orb_expand` in `desktop/src-tauri/src/host.rs`, including the saved-anchor write, the expanded flag, the resize, and the move.
+Inspected `set_orb_visible` in `desktop/src-tauri/src/host.rs`, including the ignored `orb.show()` and `orb.hide()` results, the later `orb_visible` save, and the lock-screen path.
 
-- **Defect.** Source saved the expand anchor with `host.update` and stored `host.expanded` before `orb.set_size` and `orb.set_position`. If that resize or move failed, the expanded flag could already be the new value and the saved anchor could already be written, while the window did not finish changing. The lock-screen refusal stayed in place.
-- **Fix.** If the resize or move fails, the previous expanded flag is restored, the previous saved anchor is restored when this call wrote a new one, and the window is put back to the size and place it had before that failed expand. The native orb window was not observed.
-- **Unit coverage.** A failed expand window change without a live window restores the previous expanded flag and, when this call wrote a new anchor, the previous saved anchor. The helper that keeps the pre-expand size and place is covered without a live window. Window restore itself needs a live orb window and was not observed.
+- **Defect.** Source ignored a failed `orb.show()` or `orb.hide()` with `let _`, then still saved the new `orb_visible` flag. If show or hide failed, the saved visibility could disagree with the window. The lock-screen path that stores `lock_hidden` without showing the window stayed in place.
+- **Fix.** If show or hide fails, that error is returned, the previous saved visibility is kept, the previous `lock_hidden` flag is restored, and the window is put back to the previous visibility. The native orb window was not observed.
+- **Unit coverage.** A failed show or hide without a live window keeps the previous saved visibility and restores `lock_hidden`. The helper that keeps the previous window visibility is covered without a live window. Window restore itself needs a live orb window and was not observed.
 
 ## Tests
 
 | Check | Result |
 | --- | --- |
-| `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop` | **53 passed, 0 failed, 38 ignored** |
+| `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop` | **54 passed, 0 failed, 38 ignored** |
 | Live suite | Not run. Typing, click, Undo, and Stop behavior were not changed. |
 | `live_9` gate | Still `assert!(fence[94] <= 100)`. Not weakened. |
 | Native window | Not observed. |
@@ -62,7 +63,7 @@ Inspected `orb_expand` in `desktop/src-tauri/src/host.rs`, including the saved-a
 | Blocked | AT-155 hardware multi-monitor | Second display required. Do not re-probe this VM. |
 | Blocked | AT-306 physical microphone | Needs a microphone. Do not re-probe. |
 | Blocked | Real lock screen and real presentation mode | Do not trigger on this VM. |
-| Blocked | Installed observation of orb expand after a failed resize or move | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
+| Blocked | Installed observation of orb visibility after a failed show or hide | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
 | Note | `OrbState` is unused | Warning existed before this work. |
 
 ## Resume
