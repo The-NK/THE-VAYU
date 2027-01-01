@@ -1435,7 +1435,7 @@ try {
       "[Mîcröphönè îs mütèd în Vöîcè sèttîngs.]",
     );
     await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
-    await page.getByLabel("Display language").selectOption("ar-XA");
+    await page.getByLabel("[Dîsplày làngüàgè]").selectOption("ar-XA");
     await page.getByRole("button", { name: "المساعد", exact: true }).click();
     const arabic = await page.getByLabel("Speech language").locator("option").allTextContents();
     assert.ok(arabic.includes("الإنجليزية (أمريكا)"));
@@ -1447,10 +1447,13 @@ try {
       "الميكروفون مكتوم في إعدادات الصوت.",
     );
     await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
-    await page.getByLabel("Display language").selectOption("en");
+    await page.getByLabel("لغة العرض").selectOption("en");
     await page.getByRole("button", { name: "Assistant", exact: true }).click();
     const restored = await page.getByLabel("Speech language").locator("option").allTextContents();
     assert.ok(restored.includes("English (US)"));
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByLabel("Display language").waitFor();
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
     await page.getByLabel("Speech language").selectOption("hi-IN");
     assert.equal(await page.getByLabel("Speech language").inputValue(), "hi-IN");
     await page.getByRole("button", { name: "Dictate", exact: true }).click();

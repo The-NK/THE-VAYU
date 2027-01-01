@@ -4,6 +4,8 @@ Release stays **NOT READY**. This file is the Agent A voice, speech, and cancell
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
 - Inspected head: `f528890f9aa6300d76b549207272767ee9751e77`
+- Recovery head after rebase: `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`
+- V2 product commit was kept and rebased onto that recovery head.
 - Agent B research cancel remains blocked: `/research/query` still returns the id only when the request finishes. This continuation did not edit Agent B or backend research code.
 - Wake stays off
 - Microphone evidence: none on this VM. Stand-in Edge recognition and stubbed engine uploads are not microphone evidence. File transcription is not microphone evidence.
@@ -34,6 +36,7 @@ Those labels and announcements are produced in `desktop/src/voice.ts`. App and S
 - Voice notices, the cloud-consent prompt, timing text, and unnamed microphone or speaker fallbacks follow the same display locale.
 - `desktop/src/engineSpeech.ts` passes the engine error detail. `voice.ts` announces the localized speech-failure text. English still reads `Speech failed: …`.
 - `desktop/voice_gates.mjs` checks that `en-XA` and `ar-XA` change the speech labels and the muted announcement, then restores the English labels.
+- After U2, that gate selects Display language by the name on the page: `Display language` before a locale change and after English is restored, `[Dîsplày làngüàgè]` while `en-XA` is active, and `لغة العرض` while `ar-XA` is active.
 - `ar-XA` strings are layout-test catalog text, not verified translations.
 - Speech language values stay independent of the display locale. Hinglish recognition still uses `hi-IN`.
 - The old fake-voice gate was not restored. Playback Stop still uses Edge local voices.
@@ -43,8 +46,7 @@ Those labels and announcements are produced in `desktop/src/voice.ts`. App and S
 These stay English after a display-locale change. They are not in the owned files:
 
 - `App.tsx` accessible name `Speech language`
-- `SettingsCenter.tsx` field labels and the accessible name `Voice language setting`
-- Other Settings voice help text
+- Other Settings voice help text that U2 did not move into the catalog
 
 Phase headings already follow the display catalog in `App.tsx`. Internal phase names stay `Listening`, `Speaking`, and the other English phase values used by current tests.
 
@@ -66,7 +68,7 @@ Stand-in cases filled drafts only. They did not use a microphone. The playback S
 1. Keep wake off. Push-to-talk stays the only capture start.
 2. Spoken English, Hindi, Telugu, and Hinglish dictation is unverified until a physical microphone run exists. Do not treat stand-in or file transcription as that evidence.
 3. Server-side research cancel remains blocked because `/research/query` still returns the id only when the request finishes, and the desktop client has no in-flight id.
-4. Speech language accessible names and Settings voice field labels stay English until App or SettingsCenter is changed. Those files were not edited.
+4. The command-surface accessible name `Speech language` stays English. `App.tsx` was not edited.
 5. AT-306 remains unverified. This continuation does not claim a Tauri hide observation.
 6. Release stays **NOT READY**.
 
