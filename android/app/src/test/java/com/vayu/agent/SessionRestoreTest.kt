@@ -779,4 +779,504 @@ class SessionRestoreTest {
         assertEquals("Session expired. Pair again.", model.uiState.value.statusBanner)
         assertFalse(model.uiState.value.paired)
     }
+
+    @Test
+    fun failedCancelKeepsThePreviouslyShownExecutingCard() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1/cancel" -> MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.EXECUTING) delay(20)
+        }
+        model.cancelTask("t1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(com.vayu.agent.domain.model.TaskStage.EXECUTING, model.uiState.value.recentTasks.single().status)
+        assertEquals("Sent to your PC.", model.uiState.value.recentTasks.single().summary)
+        assertEquals("open notepad", model.uiState.value.recentTasks.single().userInput)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun unreadableCancelReplyDoesNotWipeTheShownExecutingCard() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1/cancel" -> MockResponse().setBody("{}")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.EXECUTING) delay(20)
+        }
+        model.cancelTask("t1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(com.vayu.agent.domain.model.TaskStage.EXECUTING, model.uiState.value.recentTasks.single().status)
+        assertEquals("Sent to your PC.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun failedUndoKeepsThePreviouslyShownCompletedCard() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"completed","summary":"Opened Notepad.","normalized_input":"open notepad","undoable":true}"""
+                    )
+                    path == "/tasks/t1/undo" -> MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.COMPLETED) delay(20)
+        }
+        model.undoTask("t1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(com.vayu.agent.domain.model.TaskStage.COMPLETED, model.uiState.value.recentTasks.single().status)
+        assertEquals("Opened Notepad.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.single().undoable)
+    }
+
+    @Test
+    fun unreadableUndoReplyDoesNotInventOrWipeShownWork() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"completed","summary":"Opened Notepad.","normalized_input":"open notepad","undoable":true}"""
+                    )
+                    path == "/tasks/t1/undo" -> MockResponse().setBody("{}")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.COMPLETED) delay(20)
+        }
+        model.undoTask("t1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals(1, model.uiState.value.recentTasks.size)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals("Opened Notepad.", model.uiState.value.recentTasks.single().summary)
+        assertEquals(com.vayu.agent.domain.model.TaskStage.COMPLETED, model.uiState.value.recentTasks.single().status)
+    }
+
+    @Test
+    fun failedWindowChoiceKeepsThePreviouslyShownChoices() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"awaiting_confirmation","summary":"Choose a window.","normalized_input":"open notepad","layout":{"targets":[{"choices":[{"window":"w1","label":"Notes"},{"window":"w2","label":"Other"}]}]}}"""
+                    )
+                    path == "/tasks/t1/plan" -> MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.choices.isNullOrEmpty()) delay(20)
+        }
+        model.chooseWindow("t1", "w2")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(2, model.uiState.value.recentTasks.single().choices.size)
+        assertEquals("Choose a window.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun unreadableWindowChoiceDoesNotInventOrWipeShownWork() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"awaiting_confirmation","summary":"Choose a window.","normalized_input":"open notepad","layout":{"targets":[{"choices":[{"window":"w1","label":"Notes"},{"window":"w2","label":"Other"}]}]}}"""
+                    )
+                    path == "/tasks/t1/plan" -> MockResponse().setBody("{}")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.choices.isNullOrEmpty()) delay(20)
+        }
+        model.chooseWindow("t1", "w2")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals(1, model.uiState.value.recentTasks.size)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(2, model.uiState.value.recentTasks.single().choices.size)
+        assertEquals("Choose a window.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun completedVerifyBodyWithoutTaskIdDoesNotInventCompletion() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"uncertain","summary":"Check activity.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1/verify" -> MockResponse().setBody("""{"status":"completed","summary":"Opened Notepad."}""")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.UNCERTAIN) delay(20)
+        }
+        model.checkTask("t1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals(1, model.uiState.value.recentTasks.size)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(com.vayu.agent.domain.model.TaskStage.UNCERTAIN, model.uiState.value.recentTasks.single().status)
+        assertEquals("Check activity.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun failedTaskCheckKeepsThePreviouslyShownUncertainCard() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"uncertain","summary":"Check activity.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1/verify" -> MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.UNCERTAIN) delay(20)
+        }
+        model.checkTask("t1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(com.vayu.agent.domain.model.TaskStage.UNCERTAIN, model.uiState.value.recentTasks.single().status)
+        assertEquals("Check activity.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun unreadableVerifyReplyDoesNotInventCompletion() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"uncertain","summary":"Check activity.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1/verify" -> MockResponse().setBody("{}")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.UNCERTAIN) delay(20)
+        }
+        model.checkTask("t1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals(1, model.uiState.value.recentTasks.size)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals("Check activity.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun failedAuditReverseKeepsThePreviouslyShownEntries() = runBlocking {
+        val audit =
+            """[{"entry_id":"a1","timestamp":"now","device":"android","action_type":"open","summary":"Opened Notepad.","verdict":"allow","risk_level":"low","outcome":"completed","reason":"ok","reversible":true}]"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path.startsWith("/audit/") -> MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    path.startsWith("/audit") -> MockResponse().setBody(audit)
+                    path == "/security/status" -> MockResponse().setBody(
+                        """{"sandbox_active":true,"memory_encrypted_at_rest":true,"hard_blocks_enforced":[],"blocked_attempts_logged":0}"""
+                    )
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (model.uiState.value.auditEntries.none { it.entryId == "a1" }) delay(20)
+        }
+        model.reverseAuditAction("a1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("a1", model.uiState.value.auditEntries.single().entryId)
+        assertEquals("Opened Notepad.", model.uiState.value.auditEntries.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun errorCancelBodyDoesNotReplaceTheShownExecutingCard() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1/cancel" -> MockResponse().setResponseCode(500).setBody(
+                        """{"task_id":"t1","status":"failed","summary":"Engine error.","normalized_input":"open notepad"}"""
+                    )
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.EXECUTING) delay(20)
+        }
+        model.cancelTask("t1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(com.vayu.agent.domain.model.TaskStage.EXECUTING, model.uiState.value.recentTasks.single().status)
+        assertEquals("Sent to your PC.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.FAILED })
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun errorVerifyBodyDoesNotInventCompletion() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"uncertain","summary":"Check activity.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1/verify" -> MockResponse().setResponseCode(500).setBody(
+                        """{"task_id":"t1","status":"completed","summary":"Opened Notepad.","normalized_input":"open notepad"}"""
+                    )
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.UNCERTAIN) delay(20)
+        }
+        model.checkTask("t1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(com.vayu.agent.domain.model.TaskStage.UNCERTAIN, model.uiState.value.recentTasks.single().status)
+        assertEquals("Check activity.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun errorUndoBodyDoesNotWipeTheShownCompletedCard() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"completed","summary":"Opened Notepad.","normalized_input":"open notepad","undoable":true}"""
+                    )
+                    path == "/tasks/t1/undo" -> MockResponse().setResponseCode(500).setBody("{}")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.COMPLETED) delay(20)
+        }
+        model.undoTask("t1")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals(1, model.uiState.value.recentTasks.size)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(com.vayu.agent.domain.model.TaskStage.COMPLETED, model.uiState.value.recentTasks.single().status)
+        assertEquals("Opened Notepad.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.single().undoable)
+    }
+
+    @Test
+    fun errorWindowChoiceBodyDoesNotClearTheShownChoices() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"awaiting_confirmation","summary":"Choose a window.","normalized_input":"open notepad","layout":{"targets":[{"choices":[{"window":"w1","label":"Notes"},{"window":"w2","label":"Other"}]}]}}"""
+                    )
+                    path == "/tasks/t1/plan" -> MockResponse().setResponseCode(500).setBody("{}")
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.choices.isNullOrEmpty()) delay(20)
+        }
+        model.chooseWindow("t1", "w2")
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(2, model.uiState.value.recentTasks.single().choices.size)
+        assertEquals("Choose a window.", model.uiState.value.recentTasks.single().summary)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.FAILED })
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
+    fun unauthorizedCancelBodyStillSignsOutWithoutInventingCompletion() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1" -> MockResponse().setBody(
+                        """{"task_id":"t1","status":"executing","summary":"Sent to your PC.","normalized_input":"open notepad"}"""
+                    )
+                    path == "/tasks/t1/cancel" -> MockResponse().setResponseCode(401).setBody(
+                        """{"task_id":"t1","status":"cancelled","summary":"Stopped.","normalized_input":"open notepad"}"""
+                    )
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.EXECUTING) delay(20)
+        }
+        model.cancelTask("t1")
+        withTimeout(10_000) { while (model.uiState.value.paired) delay(20) }
+        assertSignedOutWithoutCompletion(model)
+    }
 }

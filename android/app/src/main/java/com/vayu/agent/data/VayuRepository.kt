@@ -308,9 +308,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
                 .url("${active.url}/tasks/$taskId/cancel")
                 .post("{}".toRequestBody(mediaJson))
                 .build()
-            active.client.newCall(req).execute().use {
-                parseTaskSession(json.parseToJsonElement(it.body?.string().orEmpty()).jsonObject)
-            }
+            active.client.newCall(req).execute().use { parseActionTask(it) }
         }.getOrNull()?.takeIf { live(started, active) }
     }
 
@@ -336,10 +334,22 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         runCatching {
             val body = buildJsonObject(fields).toString().toRequestBody(mediaJson)
             val req = Request.Builder().url("${active.url}/$path").method(if (patch) "PATCH" else "POST", body).build()
-            active.client.newCall(req).execute().use {
-                parseTaskSession(json.parseToJsonElement(it.body?.string().orEmpty()).jsonObject)
-            }
+            active.client.newCall(req).execute().use { parseActionTask(it) }
         }.getOrNull()?.takeIf { live(started, active) }
+    }
+
+    /**
+     * A cancel, undo, window choice, or verify reply is usable only when the
+     * engine accepted it and named a task. An error body or `{}` must not
+     * become a failed card. A 401 still drops the token in the interceptor.
+     */
+    private fun parseActionTask(resp: okhttp3.Response): TaskFeedItem {
+        if (!resp.isSuccessful) throw RejectedException(resp.code)
+        val obj = json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject
+        val taskId = obj["task_id"]?.jsonPrimitive?.content?.trim().orEmpty()
+        val status = obj["status"]?.jsonPrimitive?.content?.trim().orEmpty()
+        if (taskId.isEmpty() || status.isEmpty()) throw java.io.IOException("Unreadable task reply")
+        return parseTaskSession(obj)
     }
 
     /**

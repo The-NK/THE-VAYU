@@ -4,9 +4,9 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 
 - Worker branch: `cursor/android-overlay-lifecycle-be14`
 - Worktree: `C:\agent\worktrees\a-android-be14`
-- Inspected head: `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`
+- Inspected head: `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11`
 - Base commit: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Package: A3 Android lifecycle
+- Package: A4 Android lifecycle
 - AT-306 inspection commit: `9bcde3f9df757d88bd2122d8b38ba9876e9dadcf`
 - Permission/follow session product commit: `1f61b111f1a672a7a205d27ef0b5fef358936279`
 - Routines/memory failed-read product commit: `912bea6153fd0294a847c9259a972bedecfd7bfd`
@@ -38,6 +38,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 - A failed routines, memory, audit, or security-status read keeps the previously shown state
 - A 401 during a Safety toggle, memory wipe, task check, window choice, undo, plan execute, confirmation, cancel, or audit reverse signs out
 - A failed confirmation or plan reply keeps the shown card and does not invent completion
+- A lost `/commands` reply stays an honest unverified stub; a later successful retry drops that stub
 
 ## Prioritized backlog
 
@@ -54,6 +55,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 | P1 | A17 | R35.07, R35.09, R139.05 | A 401 during a Safety permission toggle, memory wipe, task check, window choice, undo, plan execute, confirmation, cancel, or audit reverse cleared the repository token and left the UI paired. | Fixed in A1 (`ff73317`). Those 401s sign out, keep the typed draft, and do not invent completion. |
 | P1 | A18 | R139.05 | A failed confirmation or plan-execute reply replaced the shown card with a blank `UNCERTAIN` stub, clearing the summary, user input, and confirmation prompt already shown. | Fixed in `bd58de9`. The shown card stays, marked unverified so the PC can be checked. A failed reply does not invent completion. |
 | P1 | A19 | R139.05 | On `cd96abe`, a lost `/commands` reply built an `offline_` `UNCERTAIN` stub. That stub did not clear a previously shown card and did not invent completion. A later successful retry of the same command left the invented stub beside the engine result. | Failed-reply stub kept as the honest unverified result. Fixed in `35ec8c5`: retry now drops the stub for that command. |
+| P1 | A20 | R139.05 | On `72b8ee6`, a disconnect during cancel, undo, window choice, task check, or audit reverse kept the shown card or audit entries. A 500 error body also kept them, because the HTTPS interceptor rejects unsuccessful replies before parse. A 200 body with no `task_id` or `status` was parsed as a failed task with an empty id. `update()` then prepended that invented card. A verify body with `status: completed` and no `task_id` could invent completion beside the shown card. | Fixed in this slice. Cancel, undo, window choice, and verify now accept a reply only when HTTP succeeded and the body names a task id and status. A failed or unreadable reply keeps the shown card. A 401 still signs out. |
 | P1 | A4 | R10.06, EXEC-176 | Overlay placement ignored density, insets, IME, rotation, and drag. | Fixed in `6d0e012` in code. Drag/rotation still need a device. |
 | P1 | A5 | R139.03, R139.04 | Show/Stop used background-unsafe `startService`. | Fixed in `6d0e012`. Device observation remains open. |
 | P1 | A6 | R10.02, R139.01 | Overlay grant jumped to system settings with no in-context explanation. | Fixed in `6b29577`. Dialog appearance needs a device. |
@@ -63,30 +65,31 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 | P2 | A9 | R10.03 | Overlay had Stop, not a separate Hide that keeps the service. | Fixed in `63430fe`. Device observation remains open. |
 | P2 | A10 | R10.09, R32.07, R139.09, AT-046..049, AT-156 | Device/emulator overlay traces are unobserved. | Blocked: no usable Android virtualization on this VM |
 
-## A3 inspection on `cd96abe`
+## A4 inspection on `72b8ee6`
 
-Worktree was already clean at `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`. No further reset was required.
+Worktree was already at `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11`. Later inspection continued on that head with the uncommitted A4 tests. The worktree was not reset.
 
-### Failed `/commands` reply
+### Disconnect and 401
 
-`VayuRepository.submitCommand()` still builds this stub when the reply cannot be read:
+A disconnect during cancel, undo, window choice, or task check left `send()` or `cancelTask()` returning null. `CommandViewModel` kept the shown card. Completion was not invented.
 
-- `taskId = offline_${UUID}`
-- `status = UNCERTAIN`
-- `userInput` is the typed command
-- summary asks to check activity before retrying
+A 401 still clears the token in the HTTPS interceptor. The UI signs out and does not invent completion. A 401 cancel body that itself named a cancelled task still signed out.
 
-That stub is the honest unverified result for a command that may have reached the engine. The engine task id is unknown, so the client must not invent one. `ClientRecovery.isUnverified()` treats the `offline_` prefix as local-only. The PC is not asked about that card.
+A failed audit reverse returned false, set the reversal banner, and kept the previously shown audit entries.
 
-`CommandViewModel.dispatchCommand()` prepends the stub and keeps other shown cards. A previously completed `t1` card stayed visible. The stub status stayed `UNCERTAIN`. Completion was not invented. The typed draft stayed in the input. The same idempotency key is reused on retry.
+### HTTP error bodies
 
-No change was made to the stub itself.
+`send()` and `cancelTask()` parse the response body and do not check HTTP status themselves. The OkHttp interceptor does: an unsuccessful reply is closed, a 401 or 426 drops the token, and `RejectedException` is thrown. `runCatching { ... }.getOrNull()` then returns null.
 
-### Genuine leftover after retry
+On this head, a 500 cancel body that named `t1` as failed, a 500 verify body that named `t1` as completed, and 500 `{}` bodies for undo and window choice did not replace the shown card. The error-body claim was not a reachable wipe on the current client. Those paths now also reject an unsuccessful status in `parseActionTask()`, so a later interceptor change cannot turn an error body into a card.
 
-A later successful retry of the same command returned engine task `t1` and left the earlier `offline_` stub in `recentTasks`. That leftover invented card is the defect.
+### Genuine unreadable-success defect
 
-Repair: when a command reply is a real engine task, `dispatchCommand()` drops any unverified stub whose `userInput` matches that command. A different later command still leaves an earlier unverified stub, because that earlier command remains unknown.
+`parseTaskSession()` still defaults a missing `status` to failed and a missing `task_id` to `""`. A 200 body of `{}` therefore became a `TaskFeedItem`. For undo, window choice, and verify, `CommandViewModel.update()` treated the empty id as unknown and prepended that invented failed card. A verify body `{"status":"completed","summary":"Opened Notepad."}` with no `task_id` could invent a completed card beside the shown uncertain card.
+
+Cancel was narrower: `replaceTask()` matches by `taskId`, so an empty id did not rewrite the shown `t1` card. The unreadable cancel reply was still treated as a parsed result.
+
+Repair: cancel, undo, window choice, and verify now use `parseActionTask()`. The reply is accepted only when the HTTP status succeeded and the body has a non-empty `task_id` and `status`. Otherwise the repository returns null, the shown card stays, and completion is not invented. A later valid reply can still replace the card.
 
 ## AT-306 inspection kept
 
@@ -100,16 +103,16 @@ No product change for listening. Capture still cannot survive a hidden main wind
 
 Decision: do not add a notification action that stops listening. Listening cannot start while `MainActivity` is not visible, and any capture that began in the main window is cancelled as soon as that window hides. AT-306 was not marked verified. Device microphone evidence was not collected. Device evidence stays blocked.
 
-Files inspected this slice: `VayuRepository.kt`, `CommandViewModel.kt`, `ClientRecovery.kt`, `CommandScreen.kt`, `MainActivity.kt`, `CommandClientRecoveryTest.kt`, `ClientRecoveryTest.kt`.
+Files inspected this slice: `VayuRepository.kt`, `CommandViewModel.kt`, `MainActivity.kt`, `SessionRestoreTest.kt`, `FollowAndTaskRestoreTest.kt`.
 
 ## Tests
 
 Command: `android\gradlew.bat testDebugUnitTest --offline --rerun-tasks` in `C:\agent\worktrees\a-android-be14`
 
-- Result after this slice: **104 tests, 0 failures, 1 skipped** (`EnginePairingTest.liveEngine` without `VAYU_LIVE_LINK`)
-- Existing 102 tests preserved, including the expected liveEngine skip
+- Result after this slice: **119 tests, 0 failures, 1 skipped** (`EnginePairingTest.liveEngine` without `VAYU_LIVE_LINK`)
+- Existing 104 tests preserved, including the expected liveEngine skip
 - The existing 15 second follow-disconnect wait was not changed. `prolongedFollowDisconnectIsLabeledAndLaterUsesTheEngineResult` passed
-- New coverage this slice: a lost command reply keeps a previously shown completed card and does not invent completion; a successful retry of that same command drops the unverified stub
+- New coverage this slice: failed disconnect and unreadable replies for cancel, undo, window choice, and task check; failed audit reverse; 500 error bodies for cancel, verify, undo, and window choice; 401 cancel body still signs out; a completed verify body with no task id does not invent completion
 - AT-306 finding kept. No overlay Stop-listening action was added.
 
 Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and device were not re-probed.
@@ -122,4 +125,4 @@ Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and de
 
 ## Resume
 
-Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding: capture still ends in `MainActivity.onStop()`. Hardware-independent A3 repair on `cd96abe` drops the local unverified command stub after a later successful reply for that same command. Remaining work is device observation (A10) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime. Release stays **NOT READY**.
+Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding: capture still ends in `MainActivity.onStop()`. Hardware-independent A4 repair on `72b8ee6` rejects an unreadable cancel, undo, window choice, or verify reply so the shown card stays. Remaining work is device observation (A10) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime. Release stays **NOT READY**.
