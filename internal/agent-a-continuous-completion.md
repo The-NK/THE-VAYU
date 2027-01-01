@@ -234,6 +234,10 @@ Product `de36845f612ebf2956daadec9f3aaf9f076092df` labels missing native capabil
 
 Product `1ef8db7a3d26bd4150abcdcfef7e71ea47cba99f` queues speech by sentence, asks before device revoke, and documents the Android minimum. Session-state passed 86. Security-client passed 45. Android unit tests: 168/0/1. R27.01, R27.02, R27.03, R27.05, R27.06, R27.07, R32.09, R35.06, and R35.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R27.04, R27.08, and R27.09 stay `NOT_RUN`. Agent A: 1167 `NOT_RUN`, 211 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Orb states
+
+Product `3352b9c3a8cbe9328c8a7b563916f0135559b425` labels in-page orb states and quiets idle motion for reduced motion and a low battery. Session-state passed 87. Security-client passed 45. R11.02, R11.03, R11.06, R11.07, R11.08, and R11.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R11.01 and R11.05 stay `NOT_RUN`. Agent A: 1161 `NOT_RUN`, 217 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

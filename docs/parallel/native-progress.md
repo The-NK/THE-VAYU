@@ -307,6 +307,10 @@ Pause head `88a1f96` was confirmed. The rebuilt VM still reports firmware virtua
 
 Product head `c854c26bc2d1d5d8ddd2b382269887bd9fd5a0d4`. Mode changes wait for a safe boundary. Session-state passed 31. Security-client passed 45. Voice gates passed 58. Diamond passed, bundle `index-BGmcYfVg.js`. The ledger was not updated after this product commit. Agent A remains 1353 `NOT_RUN`, 25 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Cargo and Android unit tests were not rerun. The full pause record is `internal/agent-a-pause-checkpoint.md`.
 
+## Orb states
+
+Product head `3352b9c3a8cbe9328c8a7b563916f0135559b425` labels in-page orb states and stops the idle pulse for reduced motion or a low battery. Session-state passed 87. Security-client passed 45. R11.02, R11.03, R11.06, R11.07, R11.08, and R11.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R11.01 and R11.05 stay `NOT_RUN`. Agent A now has 1161 `NOT_RUN`, 217 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The native orb window and a physical microphone were not observed.
+
 ## Speech, revoke, and Android requirements
 
 Product head `1ef8db7a3d26bd4150abcdcfef7e71ea47cba99f` queues speech by sentence, stops playback, keeps text readable when muted or when no local voice exists, shows device last-seen state, and asks before revoke. The quick start records minSdk 26 and targetSdk 35. Session-state passed 86. Security-client passed 45. Android unit tests: 168/0/1. R27.01, R27.02, R27.03, R27.05, R27.06, R27.07, R32.09, R35.06, and R35.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R27.04, R27.08, and R27.09 stay `NOT_RUN`. Agent A now has 1167 `NOT_RUN`, 211 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Audible playback and a phone install were not observed.

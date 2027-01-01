@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `3352b9c3a8cbe9328c8a7b563916f0135559b425`. The in-page orb labels waiting, applying, speaking, paused, completed, offline, and failed. Idle motion is a slow pulse and stops for reduced motion or a low battery. Session-state passed 87. Security-client passed 45. R11.01 and R11.05 stay `NOT_RUN`. Agent A now has 1161 `NOT_RUN`, 217 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `1ef8db7a3d26bd4150abcdcfef7e71ea47cba99f`. Speech is queued by sentence, Stop cancels playback, mute and a missing voice leave the text readable, device revoke asks first, and the quick start records the Android minimum. Session-state passed 86. Security-client passed 45. Android unit tests: 168/0/1. R27.04, R27.08, and R27.09 stay `NOT_RUN`. Agent A now has 1167 `NOT_RUN`, 211 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

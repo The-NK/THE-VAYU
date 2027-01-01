@@ -41,6 +41,7 @@ Product checkpoint: `df464054d6836ecc3e4c5a64d447f00c323204a0`.
 Product checkpoint: `1b6f429343b3883017d37be171400e178f25f676`.
 Product checkpoint: `de36845f612ebf2956daadec9f3aaf9f076092df`.
 Product checkpoint: `1ef8db7a3d26bd4150abcdcfef7e71ea47cba99f`.
+Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 
 ## Done on this pass
 
@@ -106,12 +107,13 @@ Product checkpoint: `1ef8db7a3d26bd4150abcdcfef7e71ea47cba99f`.
 | Speech output | R27.01, R27.02, R27.03, R27.05, R27.06, R27.07 | IMPLEMENTED_NOT_VERIFIED from session-state. R27.04, R27.08, and R27.09 stay NOT_RUN. Audible playback was not measured. |
 | Device last seen and revoke | R35.06, R35.08 | IMPLEMENTED_NOT_VERIFIED from session-state. No phone completed pairing. |
 | Android requirements | R32.09 | IMPLEMENTED_NOT_VERIFIED from the quick start and build files. No phone install. |
+| Orb states | R11.02, R11.03, R11.06, R11.07, R11.08, R11.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R11.01 and R11.05 stay NOT_RUN. Native orb window was not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | Next Agent A lead family that does not need hardware | Speech, device revoke, and Android requirement notes are checked. Hardware speech timing stays open. | Browser or unit |
+| 1 | Remaining executable rows | Next Agent A lead family that does not need hardware | In-page orb states are checked. Transcribing and microphone signal stay open. | Browser or unit |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
