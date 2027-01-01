@@ -378,6 +378,9 @@ export interface Copy {
   taskEdit: string;
   taskCorrect: string;
   taskCorrectNotice: string;
+  taskBlockedPlain: string;
+  taskBlockedAlternative: string;
+  taskAskInstead: string;
   taskSteps: string;
   taskPutWindowsBack: string;
   taskUndo: string;
@@ -1119,6 +1122,9 @@ const en: Copy = {
   taskEdit: "Edit",
   taskCorrect: "Correct request",
   taskCorrectNotice: "Correct the request. The earlier task stays in history.",
+  taskBlockedPlain: "This action was blocked and did not run.",
+  taskBlockedAlternative: "You can ask for a read-only answer instead.",
+  taskAskInstead: "Ask instead",
   taskSteps: "Steps ({count})",
   taskPutWindowsBack: "Put windows back",
   taskUndo: "Undo",
@@ -1862,6 +1868,9 @@ const enXA: Copy = {
   taskEdit: "[Èdît]",
   taskCorrect: "[Cörrèct rèqüèst]",
   taskCorrectNotice: "[Cörrèct thè rèqüèst. Thè èàrlîèr tàsk stàýs în hîstörý.]",
+  taskBlockedPlain: "[Thîs àctîön wàs blöckèd ànd dîd nöt rün.]",
+  taskBlockedAlternative: "[Ýöü càn àsk för à rèàd-önlý ànswèr înstèàd.]",
+  taskAskInstead: "[Àsk înstèàd]",
   taskSteps: "[Stèps ({count})]",
   taskPutWindowsBack: "[Püt wîndöws bàck]",
   taskUndo: "[Ündö]",
@@ -2601,6 +2610,9 @@ const arXA: Copy = {
   taskEdit: "تعديل",
   taskCorrect: "صحّح الطلب",
   taskCorrectNotice: "صحّح الطلب. تبقى المهمة السابقة في السجل.",
+  taskBlockedPlain: "حُظر هذا الإجراء ولم يُنفَّذ.",
+  taskBlockedAlternative: "يمكنك طلب إجابة للقراءة فقط بدلًا من ذلك.",
+  taskAskInstead: "اسأل بدلًا من ذلك",
   taskSteps: "الخطوات ({count})",
   taskPutWindowsBack: "أعد النوافذ",
   taskUndo: "تراجع",

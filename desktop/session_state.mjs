@@ -4771,6 +4771,32 @@ const cases = {
     await t.context.close();
   },
 
+  async "a blocked action explains itself and offers a read-only ask"() {
+    const t = await open({
+      a: [task("blocked-pay", "blocked", {
+        normalized_input: "pay the invoice",
+        summary: "Payment was blocked.",
+        block_category: "payments",
+        steps: [{
+          step_id: "s1",
+          proposal: { action_type: "pay", summary: "Pay the invoice" },
+          decision: { verdict: "hard_block", risk_level: "high", reason: "Payments stay blocked.", rule_id: "pay-block" },
+          status: "skipped",
+        }],
+      })],
+    });
+    await t.signIn("a");
+    const card = t.page.locator("article.task-card").filter({ hasText: "pay the invoice" });
+    await card.getByText("This action was blocked and did not run.", { exact: true }).waitFor();
+    await card.getByText("Payments stay blocked.", { exact: true }).waitFor();
+    await card.getByText("You can ask for a read-only answer instead.", { exact: true }).waitFor();
+    await card.getByRole("button", { name: "Ask instead", exact: true }).click();
+    await t.page.getByText("Ask mode: strictly read-only.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "pay the invoice");
+    assert.equal(t.state.sent.some((item) => item[0] === "execute"), false);
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");

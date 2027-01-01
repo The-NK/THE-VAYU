@@ -1812,6 +1812,12 @@ export function App() {
                     notice(copy.taskCorrectNotice);
                     field.current?.focus();
                   }}
+                  onAskInstead={(txt) => {
+                    chooseMode("ask");
+                    setInput(txt);
+                    preview("");
+                    field.current?.focus();
+                  }}
                   onRetry={(txt, taskMode) => {
                     setInput(txt);
                     submit(txt, taskMode);

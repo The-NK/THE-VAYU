@@ -31,6 +31,7 @@ interface Props {
   onSpeak: (text: string) => void;
   onEditDraft: (text: string) => void;
   onCorrect: (text: string) => void;
+  onAskInstead: (text: string) => void;
   onRetry: (text: string, mode: "ask" | "plan" | "agent" | "research") => void;
   onBranch: (text: string) => void;
   onApprove: (task: TaskSession) => void;
@@ -116,6 +117,7 @@ export function TaskCard({
   onSpeak,
   onEditDraft,
   onCorrect,
+  onAskInstead,
   onRetry,
   onBranch,
   onApprove,
@@ -200,6 +202,18 @@ export function TaskCard({
 
       {task.status === "completed" && unfinished && (
         <p role="status">{copy.taskNotComplete}</p>
+      )}
+      {task.status === "blocked" && (
+        <div className="review-box" role="status">
+          <p>{copy.taskBlockedPlain}</p>
+          {task.steps.find((step) => step.decision?.reason)?.decision?.reason && (
+            <p>{task.steps.find((step) => step.decision?.reason)?.decision?.reason}</p>
+          )}
+          <p>{copy.taskBlockedAlternative}</p>
+          <button type="button" onClick={() => onAskInstead(task.normalized_input)}>
+            {copy.taskAskInstead}
+          </button>
+        </div>
       )}
 
       <section aria-label={copy.taskUserText}>
