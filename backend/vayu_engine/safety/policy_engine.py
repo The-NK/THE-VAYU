@@ -297,6 +297,8 @@ CONFIRM_DESTRUCTIVE_ACTIONS: frozenset[str] = frozenset(
     }
 )
 
+CONFIRM_CALENDAR_ACTIONS: frozenset[str] = frozenset({"create_event"})
+
 CONFIRM_SHARED_EXTERNAL_ACTIONS: frozenset[str] = frozenset(
     {
         "share_file",
@@ -495,7 +497,18 @@ class PolicyEngine:
                 rule_id="CONFIRM_DESKTOP_INPUT",
             )
 
-        # --- 2B. Confirmation Gate: Deleting or overwriting user data ---
+        # --- 2B. Confirmation Gate: Calendar drafts stay unwritten until approval ---
+        if action in CONFIRM_CALENDAR_ACTIONS:
+            return PolicyDecision(
+                verdict=PolicyVerdict.REQUIRE_CONFIRMATION,
+                risk_level=RiskLevel.MEDIUM,
+                reason="Calendar writes stay drafts until you approve the exact title and time.",
+                confirmation_prompt=f"Confirm calendar draft: {proposal.summary}",
+                requires_reversibility=True,
+                rule_id="CONFIRM_CALENDAR_DRAFT",
+            )
+
+        # --- 2C. Confirmation Gate: Deleting or overwriting user data ---
         if action in CONFIRM_DESTRUCTIVE_ACTIONS:
             return PolicyDecision(
                 verdict=PolicyVerdict.REQUIRE_CONFIRMATION,
@@ -509,7 +522,7 @@ class PolicyEngine:
                 rule_id="CONFIRM_DATA_MUTATION",
             )
 
-        # --- 2C. Confirmation Gate: Shared or external resource mutations ---
+        # --- 2D. Confirmation Gate: Shared or external resource mutations ---
         if proposal.is_shared_or_external or action in CONFIRM_SHARED_EXTERNAL_ACTIONS:
             return PolicyDecision(
                 verdict=PolicyVerdict.REQUIRE_CONFIRMATION,
@@ -520,7 +533,7 @@ class PolicyEngine:
                 rule_id="CONFIRM_SHARED_EXTERNAL",
             )
 
-        # --- 2D. Confirmation Gate: High-volume operations ---
+        # --- 2E. Confirmation Gate: High-volume operations ---
         if proposal.item_count >= self.batch_confirmation_threshold:
             return PolicyDecision(
                 verdict=PolicyVerdict.REQUIRE_CONFIRMATION,

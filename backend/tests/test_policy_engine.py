@@ -141,6 +141,15 @@ def test_confirmation_gates_for_messaging_deletion_shared_and_batch() -> None:
     )
     assert shared.verdict == PolicyVerdict.REQUIRE_CONFIRMATION
 
+    personal_event = engine.evaluate(
+        ActionProposal(
+            action_type="create_event",
+            target_app="Calendar",
+            summary="Personal focus block at 2pm",
+        )
+    )
+    assert personal_event.verdict == PolicyVerdict.REQUIRE_CONFIRMATION
+
     batch = engine.evaluate(
         ActionProposal(
             action_type="organize_files",
@@ -155,9 +164,9 @@ def test_allows_safe_low_impact_actions() -> None:
     engine = PolicyEngine()
     decision = engine.evaluate(
         ActionProposal(
-            action_type="create_event",
+            action_type="list_events",
             target_app="Calendar",
-            summary="Personal focus block at 2pm",
+            summary="List calendar events",
         )
     )
     assert decision.verdict == PolicyVerdict.ALLOW

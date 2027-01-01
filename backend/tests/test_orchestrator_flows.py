@@ -64,10 +64,15 @@ def test_follow_up_command_updates_channel_in_same_context(tmp_path: Path) -> No
 
 def test_calendar_creation_and_audit_reversal(tmp_path: Path) -> None:
     rt = _make_runtime(tmp_path)
-    task = rt.orchestrator.submit_command(
+    drafted = rt.orchestrator.submit_command(
         text="Schedule Focus Deep Work at 14:00",
         session_id="cal1",
         device="desktop",
+    )
+    assert drafted.status == TaskStatus.AWAITING_CONFIRMATION
+    assert len(rt.tools.calendar_events) == 0
+    task = rt.orchestrator.resolve_confirmation(
+        task_id=drafted.task_id, approved=True, device="desktop"
     )
     assert task.status == TaskStatus.COMPLETED
     assert len(rt.tools.calendar_events) == 1
