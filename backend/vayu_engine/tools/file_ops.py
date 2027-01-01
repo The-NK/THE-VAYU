@@ -58,7 +58,7 @@ _SENSITIVE_NAME_PATTERNS = (
 
 def _is_sensitive_rel(rel_posix: str) -> bool:
     parts = PurePosixPath(rel_posix).parts
-    if any(p.casefold() in {".git", ".ssh", ".aws", ".gnupg", ".vayu_stage"} for p in parts):
+    if any(p.casefold() in {".git", ".ssh", ".aws", ".gnupg", ".vayu_stage", ".vayu_batches"} for p in parts):
         return True
     name = parts[-1].lower() if parts else ""
     return any(fnmatch.fnmatch(name, pat) for pat in _SENSITIVE_NAME_PATTERNS)
@@ -189,7 +189,7 @@ def list_authorized_files(
         dirnames[:] = sorted(
             d
             for d in dirnames
-            if d.casefold() not in {".git", ".ssh", ".aws", ".gnupg", ".vayu_stage"}
+            if d.casefold() not in {".git", ".ssh", ".aws", ".gnupg", ".vayu_stage", ".vayu_batches"}
         )
         for fname in sorted(filenames):
             full = Path(dirpath) / fname
@@ -736,6 +736,7 @@ class BulkFileOperationManager:
             }
             with self._lock:
                 self._batches[batch_id] = batch
+            self._save_batch(base, batch)
 
             return {
                 "batch_id": batch_id,
@@ -748,47 +749,155 @@ class BulkFileOperationManager:
                 "executed_at": batch["executed_at"],
             }
 
-    def rollback_bulk(
+    def _checked_batch_id(self, batch_id: str) -> str:
+        if not batch_id or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" for ch in batch_id):
+            raise KeyError("batch_not_found")
+        return batch_id
+
+    def _batch_path(self, root: Path, batch_id: str) -> Path:
+        folder = root / ".vayu_batches"
+        folder.mkdir(mode=0o700, exist_ok=True)
+        return folder / f"{self._checked_batch_id(batch_id)}.enc"
+
+    def _save_batch(self, root: Path, batch: dict[str, Any]) -> None:
+        path = self._batch_path(root, batch["batch_id"])
+        path.write_bytes(self._cipher.encrypt(json.dumps(batch).encode("utf-8")))
+
+    def _load_batch(self, root: Path, batch_id: str) -> dict[str, Any] | None:
+        batch_id = self._checked_batch_id(batch_id)
+        with self._lock:
+            cached = self._batches.get(batch_id)
+        if cached is not None:
+            return cached
+        path = root / ".vayu_batches" / f"{batch_id}.enc"
+        if not path.is_file():
+            return None
+        try:
+            batch = json.loads(self._cipher.decrypt(path.read_bytes()).decode("utf-8"))
+        except (InvalidToken, UnicodeDecodeError, json.JSONDecodeError, OSError):
+            return None
+        if not isinstance(batch, dict) or batch.get("batch_id") != batch_id:
+            return None
+        with self._lock:
+            self._batches[batch_id] = batch
+        return batch
+
+    def preview_rollback(
         self,
         root: Path,
         *,
         account_id: str,
         batch_id: str,
     ) -> dict[str, Any]:
+        base = root.resolve()
+        batch = self._load_batch(base, batch_id)
+        if not batch or batch["account_id"] != account_id:
+            raise KeyError("batch_not_found")
+        if str(base) != batch["root"]:
+            raise FileSecurityError("authorized_root_mismatch")
+        if batch["rolled_back"]:
+            raise FileOperationError("batch_already_rolled_back")
+        compatible, conflicts = self._classify_rollback(base, batch)
+        return {
+            "batch_id": batch_id,
+            "dispatched": False,
+            "mutated": False,
+            "compatible": [{"source": src, "destination": dst} for src, dst in compatible],
+            "conflicts": conflicts,
+            "explanation": "Preview only. Compatible files can return. Conflicting edits stay.",
+        }
+
+    def _classify_rollback(
+        self, base: Path, batch: dict[str, Any]
+    ) -> tuple[list[tuple[str, str]], list[dict[str, Any]]]:
+        pending = list(batch.get("pending_pairs") or batch["pairs"])
+        reverse_pairs = [(dst, src) for src, dst in reversed(pending)]
+        intact: list[tuple[str, str]] = []
+        conflicts: list[dict[str, Any]] = []
+        digests = batch.get("digests") or {}
+        for cur_src, orig_dst in reverse_pairs:
+            cur_abs = _resolve_in_jail(base, cur_src)
+            if not cur_abs.exists() or not cur_abs.is_file():
+                conflicts.append({"path": cur_src, "reason": "rollback_source_missing"})
+                continue
+            expected = digests.get(cur_src)
+            if expected is None or _digest(cur_abs) != expected:
+                conflicts.append({"path": cur_src, "reason": "rollback_source_changed"})
+                continue
+            intact.append((cur_src, orig_dst))
+        # A destination may stay occupied only when that occupant is itself returning.
+        sources = {src for src, _dst in intact}
+        compatible: list[tuple[str, str]] = []
+        for cur_src, orig_dst in intact:
+            orig_abs = _resolve_in_jail(base, orig_dst)
+            if orig_abs.exists() and orig_dst not in sources:
+                conflicts.append({"path": orig_dst, "reason": "rollback_destination_collision"})
+                continue
+            compatible.append((cur_src, orig_dst))
+        return compatible, conflicts
+
+    def _closed_rollback_slice(
+        self, base: Path, compatible: list[tuple[str, str]], max_operations: int | None
+    ) -> list[tuple[str, str]]:
+        if max_operations is None:
+            return compatible
+        chosen: list[tuple[str, str]] = []
+        for pair in compatible:
+            if len(chosen) >= max_operations:
+                break
+            trial = [*chosen, pair]
+            sources = {src for src, _dst in trial}
+            if all(
+                not _resolve_in_jail(base, dst).exists() or dst in sources for _src, dst in trial
+            ):
+                chosen = trial
+            else:
+                break
+        return chosen
+
+    def rollback_bulk(
+        self,
+        root: Path,
+        *,
+        account_id: str,
+        batch_id: str,
+        max_operations: int | None = None,
+    ) -> dict[str, Any]:
+        base = root.resolve()
+        batch = self._load_batch(base, batch_id)
+        if not batch or batch["account_id"] != account_id:
+            raise KeyError("batch_not_found")
+        if batch["rolled_back"]:
+            raise FileOperationError("batch_already_rolled_back")
+        if str(base) != batch["root"]:
+            raise FileSecurityError("authorized_root_mismatch")
+
+        compatible, conflicts = self._classify_rollback(base, batch)
+        compatible = self._closed_rollback_slice(base, compatible, max_operations)
+        if not compatible and conflicts:
+            raise FileOperationError(conflicts[0]["reason"])
+        cleanup = None
+        if compatible:
+            cleanup = self._run_two_phase_moves(base, compatible, account_id, batch["digests"])
+            remember_file_moves(base, compatible)
+        restored = {(src, dst) for src, dst in compatible}
+        pending = []
+        for src, dst in batch.get("pending_pairs") or batch["pairs"]:
+            if (dst, src) not in restored:
+                pending.append((src, dst))
+        batch["pending_pairs"] = pending
+        batch["rolled_back"] = not pending
         with self._lock:
-            batch = self._batches.get(batch_id)
-            if not batch or batch["account_id"] != account_id:
-                raise KeyError("batch_not_found")
-            if batch["rolled_back"]:
-                raise FileOperationError("batch_already_rolled_back")
-            pairs = list(batch["pairs"])
-
-            base = root.resolve()
-            if str(base) != batch["root"]:
-                raise FileSecurityError("authorized_root_mismatch")
-
-            reverse_pairs = [(dst, src) for src, dst in reversed(pairs)]
-            dst_set = {s for s, _d in reverse_pairs}
-            for cur_src, orig_dst in reverse_pairs:
-                cur_abs = _resolve_in_jail(base, cur_src)
-                orig_abs = _resolve_in_jail(base, orig_dst)
-                if not cur_abs.exists():
-                    raise FileOperationError(f"rollback_source_missing:{cur_src}")
-                if not cur_abs.is_file() or _digest(cur_abs) != batch["digests"][cur_src]:
-                    raise FileOperationError("rollback_source_changed")
-                if orig_abs.exists() and orig_dst not in dst_set:
-                    raise FileOperationError(f"rollback_destination_collision:{orig_dst}")
-
-            cleanup = self._run_two_phase_moves(base, reverse_pairs, account_id, batch["digests"])
-            remember_file_moves(base, reverse_pairs)
-            with self._lock:
-                batch["rolled_back"] = True
-
-            return {
-                "batch_id": batch_id,
-                "status": "rolled_back",
-                "restored_count": len(reverse_pairs),
-                "cleanup_pending": cleanup,
-                "operations": [{"source": s, "destination": d} for s, d in reverse_pairs],
-                "rolled_back_at": datetime.now(UTC).isoformat(),
-            }
+            self._batches[batch_id] = batch
+        self._save_batch(base, batch)
+        status = "rolled_back" if batch["rolled_back"] else "partial"
+        return {
+            "batch_id": batch_id,
+            "status": status,
+            "restored_count": len(compatible),
+            "pending_count": len(pending),
+            "conflicts": conflicts,
+            "cleanup_pending": cleanup,
+            "operations": [{"source": s, "destination": d} for s, d in compatible],
+            "rolled_back_at": datetime.now(UTC).isoformat(),
+        }

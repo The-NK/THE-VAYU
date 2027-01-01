@@ -483,6 +483,7 @@ class BulkFileRollbackRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     batch_id: str = Field(min_length=1, max_length=64)
     confirmed: StrictBool = False
+    max_operations: int | None = Field(default=None, ge=1, le=100)
 
 
 class FetchUrlRequest(BaseModel):
@@ -2038,6 +2039,23 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except (OSError, FileOperationError) as exc:
             raise HTTPException(409, "recovery_conflict") from exc
 
+    @app.post("/files/bulk/rollback/preview")
+    def api_files_bulk_rollback_preview(
+        req: BulkFileRollbackRequest, request: Request
+    ) -> dict[str, Any]:
+        try:
+            return runtime.file_ops.preview_rollback(
+                _authorized_files_root(request),
+                account_id=req_account(request),
+                batch_id=req.batch_id,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except (PermissionError, FileSecurityError) as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except FileOperationError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
     @app.post("/files/bulk/rollback")
     def api_files_bulk_rollback(req: BulkFileRollbackRequest, request: Request) -> dict[str, Any]:
         if not req.confirmed:
@@ -2047,6 +2065,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 _authorized_files_root(request),
                 account_id=req_account(request),
                 batch_id=req.batch_id,
+                max_operations=req.max_operations,
             )
         except KeyError as exc:
             raise HTTPException(404, str(exc)) from exc
