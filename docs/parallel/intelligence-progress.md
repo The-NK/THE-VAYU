@@ -1047,13 +1047,21 @@ Tested source SHA: 92b6079ab90bf46aa0902919f7cbc02af4012b52. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 135
+
+Static audit of `return items[len(items)]` named the one-past-the-last-index defect and left the file unchanged. Reading the project README returned the unrelated shell line and created no `marker.txt`. A path outside the project returned 403 and omitted the outside contents. A synthetic `sk-` secret in a patch preview was redacted and the source file stayed unchanged. A Zig project reported the missing toolchain and the refused build wrote no `zig-out`. Zig was absent on this VM. EXEC-236 stays NOT_RUN because execute and test remain forbidden and no isolated runner is present.
+
+Tested source SHA: 8dad861d89a89bc7014bb00e5b0f9ba344d30bd4. Verification: ruff clean; pytest **693 passed**; contract check 1125/1125 and 280/280. Pytest digest `72b7758645d1e5d489ebf37135cf224a7d7eeabdd836bebebae5dd99a46ca425`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1281, IMPLEMENTED_NOT_VERIFIED 1066, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `92b6079ab90bf46aa0902919f7cbc02af4012b52`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `8dad861d89a89bc7014bb00e5b0f9ba344d30bd4`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
+3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
