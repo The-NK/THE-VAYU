@@ -290,6 +290,10 @@ Product `9078a43b222f13f0e4a6fc777ec5907b3cadf4a5` shows research claims and ref
 
 Product `2e1cda5eb01e5a5adecca65b94298b94a2b29cf7` shows the searched query and provider kinds. Session-state passed 102. Security-client passed 45. R83.04, R83.05, R83.06, and R83.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R83.08 stays `NOT_RUN`. Agent A: 1115 `NOT_RUN`, 263 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Stop, polling, and bounded activity
+
+Product `c2191c65d6ab93b677239b8e3481e3a24920fc06` bounds activity and checks stop, poll, and slow loading. Session-state passed 104. Security-client passed 45. R44.04, R44.05, R44.06, and R44.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R44.01, R44.03, R44.08, and R44.09 stay `NOT_RUN`. Agent A: 1111 `NOT_RUN`, 267 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
