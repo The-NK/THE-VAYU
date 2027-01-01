@@ -4433,6 +4433,40 @@ const cases = {
     await t.context.close();
   },
 
+  async "palette search, highlight, and result open stay safe"() {
+    const t = await open({ a: [task("open-me", "completed", { normalized_input: "open me", summary: "Opened result text" })] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const card = t.page.locator("article.task-card").filter({ hasText: "open me" });
+    await card.getByRole("button", { name: "Open answer", exact: true }).click();
+    await card.getByLabel("Opened answer", { exact: true }).getByText("Opened result text", { exact: true }).waitFor();
+    await card.getByRole("button", { name: "Copy summary", exact: true }).waitFor();
+    await card.getByRole("button", { name: "Reuse answer", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "Opened result text");
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    const palette = t.page.getByRole("dialog", { name: "Command palette" });
+    await palette.getByRole("searchbox").fill("Settings");
+    await palette.getByRole("option").filter({ hasText: "Go to Settings" }).waitFor();
+    assert.equal(await palette.getByText("Owner AI Vault", { exact: false }).count(), 0);
+    assert.equal(await palette.getByText("API secret", { exact: false }).count(), 0);
+    await palette.getByRole("searchbox").fill("Open an app");
+    const launch = palette.getByRole("option").filter({ hasText: "Open an app on your PC" });
+    await launch.waitFor();
+    assert.equal(await launch.isDisabled(), true);
+    assert.match(await launch.innerText(), /unavailable|Windows|PC control|permission/i);
+    await palette.getByRole("searchbox").fill("Go to Memory");
+    await t.page.keyboard.press("ArrowDown");
+    await t.page.keyboard.press("Escape");
+    await palette.waitFor({ state: "hidden" });
+    await t.page.getByRole("heading", { name: "What’s on your mind?", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    await t.page.getByRole("dialog", { name: "Command palette" }).getByRole("searchbox").fill("Go to Memory");
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("heading", { name: "Encrypted Memory", exact: true }).waitFor();
+    await t.context.close();
+  },
+
   async "local storage keeps settings and not audio, transcripts, or contacts"() {
     const t = await open({ a: [] });
     t.state.permissions = [

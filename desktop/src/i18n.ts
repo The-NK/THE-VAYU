@@ -633,6 +633,8 @@ export interface Copy {
   filterTasksByDevice: string;
   filterAllDevices: string;
   taskReuseAnswer: string;
+  taskOpenAnswer: string;
+  taskOpenedAnswer: string;
   feedbackLabel: string;
   feedbackUnclear: string;
   feedbackWrong: string;
@@ -1354,6 +1356,8 @@ const en: Copy = {
   filterTasksByDevice: "Filter tasks by device",
   filterAllDevices: "All devices",
   taskReuseAnswer: "Reuse answer",
+  taskOpenAnswer: "Open answer",
+  taskOpenedAnswer: "Opened answer",
   feedbackLabel: "What went wrong?",
   feedbackUnclear: "Unclear",
   feedbackWrong: "Wrong result",
@@ -2077,6 +2081,8 @@ const enXA: Copy = {
   filterTasksByDevice: "[Fîltèr tàsks bý dèvîcè]",
   filterAllDevices: "[Àll dèvîcès]",
   taskReuseAnswer: "[Rèüsè ànswèr]",
+  taskOpenAnswer: "[Öpèn ànswèr]",
+  taskOpenedAnswer: "[Öpènèd ànswèr]",
   feedbackLabel: "[Whàt wènt wröng?]",
   feedbackUnclear: "[Ünclèàr]",
   feedbackWrong: "[Wröng rèsült]",
@@ -2796,6 +2802,8 @@ const arXA: Copy = {
   filterTasksByDevice: "تصفية المهام حسب الجهاز",
   filterAllDevices: "كل الأجهزة",
   taskReuseAnswer: "أعد استخدام الإجابة",
+  taskOpenAnswer: "افتح الإجابة",
+  taskOpenedAnswer: "الإجابة المفتوحة",
   feedbackLabel: "ما الذي حدث خطأ؟",
   feedbackUnclear: "غير واضح",
   feedbackWrong: "نتيجة خاطئة",

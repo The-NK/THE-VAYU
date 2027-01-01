@@ -134,6 +134,7 @@ export function TaskCard({
   );
   const [copied, setCopied] = useState(false);
   const [transcript, setTranscript] = useState("");
+  const [opened, setOpened] = useState(false);
   const citations = readableTaskCitations(task, copy.taskLinkBlocked);
 
   const isMessage = task.steps.some(
@@ -495,9 +496,17 @@ export function TaskCard({
           <Volume2 aria-hidden="true" />
         </button>
         {task.status === "completed" && (
-          <button type="button" onClick={() => onReuseAnswer(safeText(task.summary, copy.taskSecretHidden))}>
-            {copy.taskReuseAnswer}
-          </button>
+          <>
+            <button type="button" onClick={() => setOpened(true)}>{copy.taskOpenAnswer}</button>
+            <button type="button" onClick={() => onReuseAnswer(safeText(task.summary, copy.taskSecretHidden))}>
+              {copy.taskReuseAnswer}
+            </button>
+          </>
+        )}
+        {opened && (
+          <section aria-label={copy.taskOpenedAnswer}>
+            <p>{safeText(task.summary, copy.taskSecretHidden)}</p>
+          </section>
         )}
         <button
           type="button"
