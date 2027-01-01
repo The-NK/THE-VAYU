@@ -78,4 +78,10 @@ Evidence head `bbc3eb2fb1502ae15f202a4f545b80511fa277b3` checked Enter submit, S
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are workspace discoverability, example commands, and settings escape paths.
+## Workspace, examples, and settings escape
+
+Product `d3dd413ba2d15cb96a5ba8768037e96b1ffd4a8a` adds a settings path and Back controls, keeps an incomplete vault read visible, and keeps a non-list app read from blanking Permissions. Session-state passed 50. Security-client passed 45. Security-native passed 5. R06.01, R06.02, R06.03, R06.07, R06.08, R06.09, and R07.01 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1318 `NOT_RUN`, 60 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are labeled icons, multiline input, and draft storage.
