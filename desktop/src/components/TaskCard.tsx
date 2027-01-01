@@ -53,6 +53,11 @@ function safePayload(parameters?: Record<string, unknown>) {
   return visible.map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`).join(", ");
 }
 
+function safeText(value: string | null | undefined, hidden: string) {
+  if (!value) return "";
+  return value.replace(/\b(password|secret|token|credential|api[_-]?key)\s*[:=]\s*\S+/gi, `$1=${hidden}`);
+}
+
 export function TaskCard({
   task,
   isLatest,
@@ -116,7 +121,7 @@ export function TaskCard({
           <time dateTime={task.updated_at}>{formatLocalTime(task.updated_at, locale)}</time>
         )}
         {typeof task.elapsed_ms === "number" && (
-          <small>{task.elapsed_ms.toFixed(1)} ms</small>
+          <small>{fillCopy(copy.taskElapsed, { ms: task.elapsed_ms.toFixed(1) })}</small>
         )}
         <span className="grow" />
         <small className="status-label">{taskStatusLabel(copy, shownStatus)}</small>
@@ -132,7 +137,7 @@ export function TaskCard({
       </section>
       <section aria-label={copy.taskAssistantOutput}>
         <small>{copy.taskAssistantOutput}</small>
-        <p>{task.summary}</p>
+        <p>{safeText(task.summary, copy.taskSecretHidden)}</p>
       </section>
       {task.steps.length > 0 && (
         <section aria-label={copy.taskToolResults}>
@@ -144,7 +149,7 @@ export function TaskCard({
                 {" · "}
                 <span>{stepStatusLabel(copy, s.status)}</span>
                 {" · "}
-                {s.result_summary || copy.taskNoToolResult}
+                {safeText(s.result_summary, copy.taskSecretHidden) || copy.taskNoToolResult}
                 <small className="mono">{s.step_id}</small>
               </li>
             ))}
@@ -342,7 +347,7 @@ export function TaskCard({
               <li key={s.step_id}>
                 <span className="step-status">{stepStatusLabel(copy, s.status)}</span>{" "}
                 <strong>{s.proposal?.action_type || copy.taskNoToolResult}</strong> —{" "}
-                {s.result_summary || s.proposal?.summary || copy.taskNoToolResult}
+                {safeText(s.result_summary || s.proposal?.summary, copy.taskSecretHidden) || copy.taskNoToolResult}
                 <div className="vayu-muted">
                   {fillCopy(copy.taskRuleRisk, {
                     rule: s.decision?.rule_id || "",
@@ -360,7 +365,7 @@ export function TaskCard({
         <button
           type="button"
           aria-label={copy.taskReadAloud}
-          onClick={() => onSpeak(task.summary)}
+          onClick={() => onSpeak(safeText(task.summary, copy.taskSecretHidden))}
         >
           <Volume2 aria-hidden="true" />
         </button>
@@ -368,7 +373,7 @@ export function TaskCard({
           type="button"
           aria-label={copy.taskCopySummary}
           onClick={() => {
-            navigator.clipboard?.writeText(task.summary).catch(() => {});
+            navigator.clipboard?.writeText(safeText(task.summary, copy.taskSecretHidden)).catch(() => {});
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}

@@ -1622,6 +1622,38 @@ const cases = {
     await t.context.close();
   },
 
+  async "elapsed time, hidden secrets, and step details stay distinct"() {
+    const t = await open({
+      a: [task("tsk_elapsed", "completed", {
+        normalized_input: "save the note",
+        summary: "Saved the note. token=super-secret-value",
+        elapsed_ms: 42.5,
+        steps: [{
+          step_id: "stp_save",
+          status: "completed",
+          proposal: { action_type: "create_note", summary: "Save the note", parameters: { title: "Visit", token: "super-secret-value" } },
+          decision: { verdict: "allow", risk_level: "low", reason: "Saved.", rule_id: "rule-save" },
+          result_summary: "Saved. password=hunter2",
+        }],
+      })],
+    });
+    await t.signIn("a");
+    const card = t.page.locator("article.task-card").filter({ hasText: "save the note" });
+    await card.getByText("Elapsed 42.5 ms", { exact: true }).waitFor();
+    assert.equal(await card.getByText("estimate", { exact: false }).count(), 0);
+    await card.getByText("Saved the note. token=[hidden]", { exact: true }).waitFor();
+    await card.getByText("Saved. password=[hidden]", { exact: false }).waitFor();
+    assert.equal(await card.getByText("super-secret-value", { exact: false }).count(), 0);
+    assert.equal(await card.getByText("hunter2", { exact: false }).count(), 0);
+    const details = card.getByRole("button", { name: "Steps (1)", exact: true });
+    if (await details.getAttribute("aria-expanded") === "true") await details.click();
+    assert.equal(await card.getByText("Rule: rule-save", { exact: false }).count(), 0);
+    await details.click();
+    await card.getByText("Rule: rule-save", { exact: false }).waitFor();
+    await card.getByText("Saved. password=[hidden]", { exact: false }).first().waitFor();
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
