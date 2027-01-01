@@ -4193,14 +4193,16 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return runtime.providers.status_snapshot()
 
     @app.post("/providers/route")
-    def providers_route(req: TaskRouteRequest) -> dict[str, Any]:
-        return runtime.providers.route_task(
+    def providers_route(req: TaskRouteRequest, request: Request) -> dict[str, Any]:
+        routed = runtime.providers.route_task(
             text=req.text,
             require_vision=req.require_vision,
             require_tools=req.require_tools,
             critical=req.critical,
             feature=req.feature,
         )
+        routed["request_id"] = getattr(request.state, "request_id", "")
+        return routed
 
     @app.post("/providers/stage")
     def providers_stage_begin(req: ProviderStageRequest, request: Request) -> dict[str, Any]:
@@ -5060,6 +5062,23 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             )
         if scoped_key:
             seen[scoped_key] = task.task_id
+        request_id = getattr(request.state, "request_id", "")
+        task.context_snapshot = dict(task.context_snapshot)
+        task.context_snapshot["request_id"] = request_id
+        runtime.audit.record(
+            session_id=task.session_id,
+            device=task.active_device,
+            account_id=acct,
+            action_type="command.lifecycle",
+            summary="Command lifecycle recorded",
+            verdict=PolicyVerdict.ALLOW,
+            risk_level=RiskLevel.LOW,
+            rule_id="command.lifecycle",
+            outcome=AuditOutcome.EXECUTED,
+            reason=task.status.value,
+            metadata={"request_id": request_id, "task_id": task.task_id, "status": task.status.value},
+            persist_metadata=True,
+        )
         persist_state()
         emit_event(
             "task.updated",
