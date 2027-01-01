@@ -23,6 +23,8 @@ def sanitize_spreadsheet_cell(value: Any) -> str:
     """Neutralize spreadsheet formula injection (CSV/XLSX) by prefixing active leads."""
     text = "" if value is None else str(value)
     if text and text[0] in _FORMULA_PREFIXES:
+        if text[0] == "-" and re.fullmatch(r"-?\d+(?:\.\d+)?", text):
+            return text
         return "'" + text
     return text
 

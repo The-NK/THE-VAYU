@@ -382,6 +382,18 @@ class WorkflowResumeRequest(BaseModel):
     test_fixture: str | None = Field(default=None, max_length=40)
 
 
+class WorkflowSheetRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content: str = Field(min_length=1, max_length=12000)
+    relative_path: str = Field(min_length=1, max_length=120)
+    halt_before_write: StrictBool = False
+
+
+class WorkflowSheetResumeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workflow_id: str = Field(min_length=1, max_length=80)
+
+
 class TaskRouteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=80000)
@@ -2470,6 +2482,116 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             return dict(record)
         record["halt_during_render"] = False
         return _run_brief(record, test_fixture=req.test_fixture, halt_after_research=False)
+
+    def _sheet_rows(content: str) -> tuple[list[str], list[list[str]]]:
+        import csv
+        import io
+
+        parsed = list(csv.reader(io.StringIO(content)))
+        if not parsed:
+            raise ValueError("csv_empty")
+        headers = [cell.strip() for cell in parsed[0]]
+        rows = [[cell.strip() for cell in row] for row in parsed[1:]]
+        return headers, rows
+
+    def _run_sheet(record: dict[str, Any]) -> dict[str, Any]:
+        account = record["account_id"]
+        if not record.get("analysis_complete"):
+            analysis = analyze_csv(record["content"])
+            headers, rows = _sheet_rows(record["content"])
+            record["analysis"] = {
+                "row_count": analysis.get("row_count"),
+                "missing_counts": analysis.get("missing_counts"),
+                "summaries": analysis.get("summaries"),
+                "warnings": analysis.get("warnings"),
+            }
+            record["headers"] = headers
+            record["rows"] = rows
+            record["analysis_calls"] = int(record.get("analysis_calls") or 0) + 1
+            record["analysis_complete"] = True
+        if record.get("halt_before_write"):
+            record["status"] = "analyzed"
+            record["artifact"] = None
+            record["export_count"] = 0
+            _save_workflows()
+            return dict(record)
+        if record.get("export_count"):
+            record["status"] = "completed"
+            _save_workflows()
+            return dict(record)
+        if not runtime.memory.permission_granted("files.sandbox", account):
+            raise HTTPException(403, "permission_required")
+        sandbox = runtime.tools.sandbox_for_account(account)
+        try:
+            exported = export_xlsx(
+                sandbox,
+                relative_path=record["relative_path"],
+                sheet_name="Totals",
+                headers=record["headers"],
+                rows=record["rows"],
+            )
+        except ValueError:
+            record["status"] = "failed"
+            record["artifact"] = None
+            record["export_count"] = 0
+            _save_workflows()
+            raise
+        record["artifact"] = exported
+        record["export_count"] = 1
+        record["status"] = "completed"
+        _save_workflows()
+        return dict(record)
+
+    @app.post("/workflows/sheet/preview")
+    def api_preview_sheet(req: WorkflowSheetRequest, request: Request) -> dict[str, Any]:
+        req_account(request)
+        return {
+            "dispatched": False,
+            "written": False,
+            "relative_path": req.relative_path,
+            "explanation": "Preview only. No workbook was written and totals are not claimed.",
+        }
+
+    @app.post("/workflows/sheet")
+    def api_start_sheet(req: WorkflowSheetRequest, request: Request) -> dict[str, Any]:
+        if not app.state.workflow_ok:
+            raise HTTPException(503, "workflow_recovery_required")
+        workflow_id = "wf_" + uuid.uuid4().hex[:16]
+        record = {
+            "workflow_id": workflow_id,
+            "account_id": req_account(request),
+            "kind": "sheet",
+            "content": req.content,
+            "relative_path": req.relative_path,
+            "halt_before_write": req.halt_before_write,
+            "analysis_complete": False,
+            "analysis_calls": 0,
+            "export_count": 0,
+            "artifact": None,
+            "status": "started",
+        }
+        app.state.workflow_records[workflow_id] = record
+        try:
+            return _run_sheet(record)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/workflows/sheet/resume")
+    def api_resume_sheet(req: WorkflowSheetResumeRequest, request: Request) -> dict[str, Any]:
+        if not app.state.workflow_ok:
+            raise HTTPException(503, "workflow_recovery_required")
+        record = app.state.workflow_records.get(req.workflow_id)
+        if record is None or record.get("account_id") != req_account(request):
+            raise HTTPException(404, "workflow_not_found")
+        if record.get("kind") != "sheet":
+            raise HTTPException(404, "workflow_not_found")
+        if record.get("status") == "completed":
+            return dict(record)
+        record["halt_before_write"] = False
+        try:
+            return _run_sheet(record)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.post("/artifacts/export/cancel")
     def api_cancel_export(req: GenerateArtifactRequest, request: Request) -> dict[str, Any]:
