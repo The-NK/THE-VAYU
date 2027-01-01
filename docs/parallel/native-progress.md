@@ -327,6 +327,10 @@ Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resume
 
 Product head `8ba385315732c5761965add3e260d406b692c389` lets a task be renamed, pinned, archived, and exported. Session-state passed 111. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-Ds8HLWkX.js` is 193.18 kB. R100.01, R100.02, R100.03, R100.05, R100.07, R100.08, and R100.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R100.06 moved to `IMPLEMENTED_NOT_VERIFIED` because Assistant and Settings stayed current while a stand-in task updated. Agent A now has 1085 `NOT_RUN`, 293 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine execution order was not observed.
 
+## Structured answers
+
+Product head `6b03321a041f64dbdff8e674fdc54d8d54505b74` shows prose, lists, tables, code, and equations, and copies code locally. Session-state passed 112. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CuyqrazY.js` is 198.90 kB. R101.01, R101.02, R101.03, R101.05, R101.06, and R101.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R101.07 stays `NOT_RUN` because a rendering failure was not forced. R101.09 stays `NOT_RUN` because the Android SDK was not present and the client was not run. Agent A now has 1079 `NOT_RUN`, 299 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Live retrieval was not observed.
+
 ## Open answers and palette safety
 
 Product head `e60ce0a54413376c735dedfac950e2d01f1a4862` opens a completed answer. Session-state passed 110. Security-client passed 45. The palette search found Settings, kept a disabled PC command explained, closed on Escape without running a highlighted command, opened Memory on Enter, and listed no vault secret control. R92.06, R99.01, R99.03, R99.05, R99.06, and R99.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R99.09 stays `NOT_RUN`. Agent A now has 1093 `NOT_RUN`, 285 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Touch selection was not observed.
