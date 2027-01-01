@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `ade8d39db148713c1a78d700208b8676b3971247`. The nine settings sections stayed reachable. Default mode and Theme mode survived a browser reload. Reset appearance only returned Theme mode to system and left Default mode on ask. An incomplete provider read no longer blanks AI. Session-state passed 67. R15.01, R15.03, and R15.06 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1293 `NOT_RUN`, 85 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining settings rows and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `c4cd009c46816f761bd17d1289fe9d7e628e11d4`. Activity shows the stand-in decision and outcome, and hides secret-looking token and password text. Session-state passed 66. R14.09 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1296 `NOT_RUN`, 82 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: settings modules and the remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

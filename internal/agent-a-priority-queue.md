@@ -22,6 +22,7 @@ Product checkpoint: `b218aec9f8dc81b66d8d99dfef694bf2383e50ee`.
 Product checkpoint: `6e840c023379886c9dc184569f79e1415be765aa`.
 Product checkpoint: `bc1dc76225b72f7cae43020fd438456fafece11a`.
 Product checkpoint: `c4cd009c46816f761bd17d1289fe9d7e628e11d4`.
+Product checkpoint: `ade8d39db148713c1a78d700208b8676b3971247`.
 
 ## Done on this pass
 
@@ -63,12 +64,13 @@ Product checkpoint: `c4cd009c46816f761bd17d1289fe9d7e628e11d4`.
 | Approval binding | R14.02, R14.03, R14.06, R14.08 | IMPLEMENTED_NOT_VERIFIED from session-state. Replay protection was not observed. |
 | Edit invalidation | R14.04 | IMPLEMENTED_NOT_VERIFIED from session-state. Server invalidation was not observed. |
 | Decision logging | R14.09 | IMPLEMENTED_NOT_VERIFIED from session-state. Stand-in audit row only. |
+| Settings grouping | R15.01, R15.03, R15.06 | IMPLEMENTED_NOT_VERIFIED from session-state. Persistence is browser reload, not a native restart. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Settings modules | R15.01 onward | Settings search exists. Grouped settings, persistence, and reset still need a direct check. | Browser session-state |
+| 1 | Remaining settings | R15.02, R15.04, R15.05, R15.07 | Grouping, reload persistence, and appearance reset are checked. Setting effects, local versus account scope, unavailable settings, and immediate apply still need a direct check. | Browser session-state |
 | 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked

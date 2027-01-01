@@ -146,6 +146,10 @@ Product `bc1dc76225b72f7cae43020fd438456fafece11a` invalidates the previous appr
 
 Product `c4cd009c46816f761bd17d1289fe9d7e628e11d4` shows the stand-in activity decision and hides secret-looking audit text. Session-state passed 66. R14.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1296 `NOT_RUN`, 82 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Settings grouping
+
+Product `ade8d39db148713c1a78d700208b8676b3971247` keeps the nine settings sections reachable, persists Default mode and Theme mode across a browser reload, and confirms an appearance-only reset. An incomplete provider read no longer blanks AI. Session-state passed 67. R15.01, R15.03, and R15.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1293 `NOT_RUN`, 85 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is settings. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is the remaining settings rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
