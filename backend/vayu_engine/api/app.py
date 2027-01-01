@@ -2204,6 +2204,29 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(404, "artifact_not_found")
         return relative_path, target.read_bytes()
 
+    @app.post("/artifacts/verify")
+    def api_verify_artifact(req: GenerateArtifactRequest, request: Request) -> dict[str, Any]:
+        sandbox = runtime.tools.sandbox_for_account(req_account(request))
+        try:
+            target = sandbox.resolve_safe_path(req.relative_path)
+        except SandboxViolationError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        if not target.is_file():
+            return {
+                "relative_path": req.relative_path,
+                "verified": False,
+                "status": "incomplete",
+                "reason": "artifact_missing",
+            }
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+        return {
+            "relative_path": req.relative_path,
+            "verified": True,
+            "status": "completed",
+            "sha256": digest,
+            "reason": None,
+        }
+
     @app.get("/artifacts/preview")
     def api_preview_artifact(request: Request, path: str = Query(min_length=1, max_length=160)) -> dict[str, Any]:
         rel, data = _artifact_bytes(request, path)
@@ -3890,6 +3913,19 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             event = dict(item)
             event["seq"] = seq
             event["stream_id"] = stream_id
+            terminal = event.get("state") in {
+                "completed",
+                "failed",
+                "cancelled",
+                "interrupted",
+                "unknown",
+                "blocked",
+            } or "task" in event or "error" in event
+            event["streaming"] = not terminal
+            event["complete"] = bool(
+                event.get("state") == "completed"
+                or (isinstance(event.get("task"), dict) and event["task"].get("status") == "completed")
+            )
             stamped.append(event)
             return event
 
