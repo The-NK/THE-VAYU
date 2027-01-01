@@ -3,7 +3,7 @@
 Agent A worker for premium floating UI and accessibility.
 Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
-Inspected head: `7f9e2caf21647c924b1e946066fb3740597125ec`
+Inspected head: `1ccbe2dbd6cbdf7215c13d19cb7d310327a384b3`
 
 ## Already completed (do not redo)
 
@@ -25,26 +25,28 @@ Inspected head: `7f9e2caf21647c924b1e946066fb3740597125ec`
 - U2: test-used settings field labels, header status, Single-owner session, and Go to Assistant follow the display catalog
 - U3: High contrast, RTL layout, Output device, TTS voice, Playback speed, Local TTS voice, and the remaining command-palette Go to labels follow the display catalog
 - U4: Default agent mode, Microphone test, Show floating voice orb, Accessibility high contrast, and Accessibility theme mode follow the display catalog
+- U5: Test mic, Testing…, Settings mic meter, Default mode, Accessibility density, Accessibility text scale, and Accessibility reduced motion follow the display catalog
 
 ## This package
 
-U5: move Test mic, Testing…, Settings mic meter, Default mode, Accessibility density, Accessibility text scale, and Accessibility reduced motion into the display catalog. English labels stay the same.
+U6: move Settings sections, Show floating orb, Orb snap edge, Always on top, Telemetry opt-out, and Keep drafts on error into the display catalog, including the visible Snap edge and Always on top headings. English labels stay the same.
 
 ## Product change
 
-- `desktop/src/i18n.ts` now holds Test mic, Testing…, Settings mic meter, Default mode, Accessibility density, Accessibility text scale, and Accessibility reduced motion.
-- English catalog values stay `Test mic`, `Testing…`, `Settings mic meter`, `Default mode`, `Accessibility density`, `Accessibility text scale`, and `Accessibility reduced motion`.
-- `SettingsCenter` uses those catalog values for the named button text and accessible names.
+- `desktop/src/i18n.ts` now holds Settings sections, Show floating orb, Orb snap edge, Snap edge, Always on top, Telemetry opt-out, and Keep drafts on error.
+- English catalog values stay `Settings sections`, `Show floating orb`, `Orb snap edge`, `Snap edge`, `Always on top`, `Telemetry opt-out`, and `Keep drafts on error`.
+- `SettingsCenter` uses those catalog values for the named accessible names and the visible Snap edge and Always on top headings.
 - en-XA and ar-XA catalog text were added. `ar-XA` strings are layout-test catalog text, not verified translations.
-- No current test queries those accessible names, so `session_state.mjs` and `diamond_e2e.mjs` were left unchanged.
+- No current `.mjs` test queries those accessible names, so `session_state.mjs` and `diamond_e2e.mjs` were left unchanged.
 - Diamond was not run in this pass.
+- `App.tsx` was not edited. The command-palette Show floating orb label stays in that file.
 
 ## Inspection
 
-Inspected head `7f9e2caf21647c924b1e946066fb3740597125ec`.
+Inspected head `1ccbe2dbd6cbdf7215c13d19cb7d310327a384b3`.
 
-- Test mic, Testing…, Settings mic meter, Default mode, Accessibility density, Accessibility text scale, and Accessibility reduced motion were still hardcoded English.
-- No current desktop test queries those accessible names.
+- Settings sections, Show floating orb, Orb snap edge, Snap edge, Always on top, Telemetry opt-out, and Keep drafts on error were still hardcoded English in `SettingsCenter`.
+- No current desktop `.mjs` test queries those accessible names.
 - No genuine keyboard, contrast, motion, scale, or narrow-layout defect was confirmed in this pass, so no layout repair was made.
 - Native orb chrome was not edited. No native-window observation is claimed.
 
@@ -60,8 +62,8 @@ Inspected head `7f9e2caf21647c924b1e946066fb3740597125ec`.
 
 Still English, and not moved in this pass:
 
-- Settings help text, option names, pairing and diagnostics body copy, and field labels outside this package, including Show floating orb, Revisit onboarding, and Test playback
-- Other command-palette labels such as Switch to Ask mode and Start new topic
+- Settings help text, option names, pairing and diagnostics body copy, and visible privacy headings Opt out of optional telemetry and Keep unsent draft on error
+- Other command-palette labels such as Switch to Ask mode, Start new topic, and Show floating orb in `App.tsx`
 - Pairing placeholder, Connecting…, and onboarding copy, including Test microphone
 - Task card actions other than Approve plan
 - Native orb chrome: Speak, Finish, Stop, Collapse, Open Vayu, Mic on

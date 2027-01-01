@@ -100,6 +100,13 @@ export interface Copy {
   accessibilityDensity: string;
   accessibilityTextScale: string;
   accessibilityReducedMotion: string;
+  settingsSections: string;
+  showFloatingOrb: string;
+  orbSnapEdge: string;
+  snapEdge: string;
+  alwaysOnTop: string;
+  telemetryOptOut: string;
+  keepDraftsOnError: string;
 }
 
 const en: Copy = {
@@ -202,6 +209,13 @@ const en: Copy = {
   accessibilityDensity: "Accessibility density",
   accessibilityTextScale: "Accessibility text scale",
   accessibilityReducedMotion: "Accessibility reduced motion",
+  settingsSections: "Settings sections",
+  showFloatingOrb: "Show floating orb",
+  orbSnapEdge: "Orb snap edge",
+  snapEdge: "Snap edge",
+  alwaysOnTop: "Always on top",
+  telemetryOptOut: "Telemetry opt-out",
+  keepDraftsOnError: "Keep drafts on error",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -305,6 +319,13 @@ const enXA: Copy = {
   accessibilityDensity: "[Àccèssîbîlîtý dènsîtý]",
   accessibilityTextScale: "[Àccèssîbîlîtý tèxt scàlè]",
   accessibilityReducedMotion: "[Àccèssîbîlîtý rèdücèd mötîön]",
+  settingsSections: "[Sèttîngs sèctîöns]",
+  showFloatingOrb: "[Shöw flòàtîng örb]",
+  orbSnapEdge: "[Örb snàp èdgè]",
+  snapEdge: "[Snàp èdgè]",
+  alwaysOnTop: "[Àlwàýs ön töp]",
+  telemetryOptOut: "[Tèlèmètrý öpt-öüt]",
+  keepDraftsOnError: "[Kèèp dràfts ön èrrör]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -408,6 +429,13 @@ const arXA: Copy = {
   accessibilityDensity: "كثافة إمكانية الوصول",
   accessibilityTextScale: "مقياس نص إمكانية الوصول",
   accessibilityReducedMotion: "تقليل حركة إمكانية الوصول",
+  settingsSections: "أقسام الإعدادات",
+  showFloatingOrb: "إظهار الكرة العائمة",
+  orbSnapEdge: "حافة تثبيت الكرة",
+  snapEdge: "حافة التثبيت",
+  alwaysOnTop: "دائماً في المقدمة",
+  telemetryOptOut: "إلغاء الاشتراك في القياس",
+  keepDraftsOnError: "الاحتفاظ بالمسودات عند الخطأ",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

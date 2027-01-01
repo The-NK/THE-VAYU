@@ -212,7 +212,7 @@ export function SettingsCenter({
       <nav
         ref={navRef}
         className="settings-nav"
-        aria-label="Settings sections"
+        aria-label={copy.settingsSections}
         onKeyDown={(e) => {
           if (e.target instanceof HTMLInputElement) return;
           if (e.key === "ArrowDown" || e.key === "ArrowRight") {
@@ -645,7 +645,7 @@ export function SettingsCenter({
               </div>
               <input
                 type="checkbox"
-                aria-label="Show floating orb"
+                aria-label={copy.showFloatingOrb}
                 checked={pcStatus ? pcStatus.orb_visible : settings.orbEnabled}
                 onChange={(e) =>
                   pcStatus ? native(pc.orb(e.target.checked)) : set("orbEnabled", e.target.checked)
@@ -654,13 +654,13 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Snap edge</strong>
+                <strong>{copy.snapEdge}</strong>
                 <div className="vayu-muted">
                   Dock the in-page orb to the left or right edge. Dragging near an edge also snaps.
                 </div>
               </div>
               <select
-                aria-label="Orb snap edge"
+                aria-label={copy.orbSnapEdge}
                 value={settings.orbSnapEdge}
                 onChange={(e) => {
                   const edge = e.target.value === "left" ? "left" : "right";
@@ -677,7 +677,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Always on top</strong>
+                <strong>{copy.alwaysOnTop}</strong>
                 <div className="vayu-muted">
                   {pcStatus
                     ? "Keep the floating control above other windows."
@@ -686,7 +686,7 @@ export function SettingsCenter({
               </div>
               <input
                 type="checkbox"
-                aria-label="Always on top"
+                aria-label={copy.alwaysOnTop}
                 disabled={!pcStatus}
                 checked={pcStatus?.orb_on_top ?? false}
                 onChange={(e) => native(pc.orbOnTop(e.target.checked))}
@@ -868,7 +868,7 @@ export function SettingsCenter({
               </div>
               <input
                 type="checkbox"
-                aria-label="Telemetry opt-out"
+                aria-label={copy.telemetryOptOut}
                 checked={settings.telemetryOptOut}
                 onChange={(e) => set("telemetryOptOut", e.target.checked)}
               />
@@ -880,7 +880,7 @@ export function SettingsCenter({
               </div>
               <input
                 type="checkbox"
-                aria-label="Keep drafts on error"
+                aria-label={copy.keepDraftsOnError}
                 checked={settings.retainDraftsOnError}
                 onChange={(e) => set("retainDraftsOnError", e.target.checked)}
               />
