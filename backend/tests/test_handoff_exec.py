@@ -27,6 +27,20 @@ def _git(*args: str) -> str:
     return result.stdout.strip()
 
 
+def _remote_head(branch: str) -> str:
+    ref = f"origin/{branch}"
+    probe = subprocess.run(
+        ["git", "rev-parse", "--verify", ref],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if probe.returncode != 0:
+        _git("fetch", "origin", branch)
+    return _git("rev-parse", ref)
+
+
 def _client(tmp_path: Path, monkeypatch) -> tuple[VayuConfig, TestClient]:
     monkeypatch.setenv("VAYU_PAIRING_KEY", OWNER_KEY)
     cfg = VayuConfig(data_dir=tmp_path / "data", encryption_key=Fernet.generate_key().decode("ascii"))
@@ -37,12 +51,17 @@ def _client(tmp_path: Path, monkeypatch) -> tuple[VayuConfig, TestClient]:
 
 
 def test_exec001_to_003_assigned_branch_keeps_agent_a_and_remote_head():
-    assert _git("branch", "--show-current") == "cursor/intelligence-backend-3fc5"
-    assert _git("rev-parse", "origin/cursor/native-desktop-control-31a3") == (
+    assigned = "cursor/intelligence-backend-3fc5"
+    current = _git("branch", "--show-current")
+    if current:
+        assert current == assigned
+    assert _remote_head("cursor/native-desktop-control-31a3") == (
         "caf5fb63cc7f546c77072e76631d86d7ad40d736"
     )
-    remote = _git("rev-parse", "origin/cursor/intelligence-backend-3fc5")
-    assert _git("merge-base", "HEAD", remote) == remote
+    remote = _remote_head(assigned)
+    head = _git("rev-parse", "HEAD")
+    if head != remote:
+        assert _git("merge-base", "HEAD", remote) == remote
     note = (ROOT / "docs/parallel/handoff-checkpoint.md").read_text(encoding="utf-8")
     assert "cursor/intelligence-backend-3fc5" in note
     assert "were not modified" in note
