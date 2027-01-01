@@ -1,0 +1,39 @@
+# Agent A continuous product completion
+
+Release stays **NOT READY**. Resume head `cb17ecec60a1659fb274b2ffabbc1b3ff8f0eafe`. Product head `63afa8cd8f6c8deba7154c5c62c7bff347cbb67d`.
+
+## Environmental blocker
+
+The rebuilt VM still lacks usable virtualization. This pass did not repeat emulator, Docker, or hardware probes. No APK was installed. No row was marked verified.
+
+## Product change
+
+- Composer status shows the current mode, active model or `Model status unavailable`, PC-control or session device state, and paired-device state.
+- Settings search matches localized section and field labels, shows `No matching settings.`, and does not list a secret-looking query in the navigation results.
+- A failed or cancelled Ask or Research task can Retry. Branch starts a new draft without sending. A failed Agent action shows `Send again only after you review this action.` and has no Retry button.
+- A failed capability read shows `Capability inventory is unavailable.`
+- Tray tooltip and a disabled tray item show whether PC control is on and whether the floating control is shown. English tray action labels stay the same.
+
+## Checks on `63afa8c`
+
+- `npm run typecheck` passed
+- `session_state.mjs`: 36 passed
+- `security_client.mjs`: 45 passed
+- `security_native.mjs`: 5 passed
+- `voice_gates.mjs`: 58 passed, wake off
+- Cargo GNU: 62 passed, 38 ignored
+- Android unchanged, not rerun
+- Diamond not rerun
+- Native tray and orb windows were not observed
+
+## Ledger
+
+R02.09, R07.03, R08.03, R08.04, and R74.05 moved to `IMPLEMENTED_NOT_VERIFIED` with browser stand-in evidence. R33.05 stays `NOT_RUN`. Agent A: 1341 `NOT_RUN`, 37 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Shared dependencies
+
+Research cancel still needs Agent B. `/research/query` returns the research id only when the request finishes. Agent C still owns independent certification.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are confirmation detail, capability-based suggestions, and task-result distinction.

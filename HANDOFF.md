@@ -1,3 +1,25 @@
+# Agent A continuous product completion · NOT READY
+
+The owner asked to continue Agent A product completion from `cb17ecec60a1659fb274b2ffabbc1b3ff8f0eafe`. Work stayed on the recovery branch. Nothing was merged and nothing was deployed. Release stays **NOT READY**.
+
+- Branch: `cursor/native-product-agent-a-be14`
+- PR: https://github.com/The-NK/THE-VAYU/pull/10
+- Resume head: `cb17ecec60a1659fb274b2ffabbc1b3ff8f0eafe`
+- Product head: `63afa8cd8f6c8deba7154c5c62c7bff347cbb67d`
+- Queue: `internal/agent-a-priority-queue.md`
+
+The rebuilt VM still lacks usable virtualization. That environmental blocker was recorded and not re-probed. Emulator, Docker, and hardware checks were not repeated. The APK was not installed.
+
+`63afa8c` shows mode, model, and connected-device status near the composer; makes settings searchable without listing a secret-looking query; adds Retry for a failed read-only task and Branch for a new draft; refuses one-click Retry for a failed Agent action; keeps a failed capability read visible; and puts PC-control activity on the tray tooltip and menu. English labels used by current tests stay the same. The native tray and orb windows were not observed.
+
+Typecheck passed. Session-state passed 36. Security-client passed 45. Security-native passed 5. Voice gates passed 58. Wake stayed off. Cargo GNU: 62 passed, 38 ignored. Android was not changed.
+
+R02.09, R07.03, R08.03, R08.04, and R74.05 are `IMPLEMENTED_NOT_VERIFIED` from browser stand-in evidence. R33.05 stays `NOT_RUN` because the native tray was not observed. Agent A now has 1341 `NOT_RUN`, 37 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. AX-27.1 stays `BLOCKED`. Research cancel still needs Agent B: `/research/query` returns the research id only when the request finishes. Agent C acceptance is not claimed.
+
+Next eligible modules are confirmation detail, capability-based suggestions, and task-result distinction. Do not replace the installed app, enable wake, or treat unit tests as native-tray or device evidence.
+
+---
+
 # Agent A virtualization recovery · NOT READY
 
 The owner asked to resume after the nested-virtualization rebuild. Work stayed on the recovery branch. Nothing was merged and nothing was deployed. Release stays **NOT READY**.

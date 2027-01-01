@@ -295,6 +295,10 @@ Product head `3cb1ab9b3b6979429d6812240166cd6cebd91a79`.
 - After an environment reset, Cargo and the Android SDK were absent, so those suites were not rerun on `3cb1ab9`. The product changes after `ac288a5` and `fde08a8` are desktop catalog changes.
 - Research cancel still needs Agent B. `/research/query` still returns the research id only when the request finishes. Agent C acceptance is not claimed. Release stays **NOT READY**.
 
+## Continuous product completion
+
+The rebuilt environment still lacks usable virtualization. Emulator, Docker, and hardware probes were not repeated. Product head `63afa8cd8f6c8deba7154c5c62c7bff347cbb67d` shows composer mode, model, and device status; searchable settings that do not list a secret-looking query; read-only Retry and Branch; no one-click Retry for a failed Agent action; a visible capability-read failure; and tray activity labels. Session-state passed 36. Security-client passed 45. Security-native passed 5. Voice gates passed 58 with wake off. Cargo GNU: 62 passed, 38 ignored. Typecheck passed. The native tray and orb windows were not observed. R02.09, R07.03, R08.03, R08.04, and R74.05 moved to `IMPLEMENTED_NOT_VERIFIED`. R33.05 stays `NOT_RUN`. Agent A now has 1341 `NOT_RUN`, 37 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The queue is `internal/agent-a-priority-queue.md`.
+
 ## Virtualization recovery
 
 Pause head `88a1f96` was confirmed. The rebuilt VM still reports firmware virtualization false. The Android emulator refused hardware acceleration, and `adb` listed no device. Android unit tests reran at 163/0/1. Cargo reran on the GNU toolchain at 59 passed and 38 ignored. Product head `963a84c044083b937b761b5a2a9ba888f8193673` shows missing provider, device, and unavailable-search states. Session-state passed 32 after one first-case timeout. Seven rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1346 `NOT_RUN`, 32 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Details are in `internal/agent-a-virtualization-recovery.md`.
