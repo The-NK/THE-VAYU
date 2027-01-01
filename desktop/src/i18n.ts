@@ -88,6 +88,11 @@ export interface Copy {
   ttsVoice: string;
   playbackSpeed: string;
   highContrast: string;
+  defaultAgentMode: string;
+  microphoneTest: string;
+  showFloatingVoiceOrb: string;
+  accessibilityHighContrast: string;
+  accessibilityThemeMode: string;
 }
 
 const en: Copy = {
@@ -178,6 +183,11 @@ const en: Copy = {
   ttsVoice: "TTS voice",
   playbackSpeed: "Playback speed",
   highContrast: "High contrast",
+  defaultAgentMode: "Default agent mode",
+  microphoneTest: "Microphone test",
+  showFloatingVoiceOrb: "Show floating voice orb",
+  accessibilityHighContrast: "Accessibility high contrast",
+  accessibilityThemeMode: "Accessibility theme mode",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -269,6 +279,11 @@ const enXA: Copy = {
   ttsVoice: "[TTS vöîcè sèlèctîön]",
   playbackSpeed: "[Plàybàck spèèd]",
   highContrast: "[Hîgh còntràst]",
+  defaultAgentMode: "[Dèfàült àgènt mödè]",
+  microphoneTest: "[Mîcröphönè tèst]",
+  showFloatingVoiceOrb: "[Shöw flòàtîng vöîcè örb]",
+  accessibilityHighContrast: "[Àccèssîbîlîtý hîgh còntràst]",
+  accessibilityThemeMode: "[Àccèssîbîlîtý thèmè mödè]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -360,6 +375,11 @@ const arXA: Copy = {
   ttsVoice: "صوت النطق",
   playbackSpeed: "سرعة التشغيل",
   highContrast: "تباين عالٍ",
+  defaultAgentMode: "وضع الوكيل الافتراضي",
+  microphoneTest: "اختبار الميكروفون",
+  showFloatingVoiceOrb: "إظهار كرة الصوت العائمة",
+  accessibilityHighContrast: "تباين إمكانية الوصول العالي",
+  accessibilityThemeMode: "وضع سمة إمكانية الوصول",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

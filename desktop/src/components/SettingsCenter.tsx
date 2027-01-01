@@ -298,7 +298,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Default agent mode</strong>
+                <strong>{copy.defaultAgentMode}</strong>
                 <div className="vayu-muted">Ask (read-only), Plan (proposal), or Agent (gated).</div>
               </div>
               <select
@@ -394,7 +394,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Microphone test</strong>
+                <strong>{copy.microphoneTest}</strong>
                 <div className="vayu-muted">Real RMS signal meter from live input.</div>
               </div>
               <div className="row">
@@ -638,7 +638,7 @@ export function SettingsCenter({
             <h2>{copy.settingsFloating}</h2>
             <div className="setting-row">
               <div>
-                <strong>Show floating voice orb</strong>
+                <strong>{copy.showFloatingVoiceOrb}</strong>
                 <div className="vayu-muted">
                   Draggable assistant shortcut sharing the active draft &amp; mode.
                 </div>
@@ -928,7 +928,7 @@ export function SettingsCenter({
                 <div className="vayu-muted">Light, dark, or follow the system.</div>
               </div>
               <select
-                aria-label="Accessibility theme mode"
+                aria-label={copy.accessibilityThemeMode}
                 value={settings.theme}
                 onChange={(e) => set("theme", e.target.value as ThemeChoice)}
               >
@@ -973,7 +973,7 @@ export function SettingsCenter({
               </div>
               <input
                 type="checkbox"
-                aria-label="Accessibility high contrast"
+                aria-label={copy.accessibilityHighContrast}
                 checked={settings.highContrast}
                 onChange={(e) => set("highContrast", e.target.checked)}
               />

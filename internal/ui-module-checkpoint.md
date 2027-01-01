@@ -3,7 +3,7 @@
 Agent A worker for premium floating UI and accessibility.
 Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
-Inspected head: `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`
+Inspected head: `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11`
 
 ## Already completed (do not redo)
 
@@ -23,26 +23,26 @@ Inspected head: `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`
 - Inspector task dump hidden with private previews
 - U1: settings headings and primary navigation labels follow the display catalog
 - U2: test-used settings field labels, header status, Single-owner session, and Go to Assistant follow the display catalog
+- U3: High contrast, RTL layout, Output device, TTS voice, Playback speed, Local TTS voice, and the remaining command-palette Go to labels follow the display catalog
 
 ## This package
 
-U3: move High contrast, RTL layout, Output device, TTS voice, Playback speed, Local TTS voice, and the remaining command-palette Go to labels into the display catalog. English labels stay the same.
+U4: move Default agent mode, Microphone test, Show floating voice orb, and the accessibility-section aria-labels Accessibility high contrast and Accessibility theme mode into the display catalog. English labels stay the same.
 
 ## Product change
 
-- `desktop/src/i18n.ts` now holds High contrast, RTL layout, Right-to-left (RTL) layout, Output device, TTS voice, Local TTS voice, Playback speed, Go to Inspector, Go to Activity, Go to Memory, Go to Permissions, and Go to Settings.
-- English catalog values stay `High contrast`, `RTL layout`, `Right-to-left (RTL) layout`, `Output device`, `TTS voice`, `Local TTS voice`, `Playback speed`, `Go to Inspector`, `Go to Activity`, `Go to Memory`, `Go to Permissions`, and `Go to Settings`.
-- `SettingsCenter` uses those catalog labels for the visible field text and the matching accessible names. The accessibility-section High contrast label uses the same catalog value.
-- `App.tsx` remaining command-palette Go to actions use the catalog.
+- `desktop/src/i18n.ts` now holds Default agent mode, Microphone test, Show floating voice orb, Accessibility high contrast, and Accessibility theme mode.
+- English catalog values stay `Default agent mode`, `Microphone test`, `Show floating voice orb`, `Accessibility high contrast`, and `Accessibility theme mode`.
+- `SettingsCenter` uses those catalog values for the named visible labels and the two named accessibility-section aria-labels.
+- en-XA and ar-XA catalog text were added. `ar-XA` strings are layout-test catalog text, not verified translations.
 - No current test queries those accessible names, so `session_state.mjs` and `diamond_e2e.mjs` were left unchanged.
-- `ar-XA` strings are layout-test catalog text, not verified translations.
 - Diamond was not run in this pass.
 
 ## Inspection
 
-Inspected head `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`.
+Inspected head `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11`.
 
-- High contrast, RTL layout, Output device, TTS voice, Local TTS voice, Playback speed, and the remaining Go to palette labels were still hardcoded English.
+- Default agent mode, Microphone test, Show floating voice orb, Accessibility high contrast, and Accessibility theme mode were still hardcoded English.
 - No current desktop test queries those accessible names.
 - No genuine keyboard, contrast, motion, scale, or narrow-layout defect was confirmed in this pass, so no layout repair was made.
 - Native orb chrome was not edited. No native-window observation is claimed.
@@ -59,14 +59,15 @@ Inspected head `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`.
 
 Still English, and not moved in this pass:
 
-- Settings help text, option names, pairing and diagnostics body copy, and field labels outside this package, including Default agent mode, Microphone test, and Show floating voice orb
-- Accessibility-section aria-labels such as Accessibility high contrast and Accessibility theme mode
+- Settings help text, option names, pairing and diagnostics body copy, and field labels outside this package, including Default mode, Show floating orb, Test mic, and Settings mic meter
+- Other accessibility-section aria-labels: Accessibility density, Accessibility text scale, and Accessibility reduced motion
 - Other command-palette labels such as Switch to Ask mode and Start new topic
 - Pairing placeholder, Connecting…, and onboarding copy
 - Task card actions other than Approve plan
 - Native orb chrome: Speak, Finish, Stop, Collapse, Open Vayu, Mic on
 - In-page orb panel labels and state labels other than the catalogued Listening and Speaking phases
 - Composer Speech language, Preference name, Preference value, Credential label, and Filter commands
+- Voice-owned copy such as Microphone test failed, which stays in `desktop/src/voice.ts`
 
 ## Remaining blockers
 
