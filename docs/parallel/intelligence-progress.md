@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `3d518ab0e13749dffff826b022da6272fc38c759`
+- Tested source SHA: `f86836ec197682311a4256eb65f1d896411861e1`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -886,9 +886,17 @@ Tested source SHA: 3d518ab0e13749dffff826b022da6272fc38c759. Verification: ruff 
 
 Blocked or unauthorized checks stay marked. R142.01 stays BLOCKED because live Tavily or Brave credential verification was not authorized. R159.06 stays BLOCKED because live provider calls were not authorized and staging was not deployed. R76.05 stays BLOCKED because no service was deployed. R94.05 stays BLOCKED because live general web search was not authorized. R122.03 stays BLOCKED because staged deployment was not authorized and Docker is not installed. R122.07 stays BLOCKED because no built image was available to roll back. Live providers, paid usage, reminder UI, AX-21.3 delayed reply, native window observation, Android, Rust, Docker build, staging TLS, and Agent C retest stay open. AX-12.2 and the 450 dialogue score stay unverified. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 117
+
+Document analysis stayed on the submitted report and disclosed empty or unsupported reads. Generated markdown opened and the SHA-256 read-back matched. Unsupported docx and mp4 requests wrote no file. Exact arithmetic returned 12 for 15 percent of 80. Scoped inspection stayed inside the selected project. Commit merge push and deploy stayed refused. Unsupported deploy and mixed Slack requests did not fabricate a send. Calendar and Slack requests stayed drafts until approval. Search then delete stopped at confirmation. Plan revision raised the plan version and a stale approval returned 409. Agent A still needs to display these drafts and confirmations.
+
+Interface note for Agent A: `Schedule` and `Create event` now return `awaiting_confirmation` before any temporary calendar write. Approval uses the same confirm payload as messaging.
+
+Tested source SHA: f86836ec197682311a4256eb65f1d896411861e1. Verification: ruff clean; pytest **533 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 92575185b098de1bf9357f303e6f539277530a20cd9b1bdcf501cf0384fb51f6. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1480, IMPLEMENTED_NOT_VERIFIED 868, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
 ## Resume instructions
 
-Continue remaining offline Agent B rows from AT-143. Do not merge, deploy, publish, or modify Agent A's branch.
+Continue remaining offline Agent B rows from AT-162. Do not merge, deploy, publish, or modify Agent A's branch.
 
 1. Stay on `cursor/intelligence-backend-3fc5`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
