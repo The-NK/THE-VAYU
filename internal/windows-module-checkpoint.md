@@ -77,6 +77,7 @@ W14 `7bfa123739db4e9ad27243056c1f702142b68e67`: a failed settle or restore move 
 W15 `e566dc823bc2f648a99d701b1283d70a18440a93`: a failed hidden place restore no longer shows the orb. Cargo 58 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed.
 W16 `ac288a5dc3ff03ad4975e92a7c7880c53085d758`: a failed always-on-top restore is treated as an overlay restore failure. Cargo 59 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed. After the later environment reset, Cargo and the MSVC linker were not present, so that count was not rerun.
 W17 `375fd4e4a3bb1e15f9f843106c0503bb23882402`: a failed drag cancel keeps the start place so a later cancel can try again. Cargo GNU: 61 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed. Tray labels now follow the display locale in source; the native tray was not observed.
+W18 `4b7f010bd3fe763723f4bf5cf4026dae99dc08fe`: a failed startup size does not show the orb. Cargo GNU: 62 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed.
 
 ## Resume
 

@@ -5,14 +5,14 @@ The owner asked to resume after the nested-virtualization rebuild. Work stayed o
 - Branch: `cursor/native-product-agent-a-be14`
 - PR: https://github.com/The-NK/THE-VAYU/pull/10
 - Pause head resumed from: `88a1f9615c83a2f95c0ad2a8e259c0745faeb4a2`
-- Product head: `375fd4e4a3bb1e15f9f843106c0503bb23882402`
+- Product head: `4b7f010bd3fe763723f4bf5cf4026dae99dc08fe`
 - Recovery record: `internal/agent-a-virtualization-recovery.md`
 
 The rebuilt VM still does not expose virtualization extensions. Firmware virtualization is false, VMX and SLAT are false, and the Android emulator refused to boot: `x86_64 emulation currently requires hardware acceleration`. `adb` listed no device. The debug APK was rebuilt and not installed. Docker Desktop is installed, but `docker info` still did not return a daemon. WSL did not report a usable status. The session is not elevated.
 
-`375fd4e` makes tray labels and the PC-permission notice follow the display locale, keeps a failed drag cancel retryable, and stops a failed Android security-status fetch from inventing an empty dashboard. English labels used by current tests stay the same. The native tray and orb windows were not observed.
+`375fd4e` makes tray labels and the PC-permission notice follow the display locale, keeps a failed drag cancel retryable, and stops a failed Android security-status fetch from inventing an empty dashboard. `4b7f010` keeps a failed memory wipe or Safety toggle visible, follows the display locale for the playback sample, and does not show the orb after a failed startup size. English labels used by current tests stay the same. The native tray and orb windows were not observed.
 
-Android unit tests: 164 tests, 0 failures, 1 skip. Cargo GNU rerun: 61 passed, 38 ignored. Session-state passed 32. Security-client passed 45. Security-native passed 5, including the English PC-permission notice. Voice gates passed 58. Wake stayed off. Debug APK SHA-256 `8CF9B6CF994CA36CBCA4CDBC8B732A24F8C767EDBA5176B38E92F13282E202B4`, 17806569 bytes. This is a package hash, not an install observation.
+Android unit tests: 166 tests, 0 failures, 1 skip. Cargo GNU rerun: 62 passed, 38 ignored. Session-state passed 32. Security-client passed 45 on `375fd4e`. Security-native passed 5 on `375fd4e`. Voice gates passed 58 on `375fd4e`. Wake stayed off. Debug APK SHA-256 `B076FC88E17A12D25EBCC108F6813D22016AC5BC2E2DAA4619E5EB18A7AC073A`, 17916731 bytes. This is a package hash, not an install observation.
 
 The ledger was not changed after this product commit. Agent A remains 1346 `NOT_RUN`, 32 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. AX-27.1 stays `BLOCKED`. Agent C acceptance is not claimed.
 

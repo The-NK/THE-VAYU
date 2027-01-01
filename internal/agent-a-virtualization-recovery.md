@@ -9,6 +9,7 @@ Release stays **NOT READY**. This record covers the resume from pause head `88a1
 - Previous product head: `c854c26bc2d1d5d8ddd2b382269887bd9fd5a0d4`
 - Product head after empty states: `963a84c044083b937b761b5a2a9ba888f8193673`
 - Product head after tray, drag-cancel, and security-fetch repairs: `375fd4e4a3bb1e15f9f843106c0503bb23882402`
+- Product head after failed-action banners and startup size guard: `4b7f010bd3fe763723f4bf5cf4026dae99dc08fe`
 - Diamond 11 kit and master files were still absent. Contract text, the native ledger, and Agent A checkpoints were used.
 
 ## Host capabilities observed
@@ -114,6 +115,23 @@ Checks on `375fd4e`:
 - debug APK SHA-256 `8CF9B6CF994CA36CBCA4CDBC8B732A24F8C767EDBA5176B38E92F13282E202B4`, 17806569 bytes; not installed
 
 The ledger was not updated. Agent A remains 1346 `NOT_RUN`, 32 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is `VERIFIED`.
+
+## Product repairs on `4b7f010`
+
+- A failed Android memory wipe keeps stored memory and says the wipe did not finish.
+- A failed Safety toggle keeps the previous grant and says the change did not finish.
+- The settings playback sample follows the display locale. English stays `Vayu voice playback check.`
+- A failed startup orb size does not show the orb. The native orb window was not observed.
+
+Checks on `4b7f010`:
+
+- typecheck passed
+- session-state passed 32
+- cargo GNU: 62 passed, 38 ignored
+- Android unit tests: 166 tests, 0 failures, 1 skip
+- debug APK SHA-256 `B076FC88E17A12D25EBCC108F6813D22016AC5BC2E2DAA4619E5EB18A7AC073A`, 17916731 bytes; not installed
+
+The ledger was not updated.
 
 ## Next
 

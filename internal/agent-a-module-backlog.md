@@ -151,6 +151,9 @@ Pause head `88a1f96` was confirmed. Emulator acceleration is still unavailable. 
 - U20 `375fd4e`: tray labels and the PC-permission notice follow the display locale. English labels stay the same. Typecheck passed. Session-state passed 32. Security-native passed 5. The native tray was not observed.
 - A16 `375fd4e`: a failed security-status fetch returns null instead of an empty dashboard. Android unit tests: 164 tests, 0 failures, 1 skipped. APK was rebuilt and not installed.
 - W17 `375fd4e`: a failed drag cancel keeps the start place retryable. Cargo GNU: 61 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed.
+- A17 `4b7f010`: a failed memory wipe or Safety toggle keeps the previous state and says the action did not finish. Android unit tests: 166 tests, 0 failures, 1 skipped. APK rebuilt and not installed.
+- U21 `4b7f010`: the settings playback sample follows the display locale. English stays the same. Typecheck passed. Session-state passed 32.
+- W18 `4b7f010`: a failed startup size does not show the orb. Cargo GNU: 62 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed.
 
 ## Nested virtualization rebuild pause
 

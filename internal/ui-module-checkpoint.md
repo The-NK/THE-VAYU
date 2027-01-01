@@ -105,3 +105,5 @@ Accelerator `e566dc823bc2f648a99d701b1283d70a18440a93`: task-card actions, in-pa
 Accelerator `8135a00` and `3cb1ab9b3b6979429d6812240166cd6cebd91a79`: memory, permission, PC-control, phone-pairing, owner-vault, reminder, idea, and mode-help labels follow the display catalog. Session-state passed 27 after one first-case 5000 ms timeout. The timeout was not raised. Diamond passed on the rebuilt 8080 client, bundle `index-CU_yeMhi.js`.
 
 U20 `375fd4e4a3bb1e15f9f843106c0503bb23882402`: tray labels and the PC-permission notice follow the display locale. English labels stay the same. Typecheck passed. Session-state passed 32. Security-native passed 5. The native tray was not observed. No row is marked verified.
+
+U21 `4b7f010bd3fe763723f4bf5cf4026dae99dc08fe`: the settings playback sample follows the display locale. English stays `Vayu voice playback check.` Typecheck passed. Session-state passed 32. No row is marked verified.
