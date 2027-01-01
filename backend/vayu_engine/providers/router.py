@@ -1049,7 +1049,7 @@ class ProviderRouter:
                 "workflow": "tools",
                 "step_count": 0 if selection.get("error") else 1,
             }
-        if critical:
+        if critical or self._needs_critical_model(lowered):
             selection = self.select_model_for_task(critical=True)
             return {
                 "text": text,
@@ -1279,7 +1279,9 @@ class ProviderRouter:
                 continue
             if require_tools and (not spec.supports_tools or spec.schema_support == "unverified"):
                 continue
-            if critical and spec.cost_tier == "low" and spec.provider != "deterministic_local":
+            if critical and (
+                spec.provider == "deterministic_local" or spec.cost_tier in {"low", "free"}
+            ):
                 continue
             candidates.append(spec)
         if not candidates:
@@ -1306,6 +1308,19 @@ class ProviderRouter:
         if preferred is not None and preferred in candidates:
             return self._serialize_model(preferred, include_admin=False)
         return self._serialize_model(candidates[0], include_admin=False)
+
+    def _needs_critical_model(self, lowered: str) -> bool:
+        """Code review and proof tasks must not silently use the local rules engine."""
+        markers = (
+            "prove the",
+            "prove that",
+            "theorem",
+            "review the code",
+            "review this code",
+            "review this python",
+            "code review",
+        )
+        return any(marker in lowered for marker in markers)
 
     def _estimate_tokens(self, text: str) -> int:
         return max(1, (len(text) + 3) // 4)

@@ -2314,7 +2314,8 @@ def test_model_routing_keeps_capability_and_error_boundaries(world):
         "/providers/route",
         json={"text": "prove the theorem", "critical": True},
     ).json()
-    assert critical["model_id"] == "vayu-local-rules-v1"
+    assert critical["model_id"] in {None, ""}
+    assert critical["model"]["error"] == "no_critical_model"
     assert critical["fallback_used"] is False
     auth = owner.post(
         "/providers/check",

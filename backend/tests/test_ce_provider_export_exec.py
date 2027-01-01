@@ -323,14 +323,32 @@ def test_ce063_long_pdf_stays_valid_and_cancel_writes_no_complete_file(tmp_path,
     assert not list(app.state.vayu.config.data_dir.rglob("ce063-cancel.pdf"))
 
 
+def _remote_branch_sha(branch: str) -> str:
+    ref = f"origin/{branch}"
+    probe = subprocess.run(
+        ["git", "rev-parse", "--verify", ref],
+        cwd=REPO,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if probe.returncode != 0:
+        subprocess.run(
+            ["git", "fetch", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}"],
+            cwd=REPO,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+    return subprocess.check_output(["git", "rev-parse", ref], cwd=REPO, text=True).strip()
+
+
 def test_ce076_branch_inspection_leaves_main_and_agent_a_unchanged():
     branch = subprocess.check_output(
         ["git", "branch", "--show-current"], cwd=REPO, text=True
     ).strip()
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
-    agent_a = subprocess.check_output(
-        ["git", "rev-parse", "origin/cursor/native-desktop-control-31a3"], cwd=REPO, text=True
-    ).strip()
+    agent_a = _remote_branch_sha("cursor/native-desktop-control-31a3")
     if branch:
         assert branch == "cursor/intelligence-backend-3fc5"
     assert head != "f6cab4813c20f34ce6bf07306d725061415bea0f"
