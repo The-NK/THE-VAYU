@@ -200,6 +200,7 @@ export interface Copy {
   cooldown: string;
   ready: string;
   samplesLabel: string;
+  latencyConditions: string;
   checkConnection: string;
   statusPrefix: string;
   loadingProvider: string;
@@ -889,6 +890,7 @@ const en: Copy = {
   cooldown: "Cooldown",
   ready: "Ready",
   samplesLabel: "Samples:",
+  latencyConditions: "These figures are provider-check latency reported by this engine.",
   checkConnection: "Check connection",
   statusPrefix: "Status",
   loadingProvider: "Loading provider status…",
@@ -1588,6 +1590,7 @@ const enXA: Copy = {
   cooldown: "[Cööldöwn]",
   ready: "[Rèàdý]",
   samplesLabel: "[Sàmplès:]",
+  latencyConditions: "[Thèsè fîgürès àrè prövîdèr-chèck làtèncý rèpörtèd bý thîs èngînè.]",
   checkConnection: "[Chèck cönnèctîön]",
   statusPrefix: "[Stàtüs]",
   loadingProvider: "[Löàdîng prövîdèr stàtüs…]",
@@ -2288,6 +2291,7 @@ const arXA: Copy = {
   cooldown: "تهدئة",
   ready: "جاهز",
   samplesLabel: "عينات:",
+  latencyConditions: "هذه الأرقام هي زمن فحص المزود الذي أبلغ عنه هذا المحرك.",
   checkConnection: "فحص الاتصال",
   statusPrefix: "الحالة",
   loadingProvider: "جارٍ تحميل حالة المزود…",

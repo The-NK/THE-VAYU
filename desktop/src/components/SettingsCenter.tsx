@@ -876,6 +876,7 @@ export function SettingsCenter({
                       {providers.latency.p50_ms ?? "—"} ms · p95:{" "}
                       {providers.latency.p95_ms ?? "—"} ms
                     </div>
+                    <div className="vayu-muted">{copy.latencyConditions}</div>
                   </div>
                   <button
                     type="button"

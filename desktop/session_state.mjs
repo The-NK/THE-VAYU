@@ -126,7 +126,7 @@ function fakeEngine(state) {
       body = { status: "wiped" };
     }
     else if (path === "/memory")
-      body = { preferences: [], contacts: [], projects: [], routines: [], memory_enabled: state.memoryEnabled ?? true };
+      body = state.memory ?? { preferences: [], contacts: [], projects: [], routines: [], memory_enabled: state.memoryEnabled ?? true };
     else if (method === "PATCH" && path === "/memory/settings") {
       const sent = request.postData() ? request.postDataJSON() : {};
       state.memoryEnabled = sent.enabled;
@@ -2419,6 +2419,7 @@ const cases = {
     await t.page.getByText("Local rules · ask, plan", { exact: true }).waitFor();
     assert.equal(await t.page.getByText("Cloud model · ask", { exact: true }).count(), 0);
     await t.page.getByText("Samples: 4 · p50: 18 ms · p95: 40 ms", { exact: true }).waitFor();
+    await t.page.getByText("These figures are provider-check latency reported by this engine.", { exact: true }).waitFor();
     await t.page.getByText("API usage is not included unless the engine reports a verified plan.", { exact: true }).waitFor();
     await t.page.getByText("Server-side credentials stay on the engine and are never bundled into this client.", { exact: true }).waitFor();
     assert.equal(await t.page.locator(".settings-panel input[type=password]").count(), 0);
@@ -4293,6 +4294,79 @@ const cases = {
     assert.equal((t.state.streams ?? []).length, 0);
     assert.equal(t.state.sent.some((item) => item[0] === "execute"), false);
     await t.context.setOffline(false);
+    await t.context.close();
+  },
+
+  async "local storage keeps settings and not audio, transcripts, or contacts"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [
+      { permission_id: "voice.microphone", title: "Microphone", description: "Voice capture", scope: "account", granted: true },
+    ];
+    t.state.memory = {
+      preferences: [],
+      contacts: [{ contact_id: "c1", name: "Retention Contact", preferred_channel: "sms" }],
+      projects: [],
+      routines: [],
+      memory_enabled: true,
+    };
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "retained phrase" }], { isFinal: true })],
+      });
+    });
+    await t.page.waitForFunction(() => document.querySelector('[aria-label="Command"]')?.value === "retained phrase");
+    const finish = t.page.getByRole("button", { name: "Finish dictation", exact: true });
+    if (await finish.isVisible()) await finish.click();
+    t.state.next = () => task("tool-1", "completed", {
+      normalized_input: "list notes",
+      summary: "Notes listed.",
+      steps: [{
+        step_id: "s1",
+        status: "completed",
+        proposal: { action_type: "list_notes", summary: "List notes" },
+        decision: { verdict: "allow", risk_level: "low", reason: "Listed.", rule_id: "r1" },
+        result_summary: "Tool result kept only in this session.",
+      }],
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Notes listed.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Memory", exact: true }).click();
+    await t.page.getByText("Retention Contact (sms)").waitFor();
+    const stored = await t.page.evaluate(async () => {
+      const local = Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)]));
+      const session = Object.fromEntries(Object.keys(sessionStorage).map((key) => [key, sessionStorage.getItem(key)]));
+      const databases = indexedDB.databases ? (await indexedDB.databases()).map((item) => item.name || "") : [];
+      const cacheNames = await globalThis.caches.keys();
+      return {
+        localKeys: Object.keys(localStorage),
+        sessionKeys: Object.keys(sessionStorage),
+        databases,
+        caches: cacheNames,
+        blob: JSON.stringify({ local, session, databases, caches: cacheNames }),
+      };
+    });
+    assert.deepEqual(stored.localKeys, ["vayu.settings.v1"]);
+    assert.equal(stored.sessionKeys.some((key) => key.startsWith("vayu.research.filters.")), false);
+    assert.deepEqual(stored.databases, []);
+    assert.deepEqual(stored.caches, []);
+    assert.doesNotMatch(stored.blob, /retained phrase|Retention Contact|Tool result kept only in this session|audio|recording/i);
+    await t.page.reload();
+    await t.signIn("a");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "");
+    assert.equal(await t.page.getByText("retained phrase", { exact: false }).count(), 0);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Memory", exact: true }).click();
+    await t.page.getByText("Retention Contact (sms)").waitFor();
+    await t.signOut();
+    await t.page.getByLabel("Pairing key").waitFor();
+    assert.equal(await t.page.getByText("Retention Contact (sms)").count(), 0);
+    assert.equal(await t.page.getByText("Tool result kept only in this session.", { exact: true }).count(), 0);
     await t.context.close();
   },
 
