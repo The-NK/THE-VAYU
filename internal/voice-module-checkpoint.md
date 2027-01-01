@@ -1,85 +1,76 @@
 # Voice module checkpoint
 
-Release stays **NOT READY**. This file is the Agent A voice, speech, and cancellation backlog for `cursor/voice-speech-cancel-be14`. It does not change historical ledgers or `docs/ax-current.csv`.
+Release stays **NOT READY**. This file is the Agent A voice, speech, and cancellation backlog for `cursor/voice-speech-cancel-be14`. It does not change historical ledgers, `docs/ax-current.csv`, or `docs/parallel/native-ledger.csv`. No ledger row is marked verified.
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
-- Reset head: `9dffc11a631fd7efd2fec3cf5999cda58e4c99ea`
-- Earlier URL-abort, re-synthesize abort, signed-out research, and remaining-cancellation records were left intact.
-- Agent B head last observed: `bee594b47e0b5dd65f8dc84c7d8a5e771138b2b9`. This continuation did not edit Agent B.
+- Inspected head: `7a679434b4cb24ef3bbb0f069ca65c0641757ad5`
+- Playback Stop repair already on this head: `89aba8a` shows Speaking even when Edge starts speech without `onstart`, and Stop ends that playback.
+- Agent B head read: `bd25b64bdef46f975f0f2206573e8707e6164917`. This continuation did not edit Agent B or backend research code.
 - Wake stays off
 - Microphone evidence: none on this VM. Stand-in Edge recognition and stubbed engine uploads are not microphone evidence. File transcription is not microphone evidence.
 
-## Inspection on `9dffc11`
+## Inspection on `7a67943`
 
-The security checkpoint recorded that `ResearchPanel.tsx` fetch is not aborted by `endSession()`. That helper still does not attach the session abort signal. This continuation inspected the product disconnect and 401 paths instead of treating the missing signal as a product defect by itself.
+Package V1 inspected capture cancel, playback Stop, stale callbacks, and English, Hindi, Telugu, and Hinglish draft handling.
 
-`ResearchPanel` already owns abort controllers for `/research/query`, `/research/fetch-url`, and `/research/{id}/sources`. Unmount cleanup increments those generation counters and aborts the three controllers.
+Owned files inspected:
 
-Product sign-out paths:
+- `desktop/src/voice.ts`
+- `desktop/src/components/ResearchPanel.tsx`
+- `desktop/voice_gates.mjs`
 
-- Disconnect calls `vayuApi.logout()`, then `reset()`. `logout()` calls `endSession()` in its `finally` block. `reset()` calls `endSession()` again and `connect(false)`.
-- `lostSession()` on 401 or 426 calls `reset()`.
-- App `run()` on 401 or 426 calls `reset()`.
-- Session expiry calls `cancel()`, then logout, then `reset()`. `cancel()` already dispatches `vayu-stop`, which `ResearchPanel` handles with `cancelActive()`.
-- Native restore failure calls `connect(false)` and `endSession()` before the paired UI is shown, so `ResearchPanel` is not mounted.
+Also read, and left unchanged: `desktop/src/engineSpeech.ts`, `desktop/src/local.ts`.
 
-When `paired` becomes false, App returns the pairing screen. The command tab and `ResearchPanel` unmount. Cleanup abort then runs.
+Findings that still hold:
 
-A research helper 401 notices `Pair again with your engine key.` and ends that wait. It does not itself call `reset()`. That completed 401 is not a leftover in-flight wait.
+- `stop()` increments `ttsGen` and `listenSeq`, runs cleanup, cancels playback, and clears listening state.
+- Recognition, engine, and local callbacks ignore a late result when the session is inactive or `listenSeq` has moved on.
+- Stop during Listening or Understanding ends capture. A cancelled engine listen does not upload audio. A late engine transcript after cancel does not replace the draft.
+- Playback enters Speaking when speech starts. The current gate uses Edge's real local voices, wraps speak and cancel, and checks that Stop ends playback.
+- Stand-in and stubbed engine drafts for `en-US`, `en-IN`, `hi-IN`, `hinglish`, and `te-IN` stay editable. Hinglish recognition uses `hi-IN`. Engine uploads send `en`, `hi`, or `te`. A missing Hindi, Hinglish, or Telugu model keeps the typed draft.
+- The speech language selector is disabled while a voice phase is active.
+- `ResearchPanel` still aborts the desktop research, URL, and re-synthesize waits and ignores a late result. It does not post `/research/{id}/cancel`, because the client still has no in-flight id.
 
-No product path in this inspection left a research, URL, or re-synthesize wait running after disconnect or a 401 `reset()`. No product code change was made. The native orb Stop mapping was not changed.
+No genuine hardware-independent product defect was found. No product code change was made.
 
-## Product-path observation
+## Agent B dependency
 
-A temporary local observation script was used and then deleted. It was not committed.
+Source read of Agent B `bd25b64`, not a live cancel observation:
 
-Headless Edge on `9dffc11`, stubbed engine holds:
+- A live query stores a `running` record before provider work (`search.py` line 708).
+- `cancel()` still requires that stored record.
+- The provider loop checks the cancel flag.
+- `/research/query` still returns the research id only when the request finishes.
+- The desktop client has no in-flight id to cancel.
 
-- Disconnect during a held research query reached the pairing screen. The query fetch aborted with `net::ERR_ABORTED`.
-- Disconnect during a held URL read reached the pairing screen. The URL fetch aborted with `net::ERR_ABORTED`.
-- Disconnect during a held re-synthesize reached the pairing screen. The sources fetch aborted with `net::ERR_ABORTED`.
-- Refresh after `/tasks` returned 401, while a research query, URL read, or re-synthesize was held, reached the pairing screen. Each held research fetch aborted with `net::ERR_ABORTED`.
-- Isolated `endSession()` without App `reset()`, while a research query was held, left the panel mounted and did not abort the query. After the hold was released, the late answer stayed hidden. That isolated call is not the product disconnect or 401 path.
+This branch's own engine still stores the record when the query returns. The local engine on this branch was not re-tested for the B change.
 
-`endSession()` itself does not abort `ResearchPanel` fetch. Product Disconnect and the observed 401 Refresh path unmount the panel, and cleanup aborts the wait.
-
-This is a desktop Edge observation. The Tauri native window was not observed. This checkpoint does not claim a Tauri hide observation.
-
-## Prior AT-306 finding
-
-AT-306 remains unverified. On the earlier recovery head, `desktop/src/voice.ts` stops capture when `document.hidden` becomes true, and `listen()` refuses to start while hidden. An Edge forced-flag observation matched that source path. The Tauri native window was not observed, so this record does not claim that hiding the Tauri main window sets `document.hidden`. Native orb Stop mapping is assigned to the UI worker and was not changed here. Wake stays off.
-
-## Agent B
-
-In-flight server cancel remains blocked on the last observed Agent B head `bee594b`. Desktop abort stops this client's wait only. It does not cancel the provider, release the request lock, or prove server-side cancel. This continuation did not re-edit or re-open that Agent B work.
+Keep client abort and late-result ignore. Do not claim server-side cancel. After Agent B exposes the in-flight id, wire `ResearchPanel` to that id.
 
 ## What this continuation changed
 
-- `internal/voice-module-checkpoint.md`: the disconnect and 401 research-wait inspection, the product-path observation, and the backlog below.
+- `internal/voice-module-checkpoint.md`: this V1 inspection, the no-change finding, the gate count, and the remaining blockers.
 - No product code change.
 
 ## Tests
 
-Runner: Windows Server 2022 VM, Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. No physical microphone. Wake stayed off.
+Runner: Windows Server 2022 VM, Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. No physical microphone. Wake stayed off. `session_state` and `security_native` were not run.
 
 | Check | Result |
 | --- | --- |
-| Product disconnect and 401 Edge observation | Research query, URL read, and re-synthesize waits aborted after the pairing screen |
-| `node desktop/voice_gates.mjs` | Not rerun. Product code was unchanged. |
+| `node desktop/voice_gates.mjs` with Edge | 51 passed |
 
-Stand-in and stubbed research holds are not microphone evidence.
+Stand-in cases filled drafts only. They did not use a microphone. The playback Stop case used Edge local voices and did not start audio.
 
-## Prioritized backlog
+## Remaining blockers
 
 1. Keep wake off. Push-to-talk stays the only capture start.
-2. AT-306 remains unverified. Do not treat the Edge forced-flag observation as native hide evidence.
-3. Server-side research cancel during a provider wait remains blocked on Agent B: expose the in-flight id, store a cancellable record before the provider returns, and keep cancel reachable while the request lock is held.
-4. Spoken English, Hindi, Telugu, and Hinglish dictation is unverified until a physical microphone run exists. Do not treat stand-in or file transcription as that evidence.
+2. Spoken English, Hindi, Telugu, and Hinglish dictation is unverified until a physical microphone run exists. Do not treat stand-in or file transcription as that evidence.
+3. Server-side research cancel remains blocked on the desktop client receiving an in-flight research id. Agent B `bd25b64` stores a running record before provider work, but `/research/query` still returns the id only when the request finishes.
+4. AT-306 remains unverified. This continuation does not claim a Tauri hide observation.
 5. Live `speech_e2e.mjs` was not run on this continuation.
-6. After Agent B exposes an in-flight research id, wire `ResearchPanel` to that id. Until then, keep client abort and late-result ignore only.
-7. Native orb collapsed Stop mapping is assigned to the UI worker. This voice continuation did not change it.
-8. `endSession()` still does not abort `ResearchPanel` fetch by itself. Product Disconnect and 401 `reset()` unmount the panel, and cleanup aborts. Do not treat the isolated `endSession()` observation as a product-path defect.
+6. Release stays **NOT READY**.
 
 ## Resume action
 
-Resume on `cursor/voice-speech-cancel-be14` in `C:\agent\worktrees\a-voice-be14` at the continuation commit that records this checkpoint. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B. Do not change the native orb Stop mapping.
+Resume on `cursor/voice-speech-cancel-be14` in `C:\agent\worktrees\a-voice-be14` at the continuation commit that records this checkpoint. From the repository root, run `node desktop/voice_gates.mjs` with Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B. Do not mark any ledger row verified.
