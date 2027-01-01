@@ -242,6 +242,10 @@ Product `3352b9c3a8cbe9328c8a7b563916f0135559b425` labels in-page orb states and
 
 Product `fa217ab497477a09c0e7c9b6c8c3bc18f80cce04` says which device will run a confirmed action. Session-state passed 86. Security-client passed 45. Cargo GNU: 64 passed, 38 ignored. R31.01, R31.03, R31.05, and R31.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R31.02, R31.04, R31.06, R31.07, and R31.09 stay `NOT_RUN`. Agent A: 1157 `NOT_RUN`, 221 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Voice devices
+
+Product `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops a stale microphone stream when the input changes. Session-state passed 87. Security-client passed 45. R17.04, R17.05, R17.07, R17.08, and R17.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R17.01, R17.02, R17.03, and R17.06 stay `NOT_RUN`. Agent A: 1152 `NOT_RUN`, 226 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows, starting with R17 where the checks do not need a physical microphone signal. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

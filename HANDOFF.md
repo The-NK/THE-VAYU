@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `fa217ab497477a09c0e7c9b6c8c3bc18f80cce04`. Confirmation says which device will run the action. Native checks reject a shell action, extra fields, path traversal, and a symlink escape. Session-state passed 86. Security-client passed 45. Cargo GNU: 64 passed, 38 ignored. R31.02, R31.04, R31.06, R31.07, and R31.09 stay `NOT_RUN`. Agent A now has 1157 `NOT_RUN`, 221 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c`. Changing the microphone stops the previous capture. Spoken replies stay on the system output because this playback path cannot choose a device. Session-state passed 87. Security-client passed 45. R17.01, R17.02, R17.03, and R17.06 stay `NOT_RUN`. Agent A now has 1152 `NOT_RUN`, 226 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 
