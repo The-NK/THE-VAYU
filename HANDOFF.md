@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `6ffaf4e54932259a816205f3df127d435b9b6870`. Reminders show timezone and due time, accept a new time, cancel, retry with the same idempotency key, and separate completed reminders from failed delivery. A muted due alert says the reminder sound is muted. The saved notice says this window does not keep a cloud timer if the engine stops. Session-state passed 76. Security-client passed 45. R24.03, R24.04, R24.05, R24.06, R24.07, R24.08, and R24.09 are `IMPLEMENTED_NOT_VERIFIED`. R24.01 and R24.02 stay `NOT_RUN`. Agent A now has 1245 `NOT_RUN`, 133 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: conversation corrections and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `1727acff9499c07900e4c0895014babfee2fde61`. Onboarding shows the workflow, speech explanation, provider status without a secret field, and a sample command that is not sent. Text commands still work while the welcome card is open. Skip, Back, Finish, revisit, and local preference reset were checked. Session-state passed 75. Security-client passed 45. R05.01, R05.02, R05.03, R05.04, R05.05, R05.07, R05.08, and R05.09 are `IMPLEMENTED_NOT_VERIFIED`. R05.06 stays `NOT_RUN`. Agent A now has 1252 `NOT_RUN`, 126 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: reminders and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
