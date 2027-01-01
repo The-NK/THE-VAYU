@@ -1738,4 +1738,64 @@ class SessionRestoreTest {
         assertEquals("This leaves the device.", step.reason)
         assertFalse(step.payload.contains("hidden-secret"))
     }
+
+    @Test
+    fun failedAskCanRetryAndFailedAgentCannot() = runBlocking {
+        var commands = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/commands" -> {
+                        commands += 1
+                        val mode = if (commands == 1) "ask" else "ask"
+                        MockResponse().setBody(
+                            """{"task_id":"t$commands","status":"failed","summary":"Ask failed.","normalized_input":"what time is it","mode":"$mode"}"""
+                        )
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.setMode(com.vayu.agent.domain.model.AgentMode.ASK)
+        model.dispatchCommand("what time is it")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.status != com.vayu.agent.domain.model.TaskStage.FAILED) delay(20)
+        }
+        model.editTaskDraft("what time is it")
+        assertEquals("what time is it", model.uiState.value.commandInput)
+        model.retryReadOnlyTask("t1")
+        withTimeout(10_000) { while (commands < 2) delay(20) }
+        assertEquals(2, commands)
+
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/commands" -> {
+                        commands += 1
+                        MockResponse().setBody(
+                            """{"task_id":"agent-1","status":"failed","summary":"Action failed.","normalized_input":"open notes","mode":"agent"}"""
+                        )
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        model.setMode(com.vayu.agent.domain.model.AgentMode.AGENT)
+        model.dispatchCommand("open notes")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.firstOrNull()?.taskId != "agent-1") delay(20)
+        }
+        val before = commands
+        model.retryReadOnlyTask("agent-1")
+        delay(200)
+        assertEquals(before, commands)
+        assertEquals("Send again only after you review this action.", model.uiState.value.statusBanner)
+    }
 }

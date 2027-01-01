@@ -290,6 +290,24 @@ class CommandViewModel(
         _uiState.value = _uiState.value.copy(commandInput = value)
     }
 
+    fun editTaskDraft(text: String) {
+        updateCommandInput(text)
+    }
+
+    fun retryReadOnlyTask(taskId: String) {
+        val task = _uiState.value.recentTasks.find { it.taskId == taskId } ?: return
+        val readOnly = task.mode == com.vayu.agent.domain.model.AgentMode.ASK ||
+            task.mode == com.vayu.agent.domain.model.AgentMode.RESEARCH
+        val failed = task.status == TaskStage.FAILED || task.status == TaskStage.CANCELLED
+        if (!readOnly || !failed || task.userInput.isBlank()) {
+            _uiState.value = _uiState.value.copy(
+                statusBanner = "Send again only after you review this action."
+            )
+            return
+        }
+        dispatchCommand(task.userInput, isVoice = false)
+    }
+
     fun submitTextCommand() {
         val text = _uiState.value.commandInput.trim()
         if (_uiState.value.isThinking || text.isEmpty()) return

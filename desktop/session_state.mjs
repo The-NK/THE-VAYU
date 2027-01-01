@@ -50,6 +50,7 @@ function fakeEngine(state) {
     } else if (path === "/tasks") body = state.tasks[state.account] ?? [];
     else if (path === "/commands/stream") {
       (state.streams ??= []).push(request.postData() ? request.postDataJSON() : {});
+      if (state.streamFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = { task: state.next(), engine: 1 };
     }
     else if (path === "/capabilities") {
@@ -1068,6 +1069,17 @@ const cases = {
     await t.page.getByRole("button", { name: "Stop", exact: true }).waitFor();
     await t.page.getByRole("button", { name: "Edit", exact: true }).click();
     assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "open notes");
+    await t.context.close();
+  },
+
+  async "a failed request keeps the drafted command"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    t.state.streamFail = true;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("keep this failed draft");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.waitForTimeout(200);
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "keep this failed draft");
     await t.context.close();
   },
 

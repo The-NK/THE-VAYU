@@ -355,7 +355,11 @@ fun CommandScreen(
                         onCheck = { viewModel.checkTask(task.taskId) },
                         onUndoTask = { viewModel.undoTask(task.taskId) },
                         onUndo = { revId -> viewModel.reverseAuditAction(revId) },
-                        onInspect = { onOpenTaskDetail(task.taskId) }
+                        onInspect = { onOpenTaskDetail(task.taskId) },
+                        isLatest = task.taskId == uiState.recentTasks.firstOrNull()?.taskId,
+                        onEdit = { viewModel.editTaskDraft(task.userInput) },
+                        onRetry = { viewModel.retryReadOnlyTask(task.taskId) },
+                        onBranch = { viewModel.editTaskDraft(task.userInput) }
                     )
                 }
             }
@@ -514,7 +518,11 @@ private fun TaskActivityCard(
     onCheck: () -> Unit,
     onUndoTask: () -> Unit,
     onUndo: (String) -> Unit,
-    onInspect: () -> Unit
+    onInspect: () -> Unit,
+    isLatest: Boolean,
+    onEdit: () -> Unit,
+    onRetry: () -> Unit,
+    onBranch: () -> Unit
 ) {
     val borderColor = when (task.status) {
         TaskStage.BLOCKED -> VayuBlockCrimson.copy(alpha = 0.55f)
@@ -691,6 +699,20 @@ private fun TaskActivityCard(
                     ) {
                         Text(copy.cancel, color = VayuTextSecondary)
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onEdit) { Text(copy.editRequest) }
+                TextButton(onClick = onBranch) { Text(copy.branchRequest) }
+                val readOnly = task.mode == com.vayu.agent.domain.model.AgentMode.ASK ||
+                    task.mode == com.vayu.agent.domain.model.AgentMode.RESEARCH
+                val failed = task.status == TaskStage.FAILED || task.status == TaskStage.CANCELLED
+                if (isLatest && failed && readOnly) {
+                    TextButton(onClick = onRetry) { Text(copy.retryRequest) }
+                } else if (isLatest && failed) {
+                    Text(copy.retryNeedsReview, color = VayuTextMuted, style = MaterialTheme.typography.bodySmall)
                 }
             }
 
