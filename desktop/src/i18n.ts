@@ -134,6 +134,7 @@ export interface Copy {
   connecting: string;
   unsavedKeyNote: string;
   speechLanguage: string;
+  mixedLanguageNote: string;
   hideFloatingOrb: string;
   displayLanguageHelp: string;
   localeEnglish: string;
@@ -863,6 +864,7 @@ const en: Copy = {
   connecting: "Connecting…",
   unsavedKeyNote: "One-hour session · Key never saved by Vayu in this browser",
   speechLanguage: "Speech language",
+  mixedLanguageNote: "Mixed-language text stays as typed. Recognition and translation depend on the selected language and the model.",
   hideFloatingOrb: "Hide floating orb",
   displayLanguageHelp: "Independent of speech language. Pseudo-locales test wrapping & RTL.",
   localeEnglish: "English (en)",
@@ -1602,6 +1604,7 @@ const enXA: Copy = {
   connecting: "[Cònnèctîng sècürèlý…]",
   unsavedKeyNote: "[Önè-höür sèssîön · Kèý nèvèr sàvèd bý Vàýü în thîs bröwsèr]",
   speechLanguage: "[Spèèch làngüàgè]",
+  mixedLanguageNote: "[Mîxèd-làngüàgè tèxt stàýs às týpèd. Rècögnîtîön ànd trànsàtîön dèpènd ön thè sèlèctèd làngüàgè ànd thè mödèl.]",
   hideFloatingOrb: "[Hîdè flòàtîng örb]",
   displayLanguageHelp: "[Îndèpèndènt öf spèèch làngüàgè. Psèüdö-löcàlès tèst wràppîng ànd RTL.]",
   localeEnglish: "[Ènglîsh (èn)]",
@@ -2342,6 +2345,7 @@ const arXA: Copy = {
   connecting: "جارٍ الاتصال…",
   unsavedKeyNote: "جلسة لمدة ساعة · لا يحفظ Vayu المفتاح في هذا المتصفح",
   speechLanguage: "لغة الكلام",
+  mixedLanguageNote: "يبقى النص متعدد اللغات كما كُتب. يعتمد التعرف والترجمة على اللغة المختارة والنموذج.",
   hideFloatingOrb: "إخفاء الكرة العائمة",
   displayLanguageHelp: "مستقلة عن لغة الكلام. اللغات التجريبية تختبر الالتفاف والاتجاه.",
   localeEnglish: "الإنجليزية (en)",

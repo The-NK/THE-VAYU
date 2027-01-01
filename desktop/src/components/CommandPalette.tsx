@@ -28,12 +28,18 @@ export function CommandPalette({ open, locale, actions, onClose }: Props) {
   const prevFocusRef = useRef<HTMLElement | null>(null);
   const filteredRef = useRef<PaletteAction[]>([]);
   const activeRef = useRef(0);
+  const [seenOpen, setSeenOpen] = useState(open);
+  if (open !== seenOpen) {
+    setSeenOpen(open);
+    if (open) {
+      setFilter("");
+      setActiveIdx(0);
+    }
+  }
 
   useEffect(() => {
     if (open) {
       prevFocusRef.current = document.activeElement as HTMLElement | null;
-      setFilter("");
-      setActiveIdx(0);
       window.setTimeout(() => inputRef.current?.focus(), 30);
     } else if (prevFocusRef.current) {
       const target = prevFocusRef.current;

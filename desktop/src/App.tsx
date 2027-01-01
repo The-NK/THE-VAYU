@@ -100,6 +100,17 @@ function reminderTime(item: ReminderItem, locale: Parameters<typeof formatDispla
   }
 }
 
+function mixedScript(text: string) {
+  let latin = false;
+  let other = false;
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) latin = true;
+    else if (code > 127) other = true;
+  }
+  return latin && other;
+}
+
 export function App() {
   const [settings, setSettings] = useState<VayuSettings>(() => loadSettings());
   const [systemDark, setSystemDark] = useState(
@@ -1479,6 +1490,9 @@ export function App() {
                   </button>
                 )}
               </form>
+              {mixedScript(input) && (
+                <p className="vayu-muted" role="status">{copy.mixedLanguageNote}</p>
+              )}
               {reviewingCorrection && (
                 <p className="vayu-muted" role="status">
                   {recognitionFinal ? copy.recognitionFinal : copy.recognitionPartial} {copy.reviewRecognizedText}

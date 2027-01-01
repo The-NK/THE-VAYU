@@ -4464,6 +4464,7 @@ const cases = {
     const memoryPalette = t.page.getByRole("dialog", { name: "Command palette" });
     await memoryPalette.getByRole("searchbox").fill("Go to Memory");
     await memoryPalette.getByRole("option").filter({ hasText: "Go to Memory" }).waitFor();
+    assert.equal(await memoryPalette.getByRole("searchbox").inputValue(), "Go to Memory");
     await t.page.keyboard.press("Enter");
     await t.page.getByRole("heading", { name: "Encrypted Memory", exact: true }).waitFor();
     await t.context.close();
@@ -4726,6 +4727,29 @@ const cases = {
     await t.signIn("b");
     await t.page.getByRole("button", { name: "Research", exact: true }).click();
     assert.equal(await t.page.getByLabel("Research session", { exact: true }).count(), 0);
+    await t.context.close();
+  },
+
+  async "speech and display languages stay offered and mixed text stays typed"() {
+    const mixed = "Save note नमस्ते Vayu";
+    const t = await open({ a: [] });
+    t.state.next = () => task("mixed", "completed", { normalized_input: mixed, summary: "The mixed note was kept." });
+    await t.signIn("a");
+    const speech = t.page.getByLabel("Speech language", { exact: true });
+    const offered = await speech.locator("option").allTextContents();
+    for (const label of ["हिन्दी", "Hinglish", "తెలుగు", "தமிழ்", "Español", "Français", "Deutsch", "English (India)"]) {
+      assert.ok(offered.includes(label), `missing speech language ${label}`);
+    }
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    const display = await t.page.getByLabel("Display language", { exact: true }).locator("option").evaluateAll((nodes) => nodes.map((node) => node.value));
+    assert.deepEqual(display, ["en", "en-XA", "ar-XA"]);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill(mixed);
+    await t.page.getByText("Mixed-language text stays as typed. Recognition and translation depend on the selected language and the model.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), mixed);
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("heading", { name: mixed, exact: true }).waitFor();
+    assert.equal(t.state.streams.at(-1).text, mixed);
     await t.context.close();
   },
 
