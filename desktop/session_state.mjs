@@ -81,6 +81,15 @@ function fakeEngine(state) {
       if (state.providersFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = state.providers ?? {};
     }
+    else if (path === "/providers/check") {
+      state.providerCheck = request.postData() ? request.postDataJSON() : {};
+      if (state.providerCheckFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "token=super-secret-value" }) });
+      body = state.providerCheckResult ?? { provider: "local", model: "vayu-local-rules-v1", ok: true, status: "ready", error_kind: "", message: "Connection checked.", latency_ms: 12, attempts: 1 };
+    }
+    else if (path === "/models") {
+      if (state.modelsFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      body = state.models ?? [];
+    }
     else if (path === "/research/providers") {
       if (!state.researchProviders) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = state.researchProviders;
@@ -2227,6 +2236,60 @@ const cases = {
         assert.ok(got.selected >= 4.5, `${theme} contrast ${contrast} selected ${got.selected}`);
       }
     }
+    await t.context.close();
+  },
+
+  async "provider settings show configured models, latency, and redacted checks"() {
+    const t = await open({ a: [] });
+    t.state.providers = {
+      active_provider: "local",
+      active_model: "vayu-local-rules-v1",
+      credentials_configured: false,
+      in_cooldown: false,
+      cooldown_remaining_seconds: 0,
+      latency: { samples: 4, p50_ms: 18, p95_ms: 40, calls: 4 },
+      error_counts: {},
+      providers: [
+        { id: "local", label: "Local rules", model: "vayu-local-rules-v1", status: "ready", egress: "none", configured: true },
+        { id: "cloud", label: "Cloud model", model: "cloud-1", status: "unavailable", egress: "remote", configured: false },
+      ],
+    };
+    t.state.models = [
+      { model_id: "vayu-local-rules-v1", label: "Local rules", capabilities: ["ask", "plan"], cost_tier: "local", egress: "none", supports_vision: false, supports_tools: false, max_context_tokens: 2048, available: true, configured: true },
+      { model_id: "cloud-1", label: "Cloud model", capabilities: ["ask"], cost_tier: "paid", egress: "remote", supports_vision: false, supports_tools: false, max_context_tokens: 2048, available: false, configured: false },
+    ];
+    t.state.providerCheckResult = {
+      provider: "local",
+      model: "vayu-local-rules-v1",
+      ok: false,
+      status: "invalid_credentials",
+      error_kind: "invalid_credentials",
+      message: "token=super-secret-value",
+      latency_ms: 12,
+      attempts: 1,
+    };
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "AI", exact: true }).click();
+    await t.page.getByText("local · vayu-local-rules-v1", { exact: true }).waitFor();
+    await t.page.getByText("vayu-local-rules-v1 · configured · ready", { exact: true }).waitFor();
+    await t.page.getByText("cloud-1 · not configured · unavailable", { exact: true }).waitFor();
+    await t.page.getByText("Local rules · ask, plan", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Cloud model · ask", { exact: true }).count(), 0);
+    await t.page.getByText("Samples: 4 · p50: 18 ms · p95: 40 ms", { exact: true }).waitFor();
+    await t.page.getByText("API usage is not included unless the engine reports a verified plan.", { exact: true }).waitFor();
+    await t.page.getByText("Server-side credentials stay on the engine and are never bundled into this client.", { exact: true }).waitFor();
+    assert.equal(await t.page.locator(".settings-panel input[type=password]").count(), 0);
+    await t.page.getByRole("button", { name: "Check connection", exact: true }).click();
+    await t.page.getByText("Status: invalid_credentials", { exact: false }).waitFor();
+    await t.page.getByText("token [hidden]", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("super-secret-value", { exact: false }).count(), 0);
+    const bundle = await t.page.evaluate(async () => {
+      const urls = [...document.scripts].map((script) => script.src).filter(Boolean);
+      const texts = await Promise.all(urls.map((url) => fetch(url).then((response) => response.text())));
+      return texts.join("\n");
+    });
+    assert.equal(/sk-[A-Za-z0-9]{8,}|api[_-]?key\s*[:=]\s*['\"][^'\"]+['\"]/i.test(bundle), false);
     await t.context.close();
   },
 

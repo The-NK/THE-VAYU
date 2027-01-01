@@ -18,6 +18,7 @@ import type {
   CapabilityTable,
   DiagnosticsSnapshot,
   PairedDevice,
+  ModelSpec,
   ProviderCheckResult,
   ProviderStatus,
   SessionMe,
@@ -88,6 +89,13 @@ function looksLikeSecret(query: string) {
   return query.length >= 24 && !/\s/.test(query);
 }
 
+function hideProviderText(text: string) {
+  return text
+    .replace(/\b(password|secret|token|credential|api[_-]?key)\b(\s*[:=]\s*|\s+)\S+/gi, "$1 [hidden]")
+    .replace(/\bBearer\s+\S+/gi, "Bearer [hidden]")
+    .replace(/\bsk-[A-Za-z0-9_-]+/g, "[hidden]");
+}
+
 function sectionLabel(copy: Copy, key: keyof Copy) {
   return String(copy[key]);
 }
@@ -146,6 +154,8 @@ export function SettingsCenter({
   const [navSearch, setNavSearch] = useState("");
   const navRef = useRef<HTMLElement>(null);
   const [providers, setProviders] = useState<ProviderStatus | null>(null);
+  const [models, setModels] = useState<ModelSpec[]>([]);
+  const [modelRead, setModelRead] = useState<"pending" | "ready" | "failed">("pending");
   const [checkResult, setCheckResult] = useState<ProviderCheckResult | null>(null);
   const [pairedDevices, setPairedDevices] = useState<PairedDevice[]>([]);
   const [challenge, setChallenge] = useState<{ code: string; account_id: string; expires_at: string } | null>(null);
@@ -197,6 +207,15 @@ export function SettingsCenter({
       }).catch(() => {
         setProviders(null);
         setProviderRead("failed");
+      });
+      setModels([]);
+      setModelRead("pending");
+      vayuApi.listModels().then((rows) => {
+        setModels(Array.isArray(rows) ? rows : []);
+        setModelRead("ready");
+      }).catch(() => {
+        setModels([]);
+        setModelRead("failed");
       });
     } else if (section === "tools") {
       setDeviceRead("pending");
@@ -819,6 +838,34 @@ export function SettingsCenter({
                       : copy.ready}
                   </span>
                 </div>
+                {(Array.isArray(providers.providers) ? providers.providers : []).map((provider) => (
+                  <div className="setting-row" key={provider.id}>
+                    <div>
+                      <strong>{provider.label}</strong>
+                      <div className="vayu-muted">
+                        {provider.model} · {provider.configured ? copy.configured : copy.notConfigured} · {provider.status}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <div className="setting-row">
+                  <div>
+                    <strong>{copy.configuredModels}</strong>
+                    <div className="vayu-muted">
+                      {modelRead === "pending"
+                        ? copy.loadingModels
+                        : modelRead === "failed"
+                          ? copy.modelsUnavailable
+                          : models.filter((model) => model.available && model.configured !== false).length
+                            ? models
+                                .filter((model) => model.available && model.configured !== false)
+                                .map((model) => `${model.label} · ${(model.capabilities || []).join(", ")}`)
+                                .join(" · ")
+                            : copy.noConfiguredModels}
+                    </div>
+                  </div>
+                </div>
+                <p className="vayu-muted">{copy.usageNotIncluded}</p>
                 <div className="setting-row">
                   <div>
                     <strong>{copy.measuredLatency}</strong>
@@ -831,8 +878,24 @@ export function SettingsCenter({
                   <button
                     type="button"
                     onClick={async () => {
-                      const res = await vayuApi.checkProvider();
-                      setCheckResult(res);
+                      try {
+                        const res = await vayuApi.checkProvider();
+                        setCheckResult({
+                          ...res,
+                          message: hideProviderText(res.message || ""),
+                        });
+                      } catch (error) {
+                        setCheckResult({
+                          provider: providers.active_provider,
+                          model: providers.active_model,
+                          ok: false,
+                          status: "unavailable",
+                          error_kind: "unavailable",
+                          message: hideProviderText(error instanceof Error ? error.message : copy.providerStatusUnavailable),
+                          latency_ms: 0,
+                          attempts: 1,
+                        });
+                      }
                     }}
                   >
                     {copy.checkConnection}
@@ -841,7 +904,7 @@ export function SettingsCenter({
                 {checkResult && (
                   <div className="review-box">
                     <strong>{copy.statusPrefix}: {checkResult.status}</strong> ({checkResult.latency_ms} ms)
-                    <p className="vayu-muted">{checkResult.message}</p>
+                    <p className="vayu-muted">{hideProviderText(checkResult.message)}</p>
                   </div>
                 )}
               </div>

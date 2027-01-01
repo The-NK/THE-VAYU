@@ -199,6 +199,11 @@ export interface Copy {
   checkConnection: string;
   statusPrefix: string;
   loadingProvider: string;
+  configuredModels: string;
+  loadingModels: string;
+  modelsUnavailable: string;
+  noConfiguredModels: string;
+  usageNotIncluded: string;
   createPairingChallenge: string;
   challengeFailed: string;
   accountId: string;
@@ -813,6 +818,11 @@ const en: Copy = {
   checkConnection: "Check connection",
   statusPrefix: "Status",
   loadingProvider: "Loading provider status…",
+  configuredModels: "Configured models",
+  loadingModels: "Loading model choices…",
+  modelsUnavailable: "Model choices are unavailable.",
+  noConfiguredModels: "No configured model choices were returned.",
+  usageNotIncluded: "API usage is not included unless the engine reports a verified plan.",
   createPairingChallenge: "Create pairing challenge",
   challengeFailed: "Could not create a code. Check the session and retry.",
   accountId: "Account ID",
@@ -1437,6 +1447,11 @@ const enXA: Copy = {
   checkConnection: "[Chèck cönnèctîön]",
   statusPrefix: "[Stàtüs]",
   loadingProvider: "[Löàdîng prövîdèr stàtüs…]",
+  configuredModels: "[Cönfîgürèd mödèls]",
+  loadingModels: "[Löàdîng mödèl chöîcès…]",
+  modelsUnavailable: "[Mödèl chöîcès àrè ünàvàîlàblè.]",
+  noConfiguredModels: "[Nö cönfîgürèd mödèl chöîcès wèrè rètürnèd.]",
+  usageNotIncluded: "[ÀPI üsàgè îs nöt înclüdèd ünlèss thè èngînè rèpörts à vèrîfîèd plàn.]",
   createPairingChallenge: "[Crèàtè pàîrîng chàllèngè]",
   challengeFailed: "[Cöüld nöt crèàtè à cödè. Chèck thè sèssîön ànd rètrý.]",
   accountId: "[Àccöünt ID]",
@@ -2062,6 +2077,11 @@ const arXA: Copy = {
   checkConnection: "فحص الاتصال",
   statusPrefix: "الحالة",
   loadingProvider: "جارٍ تحميل حالة المزود…",
+  configuredModels: "النماذج المهيأة",
+  loadingModels: "جارٍ تحميل خيارات النموذج…",
+  modelsUnavailable: "خيارات النموذج غير متاحة.",
+  noConfiguredModels: "لم تُرجع خيارات نموذج مهيأة.",
+  usageNotIncluded: "استخدام واجهة البرمجة غير مشمول ما لم يبلغ المحرك عن خطة موثقة.",
   createPairingChallenge: "إنشاء تحدي الربط",
   challengeFailed: "تعذر إنشاء رمز. تحقق من الجلسة وأعد المحاولة.",
   accountId: "معرف الحساب",
