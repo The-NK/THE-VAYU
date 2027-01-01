@@ -9,7 +9,7 @@ interface Recognition {
   onerror: (e: { error: string }) => void;
   onresult: (e: {
     results: ArrayLike<
-      ArrayLike<{ transcript: string }> & { isFinal: boolean }
+      ArrayLike<{ transcript: string; confidence?: number }> & { isFinal: boolean }
     >;
   }) => void;
   start: () => void;
@@ -297,7 +297,7 @@ export interface VoiceOptions {
 }
 
 export function useVoice(
-  draft: (s: string) => void,
+  draft: (s: string, final?: boolean, confidence?: number) => void,
   notice: (s: string) => void,
   options: VoiceOptions = {},
 ) {
@@ -677,9 +677,9 @@ export function useVoice(
         first = 0,
         floor = 0.006;
       let finalize = () => rec?.stop();
-      function result(text: string, final: boolean) {
+      function result(text: string, final: boolean, confidence?: number) {
         if (!active || !live()) return;
-        if (text) draft(text);
+        if (text) draft(text, final, confidence);
         if (final) {
           if (last)
             time(Math.round(performance.now() - last) + voiceText("timingSuffix"));
@@ -698,12 +698,14 @@ export function useVoice(
         rec.onresult = (e) => {
           if (!live()) return;
           const results = Array.from(e.results);
+          const confidence = results.at(-1)?.[0]?.confidence;
           result(
             results
               .map((r) => r[0].transcript)
               .join(" ")
               .trim(),
             !!results.at(-1)?.isFinal,
+            typeof confidence === "number" ? confidence : undefined,
           );
         };
         rec.onerror = (e) => {

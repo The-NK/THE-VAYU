@@ -17,6 +17,9 @@ export interface Copy {
   attachmentTooLarge: string;
   attachmentInspectFailed: string;
   reviewRecognizedText: string;
+  recognitionPartial: string;
+  recognitionFinal: string;
+  recognitionConfidence: string;
   finishDictation: string;
   cancel: string;
   approvePlan: string;
@@ -703,6 +706,9 @@ const en: Copy = {
   attachmentTooLarge: "Attachment is larger than 5 MB.",
   attachmentInspectFailed: "Attachment could not be checked.",
   reviewRecognizedText: "Review the recognized text before sending.",
+  recognitionPartial: "Partial recognition.",
+  recognitionFinal: "Final recognition.",
+  recognitionConfidence: "Recognizer confidence {value}.",
   finishDictation: "Finish dictation",
   cancel: "Cancel",
   approvePlan: "Approve plan",
@@ -1399,6 +1405,9 @@ const enXA: Copy = {
   attachmentTooLarge: "[Àttàchmènt îs làrgèr thàn 5 MB.]",
   attachmentInspectFailed: "[Àttàchmènt còüld nöt bè chèckèd.]",
   reviewRecognizedText: "[Rèvîèw thè rècögnîzèd tèxt bèförè sèndîng.]",
+  recognitionPartial: "[Pàrtîàl rècögnîtîön.]",
+  recognitionFinal: "[Fînàl rècögnîtîön.]",
+  recognitionConfidence: "[Rècögnîzèr cönfîdèncè {value}.]",
   finishDictation: "[Fînîsh dîctàtîòn]",
   cancel: "[Càncèl àctîòn]",
   approvePlan: "[Àppròvè èxècütîòn plàn]",
@@ -2096,6 +2105,9 @@ const arXA: Copy = {
   attachmentTooLarge: "المرفق أكبر من 5 ميغابايت.",
   attachmentInspectFailed: "تعذر فحص المرفق.",
   reviewRecognizedText: "راجع النص المتعرّف عليه قبل الإرسال.",
+  recognitionPartial: "تعرّف جزئي.",
+  recognitionFinal: "تعرّف نهائي.",
+  recognitionConfidence: "ثقة المتعرّف {value}.",
   finishDictation: "إنهاء",
   cancel: "إلغاء",
   approvePlan: "اعتماد الخطة",

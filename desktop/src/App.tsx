@@ -242,10 +242,16 @@ export function App() {
   const recognized = useRef("");
   const editingCorrection = useRef(false);
   const [reviewingCorrection, setReviewingCorrection] = useState(false);
-  const acceptRecognized = (text: string) => {
+  const [recognitionFinal, setRecognitionFinal] = useState(true);
+  const [recognitionConfidence, setRecognitionConfidence] = useState<number | null>(null);
+  const acceptRecognized = (text: string, final = true, confidence?: number) => {
     if (editingCorrection.current) return;
     recognized.current = text;
     setReviewingCorrection(true);
+    setRecognitionFinal(final);
+    setRecognitionConfidence(
+      typeof confidence === "number" && confidence >= 0 && confidence <= 1 ? confidence : null,
+    );
     setInput(text);
   };
   const voice = useVoice(acceptRecognized, notice, {
@@ -1450,7 +1456,12 @@ export function App() {
                 )}
               </form>
               {reviewingCorrection && (
-                <p className="vayu-muted" role="status">{copy.reviewRecognizedText}</p>
+                <p className="vayu-muted" role="status">
+                  {recognitionFinal ? copy.recognitionFinal : copy.recognitionPartial} {copy.reviewRecognizedText}
+                  {recognitionConfidence !== null
+                    ? ` ${fillCopy(copy.recognitionConfidence, { value: recognitionConfidence.toFixed(2) })}`
+                    : ""}
+                </p>
               )}
               {attachmentName && (
                 <div className="row fine" role="status">

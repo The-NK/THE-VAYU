@@ -1539,7 +1539,7 @@ const cases = {
     });
     const box = t.page.getByRole("textbox", { name: "Command", exact: true });
     await t.page.waitForFunction(() => document.querySelector('[aria-label="Command"]')?.value === "list calender notes");
-    await t.page.getByText("Review the recognized text before sending.", { exact: true }).waitFor();
+    await t.page.getByText("Final recognition. Review the recognized text before sending.", { exact: true }).waitFor();
     assert.equal(t.state.calls.filter((c) => c === "POST /commands/stream").length, 0);
     const finish = t.page.getByRole("button", { name: "Finish dictation", exact: true });
     if (await finish.isVisible()) await finish.click();
@@ -3574,6 +3574,43 @@ const cases = {
     assert.equal(await t.page.evaluate(() => window.__tracks.every((row) => row.stopped)), true);
     const stored = await t.page.evaluate(() => JSON.stringify({ ...localStorage }));
     assert.doesNotMatch(stored, /audio|recording/i);
+    await t.context.close();
+  },
+
+  async "recognition stays partial until the final transcript"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list cal" }], { isFinal: false })],
+      });
+    });
+    await t.page.getByText("Partial recognition. Review the recognized text before sending.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "list cal");
+    assert.equal(await t.page.getByText("Recognizer confidence", { exact: false }).count(), 0);
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 0);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list calendar", confidence: 0.4 }], { isFinal: true })],
+      });
+    });
+    await t.page.getByText("Final recognition. Review the recognized text before sending. Recognizer confidence 0.40.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "list calendar");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list calendar notes");
+    await t.page.evaluate(() => {
+      window.__rec.onerror?.({ error: "network" });
+    });
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "list calendar notes");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("typed after recognition error");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "typed after recognition error");
+    assert.equal(t.state.calls.filter((call) => call.includes("/voice/transcribe")).length, 0);
     await t.context.close();
   },
 
