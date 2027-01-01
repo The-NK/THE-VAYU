@@ -151,6 +151,7 @@ export interface Copy {
   systemDefault: string;
   outputDetected: string;
   outputUnavailable: string;
+  outputSpeechUsesSystem: string;
   micTestHelp: string;
   speechLangHelp: string;
   muteHelp: string;
@@ -836,6 +837,7 @@ const en: Copy = {
   systemDefault: "System default",
   outputDetected: "Detected outputs (routing depends on browser support).",
   outputUnavailable: "Browser does not expose output device switching.",
+  outputSpeechUsesSystem: "Spoken replies use the system output. This playback path cannot choose a different device.",
   micTestHelp: "Real RMS signal meter from live input.",
   speechLangHelp: "Independent of display language.",
   muteHelp: "Prevents listening and spoken output immediately.",
@@ -1531,6 +1533,7 @@ const enXA: Copy = {
   systemDefault: "[Sýstèm dèfàült]",
   outputDetected: "[Dètèctèd oütpüts (röütîng dèpènds ön bröwsèr süppört).]",
   outputUnavailable: "[Bröwsèr döès nöt èxpösè oütpüt dèvîcè swîtchîng.]",
+  outputSpeechUsesSystem: "[Spökèn rèplîès üsè thè sýstèm oütpüt. Thîs plàybàck pàth cànnöt chöösè à dîffèrènt dèvîcè.]",
   micTestHelp: "[Rèàl RMS sîgnàl mètèr fröm lîvè înpüt.]",
   speechLangHelp: "[Îndèpèndènt öf dîsplày làngüàgè.]",
   muteHelp: "[Prèvènts lîstènîng ànd spökèn oütpüt îmmèdîàtèlý.]",
@@ -2227,6 +2230,7 @@ const arXA: Copy = {
   systemDefault: "افتراضي النظام",
   outputDetected: "مخارج مكتشفة (التوجيه يعتمد على دعم المتصفح).",
   outputUnavailable: "المتصفح لا يعرض تبديل جهاز الإخراج.",
+  outputSpeechUsesSystem: "الردود المنطوقة تستخدم مخرج النظام. مسار التشغيل هذا لا يمكنه اختيار جهاز آخر.",
   micTestHelp: "مقياس إشارة RMS من الدخل الحي.",
   speechLangHelp: "مستقلة عن لغة العرض.",
   muteHelp: "يمنع الاستماع والإخراج المنطوق فوراً.",

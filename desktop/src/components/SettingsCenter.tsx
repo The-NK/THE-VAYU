@@ -479,10 +479,11 @@ export function SettingsCenter({
                     ? copy.outputDetected
                     : copy.outputUnavailable}
                 </div>
+                <div className="vayu-muted">{copy.outputSpeechUsesSystem}</div>
               </div>
               <select
                 aria-label={copy.outputDevice}
-                disabled={!audioOutputs.length}
+                disabled
                 value={settings.outputDeviceId}
                 onChange={(e) => set("outputDeviceId", e.target.value)}
               >

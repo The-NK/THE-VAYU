@@ -374,6 +374,13 @@ export function useVoice(
     set("");
   }
 
+  const previousInput = useRef(options.inputDeviceId);
+  useEffect(() => {
+    if (previousInput.current === options.inputDeviceId) return;
+    previousInput.current = options.inputDeviceId;
+    if (micActive) stop();
+  }, [options.inputDeviceId, micActive]);
+
   useEffect(() => {
     const hide = () => {
       if (document.hidden) stop();

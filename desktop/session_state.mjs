@@ -2026,7 +2026,7 @@ const cases = {
       for (let i = 0; i < count; i++) {
         const row = rows.nth(i);
         assert.ok((await row.locator("strong").innerText()).trim(), name);
-        assert.ok((await row.locator(".vayu-muted").innerText()).trim(), name);
+        assert.ok((await row.locator(".vayu-muted").first().innerText()).trim(), name);
         assert.ok(await row.locator("input, select, button").count(), name);
       }
     }
@@ -3480,6 +3480,57 @@ const cases = {
     await t.page.getByRole("button", { name: "Pause", exact: true }).click();
     await t.page.locator('.orb-root[data-orb-state="paused"]').waitFor();
     await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByText("Paused", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "voice settings list devices and stop a stale input stream"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.evaluate(() => {
+      navigator.mediaDevices.enumerateDevices = async () => [
+        { deviceId: "mic-a", kind: "audioinput", label: "Desk mic", groupId: "a" },
+        { deviceId: "mic-b", kind: "audioinput", label: "Headset mic", groupId: "b" },
+        { deviceId: "spk-a", kind: "audiooutput", label: "Desk speaker", groupId: "a" },
+      ];
+      window.__tracks = [];
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        const stream = dest.stream.clone();
+        const track = stream.getTracks()[0];
+        const stop = track.stop.bind(track);
+        const row = { deviceId: constraints.audio.deviceId?.exact || "", stopped: false };
+        track.stop = () => { row.stopped = true; stop(); };
+        window.__tracks.push(row);
+        return stream;
+      };
+    });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Processing:", { exact: false }).waitFor();
+    await t.page.getByText("Local Vosk WASM when model installed (browser fallback asks consent).", { exact: true }).waitFor();
+    await t.page.getByText("Requested from OS/browser audio driver (no synthetic fake filter).", { exact: true }).waitFor();
+    await t.page.getByText("Push-to-talk is default. Hands-free shows a persistent mic indicator when active.", { exact: true }).waitFor();
+    await t.page.getByText("Spoken replies use the system output. This playback path cannot choose a different device.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("Output device", { exact: true }).isDisabled(), true);
+    await t.page.getByRole("button", { name: "Refresh audio devices", exact: true }).click();
+    await t.page.getByLabel("Microphone device", { exact: true }).selectOption("mic-b");
+    assert.equal(await t.page.getByLabel("Microphone device", { exact: true }).locator("option", { hasText: "Headset mic" }).count(), 1);
+    assert.equal(await t.page.getByLabel("Output device", { exact: true }).locator("option", { hasText: "Desk speaker" }).count(), 1);
+    await t.page.getByRole("button", { name: "Test mic", exact: true }).click();
+    await t.page.getByRole("button", { name: "Testing…", exact: true }).waitFor();
+    assert.equal(await t.page.evaluate(() => window.__tracks.at(-1).deviceId), "mic-b");
+    await t.page.getByLabel("Microphone device", { exact: true }).selectOption("mic-a");
+    await t.page.getByRole("button", { name: "Test mic", exact: true }).waitFor();
+    assert.equal(await t.page.evaluate(() => window.__tracks[0].stopped), true);
+    await t.page.getByLabel("Voice language setting", { exact: true }).waitFor();
+    await t.page.getByLabel("TTS voice", { exact: true }).waitFor();
+    await t.page.getByLabel("Playback speed", { exact: true }).waitFor();
     await t.context.close();
   },
 
