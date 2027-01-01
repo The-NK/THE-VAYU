@@ -117,6 +117,55 @@ const cases = {
     await assert.rejects(pending, (err) => err.name === "AbortError");
   },
 
+  async "device and permission reads after sign-out fail closed and do not call the engine"() {
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json([]);
+    };
+    client.adoptSession("token-a");
+    client.endSession();
+    await assert.rejects(client.vayuApi.listDevices(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.listPermissions(), (err) => err.code === 401);
+    assert.equal(called, 0);
+  },
+
+  async "a device list whose body arrives after a newer sign-in is discarded"() {
+    const wait = deferred();
+    globalThis.fetch = async (_url, init) => {
+      if (String(init.headers.Authorization).includes("token-a"))
+        return { ok: true, status: 200, json: () => wait.promise };
+      return json([{ device_id: "dev-b", device_name: "Phone B" }]);
+    };
+    client.adoptSession("token-a");
+    const pending = client.vayuApi.listDevices();
+    await Promise.resolve();
+    client.adoptSession("token-b");
+    wait.resolve([{ device_id: "dev-a", device_name: "Phone A" }]);
+    await assert.rejects(pending, (err) => err.name === "AbortError");
+    assert.equal(client.sessionToken(), "token-b");
+    const current = await client.vayuApi.listDevices();
+    assert.equal(current[0].device_id, "dev-b");
+  },
+
+  async "a permission list whose body arrives after a newer sign-in is discarded"() {
+    const wait = deferred();
+    globalThis.fetch = async (_url, init) => {
+      if (String(init.headers.Authorization).includes("token-a"))
+        return { ok: true, status: 200, json: () => wait.promise };
+      return json([{ permission_id: "desktop.control", granted: false }]);
+    };
+    client.adoptSession("token-a");
+    const pending = client.vayuApi.listPermissions();
+    await Promise.resolve();
+    client.adoptSession("token-b");
+    wait.resolve([{ permission_id: "desktop.control", granted: true }]);
+    await assert.rejects(pending, (err) => err.name === "AbortError");
+    assert.equal(client.sessionToken(), "token-b");
+    const current = await client.vayuApi.listPermissions();
+    assert.equal(current[0].granted, false);
+  },
+
   async "a GET retry after the session changes does not use the next sign-in"() {
     const seen = [];
     globalThis.fetch = async (_url, init) => {
