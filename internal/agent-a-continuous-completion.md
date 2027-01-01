@@ -270,6 +270,10 @@ Cargo GNU: 64 passed, 38 ignored. Android unit tests: 168/0/1. R49.03 moved to `
 
 Product `bc4dd0d69e5b43b9624475e8baffdc16f7477b11` adds `npm run lint`. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Typecheck, production build, session-state 91, and security-client 45 passed. R49.01 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1139 `NOT_RUN`, 239 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`. Remote GitHub Actions were not triggered.
 
+## Tauri command boundary
+
+Product `e921e557c1e7f21a3a8cd068ad2219766b9becf5` constrains Tauri command inputs and the native connect policy. Cargo GNU passed 68 and ignored 38. R33.01 and R33.02 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1137 `NOT_RUN`, 241 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`. The native window was not launched.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

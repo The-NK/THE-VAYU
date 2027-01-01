@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `e921e557c1e7f21a3a8cd068ad2219766b9becf5`. Tauri commands now reject unconstrained locale, text, size, drag, and keyboard-step inputs. The native connect policy no longer allows open `https:` or `wss:`. Cargo GNU passed 68 and ignored 38. R33.01 and R33.02 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1137 `NOT_RUN`, 241 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The native window was not launched. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `bc4dd0d69e5b43b9624475e8baffdc16f7477b11`. Frontend lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Typecheck, production build, session-state 91, and security-client 45 passed. R49.01 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1139 `NOT_RUN`, 239 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Remote GitHub Actions were not triggered. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
