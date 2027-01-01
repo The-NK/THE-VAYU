@@ -1491,11 +1491,19 @@ Tested source SHA: f5533c5a3483df553371ac63b54a151de5dd77ac. Verification: ruff 
 
 CE-066 stays open because the workbook export does not yet emit relative references or a zero-division formula. CE-067 stays open for date and Telugu label checks. CE-043 and CE-048 stay open because the fixture answers said the page was not opened. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 174
+
+A DOCX request was refused and created no document file. A five-minute engineer deck used the short narrative, and a longer deck used the standard narrative. The slide chart kept the supplied labels and values, and a chart without values wrote no file. Speaker notes stayed distinct from the slide text, and a repeated note wrote no file.
+
+Tested source SHA: a38f3d123a52ddc21923f6965cc2cb940157f287. Verification: ruff clean; pytest **924 passed**; contract check 1125/1125 and 280/280. Pytest digest `bcf9d697a3828209ae3a3eea00891b0e6b1510d3b91e3d3927d4e19c17c3943b`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1033, IMPLEMENTED_NOT_VERIFIED 1314, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-061 stays open because the PDF exporter does not embed an image. CE-062 records the current refusal; DOCX is not an advertised export. CE-066 stays open for workbook reference formulas. CE-067 stays open for date and Telugu labels. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `f5533c5a3483df553371ac63b54a151de5dd77ac`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `a38f3d123a52ddc21923f6965cc2cb940157f287`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
