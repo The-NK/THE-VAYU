@@ -65,6 +65,7 @@ def analyze_csv(
             "missing_counts": {},
             "mixed_type_columns": [],
             "duplicate_rows": 0,
+            "duplicate_ids": 0,
             "summaries": {},
             "warnings": ["CSV is empty."],
             "transformations": [],
@@ -91,6 +92,15 @@ def analyze_csv(
     for row in data_rows:
         if len(row) != len(headers):
             malformed_rows += 1
+            key = tuple(c.strip() for c in row)
+            if key in seen_rows:
+                duplicate_rows += 1
+            else:
+                seen_rows.add(key)
+            if not any(cell.strip() for cell in row):
+                for header in headers:
+                    missing[header] += 1
+            continue
         key = tuple(c.strip() for c in row)
         if key in seen_rows:
             duplicate_rows += 1
@@ -164,8 +174,27 @@ def analyze_csv(
 
     if malformed_rows:
         warnings.append(f"{malformed_rows} row(s) had inconsistent column counts.")
+        warnings.append(
+            "Malformed rows were excluded from numeric summaries. Unquoted thousands separators can split a row."
+        )
     if duplicate_rows:
         warnings.append(f"{duplicate_rows} duplicate row(s) detected.")
+    duplicate_ids = 0
+    id_index = next((index for index, header in enumerate(headers) if header.casefold() in {"id", "record_id"}), None)
+    if id_index is not None:
+        seen_ids: set[str] = set()
+        for row in data_rows:
+            if len(row) <= id_index:
+                continue
+            ident = row[id_index].strip()
+            if not ident:
+                continue
+            if ident in seen_ids:
+                duplicate_ids += 1
+            else:
+                seen_ids.add(ident)
+        if duplicate_ids:
+            warnings.append(f"{duplicate_ids} duplicate id(s) detected. Rows were kept.")
 
     grouped: dict[str, str] = {}
     if group_by and value_col and group_by in headers and value_col in headers:
@@ -225,6 +254,7 @@ def analyze_csv(
         "mixed_type_columns": mixed_cols,
         "malformed_rows": malformed_rows,
         "duplicate_rows": duplicate_rows,
+        "duplicate_ids": duplicate_ids,
         "summaries": summaries,
         "outliers": outliers,
         "grouped_totals": grouped,
