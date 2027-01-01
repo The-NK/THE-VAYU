@@ -66,4 +66,10 @@ Product `e995a110df72c07f13a3eefba9849c5cc7344497` adds Android Edit, Branch, an
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are remaining empty or error states, keyboard shortcuts, and historical status.
+## Device and diagnostics failures
+
+Product `3314e9275e96209d822607d19d51a76de98aab99` keeps a failed paired-device read and a failed diagnostics read visible. Session-state passed 44. R08.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1329 `NOT_RUN`, 49 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are keyboard shortcuts, historical status, and scroll stability.

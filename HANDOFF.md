@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Latest product head `3314e9275e96209d822607d19d51a76de98aab99`. A failed paired-device read and a failed diagnostics read now stay visible instead of looking empty or stuck loading. Session-state passed 44. R08.06 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1329 `NOT_RUN`, 49 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: keyboard shortcuts and historical status.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Latest product head `e995a110df72c07f13a3eefba9849c5cc7344497`. Android task cards now offer Edit and Branch, Retry only for a failed Ask or Research task, and a review message instead of Retry for a failed Agent action. A failed desktop request keeps the drafted command. Session-state rerun passed 43 after one first-case timeout during a concurrent Android run. The timeout was not raised. Android unit tests: 168 tests, 0 failures, 1 skip. The APK was not installed. R07.08 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1330 `NOT_RUN`, 48 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining empty or error states, keyboard shortcuts, and historical status.
 
 The previous checkpoint remains below.
