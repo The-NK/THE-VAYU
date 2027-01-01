@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyRound, Lock, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import { vayuApi } from "../api/client";
 import { fillCopy, formatDisplayTime, type Copy, type DisplayLocale } from "../i18n";
@@ -18,6 +18,16 @@ interface Props {
   onNotice: (msg: string) => void;
 }
 
+function credentialState(credential: CredentialMetadata, copy: Copy) {
+  if (credential.status === "revoked") return copy.credentialRevokedState;
+  if (credential.status === "disabled") return copy.credentialDisabledState;
+  if (credential.health === "expired") return copy.credentialExpired;
+  if (credential.health === "limited") return copy.credentialLimited;
+  if (credential.health === "invalid" || credential.reentry_required) return copy.credentialInvalid;
+  if (credential.health === "untested" || !credential.has_secret) return copy.credentialUntested;
+  return copy.credentialHealthy;
+}
+
 export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNotice }: Props) {
   const [reauthKey, setReauthKey] = useState("");
   const [creds, setCreds] = useState<CredentialMetadata[]>([]);
@@ -35,6 +45,8 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
   const [usage, setUsage] = useState<UsageSummary | null>(null);
   const [monthlyLimit, setMonthlyLimit] = useState("25");
   const [perTaskLimit, setPerTaskLimit] = useState("0.5");
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [actionRetry, setActionRetry] = useState<null | (() => Promise<void>)>(null);
   const [auditEvents, setAuditEvents] = useState<
     Array<{ audit_id: string; timestamp: string; action: string; detail: string }>
   >([]);
@@ -45,8 +57,10 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
   const [advanced, setAdvanced] = useState(false);
 
   const limit = 10;
+  const refreshGeneration = useRef(0);
 
   async function refreshAll(nextOffset = offset) {
+    const generation = ++refreshGeneration.current;
     setLoadState("pending");
     try {
       const [page, cat, u, aud] = await Promise.all([
@@ -61,6 +75,7 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
         vayuApi.ownerGetUsage(),
         vayuApi.ownerGetAudit(),
       ]);
+      if (generation !== refreshGeneration.current) return;
       if (!Array.isArray(page?.items) || !Array.isArray(cat) || !u?.budget || !Array.isArray(aud?.vault_events)) {
         throw new Error(copy.vaultLoadFailed);
       }
@@ -73,6 +88,7 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
       setAuditEvents(aud.vault_events.slice(0, 12));
       setLoadState("ready");
     } catch (err) {
+      if (generation !== refreshGeneration.current) return;
       setLoadState("failed");
       onNotice(err instanceof Error ? err.message : copy.vaultLoadFailed);
     }
@@ -114,10 +130,12 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
       });
       setLabel("");
       setProjectGroup("default");
+      setSaveFailed(false);
       onNotice(copy.credentialSaved);
       await refreshAll(0);
       setOffset(0);
     } catch (err) {
+      setSaveFailed(true);
       onNotice(err instanceof Error ? err.message : copy.couldNotAddCredential);
     }
   }
@@ -221,6 +239,7 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
             value={secretValue}
             onChange={(e) => setSecretValue(e.target.value)}
             required
+            spellCheck={false}
             style={{ flex: 1 }}
           />
           <button type="submit" className="primary" disabled={!session.reauth_fresh}>
@@ -232,6 +251,27 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
             </button>
           )}
         </div>
+        <p className="vayu-muted">{fillCopy(copy.providerInstruction, { provider })}</p>
+        {label.trim() && creds.some((item) => item.label.toLowerCase() === label.trim().toLowerCase()) && (
+          <p role="status">{fillCopy(copy.duplicateCredential, { label: label.trim() })}</p>
+        )}
+        {saveFailed && (
+          <div className="row">
+            <p role="status">{copy.credentialRetryHint}</p>
+            <button
+              type="button"
+              onClick={() => {
+                if (!secretValue) {
+                  document.querySelector<HTMLInputElement>(`input[aria-label="${copy.apiSecret}"]`)?.focus();
+                  return;
+                }
+                void handleAdd({ preventDefault() {} } as React.FormEvent);
+              }}
+            >
+              {copy.retryCredentialSave}
+            </button>
+          </div>
+        )}
       </form>
 
       <div className="row" style={{ marginTop: 16 }}>
@@ -287,7 +327,7 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
               <div>
                 <strong>
                   {c.label} <span className="badge">{c.provider}</span>{" "}
-                  <span className="badge">{c.status}</span>
+                  <span className="badge">{credentialState(c, copy)}</span>
                 </strong>
                 <div className="vayu-muted">
                   {fillCopy(copy.hintGroup, {
@@ -302,8 +342,17 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
                 <button
                   type="button"
                   onClick={async () => {
-                    const res = await vayuApi.ownerTestCredential(c.credential_id);
-                    onNotice(res.message);
+                    const run = async () => {
+                      const res = await vayuApi.ownerTestCredential(c.credential_id);
+                      onNotice(res.message);
+                    };
+                    try {
+                      await run();
+                      setActionRetry(null);
+                    } catch (err) {
+                      setActionRetry(() => run);
+                      onNotice(err instanceof Error ? err.message : copy.couldNotUpdateCredential);
+                    }
                   }}
                 >
                   {copy.test}
@@ -332,9 +381,18 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
                   disabled={!session.reauth_fresh || c.status === "revoked"}
                   onClick={async () => {
                     const next = c.status === "enabled" ? "disabled" : "enabled";
-                    await vayuApi.ownerSetCredentialStatus(c.credential_id, next, c.version);
-                    onNotice(fillCopy(copy.credentialStatus, { status: next }));
-                    await refreshAll();
+                    const run = async () => {
+                      await vayuApi.ownerSetCredentialStatus(c.credential_id, next, c.version);
+                      onNotice(fillCopy(copy.credentialStatus, { status: next }));
+                      await refreshAll();
+                    };
+                    try {
+                      await run();
+                      setActionRetry(null);
+                    } catch (err) {
+                      setActionRetry(() => run);
+                      onNotice(err instanceof Error ? err.message : copy.couldNotUpdateCredential);
+                    }
                   }}
                 >
                   {c.status === "enabled" ? copy.disable : copy.enable}
@@ -344,11 +402,19 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
                   aria-label={fillCopy(copy.revokeNamed, { label: c.label })}
                   disabled={!session.reauth_fresh}
                   onClick={async () => {
-                    if (confirm(fillCopy(copy.revokeConfirm, { label: c.label }))) {
+                    if (!confirm(fillCopy(copy.revokeConfirm, { label: c.label }))) return;
+                    const run = async () => {
                       await vayuApi.ownerDeleteCredential(c.credential_id);
                       onNotice(copy.revokedDeleted);
                       setImpact(null);
                       await refreshAll();
+                    };
+                    try {
+                      await run();
+                      setActionRetry(null);
+                    } catch (err) {
+                      setActionRetry(() => run);
+                      onNotice(err instanceof Error ? err.message : copy.couldNotUpdateCredential);
                     }
                   }}
                 >
@@ -357,6 +423,22 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {actionRetry && (
+        <div className="row">
+          <p role="status">{copy.credentialRetryHint}</p>
+          <button
+            type="button"
+            onClick={() => {
+              void actionRetry().then(() => setActionRetry(null)).catch((err) => {
+                onNotice(err instanceof Error ? err.message : copy.couldNotUpdateCredential);
+              });
+            }}
+          >
+            {copy.retryCredentialAction}
+          </button>
         </div>
       )}
 
@@ -456,6 +538,10 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
               <span className="badge">{m.egress}</span>
               <div className="vayu-muted">
                 {m.model_id} · {m.capabilities.join(", ")}
+                {" · "}
+                {m.validated_at
+                  ? fillCopy(copy.lastValidated, { time: formatDisplayTime(m.validated_at, locale) })
+                  : copy.lastValidatedMissing}
               </div>
             </div>
             <input

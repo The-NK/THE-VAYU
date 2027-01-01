@@ -202,10 +202,51 @@ function fakeEngine(state) {
     else if (path === "/session/me") body = { account_id: state.account, role: state.role || "owner", scopes: [], principal_id: "p", device_id: "d", reauth_fresh: state.reauthFresh !== false, reauth_expires_in: 300 };
     else if (path === "/owner/credentials" && method === "GET") {
       if (state.vaultFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
-      const items = state.credentials ?? [{ credential_id: "cred_1", provider: "openai", label: "Desk key", project_group: "default", quota_identity: "q", status: "enabled", source: "vault", masked_hint: "sk-abcd", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" }];
-      body = { items, total: items.length, offset: 0, limit: 10, has_more: false };
+      if (!state.credentials) state.credentials = [{ credential_id: "cred_1", provider: "openai", label: "Desk key", project_group: "default", quota_identity: "q", status: "enabled", health: "healthy", source: "vault", masked_hint: "sk-abcd", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" }];
+      const query = new URL(request.url()).searchParams;
+      const q = (query.get("q") || "").toLowerCase();
+      const provider = query.get("provider") || "";
+      const status = query.get("status") || "";
+      const offset = Number(query.get("offset") || 0);
+      const limit = Number(query.get("limit") || 20);
+      const matched = state.credentials.filter((item) => (!q || `${item.label} ${item.project_group}`.toLowerCase().includes(q)) && (!provider || item.provider === provider) && (!status || item.status === status));
+      const items = matched.slice(offset, offset + limit);
+      body = { items, total: matched.length, offset, limit, has_more: offset + limit < matched.length };
     }
-    else if (path === "/owner/catalog") body = state.catalog ?? [{ model_id: "vayu-local-rules-v1", label: "Local rules", capabilities: ["chat"], cost_tier: "local", egress: "none", supports_vision: false, supports_tools: false, max_context_tokens: 1000, available: true, enabled: true, configured: true }];
+    else if (path === "/owner/credentials" && method === "POST") {
+      if (state.credentialAddFail) {
+        state.credentialAddFail = false;
+        return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      }
+      const sent = request.postDataJSON();
+      state.sent.push(["credential-add", sent.label, sent.provider]);
+      const secret = String(sent.secret_value || "");
+      const item = { credential_id: `cred_${(state.credentials ?? []).length + 1}`, provider: sent.provider, label: sent.label, project_group: sent.project_group || "default", quota_identity: "q", status: "enabled", health: "untested", source: "vault", masked_hint: `sk-${secret.slice(-4)}`, version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" };
+      state.credentials = [...(state.credentials ?? []), item];
+      body = item;
+    }
+    else if (method === "PATCH" && /^\/owner\/credentials\/.+\/status$/.test(path)) {
+      if (state.credentialStatusFail) {
+        state.credentialStatusFail = false;
+        return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      }
+      const id = path.split("/")[3];
+      const sent = request.postDataJSON();
+      state.credentials = (state.credentials ?? []).map((item) => item.credential_id === id ? { ...item, status: sent.status } : item);
+      body = (state.credentials ?? []).find((item) => item.credential_id === id) ?? {};
+    }
+    else if (method === "DELETE" && /^\/owner\/credentials\/.+$/.test(path)) {
+      const id = path.split("/")[3];
+      state.credentials = (state.credentials ?? []).filter((item) => item.credential_id !== id);
+      body = { deleted: true, credential_id: id };
+    }
+    else if (method === "POST" && /^\/owner\/credentials\/.+\/test$/.test(path)) {
+      body = { ok: true, status: "healthy", message: "Credential checked.", latency_ms: 9 };
+    }
+    else if (method === "GET" && /^\/owner\/credentials\/.+\/impact$/.test(path)) {
+      body = { credential_id: path.split("/")[3], provider: "openai", affected_models: [], warning: "Later requests cannot use this key." };
+    }
+    else if (path === "/owner/catalog") body = state.catalog ?? [{ model_id: "vayu-local-rules-v1", label: "Local rules", capabilities: ["chat"], cost_tier: "local", egress: "none", supports_vision: false, supports_tools: false, max_context_tokens: 1000, available: true, enabled: true, configured: true, validated_at: "2026-12-30T10:00:00Z" }];
     else if (path === "/owner/usage") body = state.usage ?? { is_estimate: true, estimated_spend_usd: 0, estimated_tokens: 0, event_count: 0, budget: { monthly_limit_usd: 25, per_task_limit_usd: 0.5, alert_threshold_pct: 80, hard_stop: false }, utilization_pct: 0, alert_triggered: false, error_counts: {} };
     else if (path === "/owner/audit") body = { vault_events: state.vaultEvents ?? [{ audit_id: "aud_1", timestamp: "2026-12-30T10:00:00Z", action: "credential.add", detail: "Desk key" }], auth_failures: [] };
     else if (path.endsWith("/cancel")) body = task(path.split("/")[2], "cancelled");
@@ -3013,6 +3054,84 @@ const cases = {
     await member.signIn("a");
     await member.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
     await member.page.getByRole("navigation", { name: "Settings sections" }).waitFor();
+    assert.equal(await member.page.getByRole("button", { name: "Owner AI Vault", exact: true }).count(), 0);
+    await member.context.close();
+  },
+
+  async "owner credentials show status, confirmation, and retry"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    t.state.credentials = [
+      { credential_id: "cred_1", provider: "openai", label: "Desk key", project_group: "default", quota_identity: "q", status: "enabled", health: "healthy", source: "vault", masked_hint: "sk-abcd", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" },
+      { credential_id: "cred_2", provider: "gemini", label: "Lab key", project_group: "lab", quota_identity: "q", status: "enabled", health: "untested", source: "vault", masked_hint: "sk-efgh", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" },
+      { credential_id: "cred_3", provider: "anthropic", label: "Old key", project_group: "default", quota_identity: "q", status: "disabled", health: "healthy", source: "vault", masked_hint: "sk-ijkl", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" },
+      { credential_id: "cred_4", provider: "openrouter", label: "Expired key", project_group: "default", quota_identity: "q", status: "enabled", health: "expired", source: "vault", masked_hint: "sk-mnop", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" },
+      { credential_id: "cred_5", provider: "nvidia", label: "Capped key", project_group: "default", quota_identity: "q", status: "enabled", health: "limited", source: "vault", masked_hint: "sk-qrst", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" },
+      { credential_id: "cred_6", provider: "custom", label: "Broken key", project_group: "default", quota_identity: "q", status: "enabled", health: "invalid", source: "vault", masked_hint: "sk-uvwx", version: 1, has_secret: true, reentry_required: true, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" },
+    ];
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Owner AI Vault", exact: true }).click();
+    await t.page.getByText("Healthy", { exact: true }).waitFor();
+    await t.page.getByText("Untested", { exact: true }).waitFor();
+    await t.page.locator("span.badge").filter({ hasText: /^Disabled$/ }).waitFor();
+    await t.page.getByText("Expired", { exact: true }).waitFor();
+    await t.page.getByText("Limited", { exact: true }).waitFor();
+    await t.page.getByText("Invalid", { exact: true }).waitFor();
+    await t.page.getByLabel("Vault provider", { exact: true }).selectOption("gemini");
+    await t.page.getByText("Paste the gemini key from that provider. It is stored write-only and is not shown again.", { exact: true }).waitFor();
+    await t.page.getByLabel("Credential label", { exact: true }).fill("Desk key");
+    await t.page.getByRole("status").filter({ hasText: "A credential named Desk key is already stored. Saving adds another key with the same label." }).waitFor();
+    assert.equal(await t.page.getByLabel("API secret value", { exact: true }).getAttribute("type"), "password");
+    await t.page.getByRole("button", { name: "Show advanced inspection", exact: true }).click();
+    const validated = await t.page.evaluate(() => new Date("2026-12-30T10:00:00Z").toLocaleTimeString("en"));
+    await t.page.getByText(`Last validated ${validated}`, { exact: false }).waitFor();
+    await t.page.getByLabel("Credential label", { exact: true }).fill("");
+    await t.page.getByLabel("Search vault credentials", { exact: true }).fill("Lab");
+    await t.page.locator(".owner-vault").getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Stored credentials (1)", exact: true }).waitFor();
+    await t.page.getByText("Lab key", { exact: false }).waitFor();
+    assert.equal(await t.page.locator(".vault-list").first().getByText("Desk key", { exact: false }).count(), 0);
+    await t.page.getByLabel("Search vault credentials", { exact: true }).fill("");
+    t.state.credentials = Array.from({ length: 11 }, (_, index) => ({ credential_id: `page_${index}`, provider: "openai", label: `Page key ${index}`, project_group: "default", quota_identity: "q", status: "enabled", health: "healthy", source: "vault", masked_hint: "sk-page", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" }));
+    await t.page.locator(".owner-vault").getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByText("Page key 0", { exact: false }).waitFor();
+    assert.equal(await t.page.getByText("Page key 10", { exact: false }).count(), 0);
+    await t.page.getByRole("button", { name: "Next", exact: true }).click();
+    await t.page.getByText("Page key 10", { exact: false }).waitFor();
+    t.state.credentials = [{ credential_id: "cred_1", provider: "openai", label: "Desk key", project_group: "default", quota_identity: "q", status: "enabled", health: "healthy", source: "vault", masked_hint: "sk-abcd", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" }];
+    await t.page.locator(".owner-vault").getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByText("Desk key", { exact: false }).waitFor();
+    await t.page.getByLabel("Credential label", { exact: true }).fill("Retry key");
+    t.state.credentialAddFail = true;
+    await t.page.getByLabel("API secret value", { exact: true }).fill("stand-in-secret");
+    await t.page.getByRole("button", { name: "Save credential", exact: true }).click();
+    await t.page.getByRole("button", { name: "Retry credential save", exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("API secret value", { exact: true }).inputValue(), "");
+    await t.page.getByLabel("API secret value", { exact: true }).fill("stand-in-secret");
+    await t.page.getByRole("button", { name: "Retry credential save", exact: true }).click();
+    await t.page.getByText("Retry key", { exact: false }).waitFor();
+    assert.ok(!(await t.page.locator("body").innerText()).includes("stand-in-secret"));
+    t.state.credentialStatusFail = true;
+    await t.page.getByRole("button", { name: "Disable", exact: true }).first().click();
+    await t.page.getByRole("button", { name: "Retry credential action", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Retry credential action", exact: true }).click();
+    await t.page.getByText("Credential disabled.", { exact: true }).waitFor();
+    let revokeText = "";
+    t.page.on("dialog", (dialog) => { revokeText = dialog.message(); });
+    await t.page.getByRole("button", { name: "Revoke Retry key", exact: true }).click();
+    await t.page.getByText("Credential revoked and deleted immediately.", { exact: true }).waitFor();
+    assert.equal(revokeText, "Revoke and remove 'Retry key' from the owner vault? Later requests cannot use this key. Other credentials stay unchanged.");
+    assert.equal(await t.page.getByText("Retry key", { exact: false }).count(), 0);
+    await t.context.close();
+
+    const member = await open({ a: [] });
+    member.state.role = "user";
+    await member.signIn("a");
+    await member.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await member.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "AI", exact: true }).click();
+    await member.page.getByRole("heading", { name: "AI provider", exact: true }).waitFor();
+    assert.equal(await member.page.getByLabel("API secret value", { exact: true }).count(), 0);
+    assert.equal(await member.page.getByRole("button", { name: "Save credential", exact: true }).count(), 0);
     assert.equal(await member.page.getByRole("button", { name: "Owner AI Vault", exact: true }).count(), 0);
     await member.context.close();
   },

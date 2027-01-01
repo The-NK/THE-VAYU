@@ -253,6 +253,7 @@ export interface CredentialMetadata {
   has_secret: boolean;
   reentry_required: boolean;
   overlap_until?: string | null;
+  health?: "healthy" | "untested" | "expired" | "limited" | "invalid";
   models: string[];
   created_at: string;
   updated_at: string;
@@ -289,6 +290,7 @@ export interface ModelSpec {
   provider?: string;
   enabled?: boolean;
   configured?: boolean;
+  validated_at?: string | null;
   est_cost_per_1k_tokens_usd?: number;
 }
 

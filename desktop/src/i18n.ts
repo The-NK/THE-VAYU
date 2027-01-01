@@ -580,6 +580,21 @@ export interface Copy {
   ownerDashboardHelp: string;
   showAdvancedInspection: string;
   hideAdvancedInspection: string;
+  providerInstruction: string;
+  duplicateCredential: string;
+  credentialHealthy: string;
+  credentialUntested: string;
+  credentialExpired: string;
+  credentialLimited: string;
+  credentialInvalid: string;
+  credentialDisabledState: string;
+  credentialRevokedState: string;
+  lastValidated: string;
+  lastValidatedMissing: string;
+  credentialRetryHint: string;
+  retryCredentialSave: string;
+  retryCredentialAction: string;
+  couldNotUpdateCredential: string;
   reauthVerified: string;
   reauthFailed: string;
   credentialSaved: string;
@@ -1207,7 +1222,7 @@ const en: Copy = {
   enable: "Enable",
   revoke: "Revoke",
   revokeNamed: "Revoke {label}",
-  revokeConfirm: "Revoke and remove '{label}' immediately?",
+  revokeConfirm: "Revoke and remove '{label}' from the owner vault? Later requests cannot use this key. Other credentials stay unchanged.",
   revokedDeleted: "Credential revoked and deleted immediately.",
   credentialStatus: "Credential {status}.",
   previous: "Previous",
@@ -1240,6 +1255,21 @@ const en: Copy = {
   ownerDashboardHelp: "This owner dashboard is separate from the assistant. Ordinary commands stay on Assistant.",
   showAdvancedInspection: "Show advanced inspection",
   hideAdvancedInspection: "Hide advanced inspection",
+  providerInstruction: "Paste the {provider} key from that provider. It is stored write-only and is not shown again.",
+  duplicateCredential: "A credential named {label} is already stored. Saving adds another key with the same label.",
+  credentialHealthy: "Healthy",
+  credentialUntested: "Untested",
+  credentialExpired: "Expired",
+  credentialLimited: "Limited",
+  credentialInvalid: "Invalid",
+  credentialDisabledState: "Disabled",
+  credentialRevokedState: "Revoked",
+  lastValidated: "Last validated {time}",
+  lastValidatedMissing: "Last validated time is not available.",
+  credentialRetryHint: "The credential change did not finish. Enter the secret again if needed, then retry.",
+  retryCredentialSave: "Retry credential save",
+  retryCredentialAction: "Retry credential action",
+  couldNotUpdateCredential: "Could not update the credential.",
   reauthVerified: "Owner re-authentication verified.",
   reauthFailed: "Re-authentication failed.",
   credentialSaved: "Credential saved securely (write-only; raw value cleared from browser).",
@@ -1869,7 +1899,7 @@ const enXA: Copy = {
   enable: "[Ènàblè]",
   revoke: "Revoke",
   revokeNamed: "Revoke {label}",
-  revokeConfirm: "[Rèvökè ànd rèmövè '{label}' îmmèdîàtèlý?]",
+  revokeConfirm: "[Rèvökè ànd rèmövè '{label}' fröm thè öwnèr vàült? Làtèr rèqüèsts cànnöt üsè thîs kèý. Öthèr crèdèntîàls stày ünchàngèd.]",
   revokedDeleted: "[Crèdèntîàl rèvökèd ànd dèlètèd îmmèdîàtèlý.]",
   credentialStatus: "[Crèdèntîàl {status}.]",
   previous: "[Prèvîöüs]",
@@ -1902,6 +1932,21 @@ const enXA: Copy = {
   ownerDashboardHelp: "[Thîs öwnèr dàshböàrd îs sèpàràtè fröm thè àssîstànt. Ördînàrý cömmànds stày ön Àssîstànt.]",
   showAdvancedInspection: "[Shöw àdvàncèd înspèctîön]",
   hideAdvancedInspection: "[Hîdè àdvàncèd înspèctîön]",
+  providerInstruction: "[Pàstè thè {provider} kèý fröm thàt prövîdèr. Ît îs störèd wrîtè-önlý ànd îs nöt shöwn àgàîn.]",
+  duplicateCredential: "[À crèdèntîàl nàmèd {label} îs àlrèàdý störèd. Sàvîng àdds ànöthèr kèý wîth thè sàmè làbèl.]",
+  credentialHealthy: "[Hèàlthý]",
+  credentialUntested: "[Üntèstèd]",
+  credentialExpired: "[Èxpîrèd]",
+  credentialLimited: "[Lîmîtèd]",
+  credentialInvalid: "[Învàlîd]",
+  credentialDisabledState: "[Dîsàblèd]",
+  credentialRevokedState: "[Rèvökèd]",
+  lastValidated: "[Làst vàlîdàtèd {time}]",
+  lastValidatedMissing: "[Làst vàlîdàtèd tîmè îs nöt àvàîlàblè.]",
+  credentialRetryHint: "[Thè crèdèntîàl chàngè dîd nöt fînîsh. Èntèr thè sècrèt àgàîn îf nèèdèd, thèn rètrý.]",
+  retryCredentialSave: "[Rètrý crèdèntîàl sàvè]",
+  retryCredentialAction: "[Rètrý crèdèntîàl àctîön]",
+  couldNotUpdateCredential: "[Cöüld nöt üpdàtè thè crèdèntîàl.]",
   reauthVerified: "[Öwnèr rè-àüthèntîcàtîön vèrîfîèd.]",
   reauthFailed: "[Rè-àüthèntîcàtîön fàîlèd.]",
   credentialSaved: "[Crèdèntîàl sàvèd sècürèlý (wrîtè-önlý; ràw vàlüè clèàrèd fröm bröwsèr).]",
@@ -2527,7 +2572,7 @@ const arXA: Copy = {
   enable: "تفعيل",
   revoke: "إلغاء",
   revokeNamed: "إلغاء {label}",
-  revokeConfirm: "إلغاء '{label}' وإزالته فوراً؟",
+  revokeConfirm: "إلغاء '{label}' وإزالته من خزنة المالك؟ لن تستخدم الطلبات اللاحقة هذا المفتاح. تبقى بيانات الاعتماد الأخرى دون تغيير.",
   revokedDeleted: "أُلغيت بيانات الاعتماد وحُذفت فوراً.",
   credentialStatus: "بيانات الاعتماد {status}.",
   previous: "السابق",
@@ -2560,6 +2605,21 @@ const arXA: Copy = {
   ownerDashboardHelp: "لوحة المالك هذه منفصلة عن المساعد. تبقى الأوامر العادية في المساعد.",
   showAdvancedInspection: "إظهار الفحص المتقدم",
   hideAdvancedInspection: "إخفاء الفحص المتقدم",
+  providerInstruction: "الصق مفتاح {provider} من ذلك المزود. يُحفظ للكتابة فقط ولا يُعرض مرة أخرى.",
+  duplicateCredential: "بيانات اعتماد باسم {label} محفوظة مسبقاً. الحفظ يضيف مفتاحاً آخر بنفس الاسم.",
+  credentialHealthy: "سليمة",
+  credentialUntested: "غير مختبرة",
+  credentialExpired: "منتهية",
+  credentialLimited: "محدودة",
+  credentialInvalid: "غير صالحة",
+  credentialDisabledState: "معطّلة",
+  credentialRevokedState: "ملغاة",
+  lastValidated: "آخر تحقق {time}",
+  lastValidatedMissing: "وقت آخر تحقق غير متاح.",
+  credentialRetryHint: "لم يكتمل تغيير بيانات الاعتماد. أدخل السر مرة أخرى إن لزم ثم أعد المحاولة.",
+  retryCredentialSave: "إعادة حفظ بيانات الاعتماد",
+  retryCredentialAction: "إعادة إجراء بيانات الاعتماد",
+  couldNotUpdateCredential: "تعذر تحديث بيانات الاعتماد.",
   reauthVerified: "تم التحقق من إعادة مصادقة المالك.",
   reauthFailed: "فشلت إعادة المصادقة.",
   credentialSaved: "حُفظت بيانات الاعتماد بأمان (كتابة فقط؛ مُسحت القيمة الخام من المتصفح).",
