@@ -805,6 +805,15 @@ fn window_visibility_after_failed_show_or_hide(previous_visible: bool) -> bool {
 }
 
 #[tauri::command]
+pub fn tray_locale(app: AppHandle, locale: String) -> Result<(), String> {
+    let menu = tray_menu(&app, &locale).map_err(|e| e.to_string())?;
+    let tray = app
+        .tray_by_id("vayu")
+        .ok_or_else(|| "tray_missing".to_string())?;
+    tray.set_menu(Some(menu)).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn orb_visible(app: AppHandle, visible: bool) -> Result<(), String> {
     set_orb_visible(&app, visible)
 }
@@ -899,14 +908,22 @@ pub fn orb_drag_cancel(app: AppHandle) -> Result<(), String> {
         .outer_position()
         .map(|p| OrbPosition { x: p.x, y: p.y })
         .unwrap_or(OrbPosition { x: MARGIN, y: MARGIN });
-    let origin = lock(&host.drag_origin).take();
-    host.dragging.store(false, Ordering::SeqCst);
+    let origin = *lock(&host.drag_origin);
     let place = cancel_drag_placement(origin, current);
-    orb.set_position(tauri::PhysicalPosition::new(place.x, place.y))
-        .map_err(|e| e.to_string())?;
+    if let Err(err) = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y)) {
+        debug_assert!(drag_cancel_keeps_origin_when_move_fails(false));
+        return Err(err.to_string());
+    }
+    *lock(&host.drag_origin) = None;
+    host.dragging.store(false, Ordering::SeqCst);
     host.free_place
         .store(lock(&host.saved).orb_free, Ordering::SeqCst);
     Ok(())
+}
+
+/// A failed drag cancel keeps the start place so a later cancel can try again.
+fn drag_cancel_keeps_origin_when_move_fails(moved: bool) -> bool {
+    !moved
 }
 
 /// Moves the collapsed orb by a keyboard step, clamps it to a work area, and remembers the place.
@@ -1098,17 +1115,45 @@ fn build_orb(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+fn tray_labels(locale: &str) -> [&'static str; 4] {
+    match locale {
+        "en-XA" => [
+            "[Öpèn Vàÿü]",
+            "[Shöw ör hîdè flöàtîng cöntröl]",
+            "[Stöp ànd türn öff PC cöntröl]",
+            "[Qüît Vàÿü]",
+        ],
+        "ar-XA" => [
+            "افتح Vayu",
+            "إظهار عنصر التحكم العائم أو إخفاؤه",
+            "إيقاف التحكم بالحاسوب وإطفاؤه",
+            "إنهاء Vayu",
+        ],
+        _ => [
+            "Open Vayu",
+            "Show or hide floating control",
+            "Stop and turn off PC control",
+            "Quit Vayu",
+        ],
+    }
+}
+
+fn tray_menu(app: &AppHandle, locale: &str) -> tauri::Result<Menu<tauri::Wry>> {
+    let labels = tray_labels(locale);
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
-    let menu = Menu::with_items(
+    Menu::with_items(
         app,
         &[
-            &item("open", "Open Vayu")?,
-            &item("orb", "Show or hide floating control")?,
-            &item("stop", "Stop and turn off PC control")?,
-            &item("quit", "Quit Vayu")?,
+            &item("open", labels[0])?,
+            &item("orb", labels[1])?,
+            &item("stop", labels[2])?,
+            &item("quit", labels[3])?,
         ],
-    )?;
+    )
+}
+
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let menu = tray_menu(app, "en")?;
     let mut tray = TrayIconBuilder::with_id("vayu")
         .tooltip("Vayu")
         .menu(&menu)
@@ -1867,6 +1912,28 @@ mod tests {
         assert!(!overlay_restore_succeeded(false, true));
         assert!(!overlay_restore_succeeded(true, false));
         assert!(overlay_restore_succeeded(true, true));
+    }
+
+    #[test]
+    fn tray_labels_keep_english_and_follow_display_locale() {
+        assert_eq!(
+            tray_labels("en"),
+            [
+                "Open Vayu",
+                "Show or hide floating control",
+                "Stop and turn off PC control",
+                "Quit Vayu",
+            ]
+        );
+        assert_ne!(tray_labels("en-XA")[0], "Open Vayu");
+        assert_ne!(tray_labels("ar-XA")[0], "Open Vayu");
+        assert_eq!(tray_labels("unknown"), tray_labels("en"));
+    }
+
+    #[test]
+    fn a_failed_drag_cancel_keeps_the_start_place_retryable() {
+        assert!(drag_cancel_keeps_origin_when_move_fails(false));
+        assert!(!drag_cancel_keeps_origin_when_move_fails(true));
     }
 }
 

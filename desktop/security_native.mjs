@@ -85,7 +85,7 @@ async function open() {
         (window.args ??= []).push([name, args]);
         if (name === "pc_run") return window.report ?? { outcome: "done", detail: "ran" };
         if (name === "session_load") return null;
-        if (name === "session_save" || name === "session_clear" || name === "pc_stop") return;
+        if (name === "session_save" || name === "session_clear" || name === "pc_stop" || name === "tray_locale") return;
         if (name === "pc_enable") {
           window.pcStatus = { ...window.pcStatus, enabled: args.enabled };
           return window.pcStatus;

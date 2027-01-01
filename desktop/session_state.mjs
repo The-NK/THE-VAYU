@@ -140,7 +140,7 @@ async function open(tasks) {
         if (name === "pc_run") return window.report;
         if (name === "orb_expand") return { left: true, up: true };
         if (name === "session_load") return null;
-        if (name === "session_save" || name === "session_clear") return;
+        if (name === "session_save" || name === "session_clear" || name === "tray_locale") return;
         return {
           ...window.pcStatus, enabled: false,
         };

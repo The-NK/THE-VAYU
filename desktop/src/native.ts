@@ -11,6 +11,7 @@ import {
   type PcReport,
 } from "./api/client";
 import type { OrbState } from "./components/FloatingOrb";
+import { LOCALES, type DisplayLocale } from "./i18n";
 
 export const native = isTauri();
 
@@ -74,6 +75,7 @@ export const pc = {
   orb: (visible: boolean) => invoke<void>("orb_visible", { visible }),
   orbOnTop: (onTop: boolean) => invoke<void>("orb_on_top", { onTop }),
   orbReset: () => invoke<void>("orb_reset"),
+  trayLocale: (locale: string) => invoke<void>("tray_locale", { locale }),
   sessionSave: (token: string) =>
     queueSessionWrite(async () => {
       // A save that lost the race with disconnect must not rewrite the store.
@@ -123,11 +125,12 @@ export function usePcControl(
   onChange: () => void,
   onNotice: (text: string) => void,
   onError: (error: unknown) => void,
+  displayLocale: DisplayLocale = "en",
 ) {
   const [status, setStatus] = useState<PcStatus | null>(null);
   const [current, setCurrent] = useState("");
-  const latest = useRef({ paired, onChange, onNotice, onError });
-  latest.current = { paired, onChange, onNotice, onError };
+  const latest = useRef({ paired, onChange, onNotice, onError, displayLocale });
+  latest.current = { paired, onChange, onNotice, onError, displayLocale };
   const polling = useRef(false);
   const running = useRef(false);
   const enabled = status?.enabled ?? false;
@@ -168,7 +171,9 @@ export function usePcControl(
         } else if (!next.permitted) {
           await pc.stop().catch(() => {});
           setStatus(await pc.enable(false));
-          latest.current.onNotice("Grant PC control in Permissions first.");
+          latest.current.onNotice(
+            (LOCALES[latest.current.displayLocale] || LOCALES.en).grantPcControl,
+          );
         } else if (next.stop) {
           await pc.stop();
         } else if (next.job && !running.current) {

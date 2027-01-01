@@ -539,7 +539,8 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         }.getOrNull()?.takeIf { live(started, active) }
     }
 
-    suspend fun fetchSecurityStatus(): SecurityDashboardUi = readSecurityStatus() ?: SecurityDashboardUi()
+    /** Null when the dashboard can't be read. Null is not an empty default dashboard. */
+    suspend fun fetchSecurityStatus(): SecurityDashboardUi? = readSecurityStatus()
 
     private fun parseTaskSession(obj: JsonObject): TaskFeedItem {
         val rawStatus = obj["status"]?.jsonPrimitive?.content ?: "failed"

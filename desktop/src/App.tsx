@@ -216,7 +216,13 @@ export function App() {
     notice(e.message);
   };
   const refreshTasks = () => void showTasks().catch(lostSession);
-  const pcControl = usePcControl(paired, refreshTasks, notice, lostSession);
+  const pcControl = usePcControl(
+    paired,
+    refreshTasks,
+    notice,
+    lostSession,
+    settings.displayLocale,
+  );
   const presenting = !!pcControl.status?.presentation_mode;
   const maskPrivate = hidePrivate || presenting;
 
@@ -256,6 +262,7 @@ export function App() {
     document.documentElement.dir = settings.rtl ? "rtl" : "ltr";
     document.documentElement.lang = settings.displayLocale === "ar-XA" ? "ar" : "en";
     document.documentElement.setAttribute("data-text-scale", String(settings.textScale));
+    if (native) void pc.trayLocale(settings.displayLocale).catch(() => {});
   }, [settings.rtl, settings.displayLocale, settings.textScale]);
 
   useEffect(() => {

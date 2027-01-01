@@ -22,6 +22,7 @@ fn main() {
         "orb_drag",
         "orb_drag_cancel",
         "orb_nudge",
+        "tray_locale",
         "session_save",
         "session_load",
         "session_clear",

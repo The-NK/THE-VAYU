@@ -1621,4 +1621,34 @@ class SessionRestoreTest {
         withTimeout(10_000) { while (model.uiState.value.paired) delay(20) }
         assertSignedOutWithoutCompletion(model)
     }
+
+    @Test
+    fun failedSecurityStatusFetchDoesNotInventAnEmptyDashboard() = runBlocking {
+        var securityReads = 0
+        val security =
+            """{"sandbox_active":true,"memory_encrypted_at_rest":true,"hard_blocks_enforced":["bank"],"blocked_attempts_logged":2}"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/security/status" -> {
+                        securityReads += 1
+                        if (securityReads == 1) MockResponse().setBody(security)
+                        else MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val repository = VayuRepository().apply { use(endpoint()) }
+        assertEquals(com.vayu.agent.data.VayuRepository.PairResult.PAIRED, repository.pair("code", "owner"))
+        val shown = repository.fetchSecurityStatus()
+        assertTrue(shown?.sandboxActive == true)
+        assertEquals(1, shown?.hardBlocksActive)
+        assertEquals(2, shown?.blockedAttemptsLogged)
+        assertNull(repository.fetchSecurityStatus())
+        assertTrue(securityReads > 1)
+    }
 }
