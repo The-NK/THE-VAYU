@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `bc1dc76225b72f7cae43020fd438456fafece11a`. A recipient edit from Sam to Alex showed that the previous approval no longer applies, and no confirm was sent. Session-state passed 65. Security-client passed 45. R14.04 is `IMPLEMENTED_NOT_VERIFIED`. Server invalidation was not observed. Agent A now has 1297 `NOT_RUN`, 81 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: decision logging without secrets, settings modules, and the remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `6e840c023379886c9dc184569f79e1415be765aa`. Approve plan stays unfocused, a click sends the approval id, digest, and plan version, and an expired or unbound approval cannot be approved. Session-state passed 64. Security-client passed 45. R14.02, R14.03, R14.06, and R14.08 are `IMPLEMENTED_NOT_VERIFIED`. Replay protection was not observed. Agent A now has 1298 `NOT_RUN`, 80 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: edit invalidation, remaining confirmation logging, and the other hardware-independent Agent A rows.
 
 The previous checkpoint remains below.

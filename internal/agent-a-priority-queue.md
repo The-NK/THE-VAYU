@@ -20,6 +20,7 @@ Product checkpoint: `0811c949ccd3ae5fc7b3923c97ba8ac171b97742`.
 Evidence checkpoint: `7d337dfa1729786512c5ba66d89c775e3a558c65`.
 Product checkpoint: `b218aec9f8dc81b66d8d99dfef694bf2383e50ee`.
 Product checkpoint: `6e840c023379886c9dc184569f79e1415be765aa`.
+Product checkpoint: `bc1dc76225b72f7cae43020fd438456fafece11a`.
 
 ## Done on this pass
 
@@ -59,13 +60,14 @@ Product checkpoint: `6e840c023379886c9dc184569f79e1415be765aa`.
 | Disconnect history | R13.07 | IMPLEMENTED_NOT_VERIFIED from session-state. |
 | Verification evidence | R13.08 | IMPLEMENTED_NOT_VERIFIED from session-state. Stand-in audit id only. |
 | Approval binding | R14.02, R14.03, R14.06, R14.08 | IMPLEMENTED_NOT_VERIFIED from session-state. Replay protection was not observed. |
+| Edit invalidation | R14.04 | IMPLEMENTED_NOT_VERIFIED from session-state. Server invalidation was not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Edit invalidation | R14.04 | A recipient or parameter edit should invalidate the previous approval. | Browser session-state |
-| 2 | Decision logging | R14.09 | The decision and outcome should be recorded without secrets. | Browser session-state |
+| 1 | Decision logging | R14.09 | The decision and outcome should be recorded without secrets. | Browser session-state and activity |
+| 2 | Settings modules | R15.01 onward | Settings search exists. Grouped settings, persistence, and reset still need a direct check. | Browser session-state |
 | 3 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked

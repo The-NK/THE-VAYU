@@ -138,6 +138,10 @@ Evidence `7d337dfa1729786512c5ba66d89c775e3a558c65` kept task history visible ac
 
 Product `6e840c023379886c9dc184569f79e1415be765aa` leaves Approve plan unfocused, binds a click to the approval id, digest, and plan version, and disables an expired or unbound approval. Session-state passed 64. Security-client passed 45. R14.02, R14.03, R14.06, and R14.08 moved to `IMPLEMENTED_NOT_VERIFIED`. Replay protection was not observed. Agent A: 1298 `NOT_RUN`, 80 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Edit invalidation
+
+Product `bc1dc76225b72f7cae43020fd438456fafece11a` invalidates the previous approval after a recipient edit. Session-state passed 65. Security-client passed 45. R14.04 moved to `IMPLEMENTED_NOT_VERIFIED`. Server invalidation was not observed. Agent A: 1297 `NOT_RUN`, 81 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are edit invalidation and decision logging.
+Continue from the latest pushed head. Next eligible modules are decision logging and settings. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
