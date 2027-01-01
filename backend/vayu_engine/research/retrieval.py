@@ -240,7 +240,7 @@ def parse_html_document(raw_html: str, base_url: str = "https://example.org") ->
     # Short lines are usually navigation. A citation needs a paragraph from the page.
     prose = [text for text in text_blocks if len(text) >= 80]
     main_text = " ".join(prose or text_blocks)[:4000]
-    inj = detect_prompt_injection(f"{title} {main_text}")
+    inj = detect_prompt_injection(f"{title} {main_text} {' '.join(text_blocks)}")
     return {
         "title": title,
         "published_at": parser.published_at,
@@ -463,6 +463,7 @@ class PublicSourceRetriever:
                         "final_url": final_url,
                         "retrieval_status": "oversized",
                         "content_type": raw_ct,
+                        "bytes_read": 0,
                         "error": f"Document exceeds safe limit ({cap} bytes).",
                         "retrieved_at": retrieved_at,
                     }
@@ -473,6 +474,7 @@ class PublicSourceRetriever:
                         "final_url": final_url,
                         "retrieval_status": "oversized",
                         "content_type": raw_ct,
+                        "bytes_read": len(raw),
                         "error": f"Response stream exceeded safe limit ({cap} bytes).",
                         "retrieved_at": retrieved_at,
                     }

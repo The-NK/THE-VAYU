@@ -84,12 +84,9 @@ class SQLiteDurableStore:
                 path.replace(path.with_name(f"{path.name}.damaged-{stamp}"))
 
     def _require_writable(self) -> None:
-        candidates = (
-            self.db_path,
-            Path(str(self.db_path) + "-wal"),
-            Path(str(self.db_path) + "-shm"),
-            self.db_path.parent,
-        )
+        # WAL sidecar files can report as non-writable on Windows while SQLite
+        # still holds them open. The database file and its directory decide writability.
+        candidates = (self.db_path, self.db_path.parent)
         for path in candidates:
             if path.exists() and not os.access(path, os.W_OK):
                 raise sqlite3.OperationalError("attempt to write a readonly database")

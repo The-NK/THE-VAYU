@@ -75,7 +75,7 @@ def test_schedule_controls_restart_caps_and_expiry(tmp_path: Path, monkeypatch: 
     stored = next(row for row in restarted.get("/schedules").json() if row["schedule_id"] == created["schedule_id"])
     assert stored["last_run_slot"] == first["slot"]
 
-    missed = restarted.post(
+    missed_response = restarted.post(
         "/schedules",
         json={
             "title": "Missed check",
@@ -83,7 +83,9 @@ def test_schedule_controls_restart_caps_and_expiry(tmp_path: Path, monkeypatch: 
             "interval_minutes": 60,
             "start_at_utc": "2026-12-30T04:00:00+00:00",
         },
-    ).json()
+    )
+    assert missed_response.status_code == 200, missed_response.text
+    missed = missed_response.json()
     catch_up = restarted.post("/schedules/tick", json={"now_utc": "2026-12-30T07:10:00+00:00"}).json()
     missed_fire = next(item for item in catch_up["fired"] if item["schedule_id"] == missed["schedule_id"])
     assert missed_fire["missed_slots"] == 3
