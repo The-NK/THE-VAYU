@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `299580344be0b69670a6c656951ec2ebb3448054`. The owner vault stays off Assistant and off a user-role session. Vault load success and failure are status text. Catalog, spend, and audit stay behind advanced inspection. Session-state passed 80. Security-client passed 45. R74.06, R74.07, R74.08, and R74.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1217 `NOT_RUN`, 161 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: owner credential settings and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `688e9147780ca1c46cc1bb01bab25b9579b1feb4`. Phone, landscape, tablet, and desktop viewports kept the six destinations, Command, and Send reachable. Reminder times follow the display language. Speech language stayed independent of display language. Session-state passed 79. Security-client passed 45. R22.01, R22.02, R22.03, R22.04, R22.06, R22.07, R22.08, and R22.09 are `IMPLEMENTED_NOT_VERIFIED`. R22.05 stays `NOT_RUN`. Agent A now has 1221 `NOT_RUN`, 157 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: owner dashboard and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

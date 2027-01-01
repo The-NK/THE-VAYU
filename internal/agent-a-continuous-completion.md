@@ -198,6 +198,10 @@ Product `b99b7536f358364fc538632fa085f5555a85e0bb` returns command-palette focus
 
 Product `688e9147780ca1c46cc1bb01bab25b9579b1feb4` keeps destinations and the composer reachable across checked window sizes, uses safe-area insets, formats reminder times with the display language, and keeps speech language independent. Session-state passed 79. Security-client passed 45. R22.01, R22.02, R22.03, R22.04, R22.06, R22.07, R22.08, and R22.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R22.05 stays `NOT_RUN`. Agent A: 1221 `NOT_RUN`, 157 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Owner dashboard
+
+Product `299580344be0b69670a6c656951ec2ebb3448054` keeps the owner vault off the assistant and off a user-role session, shows vault load status, and hides advanced inspection until requested. Session-state passed 80. Security-client passed 45. R74.06, R74.07, R74.08, and R74.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1217 `NOT_RUN`, 161 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is the owner dashboard. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is owner credential settings. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

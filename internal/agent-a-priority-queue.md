@@ -35,6 +35,7 @@ Product checkpoint: `6ffaf4e54932259a816205f3df127d435b9b6870`.
 Product checkpoint: `df34e95dcbdfa367c864997a7e17f08d9be790be`.
 Product checkpoint: `b99b7536f358364fc538632fa085f5555a85e0bb`.
 Product checkpoint: `688e9147780ca1c46cc1bb01bab25b9579b1feb4`.
+Product checkpoint: `299580344be0b69670a6c656951ec2ebb3448054`.
 
 ## Done on this pass
 
@@ -89,12 +90,13 @@ Product checkpoint: `688e9147780ca1c46cc1bb01bab25b9579b1feb4`.
 | Conversation corrections | R28.01, R28.02, R28.03, R28.04, R28.06, R28.07, R28.08, R28.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R28.05 stays NOT_RUN. Engine checkpoint timing was not observed. |
 | Accessibility | R21.01, R21.02, R21.03, R21.04, R21.05, R21.06, R21.07, R21.08 | IMPLEMENTED_NOT_VERIFIED from session-state. R21.09 stays NOT_RUN. Screen-reader observation was not collected. |
 | Responsive layout | R22.01, R22.02, R22.03, R22.04, R22.06, R22.07, R22.08, R22.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R22.05 stays NOT_RUN. A soft keyboard was not observed. High DPI was emulated. |
+| Owner dashboard | R74.06, R74.07, R74.08, R74.09 | IMPLEMENTED_NOT_VERIFIED from session-state. Server role enforcement was not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Owner dashboard | R74.06, R74.07, R74.08, R74.09 | Responsive layout is checked. Dashboard separation, status text, progressive disclosure, and responsive behavior still need a direct check. | Browser session-state |
+| 1 | Owner credentials | R62.01, R62.02, R62.03, R62.04, R62.05, R62.06, R62.07, R62.08, R62.09 | The owner dashboard is checked. Credential status, add form, search, confirmation, retry, and the ordinary-user settings path still need a direct check. | Browser session-state |
 | 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked
