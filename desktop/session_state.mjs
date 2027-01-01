@@ -1105,6 +1105,100 @@ const cases = {
     await t.context.close();
   },
 
+  async "keyboard shortcuts submit, insert a newline, and stay discoverable"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByText("Enter · Shift+Enter newline · Ctrl/⌘K · Shift+P", { exact: true }).waitFor();
+    const box = t.page.getByRole("textbox", { name: "Command", exact: true });
+    await box.click();
+    await box.pressSequentially("line one");
+    await box.press("Shift+Enter");
+    await box.pressSequentially("line two");
+    assert.equal(await box.inputValue(), "line one\nline two");
+    assert.equal(t.state.calls.filter((c) => c === "POST /commands/stream").length, 0);
+    t.state.next = () => task("sent-enter", "completed", { normalized_input: "line one\nline two", summary: "Saved both lines." });
+    await box.press("Enter");
+    await t.page.getByRole("heading", { name: "line one\nline two" }).waitFor();
+    assert.equal(t.state.calls.filter((c) => c === "POST /commands/stream").length, 1);
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Accessibility", exact: true }).click();
+    await t.page.getByText("Ctrl / ⌘ K", { exact: false }).waitFor();
+    await t.page.getByText("Shift + Enter", { exact: false }).waitFor();
+    await t.page.keyboard.press("Control+K");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await t.page.waitForTimeout(80);
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Command");
+    await t.page.keyboard.press("Control+Shift+P");
+    await t.page.getByRole("dialog", { name: "Command palette" }).waitFor();
+    await t.page.getByRole("searchbox", { name: "Filter commands", exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "a finished task keeps a completed status"() {
+    const t = await open({
+      a: [
+        task("live-1", "executing", { normalized_input: "open notepad", summary: "Opening Notepad." }),
+        task("done-1", "completed", { normalized_input: "list notes", summary: "Two notes are saved." }),
+      ],
+    });
+    await t.signIn("a");
+    const done = t.page.locator("article.task-card").filter({ hasText: "list notes" });
+    const live = t.page.locator("article.task-card").filter({ hasText: "open notepad" });
+    await done.getByText("completed", { exact: true }).waitFor();
+    await live.getByText("executing", { exact: true }).waitFor();
+    assert.equal(await done.getByRole("button", { name: "Stop", exact: true }).count(), 0);
+    assert.equal(await live.getByRole("button", { name: "Stop", exact: true }).count(), 1);
+    await t.page.getByLabel("Filter tasks by status").selectOption("completed");
+    await done.getByText("completed", { exact: true }).waitFor();
+    assert.equal(await live.count(), 0);
+    await t.page.getByLabel("Filter tasks by status").selectOption("active");
+    await live.getByRole("button", { name: "Stop", exact: true }).waitFor();
+    assert.equal(await done.count(), 0);
+    await t.context.close();
+  },
+
+  async "page and scroll stay put while a live task updates"() {
+    const rows = Array.from({ length: 12 }, (_, i) =>
+      task(`hist-${i}`, "completed", { normalized_input: `saved note ${i}`, summary: `Note ${i} is saved.` }),
+    );
+    const t = await open({
+      a: [task("live-scroll", "executing", { normalized_input: "open notepad", summary: "Opening Notepad." }), ...rows],
+    });
+    await t.page.setViewportSize({ width: 900, height: 560 });
+    await t.signIn("a");
+    const scroll = () =>
+      t.page.evaluate(() => {
+        const root = document.scrollingElement || document.documentElement;
+        return { y: root.scrollTop || window.scrollY, height: root.scrollHeight, view: root.clientHeight };
+      });
+    await t.page.evaluate(() => {
+      const root = document.scrollingElement || document.documentElement;
+      root.scrollTop = 480;
+      window.scrollTo(0, 480);
+    });
+    const before = await scroll();
+    assert.ok(before.y > 200, `conversation did not scroll: ${JSON.stringify(before)}`);
+    t.state.tasks.a = [task("live-scroll", "completed", { normalized_input: "open notepad", summary: "Notepad is open." }), ...rows];
+    const card = t.page.locator("article.task-card").filter({ hasText: "open notepad" });
+    await t.page.clock.runFor(2000);
+    await card.getByText("completed", { exact: true }).waitFor({ timeout: 4000 });
+    assert.equal(await t.page.getByRole("button", { name: "Assistant", exact: true }).getAttribute("aria-current"), "page");
+    const after = await scroll();
+    assert.ok(Math.abs(after.y - before.y) < 48, `scroll moved from ${before.y} to ${after.y}`);
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Accessibility", exact: true }).waitFor();
+    t.state.tasks.a = [
+      task("live-scroll", "completed", { normalized_input: "open notepad", summary: "Notepad is still open." }),
+      ...rows,
+    ];
+    await t.page.clock.runFor(2000);
+    await t.page.getByRole("button", { name: "Accessibility", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Settings", exact: true }).getAttribute("aria-current"), "page");
+    await t.page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await card.getByText("Notepad is still open.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
