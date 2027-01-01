@@ -2306,12 +2306,26 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(403, "forbidden") from exc
 
     @app.delete("/conversations/{conversation_id}")
-    def api_delete_conversation(conversation_id: str, request: Request) -> dict[str, bool]:
+    def api_delete_conversation(
+        conversation_id: str,
+        request: Request,
+        confirmed: bool = Query(False),
+    ) -> dict[str, Any]:
+        owned = runtime.notes_store.list_conversations(
+            account_id=req_account(request), include_archived=True
+        )
+        if not any(item["conversation_id"] == conversation_id for item in owned):
+            raise HTTPException(404, "conversation_not_found")
+        if not confirmed:
+            raise HTTPException(409, "confirmation_required")
         try:
             runtime.notes_store.delete_conversation(
                 conversation_id, account_id=req_account(request)
             )
-            return {"deleted": True}
+            return {
+                "deleted": True,
+                "retention": "The conversation was removed from the active index. Audit records stay append-only.",
+            }
         except KeyError as exc:
             raise HTTPException(404, "conversation_not_found") from exc
 
@@ -3922,9 +3936,20 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     @app.delete("/memory")
-    def wipe_memory(request: Request) -> dict[str, str]:
-        runtime.memory.delete_all_memory(req_account(request))
-        return {"status": "wiped"}
+    def wipe_memory(request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        runtime.memory.delete_all_memory(account_id)
+        retained_notes = runtime.notes_store.list_notes(account_id=account_id)
+        return {
+            "status": "wiped",
+            "memory_removed": True,
+            "retained": ["notes"] if retained_notes else [],
+            "retention": (
+                "Memory preferences were deleted. Notes stay until they are deleted separately."
+                if retained_notes
+                else "Memory preferences were deleted. No notes were stored for this account."
+            ),
+        }
 
     @app.get("/routines", response_model=list[Routine])
     def list_routines(request: Request) -> list[Routine]:

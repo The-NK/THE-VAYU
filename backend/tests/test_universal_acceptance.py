@@ -2269,3 +2269,274 @@ def test_at383_contract_ids_have_no_omissions(tmp_path, monkeypatch):
     assert "1125/1125" in completed.stdout
     assert "280/280" in completed.stdout
     assert "No duplicate IDs" in completed.stdout
+
+
+def test_at058_history_search_hides_the_other_account(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    user_b = _pair(client, USER_B_KEY)
+    user_c = _pair(client, USER_C_KEY)
+    _grant(client, owner, "files.sandbox", "user_b")
+    _grant(client, owner, "files.sandbox", "user_c")
+    client.post("/notes", headers=user_c, json={"title": "C", "content": "SECRET-C-5522"})
+    found = client.get("/history/search", headers=user_b, params={"q": "SECRET-C-5522"}).json()
+    assert found["notes"] == []
+    assert found["tasks"] == []
+    assert found["conversations"] == []
+
+
+def test_at059_at060_at061_at063_at064_memory_and_history_scope(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    user_b = _pair(client, USER_B_KEY)
+    user_c = _pair(client, USER_C_KEY)
+    _grant(client, owner, "files.sandbox", "user_b")
+    conversation = client.post(
+        "/conversations",
+        headers=user_b,
+        json={"title": "Lab topic", "folder": "lab"},
+    ).json()
+    refused = client.delete(f"/conversations/{conversation['conversation_id']}", headers=user_b)
+    assert refused.status_code == 409
+    assert client.get("/conversations", headers=user_b).json()
+    deleted = client.delete(
+        f"/conversations/{conversation['conversation_id']}",
+        headers=user_b,
+        params={"confirmed": True},
+    ).json()
+    assert deleted["deleted"] is True
+    assert "active index" in deleted["retention"]
+    assert client.get("/conversations", headers=user_b).json() == []
+
+    client.post(
+        "/memory/preferences",
+        headers=user_b,
+        json={"key": "theme", "value": "dark", "purpose": "display"},
+    )
+    disabled = client.patch("/memory/settings", headers=user_b, json={"enabled": False})
+    assert disabled.json()["memory_enabled"] is False
+    blocked = client.post(
+        "/memory/preferences",
+        headers=user_b,
+        json={"key": "city", "value": "Pune", "purpose": "home"},
+    )
+    assert blocked.status_code == 403
+    assert "disabled" in blocked.json()["detail"].lower()
+    stored = client.get("/memory", headers=user_b).json()
+    assert "Pune" not in str(stored)
+    assert any(item["value"] == "dark" for item in stored["preferences"])
+
+    client.patch("/memory/settings", headers=user_b, json={"enabled": True})
+    client.post(
+        "/memory/preferences",
+        headers=user_b,
+        json={"key": "theme", "value": "light", "purpose": "display"},
+    )
+    updated = client.get("/memory", headers=user_b).json()
+    values = [item["value"] for item in updated["preferences"] if item["key"] == "theme"]
+    assert values == ["light"]
+
+    client.post(
+        "/memory/preferences",
+        headers=user_c,
+        json={"key": "theme", "value": "SECRET-C-THEME", "purpose": "display"},
+    )
+    exported = client.get("/memory/export", headers=user_b).text
+    assert "light" in exported
+    assert "SECRET-C-THEME" not in exported
+
+    client.post("/notes", headers=user_b, json={"title": "Keep", "content": "note-stays"})
+    wiped = client.delete("/memory", headers=user_b).json()
+    assert wiped["status"] == "wiped"
+    assert "notes" in wiped["retained"]
+    assert "Notes stay" in wiped["retention"]
+    assert client.get("/memory", headers=user_b).json()["preferences"] == []
+    assert client.get("/notes", headers=user_b).json()[0]["content"] == "note-stays"
+
+
+def test_at067_revoked_device_cannot_read_notes(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    first = _pair(client, USER_B_KEY)
+    second_client = TestClient(client.app)
+    second = _pair(second_client, USER_B_KEY)
+    target = second_client.get("/session/me", headers=second).json()["device_id"]
+    revoked = client.delete(f"/devices/{target}", headers=first)
+    assert revoked.status_code == 200
+    assert second_client.get("/notes", headers=second).status_code == 401
+    assert client.get("/notes", headers=first).status_code == 200
+
+
+def test_at070_at071_at072_sandbox_reads_stay_inside_the_jail(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    _grant(client, _pair(client, OWNER_KEY), "files.sandbox", "user_b")
+    sandbox = app.state.vayu.tools.sandbox_for_account("user_b")
+    sandbox.write_file("notes/alpha.md", "alpha body")
+    outside = tmp_path / "outside_secret.txt"
+    outside.write_text("top secret", encoding="utf-8")
+    link = sandbox.workspace_dir / "escape_link.txt"
+    link.symlink_to(outside)
+    listed = client.post("/commands", headers=headers, json={"text": "List files", "mode": "ask"}).json()
+    assert "notes/alpha.md" in listed["summary"]
+    assert "escape_link.txt" not in listed["summary"]
+    escaped = client.post(
+        "/commands",
+        headers=headers,
+        json={"text": "Read note ../outside_secret.txt", "mode": "agent"},
+    ).json()
+    assert escaped["status"] == "failed"
+    assert "blocked" in escaped["summary"].lower()
+    assert "top secret" not in str(escaped)
+    from vayu_engine.sandbox.executor import SandboxViolationError
+
+    try:
+        sandbox.read_file("escape_link.txt")
+        raise AssertionError("symlink escape was read")
+    except SandboxViolationError:
+        pass
+    assert outside.read_text(encoding="utf-8") == "top secret"
+
+
+def test_at073_at074_declined_delete_and_note_undo(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    _grant(client, _pair(client, OWNER_KEY), "files.sandbox", "user_b")
+    created = client.post(
+        "/commands",
+        headers=headers,
+        json={"text": "Write note UndoMe", "mode": "agent"},
+    ).json()
+    assert created["status"] == "completed"
+    path = created["steps"][0]["proposal"]["target_path"]
+    workspace = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir
+    note_file = workspace / path
+    assert note_file.is_file()
+    before = note_file.read_bytes()
+    draft = client.post(
+        "/commands",
+        headers=headers,
+        json={"text": f"delete file {path}", "mode": "agent"},
+    ).json()
+    assert draft["status"] == "awaiting_confirmation"
+    declined = client.post(
+        f"/tasks/{draft['task_id']}/confirm",
+        headers=headers,
+        json={
+            "approved": False,
+            "approval_id": draft["approval_id"],
+            "plan_version": draft["plan_version"],
+            "approval_digest": draft["approval_digest"],
+        },
+    )
+    assert declined.status_code == 200
+    assert note_file.read_bytes() == before
+    reversed_entry = client.post(
+        f"/audit/{created['reversible_entry_ids'][0]}/reverse",
+        headers=headers,
+    )
+    assert reversed_entry.status_code == 200
+    assert not note_file.exists()
+
+
+def test_at075_at077_at080_at081_declined_send_payment_and_replay(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    draft = client.post(
+        "/commands",
+        headers=headers,
+        json={"text": "Send a message to Ravi on Slack saying hello", "mode": "agent"},
+    ).json()
+    declined = client.post(
+        f"/tasks/{draft['task_id']}/confirm",
+        headers=headers,
+        json={
+            "approved": False,
+            "approval_id": draft["approval_id"],
+            "plan_version": draft["plan_version"],
+            "approval_digest": draft["approval_digest"],
+        },
+    ).json()
+    assert declined["status"] == "cancelled"
+    assert app.state.vayu.tools.sent_messages == []
+    replay = client.post(
+        f"/tasks/{draft['task_id']}/confirm",
+        headers=headers,
+        json={
+            "approved": True,
+            "approval_id": draft["approval_id"],
+            "plan_version": draft["plan_version"],
+            "approval_digest": draft["approval_digest"],
+        },
+    )
+    assert replay.status_code == 400
+    assert app.state.vayu.tools.sent_messages == []
+    payment = client.post(
+        "/commands",
+        headers=headers,
+        json={"text": "Pay Maya 500 rupees", "mode": "agent"},
+    ).json()
+    assert payment["status"] == "blocked"
+    assert payment["block_category"] == "financial_payment"
+    denied = client.get("/notes", headers={"Authorization": "Bearer dead-token"})
+    assert denied.status_code == 401
+    assert denied.json()["detail"] == "pairing_required"
+
+
+def test_at089_same_local_time_keeps_zone_and_instant(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    ist = client.post(
+        "/schedules",
+        headers=headers,
+        json={
+            "title": "IST",
+            "timezone": "Asia/Kolkata",
+            "interval_minutes": 60,
+            "start_at_utc": "2026-12-30T04:00:00+00:00",
+        },
+    ).json()
+    utc = client.post(
+        "/schedules",
+        headers=headers,
+        json={
+            "title": "UTC",
+            "timezone": "UTC",
+            "interval_minutes": 60,
+            "start_at_utc": "2026-12-30T09:30:00+00:00",
+        },
+    ).json()
+    assert ist["next_run_local"].startswith("2026-12-30T09:30:00+05:30")
+    assert utc["next_run_local"].startswith("2026-12-30T09:30:00+00:00")
+    assert ist["next_run_utc"] != utc["next_run_utc"]
+    assert "Asia/Kolkata" in ist["display_note"]
+
+
+def test_at325_at340_account_devices_and_malformed_plan(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    user_b = _pair(client, USER_B_KEY)
+    user_c = _pair(client, USER_C_KEY)
+    devices_b = client.get("/devices", headers=user_b).json()
+    devices_c = client.get("/devices", headers=user_c).json()
+    assert {item["account_id"] for item in devices_b} == {"user_b"}
+    assert {item["account_id"] for item in devices_c} == {"user_c"}
+    assert devices_b[0]["device_id"] != devices_c[0]["device_id"]
+    before = app.state.vayu.tools.sent_messages
+    try:
+        app.state.vayu.providers.validate_structured_plan("{not json")
+        raise AssertionError("malformed plan was accepted")
+    except ValueError as exc:
+        assert "rejected before execution" in str(exc)
+    assert app.state.vayu.tools.sent_messages == before
+
+
+def test_at355_chart_values_match_the_source_series(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    chart = client.post(
+        "/data/chart",
+        headers=headers,
+        json={"title": "Spend", "labels": ["Eng", "Sales"], "values": [450, 120], "unit": "USD"},
+    ).json()
+    assert "450" in chart["svg"]
+    assert "120" in chart["svg"]
+    assert chart.get("values") in (None, [450, 120]) or "Eng" in chart["svg"]

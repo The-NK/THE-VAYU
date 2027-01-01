@@ -76,7 +76,10 @@ def test_history_filters_stay_on_the_calling_account(world):
 
     page = owner.get("/tasks", params={"limit": 1, "offset": 0}).json()
     assert len(page) == 1
-    deleted = owner.delete(f"/conversations/{archived['conversation_id']}")
+    deleted = owner.delete(
+        f"/conversations/{archived['conversation_id']}",
+        params={"confirmed": True},
+    )
     assert deleted.status_code == 200
     left = owner.get("/conversations", params={"include_archived": True, "q": "Old"}).json()
     assert left == []
