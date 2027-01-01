@@ -1109,11 +1109,27 @@ Tested source SHA: 7a618a03d6373dcec245e950e4a2f83512b17eb6. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. EXEC-270 backend logout passed; Agent A UI cache cleanup stays open. EXEC-278 native installer scan stays with Agent A. The product LICENSE file is still absent. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 140
+
+A dropped command stream now waits for the worker and records the real final state. Resume matched a cancelled task with no note, and matched a completed task with one note. A repeated stream seq was returned once. Cancel during a scheduled backoff left the call count at 0. With no cloud provider configured, capabilities marked cloud tasks unavailable while calculate and plan still ran. 200 health and skills requests measured p50 3.41 ms and p95 3.78 ms. Five queued jobs never exceeded 2 active workers. A 12000 character document analyzed and 12001 characters returned 422. A storage limit rejected a larger note and kept the previous note. EXEC-292 and EXEC-294 stay NOT_RUN for native UI evidence.
+
+Interface notes for Agent A:
+
+- `GET /commands/streams/{stream_id}` returns the finished task when the write completed after the reader left.
+- `GET /capabilities` includes `cloud_tasks`.
+- `POST /providers/backoff` schedules one retry. `POST /providers/backoff/cancel` stops it.
+- `POST /tasks/queue` and `GET /tasks/queue` expose the cap-2 worker queue.
+- A configured `storage_limit_bytes` returns 507 `storage_limit_exceeded`.
+
+Tested source SHA: 645cbdcd34a90d950e0db590a7b0f47f3c6f66fc. Verification: ruff clean; pytest **735 passed**; contract check 1125/1125 and 280/280. Pytest digest `71977eceb8d690fe88bc27cd8978a3e6183d20fcd35c95f59b95ed58d2e9cccb`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1239, IMPLEMENTED_NOT_VERIFIED 1108, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. EXEC-270 backend logout passed; Agent A UI cache cleanup stays open. EXEC-278 native installer scan stays with Agent A. EXEC-292 and EXEC-294 stay NOT_RUN for native UI evidence. The product LICENSE file is still absent. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `7a618a03d6373dcec245e950e4a2f83512b17eb6`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `645cbdcd34a90d950e0db590a7b0f47f3c6f66fc`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
