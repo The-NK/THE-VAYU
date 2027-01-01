@@ -325,7 +325,7 @@ Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resume
 
 ## Recognition review
 
-Product head `ed1e548655c9aca5ff141765b496f9ea37f042a6` labels partial and final recognition, shows confidence only when provided, and keeps an editable draft after a recognition error. Session-state passed 89. Security-client passed 45. R26.02, R26.04, R26.05, and R26.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R26.01, R26.03, R26.06, R26.07, and R26.09 stay `NOT_RUN`. Agent A now has 1144 `NOT_RUN`, 234 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Stand-in recognition is not a live speech observation.
+Product head `ed1e548655c9aca5ff141765b496f9ea37f042a6` labels partial and final recognition, shows confidence only when provided, and keeps an editable draft after a recognition error. Session-state passed 89. Security-client passed 45. R26.02, R26.04, R26.05, and R26.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R26.01, R26.03, R26.06, R26.07, and R26.09 stay `NOT_RUN`. Agent A now has 1144 `NOT_RUN`, 234 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Stand-in recognition is not a live speech observation. Evidence head `8548a401d1b4c8f2e5c482b01232f659de1e1d0b` refused browser speech and started no capture, then accepted it and started capture. Session-state passed 90. R26.06 moved to `IMPLEMENTED_NOT_VERIFIED`. R26.07 stays `NOT_RUN` because the browser speech provider was not observed. Agent A now has 1143 `NOT_RUN`, 235 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
 
 ## Speech, revoke, and Android requirements
 

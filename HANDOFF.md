@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `ed1e548655c9aca5ff141765b496f9ea37f042a6`. Recognition labels a partial transcript separately from the final transcript, shows confidence only when the recognizer provides it, and keeps an editable draft after a recognition error. Session-state passed 89. Security-client passed 45. R26.01, R26.03, R26.06, R26.07, and R26.09 stay `NOT_RUN`. Agent A now has 1144 `NOT_RUN`, 234 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Tested head `8548a401d1b4c8f2e5c482b01232f659de1e1d0b`. Product head `ed1e548655c9aca5ff141765b496f9ea37f042a6`. Recognition labels a partial transcript separately from the final transcript, shows confidence only when the recognizer provides it, and keeps an editable draft after a recognition error. Browser speech asks before a non-local path. Session-state passed 90. Security-client passed 45. R26.01, R26.03, R26.07, and R26.09 stay `NOT_RUN`. Agent A now has 1143 `NOT_RUN`, 235 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 
