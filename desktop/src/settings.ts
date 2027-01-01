@@ -39,6 +39,9 @@ export interface VayuSettings {
   retainDraftsOnError: boolean;
   privateNotifications: boolean;
   favoriteExamples: string[];
+  taskTitles: Record<string, string>;
+  pinnedTasks: string[];
+  archivedTasks: string[];
 }
 
 const STORAGE_KEY = "vayu.settings.v1";
@@ -81,6 +84,9 @@ export function defaultSettings(): VayuSettings {
     retainDraftsOnError: true,
     privateNotifications: true,
     favoriteExamples: [],
+    taskTitles: {},
+    pinnedTasks: [],
+    archivedTasks: [],
   };
 }
 
@@ -105,6 +111,9 @@ export function loadSettings(): VayuSettings {
       favoriteExamples: Array.isArray(parsed.favoriteExamples)
         ? parsed.favoriteExamples.filter((item) => typeof item === "string" && /^idea(Note|Event|Remind|Search)$/.test(item))
         : base.favoriteExamples,
+      taskTitles: parsed.taskTitles && typeof parsed.taskTitles === "object" ? parsed.taskTitles : base.taskTitles,
+      pinnedTasks: Array.isArray(parsed.pinnedTasks) ? parsed.pinnedTasks.filter((item) => typeof item === "string") : base.pinnedTasks,
+      archivedTasks: Array.isArray(parsed.archivedTasks) ? parsed.archivedTasks.filter((item) => typeof item === "string") : base.archivedTasks,
     };
   } catch {
     return base;

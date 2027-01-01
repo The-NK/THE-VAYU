@@ -162,6 +162,7 @@ export function App() {
   const [taskFilter, setTaskFilter] = useState<"all" | "active" | "completed">("all");
   const [dateFilter, setDateFilter] = useState<"all" | "today">("all");
   const [deviceFilter, setDeviceFilter] = useState("all");
+  const [showArchived, setShowArchived] = useState(false);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
 
   async function refreshSession() {
@@ -1147,10 +1148,22 @@ export function App() {
     .filter((t) => dateFilter === "all" || t.created_at.slice(0, 10) === new Date().toISOString().slice(0, 10))
     .filter((t) => deviceFilter === "all" || t.active_device === deviceFilter)
     .filter((t) => {
+      const key = session ? `${session.account_id}:${t.task_id}` : "";
+      const archived = key ? settings.archivedTasks.includes(key) : false;
+      return showArchived ? archived : !archived;
+    })
+    .filter((t) => {
       const needle = query.toLowerCase();
-      return (t.normalized_input + " " + t.summary + " " + t.created_at)
+      const key = session ? `${session.account_id}:${t.task_id}` : "";
+      const title = key ? settings.taskTitles[key] || "" : "";
+      return (t.normalized_input + " " + t.summary + " " + t.created_at + " " + title)
         .toLowerCase()
         .includes(needle);
+    })
+    .sort((a, b) => {
+      const account = session?.account_id || "";
+      const pin = (task: typeof a) => settings.pinnedTasks.includes(`${account}:${task.task_id}`) ? 0 : 1;
+      return pin(a) - pin(b);
     });
 
   return (
@@ -1710,6 +1723,14 @@ export function App() {
                   <option key={device} value={device}>{device}</option>
                 ))}
               </select>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showArchived}
+                  onChange={(e) => setShowArchived(e.target.checked)}
+                />
+                {copy.showArchived}
+              </label>
               <span className="grow" />
               <label>
                 <Search aria-hidden="true" />
@@ -1837,6 +1858,37 @@ export function App() {
                   }}
                   feedback={feedback[t.task_id]}
                   onFeedback={(choice) => setFeedback((old) => ({ ...old, [t.task_id]: choice }))}
+                  title={session ? settings.taskTitles[`${session.account_id}:${t.task_id}`] : ""}
+                  pinned={!!session && settings.pinnedTasks.includes(`${session.account_id}:${t.task_id}`)}
+                  archived={!!session && settings.archivedTasks.includes(`${session.account_id}:${t.task_id}`)}
+                  onRename={(nextTitle) => {
+                    if (!session) return;
+                    const clean = nextTitle.trim().slice(0, 80);
+                    if (!clean || /(password|secret|token|api[_-]?key)\s*[:=]/i.test(clean)) return;
+                    const key = `${session.account_id}:${t.task_id}`;
+                    updateSettings({ ...settings, taskTitles: { ...settings.taskTitles, [key]: clean } });
+                  }}
+                  onPin={() => {
+                    if (!session) return;
+                    const key = `${session.account_id}:${t.task_id}`;
+                    const pinned = settings.pinnedTasks.includes(key);
+                    updateSettings({ ...settings, pinnedTasks: pinned ? settings.pinnedTasks.filter((item) => item !== key) : [...settings.pinnedTasks, key] });
+                  }}
+                  onArchive={() => {
+                    if (!session) return;
+                    const key = `${session.account_id}:${t.task_id}`;
+                    const archived = settings.archivedTasks.includes(key);
+                    updateSettings({ ...settings, archivedTasks: archived ? settings.archivedTasks.filter((item) => item !== key) : [...settings.archivedTasks, key] });
+                  }}
+                  onExport={() => {
+                    const blob = new Blob([`${t.normalized_input}\n${t.summary}`], { type: "text/plain" });
+                    const href = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = href;
+                    link.download = `${t.task_id}.txt`;
+                    link.click();
+                    URL.revokeObjectURL(href);
+                  }}
                 />
               ))}
           </>

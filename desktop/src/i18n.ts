@@ -644,6 +644,17 @@ export interface Copy {
   paletteFavorite: string;
   paletteUnfavorite: string;
   paletteHarmless: string;
+  taskRename: string;
+  taskSaveTitle: string;
+  taskPin: string;
+  taskUnpin: string;
+  taskArchive: string;
+  taskRestore: string;
+  taskExport: string;
+  showArchived: string;
+  taskKindConversation: string;
+  taskKindPlan: string;
+  taskKindJob: string;
   modeHelpAsk: string;
   modeHelpPlan: string;
   modeHelpAgent: string;
@@ -1367,6 +1378,17 @@ const en: Copy = {
   paletteFavorite: "Favorite",
   paletteUnfavorite: "Remove favorite",
   paletteHarmless: "Harmless example",
+  taskRename: "Rename task",
+  taskSaveTitle: "Save title",
+  taskPin: "Pin task",
+  taskUnpin: "Unpin task",
+  taskArchive: "Archive task",
+  taskRestore: "Restore task",
+  taskExport: "Export task",
+  showArchived: "Show archived",
+  taskKindConversation: "Conversation task",
+  taskKindPlan: "Saved plan",
+  taskKindJob: "Running job",
   modeHelpAsk: "Read-only answers",
   modeHelpPlan: "Proposal only · no mutation",
   modeHelpAgent: "Policy-gated actions",
@@ -2092,6 +2114,17 @@ const enXA: Copy = {
   paletteFavorite: "[Fàvörîtè]",
   paletteUnfavorite: "[Rèmövè fàvörîtè]",
   paletteHarmless: "[Hàrmlèss èxàmplè]",
+  taskRename: "[Rènàmè tàsk]",
+  taskSaveTitle: "[Sàvè tîtlè]",
+  taskPin: "[Pîn tàsk]",
+  taskUnpin: "[Ünpîn tàsk]",
+  taskArchive: "[Ärchîvè tàsk]",
+  taskRestore: "[Rèstörè tàsk]",
+  taskExport: "[Èxpört tàsk]",
+  showArchived: "[Shöw ärchîvèd]",
+  taskKindConversation: "[Cönvèrsàtîön tàsk]",
+  taskKindPlan: "[Sàvèd plàn]",
+  taskKindJob: "[Rünnîng jöb]",
   modeHelpAsk: "[Rèàd-önlý ànswèrs]",
   modeHelpPlan: "[Pröpösàl önlý · nö mütàtîön]",
   modeHelpAgent: "[Pölîcý-gàtèd àctîöns]",
@@ -2813,6 +2846,17 @@ const arXA: Copy = {
   paletteFavorite: "مفضلة",
   paletteUnfavorite: "إزالة المفضلة",
   paletteHarmless: "مثال غير ضار",
+  taskRename: "إعادة تسمية المهمة",
+  taskSaveTitle: "حفظ العنوان",
+  taskPin: "تثبيت المهمة",
+  taskUnpin: "إلغاء تثبيت المهمة",
+  taskArchive: "أرشفة المهمة",
+  taskRestore: "استعادة المهمة",
+  taskExport: "تصدير المهمة",
+  showArchived: "إظهار المؤرشف",
+  taskKindConversation: "مهمة محادثة",
+  taskKindPlan: "خطة محفوظة",
+  taskKindJob: "مهمة قيد التشغيل",
   modeHelpAsk: "إجابات للقراءة فقط",
   modeHelpPlan: "اقتراح فقط · بلا تغيير",
   modeHelpAgent: "إجراءات مقيدة بالسياسة",

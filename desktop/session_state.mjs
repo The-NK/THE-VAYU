@@ -4467,6 +4467,47 @@ const cases = {
     await t.context.close();
   },
 
+  async "task titles, pins, archives, and exports stay with one account"() {
+    const t = await open({
+      a: [
+        task("keep-me", "completed", { account_id: "a", normalized_input: "keep me", summary: "Kept summary", mode: "ask" }),
+        task("archive-me", "planned", { account_id: "a", normalized_input: "archive me", summary: "Plan summary", mode: "plan" }),
+        task("run-me", "executing", { account_id: "a", normalized_input: "run me", summary: "Job summary", mode: "agent" }),
+      ],
+      b: [task("other-account", "completed", { account_id: "b", normalized_input: "other account", summary: "Other summary" })],
+    });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const kept = t.page.locator("article.task-card").filter({ hasText: "keep me" });
+    await kept.getByText("Conversation task", { exact: true }).waitFor();
+    await t.page.locator("article.task-card").filter({ hasText: "archive me" }).getByText("Saved plan", { exact: true }).waitFor();
+    await t.page.locator("article.task-card").filter({ hasText: "run me" }).getByText("Running job", { exact: true }).waitFor();
+    await kept.getByLabel("Rename task keep-me", { exact: true }).fill("Morning notes");
+    await kept.getByRole("button", { name: "Save title", exact: true }).click();
+    await kept.getByRole("heading", { name: "Morning notes", exact: true }).waitFor();
+    await kept.getByRole("button", { name: "Pin task", exact: true }).click();
+    await kept.getByRole("button", { name: "Unpin task", exact: true }).waitFor();
+    assert.equal(t.state.sent.some((item) => item[0] === "execute"), false);
+    const downloadPromise = t.page.waitForEvent("download");
+    await kept.getByRole("button", { name: "Export task", exact: true }).click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), "keep-me.txt");
+    const plan = t.page.locator("article.task-card").filter({ hasText: "archive me" });
+    await plan.getByRole("button", { name: "Archive task", exact: true }).click();
+    await t.page.getByRole("heading", { name: "archive me", exact: true }).waitFor({ state: "hidden" });
+    await t.page.getByRole("heading", { name: "Morning notes", exact: true }).waitFor();
+    await t.page.getByLabel("Show archived", { exact: true }).click();
+    await t.page.getByRole("heading", { name: "archive me", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("heading", { name: "Morning notes", exact: true }).count(), 0);
+    await t.page.getByLabel("Show archived", { exact: true }).click();
+    await t.signOut();
+    await t.signIn("b");
+    await t.page.getByRole("heading", { name: "other account", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("heading", { name: "Morning notes", exact: true }).count(), 0);
+    await t.context.close();
+  },
+
   async "local storage keeps settings and not audio, transcripts, or contacts"() {
     const t = await open({ a: [] });
     t.state.permissions = [

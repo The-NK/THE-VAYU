@@ -46,6 +46,13 @@ interface Props {
   onReuseAnswer: (text: string) => void;
   feedback?: string;
   onFeedback: (choice: string) => void;
+  title?: string;
+  pinned?: boolean;
+  archived?: boolean;
+  onRename: (title: string) => void;
+  onPin: () => void;
+  onArchive: () => void;
+  onExport: () => void;
 }
 
 function safePayload(parameters?: Record<string, unknown>) {
@@ -123,7 +130,15 @@ export function TaskCard({
   onReuseAnswer,
   feedback,
   onFeedback,
+  title,
+  pinned = false,
+  archived = false,
+  onRename,
+  onPin,
+  onArchive,
+  onExport,
 }: Props) {
+  const [titleDraft, setTitleDraft] = useState(title || "");
   const copy = LOCALES[locale] || LOCALES.en;
   const [expanded, setExpanded] = useState(
     task.status === "planned" || task.status === "awaiting_confirmation",
@@ -186,7 +201,16 @@ export function TaskCard({
 
       <section aria-label={copy.taskUserText}>
         <small>{copy.taskUserText}</small>
-        <h3>{task.normalized_input}</h3>
+        <h3>{title || task.normalized_input}</h3>
+        <small>{task.status === "executing" ? copy.taskKindJob : task.status === "planned" ? copy.taskKindPlan : copy.taskKindConversation}</small>
+        <label>
+          {copy.taskRename}
+          <input aria-label={`${copy.taskRename} ${task.task_id}`} value={titleDraft} onChange={(e) => setTitleDraft(e.target.value)} />
+        </label>
+        <button type="button" onClick={() => onRename(titleDraft)}>{copy.taskSaveTitle}</button>
+        <button type="button" onClick={onPin}>{pinned ? copy.taskUnpin : copy.taskPin}</button>
+        <button type="button" onClick={onArchive}>{archived ? copy.taskRestore : copy.taskArchive}</button>
+        {task.status === "completed" && <button type="button" onClick={onExport}>{copy.taskExport}</button>}
       </section>
       <section aria-label={copy.taskObjective}>
         <small>{copy.taskObjective}</small>
