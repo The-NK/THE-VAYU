@@ -127,7 +127,7 @@ export function TaskCard({
           <ol>
             {task.steps.map((s) => (
               <li key={s.step_id}>
-                <strong>{s.proposal.action_type}</strong> · {s.status} · {s.result_summary || copy.taskNoToolResult}
+                <strong>{s.proposal?.action_type || copy.taskNoToolResult}</strong> · {s.status} · {s.result_summary || copy.taskNoToolResult}
               </li>
             ))}
           </ol>
@@ -142,8 +142,8 @@ export function TaskCard({
           <ol>
             {task.steps.map((s) => (
               <li key={s.step_id}>
-                <strong>{s.proposal.action_type}</strong>: {s.proposal.summary}{" "}
-                <small>({s.decision.verdict.replaceAll("_", " ")})</small>
+                <strong>{s.proposal?.action_type || copy.taskNoToolResult}</strong>: {s.proposal?.summary || copy.taskNoToolResult}{" "}
+                <small>({(s.decision?.verdict || "pending").replaceAll("_", " ")})</small>
               </li>
             ))}
           </ol>
@@ -327,8 +327,8 @@ export function TaskCard({
                 {s.result_summary || s.proposal.summary}
                 <div className="vayu-muted">
                   {fillCopy(copy.taskRuleRisk, {
-                    rule: s.decision.rule_id,
-                    risk: s.decision.risk_level,
+                    rule: s.decision?.rule_id || "",
+                    risk: s.decision?.risk_level || "",
                     id: s.step_id,
                   })}
                 </div>

@@ -1425,6 +1425,57 @@ const cases = {
     await t.context.close();
   },
 
+  async "Ask and Plan stay distinct in the composer and on the task"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    await t.page.getByText("Read-only answers", { exact: true }).waitFor();
+    t.state.next = () => task("ask-1", "completed", { mode: "ask", normalized_input: "what is saved", summary: "Two notes are saved." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("what is saved");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const askCard = t.page.locator("article.task-card").filter({ hasText: "what is saved" });
+    await askCard.getByText("Ask", { exact: true }).waitFor();
+    assert.equal(t.state.streams?.at(-1)?.mode, "ask");
+    assert.equal(await askCard.getByRole("button", { name: "Approve plan", exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Plan", exact: true }).click();
+    await t.page.getByText("Proposal only · no mutation", { exact: true }).waitFor();
+    t.state.next = () => task("plan-1", "planned", {
+      mode: "plan",
+      normalized_input: "draft a visit",
+      summary: "A visit is proposed.",
+      steps: [{
+        step_id: "s1",
+        status: "pending",
+        proposal: { action_type: "calendar", summary: "Propose a visit" },
+        decision: { verdict: "allow", risk_level: "low", reason: "Proposal only", rule_id: "plan" },
+      }],
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("draft a visit");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const planCard = t.page.locator("article.task-card").filter({ hasText: "draft a visit" });
+    await planCard.getByText("Plan", { exact: true }).waitFor();
+    await planCard.getByRole("button", { name: "Run in Agent mode", exact: true }).waitFor();
+    assert.equal(t.state.streams?.at(-1)?.mode, "plan");
+    assert.equal(t.state.sent.some((item) => item[0] === "execute"), false);
+    await t.context.close();
+  },
+
+  async "a planned step without a decision stays visible"() {
+    const t = await open({
+      a: [task("plan-gap", "planned", {
+        mode: "plan",
+        normalized_input: "draft a visit",
+        summary: "A visit is proposed.",
+        steps: [{ step_id: "s1", status: "pending", proposal: { action_type: "calendar", summary: "Propose a visit" } }],
+      })],
+    });
+    await t.signIn("a");
+    const card = t.page.locator("article.task-card").filter({ hasText: "draft a visit" });
+    await card.getByText("Propose a visit", { exact: false }).first().waitFor();
+    await card.getByRole("button", { name: "Run in Agent mode", exact: true }).waitFor();
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
