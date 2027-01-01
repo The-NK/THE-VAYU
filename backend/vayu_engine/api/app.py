@@ -795,6 +795,7 @@ class VayuRuntime:
     sqlite: SQLiteDurableStore
     file_ops: BulkFileOperationManager
     analyses: dict[str, dict[str, Any]]
+    export_cancels: set[tuple[str, str]]
 
 
 def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
@@ -862,6 +863,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         sqlite=sqlite,
         file_ops=file_ops,
         analyses={},
+        export_cancels=set(),
     )
 
 
@@ -2199,6 +2201,12 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
+    @app.post("/artifacts/export/cancel")
+    def api_cancel_export(req: GenerateArtifactRequest, request: Request) -> dict[str, Any]:
+        account = req_account(request)
+        runtime.export_cancels.add((account, req.relative_path))
+        return {"cancelled": True, "relative_path": req.relative_path, "complete": False}
+
     @app.post("/artifacts/export")
     def api_export_artifact(req: ExportArtifactRequest, request: Request) -> dict[str, Any]:
         fmt = req.format.strip().lower().lstrip(".")
@@ -2211,14 +2219,24 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         try:
             if fmt == "pdf":
                 secs = req.sections or [{"heading": req.title, "body": req.content}]
-                return export_pdf(
-                    sandbox,
-                    relative_path=req.relative_path,
-                    title=req.title,
-                    sections=secs,
-                    citations=req.citations,
-                    intent=req.intent,
-                )
+                account = req_account(request)
+                cancel_key = (account, req.relative_path)
+
+                def cancelled() -> bool:
+                    return cancel_key in runtime.export_cancels
+
+                try:
+                    return export_pdf(
+                        sandbox,
+                        relative_path=req.relative_path,
+                        title=req.title,
+                        sections=secs,
+                        citations=req.citations,
+                        intent=req.intent,
+                        cancel_check=cancelled,
+                    )
+                finally:
+                    runtime.export_cancels.discard(cancel_key)
             if fmt == "xlsx":
                 return export_xlsx(
                     sandbox,

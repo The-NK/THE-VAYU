@@ -67,6 +67,7 @@ def export_pdf(
     sections: list[dict[str, str]],
     citations: list[str] | None = None,
     intent: str = "report",
+    cancel_check: Any = None,
 ) -> dict[str, Any]:
     """Generate a genuine pure-Python multi-page PDF 1.4 file verified by read-back."""
     rel = relative_path.strip()
@@ -119,6 +120,7 @@ def export_pdf(
             content=content,
             rendered_sections=rendered_sections,
             citations=citations,
+            cancel_check=cancel_check,
         )
     lines = []
     for block in content:
@@ -164,6 +166,8 @@ def export_pdf(
             break
 
     for number, page_lines in enumerate(page_texts, 1):
+        if cancel_check is not None and cancel_check():
+            raise ValueError("export_cancelled")
         stream_lines = ["BT", "/F1 11 Tf", "50 760 Td", "15 TL"]
         for ln in page_lines:
             stream_lines.append(f"({_pdf_escape(ln)}) Tj T*")
@@ -208,6 +212,8 @@ def export_pdf(
         f"trailer\n<< /Size {len(objects) + 1} /Root {catalog_id} 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
     )
     pdf_bytes = buf.getvalue()
+    if cancel_check is not None and cancel_check():
+        raise ValueError("export_cancelled")
     target.write_bytes(pdf_bytes)
 
     read_back = target.read_bytes()
@@ -278,6 +284,7 @@ def _export_unicode_pdf(
     content: list[str],
     rendered_sections: list[dict[str, Any]],
     citations: list[str] | None,
+    cancel_check: Any = None,
 ) -> dict[str, Any]:
     lines: list[str] = []
     for block in content:
@@ -377,6 +384,8 @@ def _export_unicode_pdf(
 
     page_ids: list[int] = []
     for number, page_lines in enumerate(page_texts, 1):
+        if cancel_check is not None and cancel_check():
+            raise ValueError("export_cancelled")
         stream_lines = ["BT"]
         y = 760
         for line in page_lines:
@@ -463,6 +472,8 @@ def _export_unicode_pdf(
         )
     )
     pdf_bytes = buf.getvalue()
+    if cancel_check is not None and cancel_check():
+        raise ValueError("export_cancelled")
     target.write_bytes(pdf_bytes)
     read_back = target.read_bytes()
     parsed = extract_pdf_pages(read_back)

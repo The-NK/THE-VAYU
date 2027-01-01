@@ -1737,6 +1737,50 @@ class ProviderRouter:
         }
 
 
+def normalize_openai_message(payload: dict[str, Any]) -> dict[str, Any]:
+    """Read text and usage from a documented OpenAI-compatible chat response."""
+    if not isinstance(payload, dict):
+        raise TypeError("unsupported_openai_payload")
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        raise TypeError("unsupported_openai_payload")
+    message = choices[0].get("message")
+    if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+        raise TypeError("unsupported_openai_payload")
+    usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
+    return {
+        "text": message["content"],
+        "input_tokens": usage.get("prompt_tokens"),
+        "output_tokens": usage.get("completion_tokens"),
+        "provider": "openai_compatible",
+        "live_call": False,
+    }
+
+
+def normalize_gemini_message(payload: dict[str, Any]) -> dict[str, Any]:
+    """Read text and usage from a documented Gemini generateContent response."""
+    if not isinstance(payload, dict):
+        raise TypeError("unsupported_gemini_payload")
+    candidates = payload.get("candidates")
+    if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
+        raise TypeError("unsupported_gemini_payload")
+    content = candidates[0].get("content")
+    parts = content.get("parts") if isinstance(content, dict) else None
+    if not isinstance(parts, list):
+        raise TypeError("unsupported_gemini_payload")
+    text = "".join(
+        str(part.get("text") or "") for part in parts if isinstance(part, dict)
+    )
+    usage = payload.get("usageMetadata") if isinstance(payload.get("usageMetadata"), dict) else {}
+    return {
+        "text": text,
+        "input_tokens": usage.get("promptTokenCount"),
+        "output_tokens": usage.get("candidatesTokenCount"),
+        "provider": "gemini",
+        "live_call": False,
+    }
+
+
 def normalize_anthropic_message(payload: dict[str, Any]) -> dict[str, Any]:
     """Read text and usage from a documented Anthropic Messages response."""
     if not isinstance(payload, dict) or payload.get("type") != "message":
