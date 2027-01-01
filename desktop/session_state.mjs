@@ -988,6 +988,89 @@ const cases = {
     await t.context.close();
   },
 
+  async "model and tool selection keep accessible labels and capability tags"() {
+    const t = await open({ a: [] });
+    t.state.providers = {
+      active_provider: "local",
+      active_model: "vayu-local",
+      in_cooldown: false,
+      cooldown_remaining_seconds: 0,
+      latency: { samples: 0, p50_ms: null, p95_ms: null, calls: 0 },
+    };
+    t.state.capabilities = {
+      modes: [{ id: "agent", label: "Agent", status: "available", side_effects: "policy_gated" }],
+      tools: [
+        { id: "notes", label: "Notes", status: "available", granted: true },
+        { id: "shell", label: "Shell", status: "unavailable", reason: "Not offered." },
+        { id: "desktop", label: "Desktop", status: "available", granted: false },
+      ],
+      speech_languages: [],
+    };
+    await t.signIn("a");
+    await t.page.getByRole("group", { name: "Agent mode", exact: true }).waitFor();
+    await t.page.getByLabel("Composer status", { exact: true }).getByText("Model vayu-local", { exact: false }).waitFor();
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "AI", exact: true }).click();
+    await t.page.getByText("vayu-local", { exact: false }).waitFor();
+    await t.page.getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Granted", { exact: true }).waitFor();
+    await t.page.getByText("Unavailable", { exact: true }).waitFor();
+    await t.page.getByText("Permission required", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "planned, confirmed, and executed steps stay in one task sequence"() {
+    const t = await open({
+      a: [task("seq-1", "planned", {
+        normalized_input: "open notes",
+        summary: "Open Notes.",
+        steps: [{
+          step_id: "s1",
+          proposal: { action_type: "open_app", summary: "Open Notes", target_app: "Notes" },
+          decision: { verdict: "require_confirmation", risk_level: "medium", reason: "Needs a look.", rule_id: "r1" },
+          status: "pending",
+        }],
+      })],
+    });
+    await t.signIn("a");
+    await t.page.getByText("require confirmation", { exact: false }).waitFor();
+    t.state.tasks.a = [review("seq-1")];
+    t.state.tasks.a[0].normalized_input = "open notes";
+    t.state.tasks.a[0].steps = [{
+      step_id: "s1",
+      proposal: { action_type: "open_app", summary: "Open Notes", target_app: "Notes" },
+      decision: { verdict: "require_confirmation", risk_level: "medium", reason: "Needs a look.", rule_id: "r1" },
+      status: "pending",
+    }];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByText("Consequence: Needs a look.", { exact: true }).waitFor();
+    t.state.tasks.a = [task("seq-1", "completed", {
+      normalized_input: "open notes",
+      summary: "Notes is open.",
+      steps: [{
+        step_id: "s1",
+        proposal: { action_type: "open_app", summary: "Open Notes", target_app: "Notes" },
+        decision: { verdict: "allow", risk_level: "low", reason: "Opened.", rule_id: "r1" },
+        status: "succeeded",
+        result_summary: "Notes opened.",
+      }],
+    })];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByLabel("Tool results", { exact: true }).getByText("Notes opened.", { exact: false }).waitFor();
+    await t.context.close();
+  },
+
+  async "stop stays available and edit returns the running request"() {
+    const t = await open({
+      a: [task("run-1", "executing", { normalized_input: "open notes", summary: "Opening Notes." })],
+    });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Stop", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Edit", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "open notes");
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
