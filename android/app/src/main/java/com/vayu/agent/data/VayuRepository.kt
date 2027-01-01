@@ -77,7 +77,7 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
 
     /** Desktop rejects empty, overlong, or whitespace-bearing session tokens. */
     private fun usableSessionToken(raw: String?): String? {
-        val token = raw?.trim().orEmpty()
+        val token = raw ?: return null
         if (token.isEmpty() || token.length > 256 || token.any { it.isWhitespace() }) return null
         return token
     }

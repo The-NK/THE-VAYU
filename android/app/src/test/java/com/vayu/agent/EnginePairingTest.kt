@@ -735,4 +735,42 @@ class EnginePairingTest {
         assertTrue(repository.paired())
         assertEquals(token, repository.sessionForStore())
     }
+
+    @Test
+    fun leadingSpacePairingTokenDoesNotClaimALiveSession() {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setBody("""{"token":" live-token"}"""))
+        val repository = VayuRepository().apply { use(endpoint()) }
+        val result = runBlocking { repository.pair("code", "owner") }
+        assertNotEquals(PairResult.PAIRED, result)
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun trailingSpacePairingTokenDoesNotClaimALiveSession() {
+        serve(leaf().build())
+        server.enqueue(MockResponse().setBody("""{"token":"live-token "}"""))
+        val repository = VayuRepository().apply { use(endpoint()) }
+        val result = runBlocking { repository.pair("code", "owner") }
+        assertNotEquals(PairResult.PAIRED, result)
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun restoredLeadingSpaceTokenDoesNotClaimALiveSession() {
+        val repository = VayuRepository()
+        repository.restoreSession(" live-token")
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
+
+    @Test
+    fun restoredTrailingSpaceTokenDoesNotClaimALiveSession() {
+        val repository = VayuRepository()
+        repository.restoreSession("live-token ")
+        assertFalse(repository.paired())
+        assertNull(repository.sessionForStore())
+    }
 }
