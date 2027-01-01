@@ -499,10 +499,10 @@ fn settle(app: &AppHandle) {
     }
 }
 
-fn restore_place(app: &AppHandle, orb: &WebviewWindow) {
+fn restore_place(app: &AppHandle, orb: &WebviewWindow) -> Result<(), String> {
     let screens = displays(orb);
     if screens.is_empty() {
-        return;
+        return Ok(());
     }
     let size = orb_px(orb);
     let host = app.state::<Host>();
@@ -537,14 +537,11 @@ fn restore_place(app: &AppHandle, orb: &WebviewWindow) {
     let current = lock(&host.saved);
     if current.orb != Some(place) || current.orb_display != id || current.orb_free != free {
         drop(current);
-        if host
-            .update(|s| {
-                s.orb = Some(place);
-                s.orb_display = id;
-                s.orb_free = free;
-            })
-            .is_err()
-        {
+        if let Err(err) = host.update(|s| {
+            s.orb = Some(place);
+            s.orb_display = id;
+            s.orb_free = free;
+        }) {
             if let Some(before) = before {
                 let moved = (before.x, before.y) != (origin.x, origin.y);
                 let back = window_place_after_failed_save(
@@ -557,8 +554,10 @@ fn restore_place(app: &AppHandle, orb: &WebviewWindow) {
                 );
                 let _ = orb.set_position(tauri::PhysicalPosition::new(back.x, back.y));
             }
+            return Err(err);
         }
     }
+    Ok(())
 }
 
 /// After a failed place save, keep the window where it was before that move.
@@ -572,6 +571,43 @@ fn window_place_after_failed_save(
     } else {
         after
     }
+}
+
+/// Saved orb place, display, and free flag captured before a reset.
+struct SavedOrbPlace {
+    orb: Option<OrbPosition>,
+    display: Option<String>,
+    free: bool,
+}
+
+fn snapshot_saved_orb_place(host: &Host) -> SavedOrbPlace {
+    let saved = lock(&host.saved);
+    SavedOrbPlace {
+        orb: saved.orb,
+        display: saved.orb_display.clone(),
+        free: saved.orb_free,
+    }
+}
+
+/// After a failed reset restore, put the previous place, display, and free flag back.
+fn restore_saved_orb_place_after_failed_reset(host: &Host, previous: SavedOrbPlace) {
+    let orb = previous.orb;
+    let display = previous.display.clone();
+    let free = previous.free;
+    if host
+        .update(|s| {
+            s.orb = orb;
+            s.orb_display = display;
+            s.orb_free = free;
+        })
+        .is_err()
+    {
+        let mut saved = lock(&host.saved);
+        saved.orb = previous.orb;
+        saved.orb_display = previous.display;
+        saved.orb_free = previous.free;
+    }
+    host.free_place.store(previous.free, Ordering::SeqCst);
 }
 
 fn hide_for_lock(app: &AppHandle) {
@@ -594,7 +630,7 @@ fn reveal_after_lock(app: &AppHandle) {
         return;
     }
     if let Some(orb) = app.get_webview_window("orb") {
-        restore_place(app, &orb);
+        let _ = restore_place(app, &orb);
         let _ = orb.show();
     }
 }
@@ -615,7 +651,7 @@ fn restore_saved_overlay_window(app: &AppHandle) {
     if visible {
         if overlay_allowed(control::on_user_desktop()) {
             if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
-                restore_place(app, &orb);
+                let _ = restore_place(app, &orb);
             }
             let _ = orb.show();
         }
@@ -644,7 +680,7 @@ fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
     if let Some(orb) = app.get_webview_window("orb") {
         if visible {
             if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
-                restore_place(app, &orb);
+                let _ = restore_place(app, &orb);
             }
             let _ = orb.show();
         } else {
@@ -687,13 +723,24 @@ pub fn orb_reset(app: AppHandle) -> Result<(), String> {
     if host.expanded.load(Ordering::SeqCst) {
         return Err("Close the floating panel first.".into());
     }
+    let previous = snapshot_saved_orb_place(&host);
+    let before = orb
+        .outer_position()
+        .ok()
+        .map(|p| OrbPosition { x: p.x, y: p.y });
     host.update(|s| {
         s.orb = None;
         s.orb_display = None;
         s.orb_free = false;
     })?;
     host.free_place.store(false, Ordering::SeqCst);
-    restore_place(&app, &orb);
+    if let Err(err) = restore_place(&app, &orb) {
+        restore_saved_orb_place_after_failed_reset(&host, previous);
+        if let Some(before) = before {
+            let _ = orb.set_position(tauri::PhysicalPosition::new(before.x, before.y));
+        }
+        return Err(err);
+    }
     Ok(())
 }
 
@@ -878,7 +925,7 @@ fn build_orb(app: &AppHandle) -> tauri::Result<()> {
         .build()?;
     let _ = orb.set_size(tauri::LogicalSize::new(ORB, ORB));
     // Even while hidden: an approval can expand it, which remembers where it is.
-    restore_place(app, &orb);
+    let _ = restore_place(app, &orb);
     if lock(&app.state::<Host>().saved).orb_visible {
         if overlay_allowed(control::on_user_desktop()) {
             orb.show()?;
@@ -1385,6 +1432,100 @@ mod tests {
         assert_eq!(
             window_place_after_failed_save(before, false, after),
             after
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_reset_save_keeps_the_previous_saved_place() {
+        let dir = std::env::temp_dir().join(format!("vayu-native-reset-fail-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let blocker = dir.join("not-a-dir");
+        std::fs::write(&blocker, b"x").unwrap();
+        let previous = OrbPosition { x: 16, y: 120 };
+        let host = test_host(
+            blocker.join("native.json"),
+            Saved {
+                orb: Some(previous),
+                orb_display: Some("primary".into()),
+                orb_free: true,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        host.free_place.store(true, Ordering::SeqCst);
+        host.update(|s| {
+            s.orb = None;
+            s.orb_display = None;
+            s.orb_free = false;
+        })
+        .unwrap_err();
+        let saved = lock(&host.saved);
+        assert_eq!(saved.orb, Some(previous));
+        assert_eq!(saved.orb_display.as_deref(), Some("primary"));
+        assert!(saved.orb_free);
+        drop(saved);
+        assert!(host.free_place.load(Ordering::SeqCst));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_reset_restore_keeps_the_previous_saved_place() {
+        let dir =
+            std::env::temp_dir().join(format!("vayu-native-reset-restore-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("native.json");
+        let previous = OrbPosition { x: 16, y: 120 };
+        let host = test_host(
+            file,
+            Saved {
+                orb: Some(previous),
+                orb_display: Some("primary".into()),
+                orb_free: true,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        host.free_place.store(true, Ordering::SeqCst);
+        let snapshot = snapshot_saved_orb_place(&host);
+        host.update(|s| {
+            s.orb = None;
+            s.orb_display = None;
+            s.orb_free = false;
+        })
+        .unwrap();
+        host.free_place.store(false, Ordering::SeqCst);
+        let blocker = dir.join("not-a-dir");
+        std::fs::write(&blocker, b"x").unwrap();
+        let mut host = host;
+        host.file = blocker.join("native.json");
+        host.update(|s| {
+            s.orb = Some(OrbPosition { x: 8, y: 8 });
+            s.orb_display = Some("primary".into());
+            s.orb_free = false;
+        })
+        .unwrap_err();
+        let saved = lock(&host.saved);
+        assert!(saved.orb.is_none());
+        assert!(saved.orb_display.is_none());
+        assert!(!saved.orb_free);
+        drop(saved);
+        restore_saved_orb_place_after_failed_reset(&host, snapshot);
+        let saved = lock(&host.saved);
+        assert_eq!(saved.orb, Some(previous));
+        assert_eq!(saved.orb_display.as_deref(), Some("primary"));
+        assert!(saved.orb_free);
+        drop(saved);
+        assert!(host.free_place.load(Ordering::SeqCst));
+        let before = previous;
+        let restored = OrbPosition { x: 8, y: 8 };
+        assert_eq!(
+            window_place_after_failed_save(before, true, restored),
+            before
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
