@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import { createServer as createHttpServer } from "node:http";
 
 const ENGINE = "http://127.0.0.1:8420";
 const CORS = {
@@ -51,12 +52,18 @@ function fakeEngine(state) {
     else if (path === "/commands/stream") {
       (state.streams ??= []).push(request.postData() ? request.postDataJSON() : {});
       if (state.streamFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      if (state.streamPartial) {
+        partial.phase = state.streamPhase || "Executing";
+        partial.task = state.next();
+        partial.gate = gate();
+        return route.continue({ url: `http://127.0.0.1:${partialPort}${path}` });
+      }
       body = { task: state.next(), engine: 1 };
       if (state.streamPhase) {
-        const gate = state.hold[path];
-        if (gate) {
+        const held = state.hold[path];
+        if (held) {
           delete state.hold[path];
-          await gate;
+          await held;
         }
         return route.fulfill({
           status: 200,
@@ -121,10 +128,10 @@ function fakeEngine(state) {
     if (path === "/tasks" && state.reply) ({ status, body } = state.reply);
     if (state.revoked) [status, body] = [401, { detail: "Unauthorized" }];
     const text = JSON.stringify(body) + "\n";
-    const gate = state.hold[path];
-    if (gate) {
+    const held = state.hold[path];
+    if (held) {
       delete state.hold[path];
-      await gate;
+      await held;
     }
     await route.fulfill({ status, headers: CORS, contentType: "application/json", body: text }).catch(() => {});
   };
@@ -138,6 +145,23 @@ function gate() {
 
 const server = await createServer({ server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
 await server.listen();
+const partial = { phase: "Executing", task: null, gate: null };
+const partialServer = createHttpServer((req, res) => {
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, CORS);
+    res.end();
+    return;
+  }
+  res.writeHead(200, { ...CORS, "content-type": "application/x-ndjson", "cache-control": "no-cache" });
+  res.write(`${JSON.stringify({ phase: partial.phase })}\n`);
+  const held = partial.gate;
+  Promise.resolve(held?.wait).then(() => {
+    res.write(`${JSON.stringify({ task: partial.task, engine: 1 })}\n`);
+    res.end();
+  });
+});
+await new Promise((resolve) => partialServer.listen(0, "127.0.0.1", resolve));
+const partialPort = partialServer.address().port;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/chromium" });
 
 async function open(tasks) {
@@ -1406,6 +1430,33 @@ const cases = {
     await t.context.close();
   },
 
+  async "a streamed phase arrives before the final task and scroll stays put"() {
+    const rows = Array.from({ length: 12 }, (_, i) =>
+      task(`phase-hist-${i}`, "completed", { normalized_input: `saved note ${i}`, summary: `Note ${i} is saved.` }),
+    );
+    const t = await open({ a: rows });
+    await t.page.setViewportSize({ width: 900, height: 560 });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    await t.page.evaluate(() => window.scrollTo(0, 420));
+    const before = await t.page.evaluate(() => window.scrollY);
+    assert.ok(before > 200, `conversation did not scroll: ${before}`);
+    t.state.streamPartial = true;
+    t.state.streamPhase = "Executing";
+    t.state.next = () => task("phase-done", "completed", { mode: "ask", normalized_input: "list notes", summary: "Two notes are saved." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Executing", exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Two notes are saved.", { exact: true }).count(), 0);
+    const during = await t.page.evaluate(() => window.scrollY);
+    assert.ok(Math.abs(during - before) < 48, `scroll moved during the streamed phase from ${before} to ${during}`);
+    partial.gate.open();
+    await t.page.getByText("Two notes are saved.", { exact: true }).waitFor();
+    const after = await t.page.evaluate(() => window.scrollY);
+    assert.ok(Math.abs(after - before) < 80, `scroll moved after the streamed task from ${before} to ${after}`);
+    await t.context.close();
+  },
+
   async "task output text can be selected"() {
     const t = await open({
       a: [task("select-1", "completed", { normalized_input: "list notes", summary: "Two notes are saved." })],
@@ -1562,5 +1613,6 @@ try {
 } finally {
   await browser.close();
   await server.close();
+  await new Promise((resolve) => partialServer.close(resolve));
 }
 process.exit(failed ? 1 : 0);
