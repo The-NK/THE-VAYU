@@ -151,6 +151,9 @@ export function TaskCard({
                 {" · "}
                 {safeText(s.result_summary, copy.taskSecretHidden) || copy.taskNoToolResult}
                 <small className="mono">{s.step_id}</small>
+                {s.audit_entry_id && (
+                  <small className="mono">{fillCopy(copy.taskEvidence, { id: s.audit_entry_id })}</small>
+                )}
               </li>
             ))}
           </ol>

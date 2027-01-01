@@ -39,6 +39,7 @@ export interface PlannedStep {
   };
   status: string;
   result_summary?: string | null;
+  audit_entry_id?: string | null;
 }
 
 export interface TaskSession {

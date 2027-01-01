@@ -351,6 +351,7 @@ export interface Copy {
   taskStatusUncertain: string;
   taskElapsed: string;
   taskSecretHidden: string;
+  taskEvidence: string;
   orbStateIdle: string;
   orbStateTranscribing: string;
   orbStateThinking: string;
@@ -962,6 +963,7 @@ const en: Copy = {
   taskStatusUncertain: "uncertain",
   taskElapsed: "Elapsed {ms} ms",
   taskSecretHidden: "[hidden]",
+  taskEvidence: "Evidence {id}",
   orbStateIdle: "Idle",
   orbStateTranscribing: "Transcribing",
   orbStateThinking: "Thinking",
@@ -1575,6 +1577,7 @@ const enXA: Copy = {
   taskStatusUncertain: "[üncèrtàîn]",
   taskElapsed: "[Èlàpsèd {ms} ms]",
   taskSecretHidden: "[hîddèn]",
+  taskEvidence: "[Èvîdèncè {id}]",
   orbStateIdle: "[Îdlè]",
   orbStateTranscribing: "[Trànscrîbîng]",
   orbStateThinking: "[Thînkîng]",
@@ -2184,6 +2187,7 @@ const arXA: Copy = {
   taskStatusUncertain: "غير مؤكد",
   taskElapsed: "المدة {ms} مللي ثانية",
   taskSecretHidden: "[مخفي]",
+  taskEvidence: "الدليل {id}",
   orbStateIdle: "خامل",
   orbStateTranscribing: "جارٍ التفريغ",
   orbStateThinking: "يفكر",

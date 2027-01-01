@@ -1671,6 +1671,41 @@ const cases = {
     await t.context.close();
   },
 
+  async "a finished result shows its verification evidence"() {
+    const t = await open({
+      a: [task("tsk_checked", "uncertain", {
+        normalized_input: "place the window",
+        summary: "The move is uncertain.",
+        steps: [{
+          step_id: "stp_place",
+          status: "uncertain",
+          proposal: { action_type: "place_window", summary: "Place the window" },
+          decision: { verdict: "allow", risk_level: "low", reason: "Unknown.", rule_id: "r1" },
+        }],
+      })],
+    });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Verify current state", exact: true }).waitFor();
+    t.state.next = () => task("tsk_checked", "completed", {
+      normalized_input: "place the window",
+      summary: "The window is in place.",
+      steps: [{
+        step_id: "stp_place",
+        status: "completed",
+        proposal: { action_type: "place_window", summary: "Place the window" },
+        decision: { verdict: "allow", risk_level: "low", reason: "Seen.", rule_id: "r1" },
+        result_summary: "The window is in place.",
+        audit_entry_id: "aud_place_1",
+      }],
+    });
+    await t.page.getByRole("button", { name: "Verify current state", exact: true }).click();
+    const card = t.page.locator("article.task-card").filter({ hasText: "place the window" });
+    await card.getByText("The window is in place.", { exact: true }).first().waitFor();
+    await card.getByText("Evidence aud_place_1", { exact: true }).waitFor();
+    assert.equal(t.state.sent.at(-1)[0], "verify");
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
