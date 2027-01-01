@@ -74,6 +74,7 @@ import com.vayu.agent.ui.theme.VayuSurface
 import com.vayu.agent.ui.theme.VayuSurfaceElevated
 import com.vayu.agent.ui.theme.VayuTealSafe
 import com.vayu.agent.ui.theme.VayuTextMuted
+import com.vayu.agent.ui.displayKnown
 import com.vayu.agent.ui.displayStatus
 import com.vayu.agent.ui.fillUi
 import com.vayu.agent.ui.theme.VayuTextSecondary
@@ -236,8 +237,8 @@ fun CommandScreen(
             }
         )
         if (!voiceEnabled) Text(copy.enableMicToDictate)
-        uiState.statusBanner?.let { Text(it) }
-        voiceState?.lastError?.let { Text(it) }
+        uiState.statusBanner?.let { Text(displayKnown(uiState.displayLocale, it) ?: it) }
+        voiceState?.lastError?.let { Text(displayKnown(uiState.displayLocale, it) ?: it) }
         Text(
             text = displayStatus(copy, assistantStatus(uiState, isListening)),
             style = MaterialTheme.typography.labelLarge,
@@ -303,7 +304,7 @@ fun CommandScreen(
                     modifier = Modifier.clickable { viewModel.updateCommandInput(prompt) }
                 ) {
                     Text(
-                        text = prompt,
+                        text = displayKnown(uiState.displayLocale, prompt) ?: prompt,
                         style = MaterialTheme.typography.bodyMedium,
                         color = VayuTextSecondary,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)

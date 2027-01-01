@@ -1,6 +1,7 @@
 package com.vayu.agent
 
 import com.vayu.agent.ui.DisplayLocale
+import com.vayu.agent.ui.displayKnown
 import com.vayu.agent.ui.displayStatus
 import com.vayu.agent.ui.uiCopy
 import com.vayu.agent.ui.command.CommandViewModel
@@ -40,5 +41,17 @@ class UiCopyTest {
         assertEquals(DisplayLocale.AR_XA, model.uiState.value.displayLocale)
         assertEquals(DisplayLocale.EN, DisplayLocale.fromWire("unknown"))
         assertEquals(DisplayLocale.EN_XA, DisplayLocale.fromWire("en-XA"))
+    }
+
+    @Test
+    fun knownBannersStayEnglishInStateAndFollowDisplayLocaleOnScreen() {
+        val banner = "Session expired. Pair again."
+        assertEquals(banner, displayKnown(DisplayLocale.EN, banner))
+        assertEquals("[$banner · long label]", displayKnown(DisplayLocale.EN_XA, banner))
+        assertEquals("انتهت الجلسة. اربط مرة أخرى.", displayKnown(DisplayLocale.AR_XA, banner))
+        assertEquals("Engine said this.", displayKnown(DisplayLocale.AR_XA, "Engine said this."))
+        val model = CommandViewModel()
+        model.setDisplayLocale(DisplayLocale.AR_XA)
+        assertEquals(DisplayLocale.AR_XA, com.vayu.agent.ui.DisplayLocaleStore.current)
     }
 }

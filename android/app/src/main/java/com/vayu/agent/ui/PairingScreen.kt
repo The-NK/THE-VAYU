@@ -56,7 +56,7 @@ private fun LinkDialog(viewModel: CommandViewModel, state: VayuUiState) {
                 OutlinedTextField(
                     value = link, onValueChange = { link = it }, singleLine = true,
                     label = { Text(copy.pairingLink) },
-                    supportingText = { state.statusBanner?.let { Text(it) } }
+                    supportingText = { state.statusBanner?.let { Text(displayKnown(state.displayLocale, it) ?: it) } }
                 )
             }
         },
@@ -89,7 +89,7 @@ private fun CodeDialog(viewModel: CommandViewModel, state: VayuUiState) {
                     value = secret, onValueChange = { secret = it },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true, label = { Text(if (useCode) copy.oneTimeCode else copy.pairingKey) },
-                    supportingText = { state.statusBanner?.let { Text(it) } }
+                    supportingText = { state.statusBanner?.let { Text(displayKnown(state.displayLocale, it) ?: it) } }
                 )
                 TextButton(enabled = !state.isThinking, onClick = {
                     secret = ""

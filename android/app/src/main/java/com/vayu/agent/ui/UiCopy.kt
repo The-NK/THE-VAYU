@@ -131,6 +131,72 @@ fun displayStatus(copy: UiCopy, english: String): String = when (english) {
     else -> english
 }
 
+/** In-memory display locale for surfaces that are not Compose, such as the floating orb. */
+object DisplayLocaleStore {
+    @Volatile
+    var current: DisplayLocale = DisplayLocale.EN
+}
+
+fun displayKnown(locale: DisplayLocale, english: String?): String? {
+    if (english == null) return null
+    return when (locale) {
+        DisplayLocale.EN -> english
+        DisplayLocale.EN_XA -> if (english in knownEnglish) stretch(english) else english
+        DisplayLocale.AR_XA -> knownArabic[english] ?: english
+    }
+}
+
+private val knownArabic = mapOf(
+    "That isn’t a Vayu pairing link for a private network." to "هذا ليس رابط ربط Vayu لشبكة خاصة.",
+    "Update Vayu to match the engine, then pair again." to "حدّث Vayu ليطابق المحرك ثم اربط مرة أخرى.",
+    "This isn’t the PC you paired with. Scan a new QR code on your PC." to "هذا ليس الحاسوب الذي ربطت به. امسح رمز QR جديداً على حاسوبك.",
+    "Can’t reach your PC. Use the same network and check that Vayu is running there." to "تعذر الوصول إلى حاسوبك. استخدم الشبكة نفسها وتأكد أن Vayu يعمل هناك.",
+    "That code was already used. Create a new one on your PC." to "استُخدم هذا الرمز مسبقاً. أنشئ رمزاً جديداً على حاسوبك.",
+    "That code expired. Create a new one on your PC." to "انتهت صلاحية هذا الرمز. أنشئ رمزاً جديداً على حاسوبك.",
+    "That code is for a different account. Scan a new QR code on your PC." to "هذا الرمز لحساب مختلف. امسح رمز QR جديداً على حاسوبك.",
+    "Code not accepted. Create a new one on your PC." to "لم يُقبل الرمز. أنشئ رمزاً جديداً على حاسوبك.",
+    "Pairing key not accepted." to "لم يُقبل مفتاح الربط.",
+    "Plan execution unverified. Check activity." to "تنفيذ الخطة غير مؤكد. راجع النشاط.",
+    "That choice is no longer available. Ask again." to "ذلك الخيار لم يعد متاحاً. اسأل مرة أخرى.",
+    "Couldn’t ask your PC. Try again." to "تعذر سؤال حاسوبك. حاول مرة أخرى.",
+    "Couldn’t put the windows back. Check your PC." to "تعذر إعادة النوافذ. تحقق من حاسوبك.",
+    "Couldn’t confirm the stop. Check your PC." to "تعذر تأكيد الإيقاف. تحقق من حاسوبك.",
+    "Confirmation unverified. Check activity." to "التأكيد غير مؤكد. راجع النشاط.",
+    "Action reversed safely." to "عُكس الإجراء بأمان.",
+    "Reversal unavailable for this item." to "العكس غير متاح لهذا العنصر.",
+    "All stored memory deleted." to "حُذفت كل الذاكرة المخزّنة.",
+    "Enable microphone access in Safety to dictate. You can still type a command." to "فعّل الميكروفون في الأمان للإملاء. يمكنك كتابة الأمر.",
+    "Microphone access was denied. Type your command instead." to "رُفض إذن الميكروفون. اكتب أمرك بدلاً من ذلك.",
+    "Floating overlay permission granted. You can start or stop the orb anytime." to "مُنح إذن الطبقة العائمة. يمكنك بدء الكرة أو إيقافها في أي وقت.",
+    "Floating overlay permission not granted. Vayu stays usable inside this app without overlays." to "لم يُمنح إذن الطبقة العائمة. يبقى Vayu قابلاً للاستخدام داخل هذا التطبيق بلا طبقات.",
+    "Microphone capture stopped. Type your command instead." to "توقفت التقاط الميكروفون. اكتب أمرك بدلاً من ذلك.",
+    "Command unverified. Check activity before retrying. The typed command is still here." to "الأمر غير مؤكد. راجع النشاط قبل إعادة المحاولة. الأمر المكتوب ما زال هنا.",
+    "Session expired. Pair again." to "انتهت الجلسة. اربط مرة أخرى.",
+    "Can’t reach your PC. The last known task state is still showing. Nothing was marked complete." to "تعذر الوصول إلى حاسوبك. حالة المهمة الأخيرة ما زالت ظاهرة. لم يُعلَّم شيء مكتملاً.",
+    "Speech recognition unavailable on this device. Use text input." to "التعرف على الكلام غير متاح على هذا الجهاز. استخدم الكتابة.",
+    "Didn't catch that cleanly. Tap the orb or type your command." to "لم يُلتقط الكلام بوضوح. المس الكرة أو اكتب أمرك.",
+    "Allow display over other apps?" to "السماح بالعرض فوق التطبيقات الأخرى؟",
+    "Vayu uses this optional overlay only for a floating control that opens the assistant or stops it. It does not cover permission prompts or read other apps. If you deny it, you can keep typing and using Vayu inside this app." to "يستخدم Vayu هذه الطبقة الاختيارية فقط لعنصر تحكم عائم يفتح المساعد أو يوقفه. وهي لا تغطي مطالبات الأذونات ولا تقرأ التطبيقات الأخرى. إذا رفضتها يمكنك متابعة الكتابة واستخدام Vayu داخل هذا التطبيق.",
+    "Open overlay settings" to "فتح إعدادات الطبقة",
+    "Keep using the app" to "متابعة استخدام التطبيق",
+    "Save temporary Vayu events or confirm opening the calendar app." to "احفظ أحداث Vayu المؤقتة أو أكّد فتح تطبيق التقويم.",
+    "Check allowlisted URLs only." to "تحقق من عناوين URL المسموح بها فقط.",
+    "Trigger" to "المحفّز",
+    "Schedule Design Review tomorrow at 10am" to "جدول مراجعة التصميم غداً الساعة 10 صباحاً",
+    "Open calendar" to "افتح التقويم",
+    "List events" to "اعرض الأحداث",
+    "Open Vayu assistant" to "افتح مساعد Vayu",
+    "Vayu floating assistant" to "مساعد Vayu العائم",
+    "Vayu assistant ready" to "مساعد Vayu جاهز",
+    "Orb hidden. Tap Show to restore it, or Stop to end the service." to "الكرة مخفية. المس إظهار لاستعادتها، أو إيقاف لإنهاء الخدمة.",
+    "Tap Hide to remove the orb, or Stop to end the service." to "المس إخفاء لإزالة الكرة، أو إيقاف لإنهاء الخدمة.",
+    "Show" to "إظهار",
+    "Hide" to "إخفاء",
+    "Stop" to "إيقاف",
+)
+
+private val knownEnglish = knownArabic.keys
+
 private val enCopy = UiCopy(
     appName = "VAYU",
     tagline = "The unseen force that moves the world",

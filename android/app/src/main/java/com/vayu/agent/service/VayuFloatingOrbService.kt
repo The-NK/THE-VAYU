@@ -29,6 +29,8 @@ import com.vayu.agent.domain.safety.OverlayForegroundTracker
 import com.vayu.agent.domain.safety.OverlayLayoutPolicy
 import com.vayu.agent.domain.safety.OverlayLifecyclePolicy
 import com.vayu.agent.domain.safety.OverlayPermissionPolicy
+import com.vayu.agent.ui.DisplayLocaleStore
+import com.vayu.agent.ui.displayKnown
 
 /**
  * Optional floating assistant orb service.
@@ -192,7 +194,8 @@ class VayuFloatingOrbService : Service() {
         overlayParams = params
         val slop = ViewConfiguration.get(this).scaledTouchSlop
         val button = ImageButton(this).apply {
-            contentDescription = "Open Vayu assistant"
+            contentDescription = displayKnown(DisplayLocaleStore.current, "Open Vayu assistant")
+                ?: "Open Vayu assistant"
             setImageResource(android.R.drawable.ic_btn_speak_now)
             var downX = 0f
             var downY = 0f
@@ -335,7 +338,8 @@ class VayuFloatingOrbService : Service() {
             val nm = getSystemService(NotificationManager::class.java)
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Vayu floating assistant",
+                displayKnown(DisplayLocaleStore.current, "Vayu floating assistant")
+                    ?: "Vayu floating assistant",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
@@ -359,15 +363,18 @@ class VayuFloatingOrbService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("Vayu assistant ready")
+            .setContentTitle(displayKnown(DisplayLocaleStore.current, "Vayu assistant ready") ?: "Vayu assistant ready")
             .setContentText(
-                if (userHidden) "Orb hidden. Tap Show to restore it, or Stop to end the service."
-                else "Tap Hide to remove the orb, or Stop to end the service."
+                displayKnown(
+                    DisplayLocaleStore.current,
+                    if (userHidden) "Orb hidden. Tap Show to restore it, or Stop to end the service."
+                    else "Tap Hide to remove the orb, or Stop to end the service."
+                )
             )
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setOngoing(true)
-            .addAction(0, if (userHidden) "Show" else "Hide", hideOrShowPending)
-            .addAction(0, "Stop", stopPending)
+            .addAction(0, displayKnown(DisplayLocaleStore.current, if (userHidden) "Show" else "Hide"), hideOrShowPending)
+            .addAction(0, displayKnown(DisplayLocaleStore.current, "Stop"), stopPending)
             .build()
     }
 

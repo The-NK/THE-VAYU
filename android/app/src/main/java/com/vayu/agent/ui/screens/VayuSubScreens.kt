@@ -51,6 +51,7 @@ import com.vayu.agent.ui.theme.VayuSurface
 import com.vayu.agent.ui.theme.VayuTealSafe
 import com.vayu.agent.ui.theme.VayuTextMuted
 import com.vayu.agent.ui.DisplayLocale
+import com.vayu.agent.ui.displayKnown
 import com.vayu.agent.ui.fillUi
 import com.vayu.agent.ui.theme.VayuTextSecondary
 import com.vayu.agent.ui.uiCopy
@@ -312,7 +313,7 @@ fun RoutinesScreen(viewModel: CommandViewModel) {
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Trigger: ${routine.trigger}",
+                            text = "${displayKnown(state.displayLocale, "Trigger") ?: "Trigger"}: ${routine.trigger}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = VayuMistAccent
                         )
@@ -388,11 +389,14 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                             Text(perm.title, style = MaterialTheme.typography.titleMedium)
                             Spacer(modifier = Modifier.height(2.dp))
-                            Text(when (perm.permissionId) {
-                                "calendar.events" -> "Save temporary Vayu events or confirm opening the calendar app."
-                                "browser.research" -> "Check allowlisted URLs only."
-                                else -> perm.description
-                            }, style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
+                            Text(displayKnown(
+                                state.displayLocale,
+                                when (perm.permissionId) {
+                                    "calendar.events" -> "Save temporary Vayu events or confirm opening the calendar app."
+                                    "browser.research" -> "Check allowlisted URLs only."
+                                    else -> perm.description
+                                }
+                            ) ?: perm.description, style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
                         }
                         Switch(
                             checked = perm.granted,
@@ -429,8 +433,8 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
         var explainOverlayGrant by remember { androidx.compose.runtime.mutableStateOf(false) }
         if (explainOverlayGrant) androidx.compose.material3.AlertDialog(
             onDismissRequest = { explainOverlayGrant = false },
-            title = { Text(grantPrompt.title) },
-            text = { Text(grantPrompt.body) },
+            title = { Text(displayKnown(state.displayLocale, grantPrompt.title) ?: grantPrompt.title) },
+            text = { Text(displayKnown(state.displayLocale, grantPrompt.body) ?: grantPrompt.body) },
             confirmButton = {
                 Button(onClick = {
                     explainOverlayGrant = false
@@ -445,10 +449,10 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                         )
                         runCatching { context.startActivity(intent) }
                     }
-                }) { Text(grantPrompt.confirmLabel) }
+                }) { Text(displayKnown(state.displayLocale, grantPrompt.confirmLabel) ?: grantPrompt.confirmLabel) }
             },
             dismissButton = {
-                TextButton(onClick = { explainOverlayGrant = false }) { Text(grantPrompt.dismissLabel) }
+                TextButton(onClick = { explainOverlayGrant = false }) { Text(displayKnown(state.displayLocale, grantPrompt.dismissLabel) ?: grantPrompt.dismissLabel) }
             }
         )
         Surface(
@@ -485,7 +489,7 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = overlay.message,
+                    text = displayKnown(state.displayLocale, overlay.message) ?: overlay.message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = VayuTextSecondary
                 )

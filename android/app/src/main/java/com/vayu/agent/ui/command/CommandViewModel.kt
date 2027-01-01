@@ -223,6 +223,7 @@ class CommandViewModel(
     }
 
     fun setDisplayLocale(locale: com.vayu.agent.ui.DisplayLocale) {
+        com.vayu.agent.ui.DisplayLocaleStore.current = locale
         _uiState.value = _uiState.value.copy(displayLocale = locale)
     }
 
