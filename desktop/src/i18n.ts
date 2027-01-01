@@ -18,6 +18,19 @@ export interface Copy {
   searchPlaceholder: string;
   floatingOrb: string;
   resetAppearance: string;
+  idlePrompt: string;
+  stop: string;
+  pause: string;
+  resume: string;
+  hideOrb: string;
+  orbVoice: string;
+  phaseListening: string;
+  phaseUnderstanding: string;
+  phaseSpeaking: string;
+  phasePaused: string;
+  phaseTestingMic: string;
+  phaseCheckingMic: string;
+  phaseLoadingSpeech: string;
 }
 
 const en: Copy = {
@@ -38,6 +51,19 @@ const en: Copy = {
   searchPlaceholder: "Search",
   floatingOrb: "Floating orb",
   resetAppearance: "Reset appearance only",
+  idlePrompt: "What’s on your mind?",
+  stop: "Stop",
+  pause: "Pause",
+  resume: "Resume",
+  hideOrb: "Hide orb",
+  orbVoice: "Voice",
+  phaseListening: "Listening",
+  phaseUnderstanding: "Understanding",
+  phaseSpeaking: "Speaking",
+  phasePaused: "Paused",
+  phaseTestingMic: "Testing mic",
+  phaseCheckingMic: "Checking microphone",
+  phaseLoadingSpeech: "Loading local speech",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -59,6 +85,19 @@ const enXA: Copy = {
   searchPlaceholder: "[Sèàrch hîstòrý]",
   floatingOrb: "[Flòàtîng àssîstànt òrb]",
   resetAppearance: "[Rèsèt àppèàràncè prèfèrèncès ònlý]",
+  idlePrompt: "[Whàt'ś ön ýöür mînd rîght nöw?]",
+  stop: "[Stöp nöw]",
+  pause: "[Pàüsè plàybàck]",
+  resume: "[Rèsümè plàybàck]",
+  hideOrb: "[Hîdè thè flòàtîng örb]",
+  orbVoice: "[Vöîcè înpüt]",
+  phaseListening: "[Lîstènîng nöw]",
+  phaseUnderstanding: "[Ündèrstàndîng]",
+  phaseSpeaking: "[Spèàkîng àlöüd]",
+  phasePaused: "[Pàüsèd plàybàck]",
+  phaseTestingMic: "[Tèstîng thè mîcröphönè]",
+  phaseCheckingMic: "[Chèckîng thè mîcröphönè]",
+  phaseLoadingSpeech: "[Löàdîng löcàl spèèch]",
 };
 
 // RTL layout test catalog (marks untested human translations honestly)
@@ -80,7 +119,42 @@ const arXA: Copy = {
   searchPlaceholder: "بحث",
   floatingOrb: "الكرة العائمة",
   resetAppearance: "إعادة ضبط المظهر فقط",
+  idlePrompt: "ما الذي يشغل بالك؟",
+  stop: "إيقاف",
+  pause: "إيقاف مؤقت",
+  resume: "استئناف",
+  hideOrb: "إخفاء الكرة",
+  orbVoice: "صوت",
+  phaseListening: "يستمع",
+  phaseUnderstanding: "يفهم",
+  phaseSpeaking: "يتحدث",
+  phasePaused: "متوقف مؤقتاً",
+  phaseTestingMic: "اختبار الميكروفون",
+  phaseCheckingMic: "التحقق من الميكروفون",
+  phaseLoadingSpeech: "تحميل الكلام المحلي",
 };
+
+/** Display text for a voice phase. The internal phase name stays unchanged. */
+export function phaseLabel(copy: Copy, phase: string) {
+  switch (phase) {
+    case "Listening":
+      return copy.phaseListening;
+    case "Understanding":
+      return copy.phaseUnderstanding;
+    case "Speaking":
+      return copy.phaseSpeaking;
+    case "Paused":
+      return copy.phasePaused;
+    case "Testing mic":
+      return copy.phaseTestingMic;
+    case "Checking microphone":
+      return copy.phaseCheckingMic;
+    case "Loading local speech":
+      return copy.phaseLoadingSpeech;
+    default:
+      return phase;
+  }
+}
 
 export const LOCALES: Record<DisplayLocale, Copy> = {
   en,

@@ -126,3 +126,5 @@ The unfinished voice Speaking-phase change was reviewed before integration. The 
 Product commit: `89aba8ab83d84749196a8856d265779d6f22b7a7`.
 
 Next executable work: remaining display copy is still only partly localized. Device overlay, lock screen, second display, microphone, NVDA, TalkBack, native orb window, and real presentation mode remain unobserved. Agent B research cancel remains unimplemented on this branch.
+
+The idle prompt, voice phase heading, Stop, Pause, Resume, and the in-page orb Stop, Voice, and Hide controls now follow the display catalog. Typecheck passed. Session-state passed 22. Voice gates passed 51. Diamond passed on the rebuilt 8080 client. Native orb chrome labels stay English. Other settings copy is still partly English.

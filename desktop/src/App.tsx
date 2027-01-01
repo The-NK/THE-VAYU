@@ -31,7 +31,7 @@ import { OnboardingCard } from "./components/OnboardingCard";
 import { ResearchPanel } from "./components/ResearchPanel";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
-import { LOCALES } from "./i18n";
+import { LOCALES, phaseLabel } from "./i18n";
 import { native, pc, useNativeOrb, usePcControl } from "./native";
 import { acknowledged, answered, focusOf, listed, NO_WORK, sendsOnEnter, type Work } from "./session";
 import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from "./settings";
@@ -680,13 +680,13 @@ export function App() {
         : link
           ? "Open Vayu to review this link."
           : message ||
-            voice.phase ||
+            (voice.phase ? phaseLabel(copy, voice.phase) : "") ||
             phase ||
             input ||
             focus.task?.summary ||
             (focus.kind === "waiting"
               ? "An earlier request is waiting. Open Vayu to review it."
-              : "What’s on your mind?"),
+              : copy.idlePrompt),
       approval:
         !presenting && focus.kind === "review" && focus.task.approval_id
           ? {
@@ -1010,19 +1010,19 @@ export function App() {
               </div>
 
               <h1 aria-live="polite">
-                {voice.phase || phase || "What’s on your mind?"}
+                {(voice.phase ? phaseLabel(copy, voice.phase) : "") || phase || copy.idlePrompt}
               </h1>
 
               {voice.phase && (
                 <div className="row">
                   <button onClick={voice.stop}>
-                    <Square aria-hidden="true" /> Stop
+                    <Square aria-hidden="true" /> {copy.stop}
                   </button>
                   {voice.phase === "Speaking" && (
-                    <button onClick={voice.pause}>Pause</button>
+                    <button onClick={voice.pause}>{copy.pause}</button>
                   )}
                   {voice.phase === "Paused" && (
-                    <button onClick={voice.resume}>Resume</button>
+                    <button onClick={voice.resume}>{copy.resume}</button>
                   )}
                 </div>
               )}
@@ -1703,6 +1703,7 @@ export function App() {
             updateSettings({ ...settings, micMuted: !settings.micMuted })
           }
           muted={settings.micMuted}
+          locale={settings.displayLocale}
           onHide={() => updateSettings({ ...settings, orbEnabled: false })}
           position={settings.orbPosition}
           snapEdge={settings.orbSnapEdge}

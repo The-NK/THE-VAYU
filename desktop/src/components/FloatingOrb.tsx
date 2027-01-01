@@ -23,6 +23,7 @@ import {
   snapFloatingOrbPosition,
   type OrbSnapEdge,
 } from "../settings";
+import { LOCALES, type DisplayLocale } from "../i18n";
 import { sendsOnEnter } from "../session";
 
 export type OrbState =
@@ -61,6 +62,7 @@ interface Props {
   busy: boolean;
   micActive: boolean;
   noticeText: string;
+  locale: DisplayLocale;
 }
 
 export const STATE_META: Record<OrbState, { label: string; tone: string }> = {
@@ -128,7 +130,9 @@ export function FloatingOrb({
   busy,
   micActive,
   noticeText,
+  locale,
 }: Props) {
+  const copy = LOCALES[locale] || LOCALES.en;
   const [expanded, expand] = useState(false);
   const setExpanded = (next: boolean) => {
     expand(next);
@@ -209,6 +213,12 @@ export function FloatingOrb({
   }, [expanded]);
 
   const meta = STATE_META[state];
+  const stateLabel =
+    state === "listening"
+      ? copy.phaseListening
+      : state === "speaking"
+        ? copy.phaseSpeaking
+        : meta.label;
   const ringScale =
     state === "listening" && !reducedMotion
       ? 1 + Math.min(0.45, Math.max(0.06, level * 0.48))
@@ -245,7 +255,7 @@ export function FloatingOrb({
           <div className="row orb-panel-head">
             <span className="orb-status-pill" aria-live="polite">
               <OrbIcon state={state} />
-              {meta.label}
+              {stateLabel}
               {micActive && " · Mic ON"}
             </span>
             <span className="grow" />
@@ -317,10 +327,10 @@ export function FloatingOrb({
               disabled={busy && !micActive}
             >
               {micActive ? <Square /> : <Mic />}
-              {micActive ? "Stop" : "Voice"}
+              {micActive ? copy.stop : copy.orbVoice}
             </button>
             <button type="button" onClick={onHide}>
-              Hide orb
+              {copy.hideOrb}
             </button>
             <span className="grow" />
             <button
@@ -350,7 +360,7 @@ export function FloatingOrb({
           type="button"
           className="orb-btn"
           aria-expanded={expanded}
-          aria-label={`Vayu floating orb: ${meta.label}${micActive ? ", microphone active" : ""}. Drag or use arrow keys to move, or press to ${expanded ? "collapse" : "expand"}.`}
+          aria-label={`Vayu floating orb: ${stateLabel}${micActive ? ", microphone active" : ""}. Drag or use arrow keys to move, or press to ${expanded ? "collapse" : "expand"}.`}
           onKeyDown={(e) => {
             if (expanded) return;
             const step = e.shiftKey ? 32 : 16;

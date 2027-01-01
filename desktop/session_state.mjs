@@ -597,6 +597,21 @@ const cases = {
     await t.context.close();
   },
 
+  async "display locale changes the idle prompt and restores English"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("heading", { name: "What’s on your mind?", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByLabel("Display language").selectOption("en-XA");
+    await t.page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("heading", { name: "[Whàt'ś ön ýöür mînd rîght nöw?]", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+    await t.page.getByLabel("Display language").selectOption("en");
+    await t.page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("heading", { name: "What’s on your mind?", exact: true }).waitFor();
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");

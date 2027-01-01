@@ -228,3 +228,5 @@ The user asked to resume from `9cc9962`.
 - Without the product change, that gate failed while waiting for the Speaking heading. With the change, typecheck passed and integrated `voice_gates.mjs` passed 51. Product commit `89aba8a`. Wake stayed off. This is not microphone evidence.
 
 Remaining display copy is still only partly localized. Device and native-window observations remain blocked. Agent B research cancel remains unimplemented on this branch. No parallel row is marked verified. Release stays **NOT READY**.
+
+Later: the idle prompt, voice phase heading, Stop, Pause, Resume, and the in-page orb Stop, Voice, and Hide controls now follow the display catalog. English labels are unchanged. `npm run typecheck` passed. Integrated `session_state.mjs` passed 22, including the en-XA idle prompt. Integrated `voice_gates.mjs` passed 51. The rebuilt `http://127.0.0.1:8080` client passed diamond, including the en-XA overflow scan. Native orb chrome labels stay English. Other settings copy is still partly English. The ar-XA strings are layout-test catalog text, not a verified translation. Release stays **NOT READY**.

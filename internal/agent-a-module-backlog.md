@@ -35,7 +35,7 @@ Work is paused at the user's request. Completed integrations, unfinished voice w
 
 ## Resume
 
-The user asked to resume. Integrated session-state passed 21 on rerun, security-native passed 5, and the playback Speaking-phase repair passed 51 voice gates after the stand-in voice assignment was replaced with Edge's real local voices. Next executable package: remaining display copy. Device evidence stays blocked. Release stays **NOT READY**.
+The user asked to resume. Integrated session-state passed 21 on rerun, security-native passed 5, and the playback Speaking-phase repair passed 51 voice gates after the stand-in voice assignment was replaced with Edge's real local voices. The command-surface display copy for the idle prompt, voice phases, and Stop, Pause, and Resume now follows the catalog. Session-state then passed 22, voice gates passed 51, and diamond passed on the rebuilt 8080 client. Other display copy is still partly English. Device evidence stays blocked. Release stays **NOT READY**.
 
 ## External blockers
 
