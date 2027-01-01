@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 from pathlib import Path
@@ -141,7 +142,11 @@ def test_closing_the_command_stream_cancels_before_the_write(world):
     assert entered.wait(2)
     worker.join(3)
     time.sleep(0.4)
-    assert lines == ['{"phase": "Thinking"}']
+    assert len(lines) == 1
+    first = json.loads(lines[0])
+    assert first["phase"] == "Thinking"
+    assert first["seq"] == 1
+    assert first["stream_id"]
     assert owner.get("/notes").json() == []
     tasks = owner.get("/tasks").json()
     assert tasks[-1]["status"] == "cancelled"

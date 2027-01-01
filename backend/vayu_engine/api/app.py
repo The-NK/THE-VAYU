@@ -821,6 +821,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     event_log: deque[dict[str, Any]] = deque(maxlen=200)
     event_seq = 0
     ws_subscribers: list[tuple[asyncio.Queue, str]] = []
+    stream_logs: dict[str, dict[str, Any]] = {}
+    stream_order: deque[str] = deque()
+    app.state.stream_logs = stream_logs
 
     # Load durable checkpoint safely without overwriting valid files on error
     app.state.checkpoint_ok = True
@@ -3557,11 +3560,56 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "allowed_research_hosts": list(runtime.config.allowed_hosts),
         }
 
+    def _remember_stream(stream_id: str, account_id: str, events: list[dict[str, Any]]) -> None:
+        stream_logs[stream_id] = {
+            "account_id": account_id,
+            "finished": True,
+            "events": list(events),
+        }
+        stream_order.append(stream_id)
+        while len(stream_order) > 64:
+            old = stream_order.popleft()
+            stream_logs.pop(old, None)
+
+    @app.get("/commands/streams/{stream_id}")
+    def resume_command_stream(
+        stream_id: str,
+        request: Request,
+        after_seq: int = Query(default=0, ge=0),
+    ):
+        record = stream_logs.get(stream_id)
+        if record is None or record["account_id"] != req_account(request):
+            raise HTTPException(404, "stream_not_found")
+        if not record["finished"]:
+            raise HTTPException(409, "stream_in_progress")
+        replay = [item for item in record["events"] if int(item["seq"]) > after_seq]
+
+        def events():
+            for item in replay:
+                yield json.dumps(item) + "\n"
+
+        return StreamingResponse(
+            events(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"}
+        )
+
     @app.post("/commands/stream")
     async def stream(req: CommandRequest, request: Request):
         loop = asyncio.get_running_loop()
         queue = asyncio.Queue()
         cancel = threading.Event()
+        stream_id = uuid.uuid4().hex
+        account_id = req_account(request)
+        stamped: list[dict[str, Any]] = []
+        seq = 0
+
+        def stamp(item: dict[str, Any]) -> dict[str, Any]:
+            nonlocal seq
+            seq += 1
+            event = dict(item)
+            event["seq"] = seq
+            event["stream_id"] = stream_id
+            stamped.append(event)
+            return event
 
         def progress(message):
             loop.call_soon_threadsafe(queue.put_nowait, {"phase": message})
@@ -3584,16 +3632,18 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                         {
                             "task": task.model_dump(mode="json"),
                             "engine": dur,
+                            "state": task.status.value,
                         }
                     )
                 except HTTPException as exc:
-                    queue.put_nowait({"error": exc.detail})
+                    queue.put_nowait({"error": exc.detail, "state": "failed"})
                 except (OSError, ValueError, RuntimeError):
                     queue.put_nowait(
                         {
                             "error": "Check history before retrying.",
                             "retry": "check_history_then_retry",
                             "executed": "unknown",
+                            "state": "unknown",
                         }
                     )
                 finally:
@@ -3603,10 +3653,23 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             worker = asyncio.create_task(produce())
             try:
                 while (item := await queue.get()) is not None:
-                    yield json.dumps(item) + "\n"
+                    yield json.dumps(stamp(item)) + "\n"
             finally:
                 cancel.set()
-                await asyncio.shield(worker)
+                with contextlib.suppress(asyncio.CancelledError):
+                    await asyncio.shield(worker)
+                while not queue.empty():
+                    item = queue.get_nowait()
+                    if item is not None:
+                        stamp(item)
+                if not any("task" in item or "error" in item or "state" in item for item in stamped):
+                    stamp(
+                        {
+                            "state": "interrupted",
+                            "retry": "check_history_then_retry",
+                        }
+                    )
+                _remember_stream(stream_id, account_id, stamped)
 
         return StreamingResponse(
             events(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"}

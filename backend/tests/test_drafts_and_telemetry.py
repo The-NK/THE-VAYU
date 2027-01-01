@@ -129,7 +129,11 @@ def test_stream_disconnect_then_restart_keeps_draft_and_task_state(
     assert entered.wait(2)
     worker.join(3)
     time.sleep(0.4)
-    assert lines == ['{"phase": "Thinking"}']
+    assert len(lines) == 1
+    first = json.loads(lines[0])
+    assert first["phase"] == "Thinking"
+    assert first["seq"] == 1
+    assert first["stream_id"]
     tasks = owner.get("/tasks").json()
     assert tasks[-1]["status"] == "cancelled"
     task_id = tasks[-1]["task_id"]
