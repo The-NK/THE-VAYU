@@ -94,7 +94,7 @@ async function stubEngine(page, extra = {}) {
           headers: CORS,
           contentType: "application/json",
           body: JSON.stringify({
-            detail: extra.failResearchDetail || "research failed",
+            detail: extra.failResearchDetail ?? "research failed",
           }),
         });
       }
@@ -1676,6 +1676,41 @@ try {
     await page.getByRole("alert").filter({ hasText: "Pair again with your engine key." }).waitFor();
     assert.equal(extra.cancelPosts, 0);
     passed.push("display locale changes research helper errors");
+    await page.close();
+  }
+
+  {
+    const extra = { failResearch: 503, failResearchDetail: "", cancelPosts: 0 };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByLabel("Display language").selectOption("en-XA");
+    await page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
+    await page.getByRole("button", { name: "[Rèsèàrch (wèb)]", exact: true }).click();
+    await page.getByLabel("[Rèsèàrch qüèrý]").fill("empty detail query");
+    await page.getByRole("button", { name: "[Sèàrch nöw]", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "[Èngînè ünàvàîlàblè]" }).waitFor();
+    assert.equal(
+      await page.getByRole("alert").filter({ hasText: "[Èngînè ünàvàîlàblè]" }).innerText(),
+      "[Èngînè ünàvàîlàblè]",
+    );
+    await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+    await page.getByLabel("[Dîsplày làngüàgè]").selectOption("en");
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").fill("english empty detail");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "Engine unavailable" }).waitFor();
+    assert.equal(
+      await page.getByRole("alert").filter({ hasText: "Engine unavailable" }).innerText(),
+      "Engine unavailable",
+    );
+    assert.equal(extra.cancelPosts, 0);
+    passed.push("display locale changes the empty engine-error fallback");
     await page.close();
   }
 

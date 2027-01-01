@@ -3,35 +3,33 @@
 Release stays **NOT READY**. This file is the Agent A voice, speech, and cancellation backlog for `cursor/voice-speech-cancel-be14`. It does not change historical ledgers, `docs/ax-current.csv`, or `docs/parallel/native-ledger.csv`. No ledger row is marked verified.
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
-- Inspected head: `f8633335d6adf09015b2f9848de827f6ac269992`
-- Agent B head read: `4327e26`. This continuation did not edit Agent B or backend research code.
+- Inspected head: `1bca8c15a74346fe3652fd2bdb55bb1b7dec1372`
+- Agent B head read: `3c22522`. This continuation did not edit Agent B or backend research code.
 - Wake stays off
 - Microphone evidence: none on this VM. Stand-in Edge recognition and stubbed engine uploads are not microphone evidence. File transcription is not microphone evidence.
 
-## Inspection on `f863333`
+## Inspection on `1bca8c15`
 
-Package V6 localized the ResearchPanel helper errors that stayed English after the display locale changed:
+Package V7 inspected user-visible research notices in `desktop/src/components/ResearchPanel.tsx` after the display locale changes.
 
-- sensitive-input, origin, and session-limit notices in `explainResearchError`
-- `Pair again with your engine key.`
-- `Update Vayu to match this engine, then pair again.`
-- `HTTPS required for remote pairing.`
+The remaining panel-authored English fallback was `Engine unavailable`, used when an engine error response has no `detail`. Localized stop, unavailable, query-failed, re-synthesize, URL, revision, sensitive-input, origin, session-limit, pair-again, update-engine, and HTTPS notices were already present.
 
-Those strings live in `desktop/src/components/ResearchPanel.tsx`. Secret redaction is unchanged. English text stays the same.
+`Session ended.` is an `AbortError` message. Abort paths return without posting that text as a notice. `fetchedDoc.error` is engine-provided text, not a panel notice. Other engine details still pass through redaction and underscore replacement.
+
+Because that fallback was the only remaining panel-authored research notice that stayed English after a locale change, this change localizes only that fallback.
 
 ## Product change
 
-- The helper errors now follow the display locale. English text stays the same.
+- The empty engine-error fallback now follows the display locale. English text stays `Engine unavailable`.
 - `ar-XA` strings are layout-test catalog text, not verified translations.
-- `desktop/voice_gates.mjs` waits for each `en-XA` helper notice by that notice's text, then restores English and waits for `Pair again with your engine key.`
-- The existing redaction gate still checks that bearer tokens and pairing-shaped secrets are redacted.
-- The HTTPS notice is localized in source. The voice gate uses the localhost engine, so that remote-pairing path was not exercised.
+- Secret redaction is unchanged.
+- `desktop/voice_gates.mjs` switches the display locale to `en-XA`, fails the research call with an empty error detail, and waits for that notice's own text. It does not wait for the first alert, because clicking Research mode leaves the research-mode alert up. English is restored and the English fallback is asserted.
 - Client abort and late-result ignore stay in place. The panel does not post `/research/{id}/cancel`. Server-side cancel is not claimed.
 - The old fake-voice gate was not restored. Wake stayed off.
 
 ## Agent B dependency
 
-Source read of Agent B `4327e26`, not a live cancel observation:
+Source read of Agent B `3c22522`, not a live cancel observation:
 
 - A live query stores a `running` record before provider work.
 - `/research/query` still returns the research id only when the request finishes.
@@ -44,7 +42,7 @@ Runner: Windows Server 2022 VM, Edge at `C:\Program Files (x86)\Microsoft\Edge\A
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | passed |
-| `node voice_gates.mjs` with Edge | 56 passed |
+| `node voice_gates.mjs` with Edge | 57 passed |
 
 Stand-in cases filled drafts only. They did not use a microphone. The playback Stop case used Edge local voices and did not start audio.
 

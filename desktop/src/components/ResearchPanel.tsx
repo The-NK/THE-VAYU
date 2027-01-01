@@ -83,6 +83,7 @@ type ResearchCopy = {
   pairAgain: string;
   updateEngine: string;
   httpsRequired: string;
+  engineUnavailable: string;
 };
 
 const RESEARCH_EN: ResearchCopy = {
@@ -147,6 +148,7 @@ const RESEARCH_EN: ResearchCopy = {
   pairAgain: "Pair again with your engine key.",
   updateEngine: "Update Vayu to match this engine, then pair again.",
   httpsRequired: "HTTPS required for remote pairing.",
+  engineUnavailable: "Engine unavailable",
 };
 
 const RESEARCH_COPY: Record<string, ResearchCopy> = {
@@ -213,6 +215,7 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     pairAgain: "[Pàîr àgàîn wîth ýöür èngînè kèý.]",
     updateEngine: "[Üpdàtè Vàÿü tö màtch thîs èngînè, thèn pàîr àgàîn.]",
     httpsRequired: "[HTTPS rèqüîrèd för rèmötè pàîrîng.]",
+    engineUnavailable: "[Èngînè ünàvàîlàblè]",
   },
   // Layout-test catalog text, not a verified translation.
   "ar-XA": {
@@ -277,6 +280,7 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     pairAgain: "اربط مرة أخرى بمفتاح المحرك.",
     updateEngine: "حدّث Vayu ليطابق هذا المحرك، ثم اربط مرة أخرى.",
     httpsRequired: "HTTPS مطلوب للربط البعيد.",
+    engineUnavailable: "المحرك غير متاح",
   },
 };
 
@@ -362,7 +366,7 @@ async function enginePost<T>(
         : response.status === 426
           ? researchCopy().updateEngine
           : explainResearchError(
-              String(detail.detail || "Engine unavailable"),
+              String(detail.detail || researchCopy().engineUnavailable),
               credential,
             ),
     );
