@@ -206,6 +206,10 @@ Product `299580344be0b69670a6c656951ec2ebb3448054` keeps the owner vault off the
 
 Product `a9440c7badc74e0541de91d4c4a1b1d582669ecf` shows distinct credential states, provider instructions, search, pagination, duplicate warning, revoke confirmation, and retry. Session-state passed 82. Security-client passed 45. R62.01, R62.02, R62.03, R62.05, R62.06, R62.07, and R62.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R62.04 and R62.08 stay `NOT_RUN`. Agent A: 1210 `NOT_RUN`, 168 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Task progress
+
+Product `df464054d6836ecc3e4c5a64d447f00c323204a0` shows objective, context, checklist progress, skip reason, approval need, hardware need, and no invented time estimate. Session-state passed 83. Security-client passed 45. R73.01, R73.02, R73.04, R73.05, R73.06, R73.07, and R73.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R73.03 and R73.08 stay `NOT_RUN`. Agent A: 1203 `NOT_RUN`, 175 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is task progress. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is user documentation. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
