@@ -7,6 +7,7 @@ user-granted permissions in `MemoryStore`.
 from __future__ import annotations
 
 import hashlib
+import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -16,6 +17,27 @@ from typing import Any
 from vayu_engine.desktop.broker import DesktopBroker, DesktopStopped, DesktopUnavailable
 from vayu_engine.models.memory import MemoryStore
 from vayu_engine.sandbox.executor import SandboxExecutor, SandboxResult
+from vayu_engine.tools.reminder_time import ReminderTimeError, reminder_utc
+
+_ZONED_WHEN = re.compile(
+    r"^(?P<local>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?)\s+(?P<zone>[A-Za-z0-9_+\-/]+)$"
+)
+
+
+def calendar_when_fields(when: str) -> dict[str, str]:
+    """Keep the requested local display and store one UTC instant when a zone is named."""
+    text = (when or "").strip()
+    match = _ZONED_WHEN.fullmatch(text)
+    if match is None:
+        return {"when": text}
+    local = match.group("local")
+    zone = match.group("zone")
+    return {
+        "when": text,
+        "when_local": local,
+        "timezone": zone,
+        "when_utc": reminder_utc(local, zone),
+    }
 
 
 @dataclass
@@ -126,14 +148,21 @@ class ToolRegistry:
         account_id: str = "owner",
     ) -> ToolExecutionResult:
         self._require_permission("calendar.events", account_id)
+        try:
+            when_fields = calendar_when_fields(when)
+        except ReminderTimeError as exc:
+            return ToolExecutionResult(
+                success=False,
+                summary=f"Calendar time rejected: {exc.code}. Nothing stored.",
+            )
         event_id = f"evt_{uuid.uuid4().hex[:10]}"
         event = {
             "event_id": event_id,
             "account_id": account_id,
             "title": title,
-            "when": when,
             "duration_minutes": duration_minutes,
             "attendees": attendees or [],
+            **when_fields,
         }
         self.calendar_events[event_id] = event
 

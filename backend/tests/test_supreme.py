@@ -712,6 +712,12 @@ def test_at149_at152_vault_isolation_search_action_and_plan_revision(tmp_path, m
     assert "Owner AI Vault" in orch_chat_vault.summary
 
     # Search-then-action stops at confirmation gate before deleting
+    assert (
+        client.patch(
+            "/permissions/browser.research", headers=hdr, json={"granted": True}
+        ).status_code
+        == 200
+    )
     (app.state.vayu.sandbox.workspace_dir / "old_note.md").write_text("hi", encoding="utf-8")
     sta = client.post(
         "/commands",

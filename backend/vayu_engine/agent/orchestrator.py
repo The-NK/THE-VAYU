@@ -811,8 +811,12 @@ class AgentOrchestrator:
                 context_snapshot=updated_ctx,
                 elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
             )
-            self._issue_approval(task)
             self.tasks[task.task_id] = task
+            if self._execute_readonly_prefix(task):
+                task.elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+                return task
+            self._issue_approval(task)
+            task.elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
             return task
 
         # Steps 7-12: Execute safe plan immediately
@@ -967,6 +971,8 @@ class AgentOrchestrator:
             task.confirmation_prompt = " ".join(prompts)
             task.summary = task.confirmation_prompt
             task.status = TaskStatus.AWAITING_CONFIRMATION
+            if self._execute_readonly_prefix(task):
+                return task
             self._issue_approval(task)
             return task
         self._claim_execution(task, device_id=device_id)
@@ -1312,6 +1318,40 @@ class AgentOrchestrator:
             "results": results,
         }
         task.context_snapshot = snapshot
+
+    def _execute_readonly_prefix(self, task: TaskSession) -> bool:
+        """Run allowed read-only steps that sit before the first confirmation gate.
+
+        A failed read is left uncommitted so confirmation still happens first.
+        After approval the read is retried and later writes stay skipped.
+        """
+        for index, step in enumerate(task.steps):
+            if step.decision.verdict == PolicyVerdict.REQUIRE_CONFIRMATION:
+                break
+            if step.status == "completed":
+                continue
+            if (
+                step.decision.verdict != PolicyVerdict.ALLOW
+                or step.proposal.action_type not in READ_ONLY_ACTIONS
+            ):
+                break
+            original_status = step.status
+            original_summary = step.result_summary
+            try:
+                exec_res = self._dispatch_step(step.proposal, task, step)
+            except (OSError, ValueError, PermissionError):
+                step.status = original_status
+                step.result_summary = original_summary
+                return False
+            if exec_res.pending or not exec_res.success:
+                step.status = original_status
+                step.result_summary = original_summary
+                return False
+            step.status = "completed"
+            step.result_summary = exec_res.summary
+            self._checkpoint_completed_step(task, step)
+            self._refresh_next_dependency(task, index)
+        return False
 
     def _execute_task_steps(self, task: TaskSession, progress=None) -> TaskSession:
         # A task resumes here after each result from the PC, so keep what already ran.
@@ -2629,6 +2669,29 @@ class AgentOrchestrator:
                     parameters={"url": "https://en.wikipedia.org", "query": q_part},
                 ),
                 *del_actions,
+            ], ctx
+
+        # Search-then-post: retrieval may finish; the outbound message still waits.
+        stp_match = re.fullmatch(
+            r"(?:search|research)\s+(.+?)\s+and\s+"
+            r"((?:send\s+(?:a\s+)?message\s+to|message|text)\s+.+)$",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if stp_match:
+            q_part, msg_part = stp_match.group(1).strip(), stp_match.group(2).strip()
+            msg_actions, ctx = self._plan_actions(
+                normalized_input=msg_part, raw_input=msg_part, prior_ctx=ctx, account_id=account_id
+            )
+            return [
+                ActionProposal(
+                    action_type="browse_research",
+                    target_domain="en.wikipedia.org",
+                    summary=f"Research '{q_part}' (read-only)",
+                    raw_utterance=raw_input,
+                    parameters={"url": "https://en.wikipedia.org", "query": q_part},
+                ),
+                *msg_actions,
             ], ctx
 
         percent_match = re.fullmatch(
