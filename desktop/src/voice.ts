@@ -205,6 +205,9 @@ export function useVoice(
       u.onstart = u.onerror = u.onend = null;
     };
     synth.speak(u);
+    // Edge can start playback without firing onstart. The visible Stop control
+    // depends on the Speaking phase, so enter that phase as soon as speech starts.
+    if (gen === ttsGen.current) set("Speaking");
   }
 
   async function testMicrophone(durationMs = 3500) {

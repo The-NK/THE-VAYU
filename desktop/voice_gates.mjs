@@ -47,7 +47,8 @@ async function stubEngine(page, extra = {}) {
       ];
     else if (path === "/session/me")
       body = { account_id: "a", role: "owner", scopes: [] };
-    else if (["/tasks", "/reminders", "/audit", "/devices"].includes(path)) body = [];
+    else if (path === "/tasks") body = extra.tasks || [];
+    else if (["/reminders", "/audit", "/devices"].includes(path)) body = [];
     else if (path === "/memory")
       body = {
         preferences: [],
@@ -1334,6 +1335,79 @@ try {
     await page.waitForTimeout(400);
     assert.equal(await page.getByText("late signed-out research answer").count(), 0);
     passed.push("a research result after sign-out is discarded");
+    await page.close();
+  }
+
+  {
+    const extra = {
+      tasks: [
+        {
+          task_id: "task_speak",
+          session_id: "s",
+          account_id: "a",
+          mode: "ask",
+          origin_device: "desktop",
+          active_device: "desktop",
+          raw_input: "hello",
+          normalized_input: "hello",
+          status: "completed",
+          summary: "A spoken task summary for playback stop.",
+          steps: [],
+          block_category: "",
+          reversible_entry_ids: [],
+          created_at: "2026-12-31T00:00:00Z",
+        },
+      ],
+    };
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await page.addInitScript(() => {
+      const synth = window.speechSynthesis;
+      const cancel = synth.cancel.bind(synth);
+      window.__playback = { speaking: false, calls: [] };
+      // Keep the real local voices so utterance.voice can be assigned.
+      // Do not start audio: Edge can play without firing onstart.
+      synth.speak = () => {
+        window.__playback.calls.push("speak");
+        window.__playback.speaking = true;
+      };
+      synth.cancel = () => {
+        window.__playback.calls.push("cancel");
+        window.__playback.speaking = false;
+        cancel();
+      };
+    });
+    await pair(page);
+    await page.waitForFunction(() =>
+      window.speechSynthesis
+        .getVoices()
+        .some((voice) => voice.localService && voice.lang.toLowerCase().startsWith("en")),
+    );
+    const beforeSpeak = await page.evaluate(() => window.__playback?.calls.length ?? 0);
+    await page.getByRole("button", { name: "Read aloud" }).click();
+    assert.equal(
+      await page.evaluate(() => window.__playback?.speaking ?? false),
+      true,
+    );
+    await page.getByRole("heading", { name: "Speaking", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await page.waitForTimeout(200);
+    assert.deepEqual(
+      await page.evaluate(
+        (start) => (window.__playback?.calls ?? []).slice(start),
+        beforeSpeak,
+      ),
+      ["cancel", "speak", "cancel"],
+    );
+    assert.equal(
+      await page.evaluate(() => window.__playback?.speaking ?? false),
+      false,
+    );
+    assert.equal(await page.getByText("Speaking", { exact: true }).count(), 0);
+    passed.push("playback Stop appears while speaking and ends playback");
     await page.close();
   }
 
