@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `ea91fd544f396a0877470e6b9c1e3ec4cc2f003f`. Task cards show backend ids, created and updated times, and the step states Pending, In progress, Succeeded, Failed, Canceled, Skipped, and Uncertain. A completed stand-in result with a pending step stays unfinished. Session-state passed 60. Security-client passed 45. R13.02, R13.03, and R13.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1307 `NOT_RUN`, 71 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: elapsed time versus estimates, secret-safe step evidence, and history across a disconnect.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Evidence head `87749c8b70cbf8c8d183fbfd309b83c369d40f61`. A stand-in stream showed Executing before the final answer, and the scrolled conversation stayed in place. Session-state passed 59. R08.02 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1310 `NOT_RUN`, 68 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: task step ids, step states, and queued actions that must not look completed.
 
 The previous checkpoint remains below.

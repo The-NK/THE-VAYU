@@ -15,6 +15,7 @@ Evidence checkpoint: `16bb44f8d0fce21ad7de493f27d71ab094e82dbe`.
 Product checkpoint: `450156cfb3936ae7bc0972db11c8ba36ef63a1c3`.
 Product checkpoint: `638576822a2df23b9a9ff23580a44d994eefc4c4`.
 Evidence checkpoint: `87749c8b70cbf8c8d183fbfd309b83c369d40f61`.
+Product checkpoint: `ea91fd544f396a0877470e6b9c1e3ec4cc2f003f`.
 
 ## Done on this pass
 
@@ -49,13 +50,15 @@ Evidence checkpoint: `87749c8b70cbf8c8d183fbfd309b83c369d40f61`.
 | Ask and Plan | R12.01, R12.02 | IMPLEMENTED_NOT_VERIFIED from session-state. Engine side-effect refusal is not claimed. |
 | Agent confirmation | R12.03, R12.06 | IMPLEMENTED_NOT_VERIFIED from session-state. Server tool policy is not claimed. |
 | Streamed phase | R08.02 | IMPLEMENTED_NOT_VERIFIED from session-state. Stand-in phase arrived before the final task. |
+| Task step states | R13.02, R13.03, R13.09 | IMPLEMENTED_NOT_VERIFIED from session-state. Ids and times came from the stand-in payload. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Task step states | R13.02, R13.03, R13.09 | Planned, confirmed, and executed steps are visible. Real ids, the full state set, and queued-versus-completed still need a direct check. | Browser session-state |
-| 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
+| 1 | Elapsed time and step evidence | R13.04, R13.05, R13.06 | Step states are visible. Elapsed time, secret-safe evidence, and expandable details still need a direct check. | Browser session-state |
+| 2 | History across disconnect | R13.07 | Task history should stay after a transient disconnect. | Browser session-state |
+| 3 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked
 
