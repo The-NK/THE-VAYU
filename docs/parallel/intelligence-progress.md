@@ -1611,14 +1611,22 @@ Tested source SHA: 0dd3bd4bcecfc2b5964691152338609d2b8f80d8. Verification: ruff 
 
 WQ-272 stays open for independent reviewer evidence and a slide contact sheet. WQ-264 stays open for independent reviewer evidence. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. WQ-248 stays open for a visual page audit. CE-061 still needs a visual page review. WQ-240 stays open for independent reviewer evidence. CE-043 stays open because the claim-source check opened disposable fixture pages rather than a live public source. CE-048 stays open because the fixture answers said the page was not opened. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 189
+
+A Telugu and Hindi sample was written as labeled UTF-8 Markdown. The file kept the original text and stated that shaping was not claimed. No PDF was written. The preview wrote nothing and did not claim shaping. A missing glyph returned a labeled fallback and wrote no PDF. An unknown font URL was refused and no download ran. A PDF request was refused because shaping is not implemented. Stopping during font load recorded the bundled font hashes and wrote no file. After restart, resume reused those hashes and wrote one Markdown file, and the other account received 404.
+
+Tested source SHA: 20b4e69daac45d2f7317bf1bd8c7785fa5605c9c. Verification: ruff clean; pytest **1001 passed**; contract check 1125/1125 and 280/280. Pytest digest `391c5357e76fd933c1632aa068501e1d258b5173b107f3f3300f6fdf773c51b9`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 955, IMPLEMENTED_NOT_VERIFIED 1392, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-256 stays open for independent reviewer evidence and rendered page inspection. WQ-272 stays open for independent reviewer evidence and a slide contact sheet. WQ-264 stays open for independent reviewer evidence. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. WQ-248 stays open for a visual page audit. CE-061 still needs a visual page review. WQ-240 stays open for independent reviewer evidence. CE-043 stays open because the claim-source check opened disposable fixture pages rather than a live public source. CE-048 stays open because the fixture answers said the page was not opened. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `0dd3bd4bcecfc2b5964691152338609d2b8f80d8`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `20b4e69daac45d2f7317bf1bd8c7785fa5605c9c`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
-5. Next offline package is WQ-249 through WQ-255, the multilingual PDF gate. Do not mark shaping verified without rendered page inspection.
+5. Next offline package is the next independently executable Agent B row that is not a live, staging, UI, speech-pack, human-review, or blocked row. Do not mark WQ-256 from text extraction alone.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
