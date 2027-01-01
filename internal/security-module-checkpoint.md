@@ -4,24 +4,25 @@ Release stays **NOT READY**. This file is the Agent A security worker record. Hi
 
 - Branch: `cursor/native-security-permissions-be14`
 - Worktree: `C:\agent\worktrees\a-security-be14`
-- Inspected head: `7a679434b4cb24ef3bbb0f069ca65c0641757ad5`
+- Inspected head: `f528890f9aa6300d76b549207272767ee9751e77`
 - Product change: none. Inspection found no remaining hardware-independent defect in the owned files.
 - Ownership: `desktop/src/api/**`, `desktop/src/native.ts`, `desktop/src/session.ts`, desktop security test scripts, and this checkpoint
-- Untouched this turn: `desktop/src-tauri`, android, backend, `App.tsx`, `ResearchPanel.tsx`, `voice.ts`, `docs/ax-current.csv`, historical ledgers, Agent B
+- Untouched this turn: `desktop/src-tauri`, android, backend, `App.tsx`, `SettingsCenter.tsx`, `ResearchPanel.tsx`, `voice.ts`, `docs/ax-current.csv`, historical ledgers, Agent B
 - Coordinator checkout `C:\agent\repos\THE-VAYU` was not edited
 - Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking, and closing still ask first
 - No push, merge, or deploy
 
 ## Inspection
 
-Package S1 rechecked stale session replies, account isolation, permission revocation, and secret redaction on the inspected head.
+Package S2 rechecked owned-file isolation after account switch, permission revocation, and engine error, including device-list and permission reads after sign-out or a newer sign-in.
 
-- Late `/pair`, `/session/me`, task-list, stream, and transcribe replies after disconnect or a newer sign-in are discarded. Requests after disconnect fail closed and do not call the engine. A late logout cannot clear a newer sign-in.
-- `listed()` and `answered()` keep the signed-in account after `/session/me`, including after an empty or unlabeled first list. Mixed-account lists and later foreign-account lists stay out of history. Pair and restore both call `/session/me` before the first task list.
-- PC poll, run, and report stay bound to the sign-in epoch. A poll that reports `permitted: false` stops native work and turns PC control off. Unpairing also disables PC control.
-- Engine errors redact Bearer tokens, the current session token, 64-hex secrets, the pairing key used for `/pair` or owner reauth, and vault secrets sent on credential add or rotate.
-- Product Disconnect unmounts the paired UI, including `ResearchPanel.tsx`. The panel abort on unmount covers that product path. Isolated `endSession()` without unmount was not treated as a product defect.
-- Native orb Stop mapping and Inspector presentation masking are already present on this head in App-owned files. This worker did not edit those files.
+- After sign-out, `listDevices()` and `listPermissions()` fail closed with 401 and do not call the engine.
+- A device-list or permission body that arrives after sign-out or a newer sign-in is discarded as `AbortError`. The newer sign-in still reads its own devices and permissions.
+- A GET retry of `/devices` after the session changes does not use the next sign-in.
+- Device-list and permission engine errors redact the current session token.
+- Product Disconnect calls `reset()`, which ends the session, clears App permission state, and unmounts the paired UI, including Settings device lists. `ResearchPanel.tsx` unmount abort covers that product path. Isolated `endSession()` without unmount was not treated as a product defect.
+- PC permission revocation still stops native work. Account switch still drops the previous account history. Pairing keys stay off the page after connect.
+- `SettingsCenter.tsx` is outside this worker's edit scope. Its device-list read is aborted by the session client if the reply is late, and the settings view unmounts on product Disconnect.
 
 ## Completed repairs not redone
 
@@ -38,7 +39,7 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 | --- | --- |
 | `npm run typecheck` | Passed |
 | `node desktop/security_client.mjs` | 16 passed |
-| `desktop/security_native.mjs` | 5 passed. Port 5173 had no listener. `CHROME` was Edge. |
+| `desktop/security_native.mjs` | 5 passed. Port 5173 was free. `CHROME` was Edge. |
 | `desktop/pairing_lifecycle.mjs` | Not run. `VAYU_TESTER_KEY` is unset. |
 | `desktop/boundaries.mjs` | Not run. `VAYU_PAIRING_KEY` is unset. |
 
@@ -52,9 +53,9 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 
 ## Commits
 
-- Inspected head `7a679434b4cb24ef3bbb0f069ca65c0641757ad5` already contains the empty-history and secret-redaction repairs.
-- `61a61f5ef10f3a43946e35cfeefe6ba305b2d226` — Record the S1 security inspection with no product change.
+- Inspected head `f528890f9aa6300d76b549207272767ee9751e77`.
+- This turn records the S2 inspection only. No product files changed.
 
 ## Resume action
 
-Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at checkpoint commit `61a61f5ef10f3a43946e35cfeefe6ba305b2d226`, inspected from `7a679434b4cb24ef3bbb0f069ca65c0641757ad5`. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Re-run `node desktop/security_native.mjs` with `CHROME` set to Edge only when port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
+Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at inspected head `f528890f9aa6300d76b549207272767ee9751e77` plus this checkpoint commit. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Re-run `node desktop/security_native.mjs` with `CHROME` set to Edge only when port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
