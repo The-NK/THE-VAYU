@@ -111,6 +111,14 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     noFinalTranscript: "No final transcript. Check the draft.",
     voiceUnavailable: "Voice input unavailable. Check your device or type.",
     localFailed: "Local recognition failed.",
+    pairAgain: "Pair again with your engine key.",
+    updateEngine: "Update Vayu to match this engine, then pair again.",
+    engineUnavailable: "Engine unavailable",
+    sensitiveInput:
+      "That looks like a password, code or other secret, so Vayu didn’t use or save it.",
+    originDenied: "This Vayu window is not an allowed engine origin.",
+    sessionLimit:
+      "This engine already has the maximum number of signed-in sessions. Disconnect another session, then pair again.",
     timingSuffix: " ms from last detected sound to final text",
   },
   "en-XA": {
@@ -140,6 +148,14 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     noFinalTranscript: "[Nö fînàl trànscript. Chèck thè dràft.]",
     voiceUnavailable: "[Vöîcè înpüt ünàvàîlàblè. Chèck ÿöür dèvîcè ör tÿpè.]",
     localFailed: "[Löcàl rècögnîtîön fàîlèd.]",
+    pairAgain: "[Pàîr àgàîn wîth ýöür èngînè kèý.]",
+    updateEngine: "[Üpdàtè Vàýü tö màtch thîs èngînè, thèn pàîr àgàîn.]",
+    engineUnavailable: "[Èngînè ünàvàîlàblè]",
+    sensitiveInput:
+      "[Thàt lööks lîkè à pàsswörd, cödè ör öthèr sècrèt, sö Vàÿü dîdn’t üsè ör sàvè ìt.]",
+    originDenied: "[Thîs Vàÿü wîndöw îs nöt àn àllöwèd èngînè örîgîn.]",
+    sessionLimit:
+      "[Thîs èngînè àlrèàdý hàs thè màxîmüm nümbèr öf sîgnèd-în sèssîöns. Dîscönnèct ànöthèr sèssîön, thèn pàîr àgàîn.]",
     timingSuffix: " [ms fröm làst dètèctèd söünd tö fînàl tèxt]",
   },
   // Layout-test catalog text, not a verified translation.
@@ -168,6 +184,12 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     noFinalTranscript: "لا يوجد نص نهائي. تحقق من المسودة.",
     voiceUnavailable: "إدخال الصوت غير متاح. تحقق من الجهاز أو اكتب.",
     localFailed: "فشل التعرف المحلي.",
+    pairAgain: "اربط مرة أخرى بمفتاح المحرك.",
+    updateEngine: "حدّث Vayu ليطابق هذا المحرك، ثم اربط مرة أخرى.",
+    engineUnavailable: "المحرك غير متاح",
+    sensitiveInput: "يبدو هذا كلمة مرور أو رمزاً أو سراً آخر، لذلك لم يستخدمه Vayu ولم يحفظه.",
+    originDenied: "نافذة Vayu هذه ليست أصل محرك مسموحاً.",
+    sessionLimit: "هذا المحرك لديه بالفعل الحد الأقصى من الجلسات المسجّلة. افصل جلسة أخرى ثم اربط مرة أخرى.",
     timingSuffix: " مللي ثانية من آخر صوت مكتشف إلى النص النهائي",
   },
 };
@@ -208,11 +230,32 @@ function recognitionStopped(error: string) {
   return "Recognition stopped · " + error + ". Type or try again.";
 }
 
+function localizeSpeechDetail(detail: string) {
+  if (detail === "Pair again with your engine key.") return voiceText("pairAgain");
+  if (detail === "Update Vayu to match this engine, then pair again.")
+    return voiceText("updateEngine");
+  if (detail === "Engine unavailable") return voiceText("engineUnavailable");
+  if (
+    detail ===
+    "That looks like a password, code or other secret, so Vayu didn’t use or save it."
+  )
+    return voiceText("sensitiveInput");
+  if (detail === "This Vayu window is not an allowed engine origin.")
+    return voiceText("originDenied");
+  if (
+    detail ===
+    "This engine already has the maximum number of signed-in sessions. Disconnect another session, then pair again."
+  )
+    return voiceText("sessionLimit");
+  return detail;
+}
+
 function speechFailed(detail: string) {
   const locale = displayLocale();
-  if (locale === "en-XA") return `[Spèèch fàîlèd: ${detail}.]`;
-  if (locale === "ar-XA") return `فشل الكلام: ${detail}.`;
-  return `Speech failed: ${detail}.`;
+  const shown = localizeSpeechDetail(detail).replace(/\.(\]?)$/, "$1");
+  if (locale === "en-XA") return `[Spèèch fàîlèd: ${shown}.]`;
+  if (locale === "ar-XA") return `فشل الكلام: ${shown}.`;
+  return `Speech failed: ${shown}.`;
 }
 
 /** App and Settings print these labels. Refresh them before that render. */

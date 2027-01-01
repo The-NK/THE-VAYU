@@ -1715,6 +1715,40 @@ try {
   }
 
   {
+    const extra = { speech: ["en"], failTranscribe: 401, failDetail: "unauthorized" };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByLabel("Display language").selectOption("en-XA");
+    await page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
+    await page.getByRole("button", { name: "[Dîctàtè nòw]", exact: true }).click();
+    await page.getByText("[Lîstènîng nöw]", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "[Fînîsh dîctàtîòn]", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "[Pàîr àgàîn wîth ýöür èngînè kèý" }).waitFor();
+    assert.equal(
+      await page.getByRole("alert").filter({ hasText: "[Pàîr àgàîn wîth ýöür èngînè kèý" }).innerText(),
+      "[Spèèch fàîlèd: [Pàîr àgàîn wîth ýöür èngînè kèý].]",
+    );
+    await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+    await page.getByLabel("[Dîsplày làngüàgè]").selectOption("en");
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByText("Listening", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Finish dictation" }).click();
+    await page.getByRole("alert").filter({ hasText: "Pair again with your engine key" }).waitFor();
+    assert.equal(
+      await page.getByRole("alert").filter({ hasText: "Pair again with your engine key" }).innerText(),
+      "Speech failed: Pair again with your engine key.",
+    );
+    passed.push("display locale changes client speech-failed sentences");
+    await page.close();
+  }
+
+  {
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on("dialog", (d) => d.accept());
