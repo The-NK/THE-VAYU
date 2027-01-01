@@ -3643,6 +3643,39 @@ const cases = {
     await t.context.close();
   },
 
+  async "stale tokens, another account, an offline device, and a revoked session stay closed"() {
+    const t = await open({
+      a: [task("alpha-only", "completed", { account_id: "a", summary: "Alpha task" })],
+      b: [task("beta-only", "completed", { account_id: "b", summary: "Beta task" })],
+    });
+    const now = new Date().toISOString();
+    t.state.devices = [
+      { device_id: "dev_stale", device_name: "Old laptop", platform: "windows", account_id: "a", paired_at: "2026-12-01T10:00:00Z", last_seen: "2026-12-01T10:00:00Z", revoked: false },
+    ];
+    await t.signIn("a");
+    await t.page.getByText("Alpha task", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Beta task", { exact: true }).count(), 0);
+    t.state.reply = { status: 200, body: [task("beta-only", "completed", { account_id: "b", summary: "Beta task" })] };
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByText("Alpha task", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Beta task", { exact: true }).count(), 0);
+    t.state.reply = null;
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    const stale = await t.page.getByText("Old laptop (windows)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").innerText();
+    assert.match(stale, /Disconnected/);
+    t.state.revoked = true;
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByLabel("Pairing key").waitFor();
+    await t.context.close();
+
+    const expired = await open({ a: [] });
+    await expired.signIn("a");
+    await expired.page.clock.fastForward(3600001);
+    await expired.page.getByText("Session expired. Pair again.").waitFor();
+    await expired.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
