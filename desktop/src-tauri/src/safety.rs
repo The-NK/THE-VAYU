@@ -108,11 +108,19 @@ pub fn validate_sandbox_path(jail_root: &Path, requested: &str) -> Result<PathBu
         }
     }
     let joined = jail_root.join(rel);
-    if let (Ok(canon_root), Ok(canon_target)) = (jail_root.canonicalize(), joined.canonicalize()) {
-        if !canon_target.starts_with(&canon_root) {
-            return Err("symlink_escape_denied");
+    let canon_root = jail_root.canonicalize().map_err(|_| "jail_unavailable")?;
+    let mut probe = joined.clone();
+    while !probe.exists() {
+        if !probe.pop() {
+            return Err("path_traversal_denied");
         }
-        return Ok(canon_target);
+    }
+    let canon = probe.canonicalize().map_err(|_| "path_unresolved")?;
+    if !canon.starts_with(&canon_root) {
+        return Err("symlink_escape_denied");
+    }
+    if joined.exists() {
+        return Ok(canon);
     }
     Ok(joined)
 }
@@ -169,6 +177,27 @@ mod tests {
         assert_eq!(validate_sandbox_path(&root, r"notes\..\x"), Err("path_traversal_denied"));
         assert_eq!(validate_sandbox_path(&root, "   "), Err("empty_path"));
         assert!(validate_sandbox_path(&root, "notes/todo.md").is_ok());
+    }
+
+    #[test]
+    fn rejects_symlink_escape_for_missing_child() {
+        let dir = std::env::temp_dir().join(format!("vayu-jail-{}", std::process::id()));
+        let outside = std::env::temp_dir().join(format!("vayu-out-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&outside);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        let link = dir.join("escape");
+        #[cfg(windows)]
+        std::os::windows::fs::symlink_dir(&outside, &link).expect("symlink");
+        #[cfg(not(windows))]
+        std::os::unix::fs::symlink(&outside, &link).expect("symlink");
+        assert_eq!(
+            validate_sandbox_path(&dir, "escape/stolen.txt"),
+            Err("symlink_escape_denied")
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&outside);
     }
 
     #[test]

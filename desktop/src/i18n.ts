@@ -660,6 +660,7 @@ export interface Copy {
   taskNotComplete: string;
   taskObjective: string;
   taskContext: string;
+  taskExecutesOn: string;
   taskChecklist: string;
   taskProgress: string;
   taskStepReason: string;
@@ -1353,6 +1354,7 @@ const en: Copy = {
   taskNotComplete: "This result is not complete. A step is still pending, in progress, or uncertain.",
   taskObjective: "Objective",
   taskContext: "Context: {device}",
+  taskExecutesOn: "This action will run on {device}.",
   taskChecklist: "Checklist",
   taskProgress: "{done} of {total} steps succeeded.",
   taskStepReason: "Reason: {reason}",
@@ -2048,6 +2050,7 @@ const enXA: Copy = {
   taskNotComplete: "[Thîs rèsült îs nöt cömplètè. À stèp îs stîll pèndîng, în prögrèss, ör üncèrtàîn.]",
   taskObjective: "[Öbjèctîvè]",
   taskContext: "[Cöntèxt: {device}]",
+  taskExecutesOn: "[Thîs àctîön wîll rün ön {device}.]",
   taskChecklist: "[Chècklîst]",
   taskProgress: "[{done} öf {total} stèps süccèèdèd.]",
   taskStepReason: "[Rèàsön: {reason}]",
@@ -2739,6 +2742,7 @@ const arXA: Copy = {
   taskNotComplete: "هذه النتيجة غير مكتملة. ما زالت خطوة معلّقة أو قيد التنفيذ أو غير مؤكدة.",
   taskObjective: "الهدف",
   taskContext: "السياق: {device}",
+  taskExecutesOn: "سيتم تنفيذ هذا الإجراء على {device}.",
   taskChecklist: "قائمة التحقق",
   taskProgress: "نجحت {done} من {total} خطوات.",
   taskStepReason: "السبب: {reason}",

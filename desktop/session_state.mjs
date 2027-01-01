@@ -1147,6 +1147,7 @@ const cases = {
     assert.equal(await t.page.getByText("hidden-secret").count(), 0);
     await t.page.getByText("Consequence: This leaves the device.", { exact: true }).waitFor();
     await t.page.getByText("This sends information outside Vayu.", { exact: true }).waitFor();
+    await t.page.getByText("This action will run on desktop.", { exact: true }).waitFor();
     await t.page.getByRole("button", { name: "Edit request", exact: true }).click();
     assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "send the note");
     await t.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();

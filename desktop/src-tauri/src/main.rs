@@ -171,3 +171,16 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running Vayu desktop application");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_capabilities_refuse_shell_and_unrestricted_files() {
+        let caps = get_native_capabilities();
+        assert!(!caps.arbitrary_shell);
+        assert!(!caps.unrestricted_fs);
+        assert!(caps.floating_orb);
+    }
+}

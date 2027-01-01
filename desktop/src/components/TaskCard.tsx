@@ -243,6 +243,7 @@ export function TaskCard({
               : fillCopy(copy.taskReviewBefore, { version: task.plan_version || 1 })}
           </p>
           {task.note && <p role="status">{task.note}</p>}
+          <p className="vayu-muted">{fillCopy(copy.taskExecutesOn, { device: task.active_device || task.origin_device })}</p>
           {approvalExpired && <p role="status">{copy.taskApprovalExpired}</p>}
           {!approvalExpired && !approvalBound && <p role="status">{copy.taskApprovalUnbound}</p>}
           {approvalStale && <p role="status">{copy.taskApprovalInvalidated}</p>}
