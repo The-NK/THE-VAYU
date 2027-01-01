@@ -960,6 +960,12 @@ The current Render blueprint names the vayu-engine service singapore and the fre
 
 Tested source SHA: b58925642cc6becea9297ba5184ba8c59700a504. Focused checks: render blueprint staging isolation and release configuration tests passed; contract check 1125/1125 and 280/280. The preceding full suite on that source was pytest **637 passed, 1 skipped** digest 01dfcda2f0fefb0dd84bc1c12020e622505997c5c00a9258570fc07611b0a45e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1338, IMPLEMENTED_NOT_VERIFIED 1010, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
+## Repair wave 128
+
+A lost desktop acknowledgement left the task uncertain. Cancel did not hide that uncertain state. Verify checked the desktop result before any repeat and the move count did not increase. AT-150 stays NOT_RUN. AT-093 stays NOT_RUN because a full build and log-export scanner report was not produced. AT-313 stays NOT_RUN because the lease check was sequential. AT-324 stays NOT_RUN because no Android device was paired. The six blocked rows stay BLOCKED.
+
+Tested source SHA: b58925642cc6becea9297ba5184ba8c59700a504. Focused lost-reply and uncertain-cancel tests passed. The preceding full suite on that source was pytest **637 passed, 1 skipped** digest 01dfcda2f0fefb0dd84bc1c12020e622505997c5c00a9258570fc07611b0a45e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1337, IMPLEMENTED_NOT_VERIFIED 1011, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows from AT-001 and the later open acceptance items. Do not merge, deploy, publish, or modify Agent A's branch.
