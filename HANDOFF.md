@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Docs head `f10825ba8ebe20128ed505a0e81da0c22e44e155`. `docs/user-quick-start.md` covers Windows and Android pairing, modes, privacy, revoke, and current limitations. R51.01, R51.02, R51.04, and R51.08 are `IMPLEMENTED_NOT_VERIFIED`. R51.05 stays `NOT_RUN`. Agent A now has 1199 `NOT_RUN`, 179 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Product head remains `df464054d6836ecc3e4c5a64d447f00c323204a0`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `df464054d6836ecc3e4c5a64d447f00c323204a0`. Task cards show objective, context, checklist progress, skip reason, approval need, hardware need, and no invented time estimate. Session-state passed 83. Security-client passed 45. R73.01, R73.02, R73.04, R73.05, R73.06, R73.07, and R73.09 are `IMPLEMENTED_NOT_VERIFIED`. R73.03 and R73.08 stay `NOT_RUN`. Agent A now has 1203 `NOT_RUN`, 175 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: user documentation that does not need hardware. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
