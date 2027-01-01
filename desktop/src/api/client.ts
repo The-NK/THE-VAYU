@@ -161,9 +161,9 @@ async function request<T>(path: string, init?: RequestInit, hidden = ""): Promis
   }
 }
 export async function pair(key: string) {
+  const secret = takeToken(key);
   endSession();
   const epoch = generation;
-  const secret = takeToken(key);
   const response = await send("/pair", { method: "POST" }, secret, epoch);
   const token = takeToken((await response.json()).token);
   keep(epoch);

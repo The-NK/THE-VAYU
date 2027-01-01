@@ -955,6 +955,71 @@ const cases = {
     assert.equal(current.task.account_id, "beta");
   },
 
+  async "adoptSession and pair reject whitespace and overlong tokens"() {
+    const spaced = "token with space";
+    const overlong = "a".repeat(257);
+    const exact = "b".repeat(256);
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json({ token: "token-from-engine" });
+    };
+    assert.throws(() => client.adoptSession(spaced), (err) => err.code === 401);
+    assert.throws(() => client.adoptSession(overlong), (err) => err.code === 401);
+    await assert.rejects(client.pair(spaced), (err) => err.code === 401);
+    await assert.rejects(client.pair(overlong), (err) => err.code === 401);
+    assert.equal(called, 0);
+    client.adoptSession(exact);
+    assert.equal(client.sessionToken(), exact);
+    assert.equal(client.sessionActive(), true);
+  },
+
+  async "a rejected adoption does not replace a live session or clear its conversation"() {
+    const ids = [];
+    globalThis.fetch = async (_url, init) => {
+      ids.push(JSON.parse(String(init.body)).session_id);
+      return ndjson([{ task: task("a1", "alpha") }]);
+    };
+    client.adoptSession("token-a");
+    await client.stream("from-a", "idemp-a", new AbortController().signal, () => {});
+    assert.throws(() => client.adoptSession("token with space"), (err) => err.code === 401);
+    assert.throws(() => client.adoptSession("c".repeat(257)), (err) => err.code === 401);
+    assert.equal(client.sessionToken(), "token-a");
+    assert.equal(client.sessionActive(), true);
+    await client.stream("still-a", "idemp-a2", new AbortController().signal, () => {});
+    assert.equal(ids.length, 2);
+    assert.equal(ids[0], ids[1]);
+  },
+
+  async "a rejected pair does not sign out a live session or clear its conversation"() {
+    const ids = [];
+    let called = 0;
+    globalThis.fetch = async (url, init) => {
+      called += 1;
+      if (new URL(url).pathname === "/commands/stream") {
+        ids.push(JSON.parse(String(init.body)).session_id);
+        return ndjson([{ task: task("a1", "alpha") }]);
+      }
+      return json({ token: "token-from-pair" });
+    };
+    client.adoptSession("token-a");
+    await client.stream("from-a", "idemp-a", new AbortController().signal, () => {});
+    await assert.rejects(client.pair("token with space"), (err) => err.code === 401);
+    await assert.rejects(client.pair("d".repeat(257)), (err) => err.code === 401);
+    assert.equal(called, 1);
+    assert.equal(client.sessionToken(), "token-a");
+    assert.equal(client.sessionActive(), true);
+    await client.stream("still-a", "idemp-a2", new AbortController().signal, () => {});
+    assert.equal(ids.length, 2);
+    assert.equal(ids[0], ids[1]);
+    await client.pair("pair-key-b");
+    assert.equal(client.sessionToken(), "token-from-pair");
+    assert.equal(client.sessionActive(), true);
+    await client.stream("from-b", "idemp-b", new AbortController().signal, () => {});
+    assert.equal(ids.length, 3);
+    assert.notEqual(ids[2], ids[0]);
+  },
+
   async "a GET retry after the session changes does not use the next sign-in"() {
     const seen = [];
     globalThis.fetch = async (_url, init) => {
