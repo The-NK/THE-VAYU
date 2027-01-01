@@ -33,6 +33,7 @@ Product checkpoint: `50ef7774b2696baa610db2ac4e54c4d35deb8445`.
 Product checkpoint: `1727acff9499c07900e4c0895014babfee2fde61`.
 Product checkpoint: `6ffaf4e54932259a816205f3df127d435b9b6870`.
 Product checkpoint: `df34e95dcbdfa367c864997a7e17f08d9be790be`.
+Product checkpoint: `b99b7536f358364fc538632fa085f5555a85e0bb`.
 
 ## Done on this pass
 
@@ -85,13 +86,15 @@ Product checkpoint: `df34e95dcbdfa367c864997a7e17f08d9be790be`.
 | Onboarding | R05.01, R05.02, R05.03, R05.04, R05.05, R05.07, R05.08, R05.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R05.06 stays NOT_RUN because an actual microphone signal was not measured. |
 | Reminders | R24.03, R24.04, R24.05, R24.06, R24.07, R24.08, R24.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R24.01 and R24.02 stay NOT_RUN. Restart deduplication was not observed. |
 | Conversation corrections | R28.01, R28.02, R28.03, R28.04, R28.06, R28.07, R28.08, R28.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R28.05 stays NOT_RUN. Engine checkpoint timing was not observed. |
+| Accessibility | R21.01, R21.02, R21.03, R21.04, R21.05, R21.06, R21.07, R21.08 | IMPLEMENTED_NOT_VERIFIED from session-state. R21.09 stays NOT_RUN. Screen-reader observation was not collected. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Accessibility | R21.01, R21.02, R21.03, R21.04, R21.06, R21.07, R21.08 | Conversation corrections are checked. Roles, keyboard order, dialog focus, text scale, status text, reduced motion, and text alternatives for voice still need a direct check. R21.05 overlaps appearance contrast. R21.09 stays assistive-technology sensitive. | Browser session-state |
+| 1 | Responsive layout | R22.01, R22.02, R22.03, R22.04, R22.06, R22.07, R22.08, R22.09 | Accessibility roles and focus are checked. Compact width, large text, insets, overflow, locale formatting, RTL, and independent voice language still need a direct check. R22.05 stays soft-keyboard sensitive. | Browser session-state |
 | 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
+| 3 | Owner dashboard | R74.06, R74.07, R74.08, R74.09 | Owner vault exists. Dashboard separation, status text, progressive disclosure, and responsive behavior still need a direct check. | Browser session-state |
 
 ## Blocked
 
