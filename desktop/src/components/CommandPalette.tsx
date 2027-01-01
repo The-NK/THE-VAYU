@@ -26,6 +26,8 @@ export function CommandPalette({ open, locale, actions, onClose }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
+  const filteredRef = useRef<PaletteAction[]>([]);
+  const activeRef = useRef(0);
 
   useEffect(() => {
     if (open) {
@@ -47,6 +49,8 @@ export function CommandPalette({ open, locale, actions, onClose }: Props) {
           a.label.toLowerCase().includes(q) || a.category.toLowerCase().includes(q),
       )
     : actions;
+  filteredRef.current = filtered;
+  activeRef.current = activeIdx;
 
   useEffect(() => {
     setActiveIdx(0);
@@ -76,12 +80,12 @@ export function CommandPalette({ open, locale, actions, onClose }: Props) {
         }
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
-        setActiveIdx((i) => Math.min(Math.max(0, filtered.length - 1), i + 1));
+        setActiveIdx((i) => Math.min(Math.max(0, filteredRef.current.length - 1), i + 1));
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setActiveIdx((i) => Math.max(0, i - 1));
-      } else if (e.key === "Enter" && filtered[activeIdx]) {
-        const chosen = filtered[activeIdx];
+      } else if (e.key === "Enter" && filteredRef.current[activeRef.current]) {
+        const chosen = filteredRef.current[activeRef.current];
         if (!chosen.disabled) {
           e.preventDefault();
           onClose();
@@ -91,7 +95,7 @@ export function CommandPalette({ open, locale, actions, onClose }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose, filtered, activeIdx]);
+  }, [open, onClose]);
 
   if (!open) return null;
 

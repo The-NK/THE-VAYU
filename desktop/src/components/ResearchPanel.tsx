@@ -109,6 +109,14 @@ type ResearchCopy = {
   answerTable: string;
   weakEvidence: string;
   answerRecovered: string;
+  researchSession: string;
+  savedSources: string;
+  readSource: string;
+  discoveredOnly: string;
+  unavailableSource: string;
+  needsConfirmation: string;
+  exportSources: string;
+  sourceReference: string;
 };
 
 const RESEARCH_EN: ResearchCopy = {
@@ -197,6 +205,14 @@ const RESEARCH_EN: ResearchCopy = {
   answerTable: "Answer table",
   weakEvidence: "The sources do not fully support this answer.",
   answerRecovered: "The answer is shown as plain text after a display problem.",
+  researchSession: "Research session",
+  savedSources: "Saved sources. They were not requested again.",
+  readSource: "Read",
+  discoveredOnly: "Discovered only",
+  unavailableSource: "Unavailable",
+  needsConfirmation: "Needs confirmation",
+  exportSources: "Export sources",
+  sourceReference: "Reference",
 };
 
 const RESEARCH_COPY: Record<string, ResearchCopy> = {
@@ -287,6 +303,14 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     answerTable: "[Ànswèr tàblè]",
     weakEvidence: "[Thè söürcès dö nöt füllý süppört thîs ànswèr.]",
     answerRecovered: "[Thè ànswèr îs shöwn às plàîn tèxt àftèr à dîsplày pröblèm.]",
+    researchSession: "[Rèsèàrch sèssîön]",
+    savedSources: "[Sàvèd söürcès. Thèý wèrè nöt rèqüèstèd àgàîn.]",
+    readSource: "[Rèàd]",
+    discoveredOnly: "[Dîscövèrèd önlý]",
+    unavailableSource: "[Ünàvàîlàblè]",
+    needsConfirmation: "[Nèèds cönfîrmàtîön]",
+    exportSources: "[Èxpört söürcès]",
+    sourceReference: "[Rèfèrèncè]",
   },
   // Layout-test catalog text, not a verified translation.
   "ar-XA": {
@@ -375,6 +399,14 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     answerTable: "جدول الإجابة",
     weakEvidence: "المصادر لا تدعم هذه الإجابة بالكامل.",
     answerRecovered: "تُعرض الإجابة كنص عادي بعد مشكلة في العرض.",
+    researchSession: "جلسة البحث",
+    savedSources: "مصادر محفوظة. لم يُطلب جلبها مرة أخرى.",
+    readSource: "مقروء",
+    discoveredOnly: "مكتشف فقط",
+    unavailableSource: "غير متاح",
+    needsConfirmation: "يحتاج تأكيداً",
+    exportSources: "صدّر المصادر",
+    sourceReference: "المرجع",
   },
 };
 
@@ -416,12 +448,30 @@ export function safeResearchHref(url: string) {
   }
 }
 
+function retrievalLabel(status: string | undefined, copy: ResearchCopy) {
+  if (status === "opened") return copy.readSource;
+  if (status === "unavailable" || status === "failed" || status === "blocked") return copy.unavailableSource;
+  return copy.discoveredOnly;
+}
+
+function needsConfirmation(status: string | undefined) {
+  return status === "unavailable" || status === "failed" || status === "blocked" || status === "discovered";
+}
+
 function citationLine(
-  item: { title: string; url: string; domain: string },
+  item: { title: string; url: string; domain: string; source_id?: string; retrieval_status?: string; locator?: string; section?: string },
   copy: ResearchCopy,
 ) {
   const href = safeResearchHref(item.url);
-  return `${item.title} · ${copy.sourceHost} ${item.domain} · ${href || copy.linkBlocked}`;
+  const reference = [item.locator, item.section].filter(Boolean).join(" · ");
+  const parts = [
+    item.title,
+    `${copy.sourceHost} ${item.domain}`,
+    href || copy.linkBlocked,
+  ];
+  if (reference) parts.push(`${copy.sourceReference} ${reference}`);
+  if (needsConfirmation(item.retrieval_status)) parts.push(copy.needsConfirmation);
+  return parts.join(" · ");
 }
 
 function researchBrief(
@@ -912,6 +962,10 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
       {result && (
         <div className="research-results" style={{ marginTop: 10 }}>
           <p role="status">{copy.searched} {result.query}. {copy.sourcesFound}: {result.evidence.length}</p>
+          <p role="status" aria-label={copy.researchSession}>
+            {copy.researchSession} {result.research_id} · {result.status}
+          </p>
+          {result.cached && <p role="status">{copy.savedSources}</p>}
           <button type="button" onClick={() => queryRef.current?.focus()}>{copy.refineSearch}</button>
           <div className="review-box">
             <div className="row">
@@ -959,10 +1013,9 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
                   {result.evidence.map((item, index) => {
                     const sid = item.source_id || String(index);
                     if (excludedIds.includes(sid)) return null;
-                    const href = safeResearchHref(item.url);
                     return (
                       <li key={`${sid}-${index}`}>
-                        {item.title} · {copy.sourceHost} {item.domain} · {href || copy.linkBlocked}
+                        {citationLine(item, copy)}
                       </li>
                     );
                   })}
@@ -1001,6 +1054,21 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
                 }}
               >
                 {copy.saveBrief}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const lines = result.evidence.map((item) => `${item.source_id || ""} · ${citationLine(item, copy)}`.replace(/^ · /, ""));
+                  const blob = new Blob([`${copy.researchSession} ${result.research_id}\n${lines.join("\n")}`], { type: "text/plain" });
+                  const href = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = href;
+                  link.download = "vayu-research-sources.txt";
+                  link.click();
+                  URL.revokeObjectURL(href);
+                }}
+              >
+                {copy.exportSources}
               </button>
             </div>
             {transcript && (
@@ -1066,6 +1134,8 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
                         <span className="grow" />
                         <span className="badge">{ev.domain}</span>
                         {ev.retrieval_status === "opened" && <span className="badge">{copy.opened}</span>}
+                        <span className="badge">{retrievalLabel(ev.retrieval_status, copy)}</span>
+                        {needsConfirmation(ev.retrieval_status) && <span className="badge">{copy.needsConfirmation}</span>}
                         {isPinned && <span className="badge">{copy.pinned}</span>}
                         {isExcluded && <span className="badge">{copy.excluded}</span>}
                         {ev.quarantined && <span className="badge">{copy.quarantined}</span>}
@@ -1104,6 +1174,9 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
                           <XCircle aria-hidden="true" /> {isExcluded ? copy.include : copy.exclude}
                         </button>
                         <span className="grow" />
+                        {(ev.locator || ev.section) && (
+                          <span>{copy.sourceReference} {[ev.locator, ev.section].filter(Boolean).join(" · ")}</span>
+                        )}
                         {safeResearchHref(ev.url) ? (
                           <a href={safeResearchHref(ev.url) || undefined} target="_blank" rel="noreferrer">
                             {copy.source} <ExternalLink aria-hidden="true" />

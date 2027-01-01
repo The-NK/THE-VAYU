@@ -4461,7 +4461,9 @@ const cases = {
     await palette.waitFor({ state: "hidden" });
     await t.page.getByRole("heading", { name: "What’s on your mind?", exact: true }).waitFor();
     await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
-    await t.page.getByRole("dialog", { name: "Command palette" }).getByRole("searchbox").fill("Go to Memory");
+    const memoryPalette = t.page.getByRole("dialog", { name: "Command palette" });
+    await memoryPalette.getByRole("searchbox").fill("Go to Memory");
+    await memoryPalette.getByRole("option").filter({ hasText: "Go to Memory" }).waitFor();
     await t.page.keyboard.press("Enter");
     await t.page.getByRole("heading", { name: "Encrypted Memory", exact: true }).waitFor();
     await t.context.close();
@@ -4659,6 +4661,71 @@ const cases = {
     await t.page.getByRole("button", { name: "Search", exact: true }).click();
     await t.page.getByText("A possible reading.", { exact: true }).waitFor();
     await t.page.getByText("The sources do not fully support this answer.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "research session keeps source states, filters, and a traceable brief"() {
+    const t = await open({ a: [], b: [] });
+    t.state.researchProviders = { general_web_search_enabled: true, active_scope: "allowlisted_sources", providers: [], presets: {} };
+    t.state.researchResult = {
+      research_id: "res-session",
+      query: "python release",
+      source_mode: "allowlisted",
+      status: "completed",
+      filters: { domain: "", freshness_days: null },
+      answer: { text: "Python 3 is the current series.", grounded: true, claim_verification: { verified_numbers: [], unverified_numbers: [] } },
+      evidence: [
+        { title: "Python docs", url: "https://docs.python.org/3/", domain: "docs.python.org", snippet: "Current series.", published_at: "2026-12-01T00:00:00Z", retrieved_at: "2027-01-01T00:00:00Z", retrieval_status: "opened", locator: "docs.python.org/3/#notes", section: "Release notes", source_id: "src-read", trust_tier: "allowlisted", quarantined: false, injection_flags: [] },
+        { title: "Seen only", url: "https://example.com/seen", domain: "example.com", snippet: "Listed but not opened.", published_at: "2026-11-01T00:00:00Z", retrieval_status: "discovered", source_id: "src-seen", trust_tier: "unknown", quarantined: false, injection_flags: [] },
+        { title: "Missing page", url: "https://example.com/missing", domain: "example.com", snippet: "The page did not open.", published_at: "2026-10-01T00:00:00Z", retrieval_status: "unavailable", source_id: "src-missing", trust_tier: "unknown", quarantined: false, injection_flags: [] },
+      ],
+      conflict_detected: false,
+      injection_quarantined_count: 0,
+      uncertainty_note: null,
+      retrieved_at: "2027-01-01T00:00:00Z",
+      cached: true,
+      revision_id: 1,
+    };
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    await t.page.getByLabel("Research query", { exact: true }).fill("python release");
+    await t.page.getByRole("button", { name: "Search", exact: true }).click();
+    await t.page.getByLabel("Research session", { exact: true }).getByText("Research session res-session · completed", { exact: false }).waitFor();
+    await t.page.getByText("Saved sources. They were not requested again.", { exact: true }).waitFor();
+    assert.equal(t.state.sent.filter((item) => item[0] === "research").length, 1);
+    const evidence = t.page.getByLabel("Evidence drawer", { exact: true });
+    await evidence.getByText("Read", { exact: true }).waitFor();
+    await evidence.getByText("Discovered only", { exact: true }).waitFor();
+    await evidence.getByText("Unavailable", { exact: true }).waitFor();
+    await evidence.getByText("Reference docs.python.org/3/#notes · Release notes", { exact: true }).waitFor();
+    const citations = t.page.getByLabel("Citations", { exact: true });
+    await citations.getByText("Missing page · Host: example.com · https://example.com/missing · Needs confirmation", { exact: true }).waitFor();
+    await citations.getByText("Seen only · Host: example.com · https://example.com/seen · Needs confirmation", { exact: true }).waitFor();
+    const seen = evidence.locator("article").filter({ hasText: "Seen only" });
+    await seen.getByRole("button", { name: "Exclude", exact: true }).click();
+    await citations.getByText("Seen only", { exact: false }).waitFor({ state: "hidden" });
+    await seen.getByRole("button", { name: "Include", exact: true }).click();
+    await citations.getByText("Seen only", { exact: false }).waitFor();
+    await seen.getByRole("button", { name: "Pin", exact: true }).click();
+    await seen.getByText("pinned", { exact: true }).waitFor();
+    await seen.getByRole("button", { name: "Unpin", exact: true }).click();
+    await seen.getByRole("button", { name: "Pin", exact: true }).waitFor();
+    const downloadPromise = t.page.waitForEvent("download");
+    await t.page.getByRole("button", { name: "Export sources", exact: true }).click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), "vayu-research-sources.txt");
+    const stream = await download.createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const exported = Buffer.concat(chunks).toString("utf8");
+    assert.match(exported, /res-session/);
+    assert.match(exported, /src-read/);
+    assert.match(exported, /src-missing/);
+    assert.match(exported, /Release notes/);
+    await t.signOut();
+    await t.signIn("b");
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Research session", { exact: true }).count(), 0);
     await t.context.close();
   },
 
