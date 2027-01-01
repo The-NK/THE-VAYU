@@ -474,8 +474,12 @@ fn settle(app: &AppHandle) {
         snap_to_edge(now_place, size, MARGIN, display.area)
     };
     let moved = (place.x, place.y) != (now.x, now.y);
-    if moved {
-        let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
+    if moved
+        && orb
+            .set_position(tauri::PhysicalPosition::new(place.x, place.y))
+            .is_err()
+    {
+        return;
     }
     let saved = lock(&host.saved);
     let free = host.free_place.load(Ordering::SeqCst);
@@ -497,6 +501,13 @@ fn settle(app: &AppHandle) {
             let _ = orb.set_position(tauri::PhysicalPosition::new(back.x, back.y));
         }
     }
+}
+
+/// A failed settle move does not rewrite the saved place.
+fn saved_place_after_failed_settle_move(
+    previous: Option<OrbPosition>,
+) -> Option<OrbPosition> {
+    previous
 }
 
 fn restore_place(app: &AppHandle, orb: &WebviewWindow) -> Result<(), String> {
@@ -533,7 +544,8 @@ fn restore_place(app: &AppHandle, orb: &WebviewWindow) -> Result<(), String> {
         .outer_position()
         .ok()
         .map(|p| OrbPosition { x: p.x, y: p.y });
-    let _ = orb.set_position(tauri::PhysicalPosition::new(origin.x, origin.y));
+    orb.set_position(tauri::PhysicalPosition::new(origin.x, origin.y))
+        .map_err(|e| e.to_string())?;
     let current = lock(&host.saved);
     if current.orb != Some(place) || current.orb_display != id || current.orb_free != free {
         drop(current);
@@ -558,6 +570,13 @@ fn restore_place(app: &AppHandle, orb: &WebviewWindow) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// A failed restore move does not rewrite the saved place.
+fn saved_place_after_failed_restore_move(
+    previous: Option<OrbPosition>,
+) -> Option<OrbPosition> {
+    previous
 }
 
 /// After a failed place save, keep the window where it was before that move.
@@ -1808,5 +1827,14 @@ mod tests {
         assert!(!saved_visibility_after_failed_restore(false));
         assert!(!lock(&host.saved).orb_visible);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_place_move_keeps_the_saved_place() {
+        let previous = Some(OrbPosition { x: 12, y: 34 });
+        assert_eq!(saved_place_after_failed_settle_move(previous), previous);
+        assert_eq!(saved_place_after_failed_restore_move(previous), previous);
+        assert_eq!(saved_place_after_failed_settle_move(None), None);
+        assert_eq!(saved_place_after_failed_restore_move(None), None);
     }
 }
