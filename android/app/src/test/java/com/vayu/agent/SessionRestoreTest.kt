@@ -237,14 +237,18 @@ class SessionRestoreTest {
 
     @Test
     fun trailingSpaceStoredTokenDoesNotReuseTheSavedConversationId() {
+        var stored: String? = "live-token "
         val model = CommandViewModel(
             repository = VayuRepository(),
             savedSessionToken = "live-token ",
-            savedSessionId = "reconnectsession"
+            savedSessionId = "reconnectsession",
+            saveSessionToken = { stored = it },
+            saveSessionId = {}
         )
         assertFalse(model.uiState.value.paired)
         assertTrue(model.uiState.value.activeSessionId.isNotBlank())
         assertTrue(model.uiState.value.activeSessionId != "reconnectsession")
+        assertNull(stored)
     }
 
     @Test

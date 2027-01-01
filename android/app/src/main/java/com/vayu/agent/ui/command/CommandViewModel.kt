@@ -89,9 +89,12 @@ class CommandViewModel(
     }
 
     private fun restorePersistedSession(token: String?) {
-        if (token.isNullOrBlank()) return
+        if (token.isNullOrEmpty()) return
         repository.restoreSession(token)
-        if (!repository.paired()) return
+        if (!repository.paired()) {
+            persistClearedSession()
+            return
+        }
         _uiState.value = _uiState.value.copy(paired = true, activeSessionId = sessionId)
         refreshDashboard()
     }

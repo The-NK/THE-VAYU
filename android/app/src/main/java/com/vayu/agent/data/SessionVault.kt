@@ -23,10 +23,19 @@ class MemorySessionVault : SessionVault {
     override fun getEngineLink(): String? = engineLink
 
     override fun saveSessionToken(token: String?) {
-        sessionToken = token?.takeIf { it.isNotBlank() }
+        val usable = SecureStoragePolicy.usableSessionToken(token)
+        if (usable == null && !token.isNullOrEmpty()) {
+            clearSession()
+            return
+        }
+        sessionToken = usable
     }
 
-    override fun getSessionToken(): String? = sessionToken
+    override fun getSessionToken(): String? {
+        val usable = SecureStoragePolicy.usableSessionToken(sessionToken)
+        if (usable == null && sessionToken != null) clearSession()
+        return usable
+    }
 
     override fun saveSessionId(sessionId: String?) {
         this.sessionId = sessionId?.takeIf { it.isNotBlank() }

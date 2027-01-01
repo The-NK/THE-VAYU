@@ -37,11 +37,20 @@ class EncryptedMemoryStore(context: Context) : SessionVault {
     override fun getEngineLink(): String? = prefs.getString(SecureStoragePolicy.ENGINE_LINK, null)
 
     override fun saveSessionToken(token: String?) {
-        write(SecureStoragePolicy.SESSION_TOKEN, token)
+        val usable = SecureStoragePolicy.usableSessionToken(token)
+        if (usable == null && !token.isNullOrEmpty()) {
+            clearSession()
+            return
+        }
+        write(SecureStoragePolicy.SESSION_TOKEN, usable)
     }
 
-    override fun getSessionToken(): String? =
-        prefs.getString(SecureStoragePolicy.SESSION_TOKEN, null)?.takeIf { it.isNotBlank() }
+    override fun getSessionToken(): String? {
+        val raw = prefs.getString(SecureStoragePolicy.SESSION_TOKEN, null)
+        val usable = SecureStoragePolicy.usableSessionToken(raw)
+        if (usable == null && raw != null) clearSession()
+        return usable
+    }
 
     override fun clearSession() {
         prefs.edit()

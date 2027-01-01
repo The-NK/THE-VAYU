@@ -13,6 +13,13 @@ object SecureStoragePolicy {
 
     fun mayPersist(key: String): Boolean = key in persistableKeys
 
+    /** Same token rules restore uses: no empty, whitespace, or overlong values. */
+    fun usableSessionToken(raw: String?): String? {
+        val token = raw ?: return null
+        if (token.isEmpty() || token.length > 256 || token.any { it.isWhitespace() }) return null
+        return token
+    }
+
     fun isForbiddenSecret(key: String): Boolean {
         val normalized = key.trim().lowercase()
         return normalized.contains("pair") && normalized.contains("key") ||

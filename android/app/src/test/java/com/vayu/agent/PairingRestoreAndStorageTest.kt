@@ -41,6 +41,23 @@ class PairingRestoreAndStorageTest {
         assertNull(vault.getSessionToken())
         assertNull(vault.getSessionId())
         assertEquals("vayu://pair?engine=10.0.0.5:8443&ca=pin&account=owner", vault.getEngineLink())
+        vault.saveSessionToken("session-token")
+        vault.saveSessionId("abc123")
+        vault.saveSessionToken("live token")
+        assertNull(vault.getSessionToken())
+        assertNull(vault.getSessionId())
+        vault.saveSessionToken("session-token")
+        vault.saveSessionId("abc123")
+        vault.saveSessionToken(" live-token")
+        assertNull(vault.getSessionToken())
+        assertNull(vault.getSessionId())
+        vault.saveSessionToken("session-token")
+        vault.saveSessionId("abc123")
+        vault.saveSessionToken("a".repeat(257))
+        assertNull(vault.getSessionToken())
+        assertNull(vault.getSessionId())
+        vault.saveSessionToken("session-token")
+        assertEquals("session-token", vault.getSessionToken())
     }
 
     @Test
