@@ -894,13 +894,19 @@ Interface note for Agent A: `Schedule` and `Create event` now return `awaiting_c
 
 Tested source SHA: f86836ec197682311a4256eb65f1d896411861e1. Verification: ruff clean; pytest **533 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 92575185b098de1bf9357f303e6f539277530a20cd9b1bdcf501cf0384fb51f6. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1480, IMPLEMENTED_NOT_VERIFIED 868, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
+## Repair wave 118
+
+Personal temporary calendar writes again complete on `Schedule` and `Create event`, matching the existing browser smoke path `Schedule Design review at 14:00` then `List events`. Shared or external calendar actions still require confirmation. Messaging still stays a draft until approval. Desktop UI and smoke tests were not edited. AT-150 returned to NOT_RUN because a personal calendar write still happens without a confirmation click. AT-150 was not marked VERIFIED.
+
+Tested source SHA: pending this commit. Relevant backend tests passed: policy engine, orchestrator calendar flow, account isolation, document acceptance, and supreme acceptance. Release stays **NOT READY**.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows from AT-162. Do not merge, deploy, publish, or modify Agent A's branch.
 
 1. Stay on `cursor/intelligence-backend-3fc5`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-3. Keep AT-140 and AT-141 open. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
+3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.

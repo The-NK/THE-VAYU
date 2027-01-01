@@ -64,24 +64,40 @@ def test_follow_up_command_updates_channel_in_same_context(tmp_path: Path) -> No
 
 def test_calendar_creation_and_audit_reversal(tmp_path: Path) -> None:
     rt = _make_runtime(tmp_path)
-    drafted = rt.orchestrator.submit_command(
+    task = rt.orchestrator.submit_command(
         text="Schedule Focus Deep Work at 14:00",
         session_id="cal1",
         device="desktop",
     )
-    assert drafted.status == TaskStatus.AWAITING_CONFIRMATION
-    assert len(rt.tools.calendar_events) == 0
-    task = rt.orchestrator.resolve_confirmation(
-        task_id=drafted.task_id, approved=True, device="desktop"
-    )
     assert task.status == TaskStatus.COMPLETED
     assert len(rt.tools.calendar_events) == 1
     assert len(task.reversible_entry_ids) == 1
+    listed = rt.orchestrator.submit_command(
+        text="List events",
+        session_id="cal1",
+        device="desktop",
+        mode="ask",
+    )
+    assert listed.status == TaskStatus.COMPLETED
+    assert "Focus Deep Work — 14:00" in listed.summary
 
     # Reverse the event creation
     reversal = rt.audit.reverse_action(task.reversible_entry_ids[0])
     assert reversal.outcome.value == "reversed"
     assert len(rt.tools.calendar_events) == 0
+    smoke = rt.orchestrator.submit_command(
+        text="Schedule Design review at 14:00",
+        session_id="cal-smoke",
+        device="desktop",
+    )
+    assert smoke.status == TaskStatus.COMPLETED
+    smoke_list = rt.orchestrator.submit_command(
+        text="List events",
+        session_id="cal-smoke",
+        device="desktop",
+        mode="ask",
+    )
+    assert "Design review — 14:00" in smoke_list.summary
 
 
 def test_sandbox_prevents_path_traversal_and_soft_deletes_reversibly(tmp_path: Path) -> None:

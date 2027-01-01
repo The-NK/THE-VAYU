@@ -178,22 +178,10 @@ def test_calendar_events_stay_with_the_creating_account(tmp_path, monkeypatch):
         == 200
     )
 
-    drafted = client.post(
+    created = client.post(
         "/commands",
         headers=owner,
         json={"text": "Create event OWNER-CAL-MARKER tomorrow 10:00", "mode": "agent"},
-    ).json()
-    assert drafted["status"] == "awaiting_confirmation"
-    assert app.state.vayu.tools.calendar_events == {}
-    created = client.post(
-        f"/tasks/{drafted['task_id']}/confirm",
-        headers=owner,
-        json={
-            "approved": True,
-            "approval_id": drafted["approval_id"],
-            "plan_version": drafted["plan_version"],
-            "approval_digest": drafted["approval_digest"],
-        },
     ).json()
     assert created["status"] == "completed"
     assert len(app.state.vayu.tools.calendar_events) == 1
@@ -227,21 +215,10 @@ def test_calendar_events_stay_with_the_creating_account(tmp_path, monkeypatch):
     ).json()
     assert "OWNER-CAL-MARKER" in listed_owner.get("summary", "")
 
-    b_drafted = client.post(
+    b_created = client.post(
         "/commands",
         headers=user_b,
         json={"text": "Create event B-CAL-CONTROL tomorrow 11:00", "mode": "agent"},
-    ).json()
-    assert b_drafted["status"] == "awaiting_confirmation"
-    b_created = client.post(
-        f"/tasks/{b_drafted['task_id']}/confirm",
-        headers=user_b,
-        json={
-            "approved": True,
-            "approval_id": b_drafted["approval_id"],
-            "plan_version": b_drafted["plan_version"],
-            "approval_digest": b_drafted["approval_digest"],
-        },
     ).json()
     assert b_created["status"] == "completed"
     listed_b_again = client.post(

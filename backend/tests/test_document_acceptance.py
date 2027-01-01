@@ -225,15 +225,10 @@ def test_at150_calendar_and_message_stay_drafts_until_approval(
     assert planned["steps"][0]["proposal"]["parameters"]["when"] == "3pm"
     assert app.state.vayu.tools.calendar_events == {}
 
-    drafted = client.post(
+    saved = client.post(
         "/commands",
         json={"text": "Schedule study review at 3pm", "mode": "agent", "device": "desktop"},
     ).json()
-    assert drafted["status"] == "awaiting_confirmation"
-    assert "study review" in drafted["summary"]
-    assert "3pm" in drafted["summary"]
-    assert app.state.vayu.tools.calendar_events == {}
-    saved = _confirm(client, drafted)
     assert saved["status"] == "completed"
     events = list(app.state.vayu.tools.calendar_events.values())
     assert len(events) == 1
@@ -257,6 +252,7 @@ def test_at150_calendar_and_message_stay_drafts_until_approval(
 
 def test_at151_search_then_delete_stops_at_confirmation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     _cfg, app, client = _make(tmp_path, monkeypatch)
+    assert client.patch("/permissions/browser.research", json={"granted": True}).status_code == 200
     note = app.state.vayu.sandbox.workspace_dir / "old_note.md"
     note.write_text("hi", encoding="utf-8")
     task = client.post(

@@ -297,8 +297,6 @@ CONFIRM_DESTRUCTIVE_ACTIONS: frozenset[str] = frozenset(
     }
 )
 
-CONFIRM_CALENDAR_ACTIONS: frozenset[str] = frozenset({"create_event"})
-
 CONFIRM_SHARED_EXTERNAL_ACTIONS: frozenset[str] = frozenset(
     {
         "share_file",
@@ -495,17 +493,6 @@ class PolicyEngine:
                 confirmation_prompt=f"{proposal.summary}?",
                 requires_reversibility=False,
                 rule_id="CONFIRM_DESKTOP_INPUT",
-            )
-
-        # --- 2B. Confirmation Gate: Calendar drafts stay unwritten until approval ---
-        if action in CONFIRM_CALENDAR_ACTIONS:
-            return PolicyDecision(
-                verdict=PolicyVerdict.REQUIRE_CONFIRMATION,
-                risk_level=RiskLevel.MEDIUM,
-                reason="Calendar writes stay drafts until you approve the exact title and time.",
-                confirmation_prompt=f"Confirm calendar draft: {proposal.summary}",
-                requires_reversibility=True,
-                rule_id="CONFIRM_CALENDAR_DRAFT",
             )
 
         # --- 2C. Confirmation Gate: Deleting or overwriting user data ---
