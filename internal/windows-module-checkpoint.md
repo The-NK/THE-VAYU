@@ -6,6 +6,7 @@ Release stays **NOT READY**. This file is the Agent A Windows-module checkpoint 
 - Branch: `cursor/windows-native-recovery-be14`
 - Inspected head: `96935c53b78ef74c109ba0f08666436acff491aa`
 - Package: W12
+- Local commit: `92cdc0071b9a3d2daa1b844eed6466ed84f9ddf8`
 - Coordinator checkout left untouched by this worker: `C:\agent\repos\THE-VAYU`
 - Ownership: `desktop/src-tauri/**` plus this checkpoint
 - Push: not requested and not done
@@ -57,6 +58,7 @@ Inspected `hide_for_lock` and `reveal_after_lock` in `desktop/src-tauri/src/host
 | `live_9` gate | Still `assert!(fence[94] <= 100)`. Not weakened. |
 | Native window | Not observed. |
 | Real lock screen | Not triggered. |
+| Local commit | `92cdc0071b9a3d2daa1b844eed6466ed84f9ddf8` |
 
 ## Prioritized backlog
 
