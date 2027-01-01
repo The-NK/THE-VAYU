@@ -72,6 +72,7 @@ class AuditLogger:
         reversal_fn: Callable[[], str] | None = None,
         metadata: dict[str, Any] | None = None,
         account_id: str = "owner",
+        persist_metadata: bool = False,
     ) -> AuditEntry:
         reversal_token = None
         if reversible and reversal_fn is not None:
@@ -101,7 +102,7 @@ class AuditLogger:
                     "session_id": "owner",
                     "summary": action_type.replace("_", " "),
                     "reason": rule_id,
-                    "metadata": {},
+                    "metadata": entry.metadata if persist_metadata else {},
                     "account_id": account_id or "owner",
                 }
             )

@@ -1724,7 +1724,30 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         pattern: str = Query("*", max_length=64),
         max_items: int = Query(200, ge=1, le=500),
     ) -> dict[str, Any]:
-        return list_authorized_files(_authorized_files_root(request), pattern=pattern, max_items=max_items)
+        root = _authorized_files_root(request)
+        listed = list_authorized_files(root, pattern=pattern, max_items=max_items)
+        runtime.audit.record(
+            session_id="files",
+            device=getattr(request.state, "device_id", "owner"),
+            account_id=req_account(request),
+            action_type="files.list",
+            summary="Authorized file list returned metadata only",
+            verdict=PolicyVerdict.ALLOW,
+            risk_level=RiskLevel.LOW,
+            rule_id="files.read_scope",
+            outcome=AuditOutcome.EXECUTED,
+            reason="metadata_only_grant_list",
+            metadata={
+                "pattern": pattern,
+                "count": listed["count"],
+                "relpaths": [item["relpath"] for item in listed["items"]],
+                "metadata_only": True,
+                "skipped_sensitive": listed["skipped_sensitive"],
+                "root_label": listed["root_label"],
+            },
+            persist_metadata=True,
+        )
+        return listed
 
     @app.get("/files/resolve")
     def api_resolve_file(request: Request, file_id: str = Query(min_length=3, max_length=40)) -> dict[str, Any]:

@@ -506,8 +506,18 @@ def test_pdf_paginates_without_clipping_or_substituting(tmp_path, monkeypatch):
     for fragment in raw.splitlines():
         if fragment.endswith(b"Tj T*"):
             assert len(fragment) <= 84
-    for invalid in ("తెలుగు", "हिन्दी", "line\n" * 500):
-        payload["sections"] = [{"body": invalid}]
-        rejected = client.post("/artifacts/export", headers=headers, json=payload)
-        assert rejected.status_code == 422
-        assert path.read_bytes() == raw
+    payload["sections"] = [{"body": "line\n" * 500}]
+    rejected = client.post("/artifacts/export", headers=headers, json=payload)
+    assert rejected.status_code == 422
+    assert path.read_bytes() == raw
+    for sample in ("తెలుగు", "हिन्दी"):
+        payload["relative_path"] = "indic-sample"
+        payload["sections"] = [{"body": sample}]
+        exported = client.post("/artifacts/export", headers=headers, json=payload)
+        assert exported.status_code == 200, exported.text
+        assert exported.json()["verified"] is True
+    payload["relative_path"] = "indic-sample"
+    payload["sections"] = [{"body": "中文"}]
+    rejected_unicode = client.post("/artifacts/export", headers=headers, json=payload)
+    assert rejected_unicode.status_code == 422
+    assert "cannot render" in rejected_unicode.text

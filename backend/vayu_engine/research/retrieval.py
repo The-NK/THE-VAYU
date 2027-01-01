@@ -294,17 +294,46 @@ def _pdf_tounicode_map(decoded: bytes) -> dict[int, str]:
     return mapping
 
 
-def _decode_pdf_hex(raw: bytes, mapping: dict[int, str]) -> str | None:
-    if len(raw) % 2:
+def _decode_pdf_hex_width(raw: bytes, mapping: dict[int, str], width: int) -> str | None:
+    if len(raw) % width:
         return None
     chars: list[str] = []
-    for index in range(0, len(raw), 2):
-        code = int(raw[index : index + 2], 16)
+    for index in range(0, len(raw), width):
+        code = int(raw[index : index + width], 16)
         letter = mapping.get(code)
         if letter is None:
             return None
         chars.append(letter)
     return "".join(chars)
+
+
+def _decode_pdf_hex(raw: bytes, mapping: dict[int, str]) -> str | None:
+    if len(raw) % 2:
+        return None
+    if mapping and max(mapping) <= 255:
+        single = _decode_pdf_hex_width(raw, mapping, 2)
+        if single is not None:
+            return single
+    if len(raw) % 4 == 0:
+        return _decode_pdf_hex_width(raw, mapping, 4)
+    return None
+
+
+def _iter_pdf_streams(raw_bytes: bytes) -> list[tuple[bytes, bytes]]:
+    found: list[tuple[bytes, bytes]] = []
+    for match in re.finditer(rb"stream\r?\n", raw_bytes):
+        prefix = raw_bytes[max(0, match.start() - 800) : match.start()]
+        if not prefix.rstrip().endswith(b">>"):
+            continue
+        start = prefix.rfind(b"<<")
+        if start < 0:
+            continue
+        dictionary = prefix[start:]
+        if b"/Length" not in dictionary or b"endstream" in dictionary:
+            continue
+        payload = _pdf_stream_bytes(raw_bytes, dictionary, match.end())
+        found.append((dictionary, payload))
+    return found
 
 
 def _readable_pdf_text(text: str) -> bool:
@@ -320,7 +349,7 @@ def extract_pdf_pages(raw_bytes: bytes, *, max_bytes: int = MAX_DECOMPRESSED_BYT
 
     pages: list[dict[str, Any]] = []
     unreadable_pages: list[int] = []
-    streams = list(_PDF_STREAM_RE.finditer(raw_bytes))
+    streams = _iter_pdf_streams(raw_bytes)
     if not streams:
         return {
             "page_count": 0,
@@ -331,9 +360,7 @@ def extract_pdf_pages(raw_bytes: bytes, *, max_bytes: int = MAX_DECOMPRESSED_BYT
 
     decoded_streams: list[tuple[bytes, bytes]] = []
     mapping: dict[int, str] = {}
-    for match in streams:
-        dictionary = match.group(1)
-        payload = _pdf_stream_bytes(raw_bytes, dictionary, match.end())
+    for dictionary, payload in streams:
         decoded = payload
         if b"/FlateDecode" in dictionary:
             try:
@@ -347,7 +374,12 @@ def extract_pdf_pages(raw_bytes: bytes, *, max_bytes: int = MAX_DECOMPRESSED_BYT
 
     content_index = 0
     for dictionary, decoded in decoded_streams:
-        if b"/Length1" in dictionary or b"/FontFile" in dictionary or b"begincmap" in decoded:
+        if (
+            b"/Length1" in dictionary
+            or b"/FontFile" in dictionary
+            or b"begincmap" in decoded
+            or (b"Tj" not in decoded and b"TJ" not in decoded)
+        ):
             continue
         content_index += 1
         if b"/Subtype /Image" in dictionary or b"/Subtype/Image" in dictionary or not decoded:
