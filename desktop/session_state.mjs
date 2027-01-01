@@ -96,7 +96,13 @@ function fakeEngine(state) {
     else if (path === "/security/status")
       body = state.security ?? { hard_blocks_enforced: ["payments"], allowed_research_hosts: [] };
     else if (path === "/memory")
-      body = { preferences: [], contacts: [], projects: [], routines: [], memory_enabled: true };
+      body = { preferences: [], contacts: [], projects: [], routines: [], memory_enabled: state.memoryEnabled ?? true };
+    else if (method === "PATCH" && path === "/memory/settings") {
+      const sent = request.postData() ? request.postDataJSON() : {};
+      state.memoryEnabled = sent.enabled;
+      state.sent.push(["memory", sent]);
+      body = { memory_enabled: state.memoryEnabled };
+    }
     else if (path === "/devices") {
       if (state.devicesFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = state.devices ?? [];
@@ -1856,6 +1862,75 @@ const cases = {
     assert.equal(await t.page.getByLabel("Theme mode", { exact: true }).inputValue(), "system");
     await again.getByRole("button", { name: "General", exact: true }).click();
     assert.equal(await t.page.getByLabel("Default mode", { exact: true }).inputValue(), "ask");
+    await t.context.close();
+  },
+
+  async "settings explain scope, apply immediately, and keep older values"() {
+    const t = await open({ a: [] });
+    t.state.capabilities = {
+      modes: [],
+      tools: [{ id: "calendar", label: "Calendar", status: "unavailable", reason: "Calendar is not connected on this engine.", granted: false }],
+      speech_languages: [],
+    };
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    const sections = t.page.getByRole("navigation", { name: "Settings sections" });
+    await t.page.getByText("These preferences stay on this device. Account memory is separate.", { exact: true }).waitFor();
+    for (const name of ["General", "Voice", "Appearance", "Floating assistant", "Privacy", "Accessibility"]) {
+      await sections.getByRole("button", { name, exact: true }).click();
+      const rows = t.page.locator(".settings-panel .setting-row");
+      const count = await rows.count();
+      assert.ok(count > 0, name);
+      for (let i = 0; i < count; i++) {
+        const row = rows.nth(i);
+        assert.ok((await row.locator("strong").innerText()).trim(), name);
+        assert.ok((await row.locator(".vayu-muted").innerText()).trim(), name);
+        assert.ok(await row.locator("input, select, button").count(), name);
+      }
+    }
+    await sections.getByRole("button", { name: "Appearance", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Theme mode", { exact: true }).inputValue(), "system");
+    await t.page.getByText("Persists per device. System follows OS changes live.", { exact: true }).waitFor();
+    await t.page.getByLabel("Theme mode", { exact: true }).selectOption("dark");
+    assert.equal(await t.page.locator(".shell").getAttribute("data-dark"), "true");
+    await t.page.getByLabel("Theme mode", { exact: true }).selectOption("light");
+    assert.equal(await t.page.locator(".shell").getAttribute("data-dark"), "false");
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("130");
+    assert.equal(await t.page.locator(".shell").getAttribute("data-text-scale"), "130");
+    await t.page.getByLabel("Density", { exact: true }).selectOption("compact");
+    assert.equal(await t.page.locator(".shell").getAttribute("data-density"), "compact");
+    await sections.getByRole("button", { name: "Voice", exact: true }).click();
+    const output = t.page.getByLabel("Output device", { exact: true });
+    await output.waitFor();
+    if (await output.isDisabled()) {
+      await t.page.getByText("Browser does not expose output device switching.", { exact: true }).waitFor();
+    }
+    await sections.getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Calendar is not connected on this engine.", { exact: true }).waitFor();
+    await t.page.getByText("Unavailable", { exact: true }).waitFor();
+    await sections.getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByText("Durable memory is an account setting. It is not stored only on this device.", { exact: true }).waitFor();
+    await t.page.getByText("Opt out of optional telemetry", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("Telemetry opt-out", { exact: true }).isChecked(), true);
+    await t.page.getByText("Opt-out is on by default. Only local redacted diagnostics run.", { exact: true }).waitFor();
+    await t.page.getByLabel("Enable durable memory", { exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "memory"); i++) await t.page.waitForTimeout(50);
+    assert.deepEqual(t.state.sent.find((row) => row[0] === "memory"), ["memory", { enabled: false }]);
+    await t.page.waitForFunction(() => document.querySelector('[aria-label="Enable durable memory"]')?.checked === false);
+    const stored = await t.page.evaluate(() => localStorage.getItem("vayu.settings.v1") || "");
+    assert.equal(stored.includes("memory"), false);
+    assert.match(stored, /"theme":"light"/);
+    await t.page.evaluate(() => {
+      localStorage.setItem("vayu.settings.v1", JSON.stringify({ theme: "dark", defaultMode: "plan", textScale: 999, legacyFlag: true }));
+    });
+    await t.page.reload();
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Default mode", { exact: true }).inputValue(), "plan");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Theme mode", { exact: true }).inputValue(), "dark");
+    assert.equal(await t.page.getByLabel("Text scale", { exact: true }).inputValue(), "100");
+    assert.equal(await t.page.locator(".shell").getAttribute("data-text-scale"), "100");
     await t.context.close();
   },
 

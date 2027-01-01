@@ -181,6 +181,8 @@ export interface Copy {
   appearanceResetNotice: string;
   resetAppearanceConfirm: string;
   resetVoiceConfirm: string;
+  settingsDeviceLocal: string;
+  settingsAccountMemory: string;
   floatingHelp: string;
   snapHelp: string;
   optionLeft: string;
@@ -789,6 +791,8 @@ const en: Copy = {
   appearanceResetNotice: "Appearance reset. Privacy, voice, and permissions unchanged.",
   resetAppearanceConfirm: "Reset appearance only? Voice, privacy, and permissions stay as they are.",
   resetVoiceConfirm: "Reset voice settings only? Appearance and permissions stay as they are.",
+  settingsDeviceLocal: "These preferences stay on this device. Account memory is separate.",
+  settingsAccountMemory: "Durable memory is an account setting. It is not stored only on this device.",
   floatingHelp: "Draggable assistant shortcut sharing the active draft & mode.",
   snapHelp: "Dock the in-page orb to the left or right edge. Dragging near an edge also snaps.",
   optionLeft: "Left",
@@ -819,7 +823,7 @@ const en: Copy = {
   permissionRequired: "Permission required",
   privacyHelp: "Only submitted text is sent to your configured engine. Raw audio is never sent to FastAPI. Notes and audit logs stay in your engine’s isolated data directory. Deleting local history does not erase notes, trash, or audit records.",
   memoryHelp: "When off, Vayu refuses to save new preferences, contacts, or projects.",
-  telemetryHelp: "On by default. Only local redacted diagnostics run.",
+  telemetryHelp: "Opt-out is on by default. Only local redacted diagnostics run.",
   draftsHelp: "Preserves text in memory if offline or interrupted.",
   exportDone: "Exported personal data JSON.",
   exportFailed: "Export failed. Check engine connection.",
@@ -1407,6 +1411,8 @@ const enXA: Copy = {
   appearanceResetNotice: "[Àppèàràncè rèsèt. Prîvàcý, vöîcè, ànd pèrmîssîöns ünchàngèd.]",
   resetAppearanceConfirm: "[Rèsèt àppèàràncè önlý? Vöîcè, prîvàcý, ànd pèrmîssîöns stày às thèý àrè.]",
   resetVoiceConfirm: "[Rèsèt vöîcè sèttîngs önlý? Àppèàràncè ànd pèrmîssîöns stày às thèý àrè.]",
+  settingsDeviceLocal: "[Thèsè prèfèrèncès stày ön thîs dèvîcè. Àccöünt mèmörý îs sèpàràtè.]",
+  settingsAccountMemory: "[Düràblè mèmörý îs àn àccöünt sèttîng. Ît îs nöt störèd önlý ön thîs dèvîcè.]",
   floatingHelp: "[Dràggàblè àssîstànt shörtcüt shàrîng thè àctîvè dràft ànd mödè.]",
   snapHelp: "[Döck thè în-pàgè örb tö thè lèft ör rîght èdgè. Dràggîng nèàr àn èdgè àlsö snàps.]",
   optionLeft: "[Lèft]",
@@ -1437,7 +1443,7 @@ const enXA: Copy = {
   permissionRequired: "[Pèrmîssîön rèqüîrèd]",
   privacyHelp: "[Önlý sübmîttèd tèxt îs sènt tö ýöür cönfîgürèd èngînè. Ràw àüdîö îs nèvèr sènt tö FàstÀPI. Nötès ànd àüdît lögs stày în ýöür èngînè’s îsölàtèd dàtà dîrèctörý. Dèlètîng löcàl hîstörý döès nöt èràsè nötès, tràsh, ör àüdît rècörds.]",
   memoryHelp: "[Whèn öff, Vàýü rèfüsès tö sàvè nèw prèfèrèncès, cöntàcts, ör pröjècts.]",
-  telemetryHelp: "[Ön bý dèfàült. Önlý löcàl rèdàctèd dîàgnöstîcs rün.]",
+  telemetryHelp: "[Öpt-öüt îs ön bý dèfàült. Önlý löcàl rèdàctèd dîàgnöstîcs rün.]",
   draftsHelp: "[Prèsèrvès tèxt în mèmörý îf öfflînè ör întèrrüptèd.]",
   exportDone: "[Èxpörtèd pèrsönàl dàtà JSON.]",
   exportFailed: "[Èxpört fàîlèd. Chèck èngînè cönnèctîön.]",
@@ -2026,6 +2032,8 @@ const arXA: Copy = {
   appearanceResetNotice: "أُعيد ضبط المظهر. الخصوصية والصوت والأذونات دون تغيير.",
   resetAppearanceConfirm: "إعادة ضبط المظهر فقط؟ يبقى الصوت والخصوصية والأذونات كما هي.",
   resetVoiceConfirm: "إعادة ضبط إعدادات الصوت فقط؟ يبقى المظهر والأذونات كما هي.",
+  settingsDeviceLocal: "تبقى هذه التفضيلات على هذا الجهاز. ذاكرة الحساب منفصلة.",
+  settingsAccountMemory: "الذاكرة الدائمة إعداد للحساب. لا تُحفظ على هذا الجهاز وحده.",
   floatingHelp: "اختصار مساعد قابل للسحب يشارك المسودة والوضع النشطين.",
   snapHelp: "ثبّت الكرة داخل الصفحة إلى الحافة اليسرى أو اليمنى. السحب قرب حافة يثبت أيضاً.",
   optionLeft: "يسار",
@@ -2056,7 +2064,7 @@ const arXA: Copy = {
   permissionRequired: "إذن مطلوب",
   privacyHelp: "يُرسل النص المقدم فقط إلى محركك. لا يُرسل الصوت الخام إلى FastAPI. الملاحظات وسجلات التدقيق تبقى في مجلد بيانات محركك المعزول. حذف السجل المحلي لا يمحو الملاحظات أو المهملات أو سجلات التدقيق.",
   memoryHelp: "عند الإيقاف، يرفض Vayu حفظ تفضيلات أو جهات اتصال أو مشاريع جديدة.",
-  telemetryHelp: "مفعّل افتراضياً. تعمل تشخيصات محلية منقحة فقط.",
+  telemetryHelp: "إلغاء الاشتراك مفعّل افتراضياً. تعمل تشخيصات محلية منقحة فقط.",
   draftsHelp: "يحفظ النص في الذاكرة إذا انقطع الاتصال أو توقف العمل.",
   exportDone: "صُدّرت بيانات شخصية بصيغة JSON.",
   exportFailed: "فشل التصدير. تحقق من اتصال المحرك.",

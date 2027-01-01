@@ -346,6 +346,7 @@ export function SettingsCenter({
         {section === "general" && (
           <>
             <h2>{copy.settingsGeneral}</h2>
+            <p className="vayu-muted">{copy.settingsDeviceLocal}</p>
             <div className="setting-row">
               <div>
                 <strong>{copy.displayLanguage}</strong>
@@ -943,6 +944,7 @@ export function SettingsCenter({
             <p className="vayu-muted">
               {copy.privacyHelp}
             </p>
+            <p className="vayu-muted">{copy.settingsAccountMemory}</p>
             <div className="setting-row">
               <div>
                 <strong>{copy.enableDurableMemory}</strong>
