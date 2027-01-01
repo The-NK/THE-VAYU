@@ -302,7 +302,7 @@ export function SettingsCenter({
                 <div className="vayu-muted">Ask (read-only), Plan (proposal), or Agent (gated).</div>
               </div>
               <select
-                aria-label="Default mode"
+                aria-label={copy.defaultMode}
                 value={settings.defaultMode}
                 onChange={(e) => set("defaultMode", e.target.value as AgentMode)}
               >
@@ -399,13 +399,13 @@ export function SettingsCenter({
               </div>
               <div className="row">
                 <button type="button" onClick={onTestMic}>
-                  <Mic aria-hidden="true" /> {micActive ? "Testing…" : "Test mic"}
+                  <Mic aria-hidden="true" /> {micActive ? copy.testingMic : copy.testMic}
                 </button>
                 <div
                   className="meter-bar"
                   style={{ width: 120 }}
                   role="meter"
-                  aria-label="Settings mic meter"
+                  aria-label={copy.settingsMicMeter}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(Math.min(1, micLevel) * 100)}
@@ -943,7 +943,7 @@ export function SettingsCenter({
                 <div className="vayu-muted">Comfortable spacing or a tighter compact layout.</div>
               </div>
               <select
-                aria-label="Accessibility density"
+                aria-label={copy.accessibilityDensity}
                 value={settings.density}
                 onChange={(e) => set("density", e.target.value as DensityChoice)}
               >
@@ -957,7 +957,7 @@ export function SettingsCenter({
                 <div className="vayu-muted">Enlarge text on every screen, including settings and the orb.</div>
               </div>
               <select
-                aria-label="Accessibility text scale"
+                aria-label={copy.accessibilityTextScale}
                 value={String(settings.textScale)}
                 onChange={(e) => set("textScale", Number(e.target.value) as TextScaleChoice)}
               >
@@ -985,7 +985,7 @@ export function SettingsCenter({
               </div>
               <input
                 type="checkbox"
-                aria-label="Accessibility reduced motion"
+                aria-label={copy.accessibilityReducedMotion}
                 checked={settings.reducedMotion}
                 onChange={(e) => set("reducedMotion", e.target.checked)}
               />

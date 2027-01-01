@@ -93,6 +93,13 @@ export interface Copy {
   showFloatingVoiceOrb: string;
   accessibilityHighContrast: string;
   accessibilityThemeMode: string;
+  testMic: string;
+  testingMic: string;
+  settingsMicMeter: string;
+  defaultMode: string;
+  accessibilityDensity: string;
+  accessibilityTextScale: string;
+  accessibilityReducedMotion: string;
 }
 
 const en: Copy = {
@@ -188,6 +195,13 @@ const en: Copy = {
   showFloatingVoiceOrb: "Show floating voice orb",
   accessibilityHighContrast: "Accessibility high contrast",
   accessibilityThemeMode: "Accessibility theme mode",
+  testMic: "Test mic",
+  testingMic: "Testing…",
+  settingsMicMeter: "Settings mic meter",
+  defaultMode: "Default mode",
+  accessibilityDensity: "Accessibility density",
+  accessibilityTextScale: "Accessibility text scale",
+  accessibilityReducedMotion: "Accessibility reduced motion",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -284,6 +298,13 @@ const enXA: Copy = {
   showFloatingVoiceOrb: "[Shöw flòàtîng vöîcè örb]",
   accessibilityHighContrast: "[Àccèssîbîlîtý hîgh còntràst]",
   accessibilityThemeMode: "[Àccèssîbîlîtý thèmè mödè]",
+  testMic: "[Tèst mîc înpüt]",
+  testingMic: "[Tèstîng mîc înpüt…]",
+  settingsMicMeter: "[Sèttîngs mîc mètèr]",
+  defaultMode: "[Dèfàült mödè]",
+  accessibilityDensity: "[Àccèssîbîlîtý dènsîtý]",
+  accessibilityTextScale: "[Àccèssîbîlîtý tèxt scàlè]",
+  accessibilityReducedMotion: "[Àccèssîbîlîtý rèdücèd mötîön]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -380,6 +401,13 @@ const arXA: Copy = {
   showFloatingVoiceOrb: "إظهار كرة الصوت العائمة",
   accessibilityHighContrast: "تباين إمكانية الوصول العالي",
   accessibilityThemeMode: "وضع سمة إمكانية الوصول",
+  testMic: "اختبار الميكروفون",
+  testingMic: "جارٍ الاختبار…",
+  settingsMicMeter: "مقياس ميكروفون الإعدادات",
+  defaultMode: "الوضع الافتراضي",
+  accessibilityDensity: "كثافة إمكانية الوصول",
+  accessibilityTextScale: "مقياس نص إمكانية الوصول",
+  accessibilityReducedMotion: "تقليل حركة إمكانية الوصول",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

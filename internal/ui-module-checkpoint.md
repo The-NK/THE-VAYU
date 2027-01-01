@@ -3,7 +3,7 @@
 Agent A worker for premium floating UI and accessibility.
 Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
-Inspected head: `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11`
+Inspected head: `7f9e2caf21647c924b1e946066fb3740597125ec`
 
 ## Already completed (do not redo)
 
@@ -24,25 +24,26 @@ Inspected head: `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11`
 - U1: settings headings and primary navigation labels follow the display catalog
 - U2: test-used settings field labels, header status, Single-owner session, and Go to Assistant follow the display catalog
 - U3: High contrast, RTL layout, Output device, TTS voice, Playback speed, Local TTS voice, and the remaining command-palette Go to labels follow the display catalog
+- U4: Default agent mode, Microphone test, Show floating voice orb, Accessibility high contrast, and Accessibility theme mode follow the display catalog
 
 ## This package
 
-U4: move Default agent mode, Microphone test, Show floating voice orb, and the accessibility-section aria-labels Accessibility high contrast and Accessibility theme mode into the display catalog. English labels stay the same.
+U5: move Test mic, Testing…, Settings mic meter, Default mode, Accessibility density, Accessibility text scale, and Accessibility reduced motion into the display catalog. English labels stay the same.
 
 ## Product change
 
-- `desktop/src/i18n.ts` now holds Default agent mode, Microphone test, Show floating voice orb, Accessibility high contrast, and Accessibility theme mode.
-- English catalog values stay `Default agent mode`, `Microphone test`, `Show floating voice orb`, `Accessibility high contrast`, and `Accessibility theme mode`.
-- `SettingsCenter` uses those catalog values for the named visible labels and the two named accessibility-section aria-labels.
+- `desktop/src/i18n.ts` now holds Test mic, Testing…, Settings mic meter, Default mode, Accessibility density, Accessibility text scale, and Accessibility reduced motion.
+- English catalog values stay `Test mic`, `Testing…`, `Settings mic meter`, `Default mode`, `Accessibility density`, `Accessibility text scale`, and `Accessibility reduced motion`.
+- `SettingsCenter` uses those catalog values for the named button text and accessible names.
 - en-XA and ar-XA catalog text were added. `ar-XA` strings are layout-test catalog text, not verified translations.
 - No current test queries those accessible names, so `session_state.mjs` and `diamond_e2e.mjs` were left unchanged.
 - Diamond was not run in this pass.
 
 ## Inspection
 
-Inspected head `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11`.
+Inspected head `7f9e2caf21647c924b1e946066fb3740597125ec`.
 
-- Default agent mode, Microphone test, Show floating voice orb, Accessibility high contrast, and Accessibility theme mode were still hardcoded English.
+- Test mic, Testing…, Settings mic meter, Default mode, Accessibility density, Accessibility text scale, and Accessibility reduced motion were still hardcoded English.
 - No current desktop test queries those accessible names.
 - No genuine keyboard, contrast, motion, scale, or narrow-layout defect was confirmed in this pass, so no layout repair was made.
 - Native orb chrome was not edited. No native-window observation is claimed.
@@ -59,10 +60,9 @@ Inspected head `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11`.
 
 Still English, and not moved in this pass:
 
-- Settings help text, option names, pairing and diagnostics body copy, and field labels outside this package, including Default mode, Show floating orb, Test mic, and Settings mic meter
-- Other accessibility-section aria-labels: Accessibility density, Accessibility text scale, and Accessibility reduced motion
+- Settings help text, option names, pairing and diagnostics body copy, and field labels outside this package, including Show floating orb, Revisit onboarding, and Test playback
 - Other command-palette labels such as Switch to Ask mode and Start new topic
-- Pairing placeholder, Connecting…, and onboarding copy
+- Pairing placeholder, Connecting…, and onboarding copy, including Test microphone
 - Task card actions other than Approve plan
 - Native orb chrome: Speak, Finish, Stop, Collapse, Open Vayu, Mic on
 - In-page orb panel labels and state labels other than the catalogued Listening and Speaking phases
