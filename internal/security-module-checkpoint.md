@@ -51,8 +51,8 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 ## Commits
 
 - Recovery head `b5dbb054722881db5c6ea36ec81102dad7ba301d`.
-- This turn adds `security_client.mjs` coverage only. No product files changed.
+- `6a01e7e2547bd604f4e99aebb77ad69e403ebd41` — Cover owner add, rotate, reauth, and stream after sign-out and a newer sign-in.
 
 ## Resume action
 
-Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at recovery head `b5dbb054722881db5c6ea36ec81102dad7ba301d` plus this coverage commit. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Run `node desktop/security_native.mjs` with Edge only if product code changes and port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
+Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at coverage commit `6a01e7e2547bd604f4e99aebb77ad69e403ebd41`, from recovery head `b5dbb054722881db5c6ea36ec81102dad7ba301d`. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Run `node desktop/security_native.mjs` with Edge only if product code changes and port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
