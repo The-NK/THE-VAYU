@@ -1459,11 +1459,19 @@ Tested source SHA: 3da3f103979b713225133ba3872b4c9ae20716fb. Verification: ruff 
 
 BX-075 stays open for a native IPC denial test. BX-078 still needs the Agent A action preview. BX-097 stays open for an offline native app launch. BX-102 still needs a speech-buffer clear. BX-067 and BX-109 stay open until authorized live search. BX-092 still needs an authorized NVIDIA key. BX-116 and BX-117 still need visual page review. Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 170
+
+A shared project quota cooled the peer model and left the other project available. The workbook kept the sum formula and rejected a command-like amount without writing a file. A video request created no rendered media. A Kolkata reminder stored the UTC instant, a repeated create stayed at one reminder, and cancel marked it cancelled. A routine was listed and paused for the owner and stayed hidden from the other account. Restart recovered the waiting message task and sent nothing. A deleted note stayed gone after a bad restore and returned only on an authorized backup restore. Audit and diagnostics omitted the stored credential. A completed note command left an audit receipt. A corrupt checkpoint refused pairing and left the corrupt bytes unchanged.
+
+Tested source SHA: 6c77cd033308198d31d2be2556031bf1a1a43fe6. Verification: ruff clean; pytest **883 passed**; contract check 1125/1125 and 280/280. Pytest digest `d01b60ff55499811e038da1484dba019ec95df6b8175f0dbef9f3be31779721b`. Evidence class INTEGRATION. An earlier full run skipped one live Wikipedia check, and that skip was not counted. The recorded rerun passed with 0 skipped. Ledger after this wave: NOT_RUN 1074, IMPLEMENTED_NOT_VERIFIED 1273, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+BX-096 stays open until an authorized live provider key is available. BX-118 still needs recalculation in a compatible spreadsheet. BX-141 stays open for a partial-failure interrupt. BX-144 stays open for a release secret scan. BX-075, BX-097, and BX-102 stay open as previously recorded. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `3da3f103979b713225133ba3872b4c9ae20716fb`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `6c77cd033308198d31d2be2556031bf1a1a43fe6`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
