@@ -12,7 +12,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 - Routines/memory failed-read product commit: `912bea6153fd0294a847c9259a972bedecfd7bfd`
 - Audit/security failed-read product commit: `324f8dccec6f2a820bc1ec9539cea974160186a3`
 - A1 revoked-session action product commit: `ff73317` (integrated from worker `6019a1c`)
-- A2 confirmation/plan failed-reply product commit: pending local commit on this slice
+- A2 confirmation/plan failed-reply product commit: `982f8352bb1d567af6ec747f4272b1e8ca51843b`
 - Follow-ownership product commit: `6dd2f47b9bfa2ada0c71e2f5db325f18e506dcae`
 - A9 product commit: `63430fe3e062e0c7ca53ac91071fa8b3fd3b4059`
 - Ownership: `android/**` plus this checkpoint
@@ -50,7 +50,7 @@ Release stays **NOT READY**. This file is the Agent A Android overlay-lifecycle 
 | P1 | A15 | R139.05 | A failed `GET /routines` or `GET /memory` returned `[]` and `refreshDashboard()` wrote that empty list, clearing routines or memory already shown. | Fixed in `912bea6`. A failed read keeps the previously loaded list. |
 | P1 | A16 | R139.05 | A failed `GET /audit` returned `[]` and a failed `GET /security/status` returned `SecurityDashboardUi()`. `refreshAuditAndSecurity()` wrote those values, clearing audit entries or security status already shown. | Fixed in `324f8dc`. A failed read keeps the previously shown audit entries and security status. A successful empty audit read may still clear the list. |
 | P1 | A17 | R35.07, R35.09, R139.05 | A 401 during a Safety permission toggle, memory wipe, task check, window choice, undo, plan execute, confirmation, cancel, or audit reverse cleared the repository token and left the UI paired. | Fixed in A1 (`ff73317`). Those 401s sign out, keep the typed draft, and do not invent completion. |
-| P1 | A18 | R139.05 | On `f528890`, a failed confirmation or plan-execute reply replaced the shown card with a blank `UNCERTAIN` stub, clearing the summary, user input, and confirmation prompt already shown. | Fixed this slice. The shown card stays, marked unverified so the PC can be checked. A failed reply does not invent completion. |
+| P1 | A18 | R139.05 | On `f528890`, a failed confirmation or plan-execute reply replaced the shown card with a blank `UNCERTAIN` stub, clearing the summary, user input, and confirmation prompt already shown. | Fixed in `982f835`. The shown card stays, marked unverified so the PC can be checked. A failed reply does not invent completion. |
 | P1 | A4 | R10.06, EXEC-176 | Overlay placement ignored density, insets, IME, rotation, and drag. | Fixed in `6d0e012` in code. Drag/rotation still need a device. |
 | P1 | A5 | R139.03, R139.04 | Show/Stop used background-unsafe `startService`. | Fixed in `6d0e012`. Device observation remains open. |
 | P1 | A6 | R10.02, R139.01 | Overlay grant jumped to system settings with no in-context explanation. | Fixed in `6b29577`. Dialog appearance needs a device. |
