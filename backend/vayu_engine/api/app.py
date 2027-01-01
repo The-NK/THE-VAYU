@@ -181,6 +181,13 @@ class ProviderRetryRequest(Input):
     require_vision: StrictBool = False
 
 
+class ProviderNetworkFaultRequest(Input):
+    fault: str = Field(pattern="^(dns|tls|disconnect|slow)$")
+    expression: str = Field(default="2 + 2", min_length=1, max_length=80)
+    task_id: str = Field(min_length=1, max_length=80)
+    partial: str = Field(default="partial answer", min_length=1, max_length=200)
+
+
 def reminder_utc(value: str, timezone: str) -> str:
     try:
         return convert_reminder_utc(value, timezone)
@@ -4274,6 +4281,34 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.get("/tasks/queue")
     def bounded_task_queue() -> dict[str, Any]:
         return app.state.task_queue.status()
+
+    @app.post("/providers/network-fault")
+    def providers_network_fault(req: ProviderNetworkFaultRequest, request: Request) -> dict[str, Any]:
+        account = req_account(request)
+        existing = runtime.orchestrator.tasks.get(req.task_id)
+        if existing is None or existing.account_id != account:
+            raise HTTPException(404, "task_not_found")
+        runtime.providers.begin_response_stage(
+            req.task_id, req.partial, account_id=account
+        )
+        try:
+            fault = runtime.providers.simulate_network_fault(
+                fault=req.fault,
+                expression=req.expression,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        closed = runtime.providers.close_response_stage(req.task_id, account_id=account)
+        recovered = runtime.providers.recover_response_stage(req.task_id, account_id=account)
+        again = runtime.providers.recover_response_stage(req.task_id, account_id=account)
+        return {
+            **fault,
+            "task_id": req.task_id,
+            "stage": closed.get("stage"),
+            "recovered_partial": recovered.get("partial"),
+            "recovery_applied": recovered.get("applied"),
+            "duplicate_side_effect": again.get("duplicate_side_effect"),
+        }
 
     @app.post("/providers/retry")
     def providers_retry(req: ProviderRetryRequest) -> dict[str, Any]:

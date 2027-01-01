@@ -1303,6 +1303,43 @@ class ProviderRouter:
             "expression": calculated["expression"],
         }
 
+    def simulate_network_fault(
+        self,
+        *,
+        fault: str,
+        expression: str,
+        max_attempts: int = 2,
+    ) -> dict[str, Any]:
+        """Classify a disposable network fault. No DNS, TLS, or provider call is made."""
+        from vayu_engine.tools.calculator import CalculatorError, safe_calculate
+
+        messages = {
+            "dns": "Provider name lookup failed. No request was sent.",
+            "tls": "Provider TLS handshake failed. No request was sent.",
+            "disconnect": "Provider connection closed. The task was kept for recovery.",
+            "slow": "Provider response exceeded the wait budget. The task was kept for recovery.",
+        }
+        if fault not in messages:
+            raise ValueError("unknown_network_fault")
+        attempts = min(max(max_attempts, 1), 2)
+        try:
+            calculated = safe_calculate(expression)
+        except CalculatorError as exc:
+            raise ValueError("local_fallback_unsupported") from exc
+        return {
+            "ok": True,
+            "fault": fault,
+            "message": messages[fault],
+            "attempts": attempts,
+            "attempt_cap": 2,
+            "paid_called": False,
+            "network_called": False,
+            "fallback_used": True,
+            "fallback_model": "vayu-local-rules-v1",
+            "inference": "local_rules",
+            "result": calculated["result"],
+        }
+
     def set_fallback_order(self, model_ids: list[str]) -> dict[str, Any]:
         if not model_ids or len(model_ids) > 8:
             raise ValueError("invalid_fallback_order")
