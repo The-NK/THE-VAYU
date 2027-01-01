@@ -3,38 +3,35 @@
 Release stays **NOT READY**. This file is the Agent A voice, speech, and cancellation backlog for `cursor/voice-speech-cancel-be14`. It does not change historical ledgers, `docs/ax-current.csv`, or `docs/parallel/native-ledger.csv`. No ledger row is marked verified.
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
-- Inspected head: `7f9e2caf21647c924b1e946066fb3740597125ec`
+- Inspected head: `1ccbe2dbd6cbdf7215c13d19cb7d310327a384b3`
 - Agent B head read: `4327e26`. This continuation did not edit Agent B or backend research code.
 - Wake stays off
 - Microphone evidence: none on this VM. Stand-in Edge recognition and stubbed engine uploads are not microphone evidence. File transcription is not microphone evidence.
 
-## Inspection on `7f9e2ca`
+## Inspection on `1ccbe2d`
 
-Package V4 localized the ResearchPanel labels and the stop and unavailable notices that stayed English after the display locale changed.
+Package V5 localized the remaining ResearchPanel notices that stayed English after the display locale changed:
 
-Owned file changed:
+- `Research query failed.`
+- `Could not re-synthesize.`
+- `URL fetch blocked or failed.`
+- `Re-synthesized answer (revision N).`
 
-- `desktop/src/components/ResearchPanel.tsx`
+Those strings live in `desktop/src/components/ResearchPanel.tsx`.
 
-English strings queried by current voice gates stay the same: `Research query`, `Cancel`, `Read URL`, `Search`, and `Stopped waiting. A late result will be ignored.`
+English research labels used by the voice gates stay the same: `Research query`, `Cancel`, `Read URL`, `Search`, and `Stopped waiting. A late result will be ignored.`
 
 ## Product change
 
-- ResearchPanel labels now follow the display locale. English labels stay the same.
-- The stop notice and the unavailable notice follow the display locale. English still reads `Stopped waiting. A late result will be ignored.` and `Search provider unavailable. No fabricated answer generated.`
+- The four remaining research notices now follow the display locale. English text stays the same.
 - `ar-XA` strings are layout-test catalog text, not verified translations.
-- `desktop/voice_gates.mjs` checks that `en-XA` and `ar-XA` change the research query label, and that the `en-XA` stop and unavailable notices follow that locale. English labels return after the locale is restored.
+- `desktop/voice_gates.mjs` checks the English revision notice, then checks the `en-XA` revision notice and the three `en-XA` error fallbacks. English research labels return after the locale is restored.
 - Client abort and late-result ignore stay in place. The panel does not post `/research/{id}/cancel`. Server-side cancel is not claimed.
 - The old fake-voice gate was not restored. Wake stayed off.
 
 ## Left unchanged
 
-These ResearchPanel notices still stay English after a display-locale change. They are error fallbacks, not the stop or unavailable notices:
-
-- `Research query failed.`
-- `Could not re-synthesize.`
-- `URL fetch blocked or failed.`
-- Pairing, origin, and secret-rejection errors from the research request helper
+Pairing, origin, and secret-rejection errors from the research request helper still stay English. Engine error messages are announced as returned, after redaction.
 
 ## Agent B dependency
 
@@ -51,7 +48,7 @@ Runner: Windows Server 2022 VM, Edge at `C:\Program Files (x86)\Microsoft\Edge\A
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | passed |
-| `node voice_gates.mjs` with Edge | 54 passed |
+| `node voice_gates.mjs` with Edge | 55 passed |
 
 Stand-in cases filled drafts only. They did not use a microphone. The playback Stop case used Edge local voices and did not start audio.
 
@@ -61,7 +58,7 @@ Stand-in cases filled drafts only. They did not use a microphone. The playback S
 2. Spoken English, Hindi, Telugu, and Hinglish dictation is unverified until a physical microphone run exists. Do not treat stand-in or file transcription as that evidence.
 3. Server-side research cancel remains blocked because `/research/query` still returns the id only when the request finishes, and the desktop client has no in-flight id.
 4. The command-surface accessible name `Speech language` stays English. `App.tsx` was not edited.
-5. ResearchPanel error fallbacks other than the stop and unavailable notices stay English.
+5. Research request helper errors for pairing, origin, and secrets stay English.
 6. AT-306 remains unverified. This continuation does not claim a Tauri hide observation.
 7. Release stays **NOT READY**.
 

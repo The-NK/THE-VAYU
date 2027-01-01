@@ -73,6 +73,10 @@ type ResearchCopy = {
   source: string;
   stopNotice: string;
   unavailableNotice: string;
+  queryFailed: string;
+  resynthesizeFailed: string;
+  urlFailed: string;
+  revisionNotice: string;
 };
 
 const RESEARCH_EN: ResearchCopy = {
@@ -127,6 +131,10 @@ const RESEARCH_EN: ResearchCopy = {
   source: "Source",
   stopNotice: "Stopped waiting. A late result will be ignored.",
   unavailableNotice: "Search provider unavailable. No fabricated answer generated.",
+  queryFailed: "Research query failed.",
+  resynthesizeFailed: "Could not re-synthesize.",
+  urlFailed: "URL fetch blocked or failed.",
+  revisionNotice: "Re-synthesized answer (revision {revision}).",
 };
 
 const RESEARCH_COPY: Record<string, ResearchCopy> = {
@@ -183,6 +191,10 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     source: "[Söürcè]",
     stopNotice: "[Stöppèd wàîtîng. À làtè rèsült wîll bè îgnörèd.]",
     unavailableNotice: "[Sèàrch prövîdèr ünàvàîlàblè. Nö fàbrîcàtèd ànswèr gènèràtèd.]",
+    queryFailed: "[Rèsèàrch qüèrý fàîlèd.]",
+    resynthesizeFailed: "[Cöüld nöt rè-sýnthèsîzè.]",
+    urlFailed: "[URL fètch blöckèd ör fàîlèd.]",
+    revisionNotice: "[Rè-sýnthèsîzèd ànswèr (rèvîsîön {revision}).]",
   },
   // Layout-test catalog text, not a verified translation.
   "ar-XA": {
@@ -237,11 +249,19 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     source: "المصدر",
     stopNotice: "توقف الانتظار. سيتم تجاهل النتيجة المتأخرة.",
     unavailableNotice: "مزود البحث غير متاح. لم يتم إنشاء إجابة مختلقة.",
+    queryFailed: "فشل استعلام البحث.",
+    resynthesizeFailed: "تعذرت إعادة الصياغة.",
+    urlFailed: "تم حظر جلب الرابط أو فشل.",
+    revisionNotice: "أُعيدت صياغة الإجابة (مراجعة {revision}).",
   },
 };
 
 function researchCopy() {
   return RESEARCH_COPY[displayLocale()] || RESEARCH_EN;
+}
+
+function revisionNotice(revision: number) {
+  return researchCopy().revisionNotice.replace("{revision}", String(revision));
 }
 
 const FILTER_KEY = "vayu.research.filters.v1";
@@ -472,7 +492,7 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
       }
     } catch (err) {
       if (gen !== searchGen.current || abort.signal.aborted || isAbort(err)) return;
-      onNotice(err instanceof Error ? err.message : "Research query failed.");
+      onNotice(err instanceof Error ? err.message : researchCopy().queryFailed);
     } finally {
       if (gen === searchGen.current) {
         searchAbort.current = null;
@@ -500,10 +520,10 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
       setResult(updated);
       setPinnedIds(updated.pinned_source_ids || nextPinned);
       setExcludedIds(updated.excluded_source_ids || nextExcluded);
-      onNotice(`Re-synthesized answer (revision ${updated.revision_id || 2}).`);
+      onNotice(revisionNotice(updated.revision_id || 2));
     } catch (err) {
       if (gen !== synthGen.current || abort.signal.aborted || isAbort(err)) return;
-      onNotice(err instanceof Error ? err.message : "Could not re-synthesize.");
+      onNotice(err instanceof Error ? err.message : researchCopy().resynthesizeFailed);
     } finally {
       if (gen === synthGen.current) synthAbort.current = null;
     }
@@ -524,7 +544,7 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
       setFetchedDoc(doc);
     } catch (err) {
       if (gen !== fetchGen.current || abort.signal.aborted || isAbort(err)) return;
-      onNotice(err instanceof Error ? err.message : "URL fetch blocked or failed.");
+      onNotice(err instanceof Error ? err.message : researchCopy().urlFailed);
     } finally {
       if (gen === fetchGen.current) {
         fetchAbort.current = null;

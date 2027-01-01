@@ -1568,6 +1568,70 @@ try {
   }
 
   {
+    const extra = { researchAnswer: "locale research answer", cancelPosts: 0 };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").fill("revision query");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByText("locale research answer").waitFor();
+    await page.getByRole("button", { name: "Re-synthesize" }).click();
+    await page.getByRole("alert").waitFor();
+    assert.equal(
+      await page.getByRole("alert").innerText(),
+      "Re-synthesized answer (revision 2).",
+    );
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByLabel("Display language").selectOption("en-XA");
+    await page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
+    await page.getByRole("button", { name: "[Rèsèàrch (wèb)]", exact: true }).click();
+    await page.getByLabel("[Rèsèàrch qüèrý]").fill("locale revision query");
+    await page.getByRole("button", { name: "[Sèàrch nöw]", exact: true }).click();
+    await page.getByText("locale research answer").waitFor();
+    await page.getByRole("button", { name: "[Rè-sýnthèsîzè]", exact: true }).click();
+    await page.getByRole("alert").filter({
+      hasText: "[Rè-sýnthèsîzèd ànswèr (rèvîsîön 2).]",
+    }).waitFor();
+    await page.evaluate(() => {
+      const original = window.fetch.bind(window);
+      window.__restoreFetch = () => {
+        window.fetch = original;
+      };
+      window.fetch = async (input, init) => {
+        const url = String(input);
+        if (
+          url.includes("/research/query") ||
+          url.includes("/research/fetch-url") ||
+          url.includes("/sources")
+        )
+          throw "research notice fallback";
+        return original(input, init);
+      };
+    });
+    await page.getByLabel("[Rèsèàrch qüèrý]").fill("failed locale query");
+    await page.getByRole("button", { name: "[Sèàrch nöw]", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "[Rèsèàrch qüèrý fàîlèd.]" }).waitFor();
+    await page.getByLabel("[Püblîc HTTPS URL]").fill("https://docs.python.org/3/");
+    await page.getByRole("button", { name: "[Rèàd URL nöw]", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "[URL fètch blöckèd ör fàîlèd.]" }).waitFor();
+    await page.getByRole("button", { name: "[Rè-sýnthèsîzè]", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "[Cöüld nöt rè-sýnthèsîzè.]" }).waitFor();
+    await page.evaluate(() => window.__restoreFetch());
+    await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+    await page.getByLabel("[Dîsplày làngüàgè]").selectOption("en");
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    await page.getByLabel("Research query").waitFor();
+    assert.equal(extra.cancelPosts, 0);
+    passed.push("display locale changes remaining research error notices");
+    await page.close();
+  }
+
+  {
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on("dialog", (d) => d.accept());
