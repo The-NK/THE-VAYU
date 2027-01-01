@@ -1531,11 +1531,19 @@ Tested source SHA: 99fbdf41acf54281b304892c0a5fcabda754261c. Verification: ruff 
 
 CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-042 stays open until authorized live search can return independent domains. CE-061 stays open because the PDF exporter does not embed an image. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 179
+
+A fixture research answer kept its claims inside the retrieved excerpts. The claim table used only those fixture URLs, the answer said the page was not opened, and a snippet-only answer stayed non-definitive. A proposed number that was absent from the sources was not asserted.
+
+Tested source SHA: f1a2f5675c6863695bb3cc4601ce88bbfd9482df. Verification: ruff clean; pytest **947 passed**; contract check 1125/1125 and 280/280. Pytest digest `4955f7c7dc47e1f658c8794c91ae248d0c6ca799cee5b5ffaab002a1d4a17050`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1008, IMPLEMENTED_NOT_VERIFIED 1339, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-043 and CE-048 stay open because the fixture answers said the page was not opened. CE-077 stays open because coding execution is not enabled and no isolated runner is present. CE-061 stays open because the PDF exporter does not embed an image. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `99fbdf41acf54281b304892c0a5fcabda754261c`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `f1a2f5675c6863695bb3cc4601ce88bbfd9482df`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
