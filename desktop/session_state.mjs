@@ -2058,6 +2058,132 @@ const cases = {
     await t.context.close();
   },
 
+  async "appearance modes follow theme, scale, motion, and contrast"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    const sections = t.page.getByRole("navigation", { name: "Settings sections" });
+    await sections.getByRole("button", { name: "Appearance", exact: true }).click();
+    const theme = t.page.getByLabel("Theme mode", { exact: true });
+    assert.deepEqual(await theme.locator("option").evaluateAll((nodes) => nodes.map((node) => node.value)), ["system", "light", "dark"]);
+    await theme.selectOption("light");
+    assert.equal(await t.page.locator(".shell").getAttribute("data-dark"), "false");
+    await theme.selectOption("dark");
+    assert.equal(await t.page.locator(".shell").getAttribute("data-dark"), "true");
+    await theme.selectOption("system");
+    await t.page.emulateMedia({ colorScheme: "dark" });
+    await t.page.waitForFunction(() => document.querySelector(".shell")?.getAttribute("data-dark") === "true");
+    await t.page.emulateMedia({ colorScheme: "light" });
+    await t.page.waitForFunction(() => document.querySelector(".shell")?.getAttribute("data-dark") === "false");
+    await theme.selectOption("dark");
+    await t.page.emulateMedia({ colorScheme: "light" });
+    await t.page.waitForTimeout(100);
+    assert.equal(await t.page.locator(".shell").getAttribute("data-dark"), "true");
+    await theme.selectOption("light");
+    await t.page.emulateMedia({ colorScheme: "dark" });
+    await t.page.waitForTimeout(100);
+    assert.equal(await t.page.locator(".shell").getAttribute("data-dark"), "false");
+
+    const baseSize = await t.page.locator("button", { hasText: "Reset appearance only" }).evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("115");
+    const midSize = await t.page.locator("button", { hasText: "Reset appearance only" }).evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("130");
+    const largeSize = await t.page.locator("button", { hasText: "Reset appearance only" }).evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    assert.ok(midSize > baseSize && largeSize > midSize, `${baseSize} ${midSize} ${largeSize}`);
+    await t.page.getByLabel("Density", { exact: true }).selectOption("comfortable");
+    const comfy = await t.page.locator(".settings-panel").evaluate((node) => getComputedStyle(node).paddingTop);
+    await t.page.getByLabel("Density", { exact: true }).selectOption("compact");
+    const compact = await t.page.locator(".settings-panel").evaluate((node) => getComputedStyle(node).paddingTop);
+    assert.ok(parseFloat(compact) < parseFloat(comfy), `${comfy} ${compact}`);
+    await t.page.getByLabel("High contrast", { exact: true }).click();
+    assert.equal(await t.page.locator(".shell").getAttribute("data-contrast"), "high");
+
+    const motion = t.page.getByLabel("Reduced motion", { exact: true });
+    if (await motion.isChecked()) await motion.click();
+    const moving = await t.page.getByRole("button", { name: "Reset appearance only", exact: true }).evaluate((node) => getComputedStyle(node).transitionDuration);
+    await motion.click();
+    assert.equal(await t.page.locator(".shell").getAttribute("data-reduced-motion"), "true");
+    const still = await t.page.getByRole("button", { name: "Reset appearance only", exact: true }).evaluate((node) => getComputedStyle(node).transitionDuration);
+    assert.notEqual(moving, "0s");
+    assert.equal(still, "0s");
+
+    const contrast = async () => t.page.locator(".shell").evaluate((node) => {
+      const parse = (value) => value.match(/\d+/g).slice(0, 3).map(Number);
+      const lum = (rgb) => {
+        const channel = rgb.map((part) => {
+          const scaled = part / 255;
+          return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2];
+      };
+      const style = getComputedStyle(node);
+      const lighter = Math.max(lum(parse(style.color)), lum(parse(style.backgroundColor)));
+      const darker = Math.min(lum(parse(style.color)), lum(parse(style.backgroundColor)));
+      return (lighter + 0.05) / (darker + 0.05);
+    });
+    await t.page.getByLabel("High contrast", { exact: true }).click();
+    await theme.selectOption("light");
+    assert.ok(await contrast() >= 4.5, `light ${await contrast()}`);
+    await theme.selectOption("dark");
+    assert.ok(await contrast() >= 4.5, `dark ${await contrast()}`);
+    await t.page.getByLabel("High contrast", { exact: true }).click();
+    assert.ok(await contrast() >= 4.5, `high ${await contrast()}`);
+    assert.equal(await t.page.locator(".settings-panel input[type=color]").count(), 0);
+
+    const focusRing = async () => {
+      await t.page.getByLabel("Theme mode", { exact: true }).focus();
+      for (let i = 0; i < 12; i++) {
+        await t.page.keyboard.press("Tab");
+        const ring = await t.page.evaluate(() => {
+          const node = document.activeElement;
+          if (!(node instanceof HTMLElement) || node.textContent?.trim() !== "Reset appearance only") return "";
+          const style = getComputedStyle(node);
+          return `${style.outlineStyle} ${style.outlineWidth}`;
+        });
+        if (ring) return ring;
+      }
+      return "";
+    };
+    await theme.selectOption("dark");
+    assert.match(await focusRing(), /solid 3px/);
+    const darkSelected = await sections.getByRole("button", { name: "Appearance", exact: true }).evaluate((node) => getComputedStyle(node).backgroundColor);
+    const darkIdle = await sections.getByRole("button", { name: "General", exact: true }).evaluate((node) => getComputedStyle(node).backgroundColor);
+    assert.notEqual(darkSelected, darkIdle);
+    await theme.selectOption("light");
+    assert.match(await focusRing(), /solid 3px/);
+    const lightSelected = await sections.getByRole("button", { name: "Appearance", exact: true }).evaluate((node) => getComputedStyle(node).backgroundColor);
+    const lightIdle = await sections.getByRole("button", { name: "General", exact: true }).evaluate((node) => getComputedStyle(node).backgroundColor);
+    assert.notEqual(lightSelected, lightIdle);
+
+    await theme.selectOption("dark");
+    await t.page.getByLabel("Density", { exact: true }).selectOption("compact");
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("130");
+    await t.page.reload();
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Theme mode", { exact: true }).inputValue(), "dark");
+    assert.equal(await t.page.getByLabel("Density", { exact: true }).inputValue(), "compact");
+    assert.equal(await t.page.getByLabel("Text scale", { exact: true }).inputValue(), "130");
+    const stored = await t.page.evaluate(() => localStorage.getItem("vayu.settings.v1") || "");
+    assert.match(stored, /"theme":"dark"/);
+    assert.match(stored, /"textScale":130/);
+
+    for (const name of ["Assistant", "Inspector", "Activity", "Memory", "Permissions", "Settings"]) {
+      await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name, exact: true }).click();
+      const overflow = await t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(overflow <= 1, `${name} overflow ${overflow}`);
+      const clipped = await t.page.locator("main button, main h1, main h2").evaluateAll((nodes) => nodes.filter((node) => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflow !== "visible").map((node) => node.textContent.trim()).slice(0, 5));
+      assert.deepEqual(clipped, [], `${name} ${clipped.join(" | ")}`);
+    }
+    for (const name of ["General", "Voice", "Appearance", "Floating assistant", "AI", "Tools & devices", "Privacy", "Accessibility", "About"]) {
+      await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name, exact: true }).click();
+      const overflow = await t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(overflow <= 1, `${name} overflow ${overflow}`);
+    }
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
