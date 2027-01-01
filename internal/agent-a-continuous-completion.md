@@ -266,6 +266,10 @@ Docs `9a78bd4bb0d590d154c3514dc9618bb5c3e90192` record install, uninstall, and p
 
 Cargo GNU: 64 passed, 38 ignored. Android unit tests: 168/0/1. R49.03 moved to `IMPLEMENTED_NOT_VERIFIED`. R49.01 stays `NOT_RUN` because no frontend lint command exists. Agent A: 1140 `NOT_RUN`, 238 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Frontend lint
+
+Product `bc4dd0d69e5b43b9624475e8baffdc16f7477b11` adds `npm run lint`. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Typecheck, production build, session-state 91, and security-client 45 passed. R49.01 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1139 `NOT_RUN`, 239 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`. Remote GitHub Actions were not triggered.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
