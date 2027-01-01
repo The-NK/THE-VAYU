@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Docs head `9a78bd4bb0d590d154c3514dc9618bb5c3e90192`. The quick start now covers install, uninstall, and permissions. R33.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R33.08 stays `NOT_RUN` because this branch's native window was not launched. Agent A now has 1141 `NOT_RUN`, 237 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Docs head `9a78bd4bb0d590d154c3514dc9618bb5c3e90192`. The quick start now covers install, uninstall, and permissions. R33.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R33.08 stays `NOT_RUN` because this branch's native window was not launched. Cargo GNU and Android unit tests were rerun. R49.03 moved to `IMPLEMENTED_NOT_VERIFIED`. R49.01 stays `NOT_RUN` because no frontend lint command exists. Agent A now has 1140 `NOT_RUN`, 238 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 
