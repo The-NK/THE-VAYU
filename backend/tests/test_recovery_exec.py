@@ -119,7 +119,9 @@ def test_exec261_flipped_backup_byte_fails_before_mutation(tmp_path, monkeypatch
     _seed(client, owner)
     backup = client.post("/state/backup", headers=owner).json()
     blob = backup["backup_blob"]
-    flipped = blob[:-2] + ("A" if blob[-2] != "A" else "B") + blob[-1]
+    index = max(10, len(blob) // 2)
+    flipped = blob[:index] + ("A" if blob[index] != "A" else "B") + blob[index + 1 :]
+    assert flipped != blob
     rejected = client.post(
         "/state/restore",
         headers=owner,

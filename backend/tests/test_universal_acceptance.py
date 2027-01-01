@@ -796,7 +796,13 @@ def test_at203_attachment_parser_stays_local(tmp_path, monkeypatch):
         json={
             "filename": "photo.png",
             "content_type": "image/png",
-            "content_base64": base64.b64encode(b"\x89PNG\r\n\x1a\nSENTINEL-IMG").decode("ascii"),
+            "content_base64": base64.b64encode(
+                b"\x89PNG\r\n\x1a\n"
+                b"\x00\x00\x00\rIHDR"
+                b"\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00"
+                b"\x90wS\xde"
+                b"SENTINEL-IMG"
+            ).decode("ascii"),
             "task_id": "task_image",
         },
     ).json()

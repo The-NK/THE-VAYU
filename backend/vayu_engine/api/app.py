@@ -3096,6 +3096,20 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "rendered_media_created": False,
             "media_tools_used": False,
             "media_status": "blocked" if media_blocked else "not_requested",
+            "limitation": (
+                "Video frame analysis is not implemented."
+                if req.media_kind == "video"
+                else "Image generation is not implemented."
+                if req.media_kind == "image"
+                else ""
+            ),
+            "next_step": (
+                "Attach a still image or a text transcript instead of requesting video frames."
+                if req.media_kind == "video"
+                else "Use a text description. No image provider was called."
+                if req.media_kind == "image"
+                else ""
+            ),
             "draft_preserved": True,
             "draft": draft,
             "download_available": False,

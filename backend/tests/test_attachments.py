@@ -145,7 +145,12 @@ def test_pdf_image_and_audio_do_not_invent_content(clients):
         owner,
         filename="photo.png",
         content_type="image/png",
-        content_base64=base64.b64encode(b"\x89PNG\r\n\x1a\nnot-a-real-scan").decode("ascii"),
+        content_base64=base64.b64encode(
+            b"\x89PNG\r\n\x1a\n"
+            b"\x00\x00\x00\rIHDR"
+            b"\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00"
+            b"\x90wS\xde"
+        ).decode("ascii"),
         task_id="task_image",
     ).json()
     assert image["extracted_text"] == ""

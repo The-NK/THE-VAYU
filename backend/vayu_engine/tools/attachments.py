@@ -78,9 +78,23 @@ def parse_attachment(
         "visual_inference": "not_run",
         "model_inferred_details": None,
     }
+    if kind.startswith("video/"):
+        return {
+            **base,
+            "supported": False,
+            "modality": "video",
+            "extracted_text": "",
+            "pages": [],
+            "limitation": "Frame analysis is not implemented for video attachments.",
+            "next_step": "Attach a still image or a text transcript instead of requesting video frames.",
+            "missing_content": "Video frames were not analyzed.",
+            "read_note": "No video provider was called.",
+        }
     if kind.startswith(IMAGE_PREFIX):
         dimensions = _image_dimensions(raw)
-        if dimensions and (dimensions[0] > MAX_IMAGE_DIMENSION or dimensions[1] > MAX_IMAGE_DIMENSION):
+        if dimensions is None:
+            raise AttachmentError("image_decode_failed", 422)
+        if dimensions[0] > MAX_IMAGE_DIMENSION or dimensions[1] > MAX_IMAGE_DIMENSION:
             raise AttachmentError("image_dimension_limit_exceeded", 413)
         return {
             **base,
@@ -212,6 +226,20 @@ def summarize_attachment(item: dict[str, Any]) -> dict[str, Any]:
     """Summarize parsed attachment text and name every unreadable page."""
     missing = [int(page) for page in (item.get("unreadable_pages") or [])]
     text = str(item.get("extracted_text") or "").strip()
+    if item.get("modality") == "video":
+        return {
+            "attachment_id": item.get("attachment_id"),
+            "filename": item.get("filename"),
+            "summary": item.get("limitation") or "Frame analysis is not implemented for video attachments.",
+            "extracted_text": "",
+            "unreadable_pages": [],
+            "missing_content": item.get("missing_content"),
+            "limitation": item.get("limitation"),
+            "next_step": item.get("next_step"),
+            "fabricated_page_summary": False,
+            "provider_sent": False,
+            "complete": False,
+        }
     if missing and not text:
         summary = (
             "No readable page text was extracted. "
