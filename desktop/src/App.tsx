@@ -771,26 +771,33 @@ export function App() {
         retry.current = { text, id: crypto.randomUUID() };
       }
       status(requestMode === "plan" ? "Planning" : requestMode === "ask" ? "Thinking" : "Understanding");
-      const result = await stream(
-        text,
-        retry.current.id,
-        controller.signal,
-        status,
-        requestMode,
-      );
-      if (mine !== signIn.current) return;
-      retry.current = { text: "", id: "" };
-      setHistory((old) => answered(old, result.task));
-      measure(
-        result.engine +
-          " ms engine · " +
-          Math.max(0, result.total - result.engine).toFixed(0) +
-          " ms transport & browser",
-      );
-      if (settings.autoSpeak && result.task.summary && !settings.micMuted) {
-        voice.speak(result.task.summary);
+      try {
+        const result = await stream(
+          text,
+          retry.current.id,
+          controller.signal,
+          status,
+          requestMode,
+        );
+        if (mine !== signIn.current) return;
+        retry.current = { text: "", id: "" };
+        setHistory((old) => answered(old, result.task));
+        measure(
+          result.engine +
+            " ms engine · " +
+            Math.max(0, result.total - result.engine).toFixed(0) +
+            " ms transport & browser",
+        );
+        if (settings.autoSpeak && result.task.summary && !settings.micMuted) {
+          voice.speak(result.task.summary);
+        }
+        setInput("");
+      } catch (e) {
+        if (mine === signIn.current && !settings.retainDraftsOnError) {
+          setInput((old) => (old.trim() === text ? "" : old));
+        }
+        throw e;
       }
-      setInput("");
     });
   }
 
@@ -927,6 +934,7 @@ export function App() {
       onClick={() => updateSettings({ ...settings, theme: dark ? "light" : "dark" })}
     >
       {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+      <span>{copy.switchTheme}</span>
     </button>
   );
 
@@ -1047,6 +1055,7 @@ export function App() {
             onClick={() => setPaletteOpen(true)}
           >
             <Command aria-hidden="true" />
+            <span>{copy.openCommandPalette}</span>
           </button>
           <button
             aria-label={copy.toggleFloatingOrb}
@@ -1054,6 +1063,7 @@ export function App() {
             onClick={toggleOrb}
           >
             <Sparkles aria-hidden="true" />
+            <span>{copy.toggleFloatingOrb}</span>
           </button>
           <button
             aria-label={copy.refresh}
@@ -1061,6 +1071,7 @@ export function App() {
             onClick={() => navigate(tab)}
           >
             <RefreshCw aria-hidden="true" />
+            <span>{copy.refresh}</span>
           </button>
           {toggle}
           <button
@@ -1080,6 +1091,7 @@ export function App() {
             }}
           >
             <LogOut aria-hidden="true" />
+            <span>{copy.disconnect}</span>
           </button>
         </header>
 

@@ -1272,6 +1272,28 @@ const cases = {
     await t.context.close();
   },
 
+  async "header actions keep visible labels and drafts follow the storage preference"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    for (const name of ["Open command palette", "Toggle floating orb", "Refresh", "Switch theme", "Disconnect"]) {
+      const button = t.page.getByRole("button", { name, exact: true });
+      await button.waitFor();
+      assert.match(await button.innerText(), new RegExp(name));
+    }
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByLabel("Keep drafts on error").uncheck();
+    await t.page.getByRole("button", { name: "Assistant", exact: true }).click();
+    t.state.streamFail = true;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("secret draft must not stay");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.waitForTimeout(200);
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "");
+    const stored = await t.page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
+    assert.doesNotMatch(stored, /secret draft must not stay/);
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
