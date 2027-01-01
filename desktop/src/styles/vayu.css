@@ -69,7 +69,7 @@ button:active {
 }
 button:disabled {
   cursor: default;
-  opacity: 0.65;
+  color: var(--sub);
 }
 :focus-visible {
   outline: 3px solid var(--accent);
@@ -115,7 +115,7 @@ button.quiet {
   border: 1px solid var(--border);
 }
 button[aria-busy="true"] {
-  opacity: 0.72;
+  color: var(--sub);
 }
 input[aria-invalid="true"],
 textarea[aria-invalid="true"],
@@ -1100,7 +1100,7 @@ h1.page-title {
   color: var(--accent);
 }
 .palette-item:disabled {
-  opacity: 0.55;
+  color: var(--sub);
   cursor: not-allowed;
 }
 

@@ -3770,6 +3770,197 @@ const cases = {
     }
   },
 
+  async "translucent and dark surfaces keep readable contrast"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByText("Paired", { exact: true }).waitFor();
+    const measure = async () => t.page.evaluate(() => {
+      const parse = (value) => {
+        const parts = (value.match(/[\d.]+/g) || []).map(Number);
+        return { r: parts[0] || 0, g: parts[1] || 0, b: parts[2] || 0, a: parts.length > 3 ? parts[3] : 1 };
+      };
+      const over = (fg, bg) => {
+        const a = fg.a + bg.a * (1 - fg.a);
+        if (a <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+        return {
+          r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / a,
+          g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / a,
+          b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / a,
+          a,
+        };
+      };
+      const lum = (rgb) => {
+        const channel = [rgb.r, rgb.g, rgb.b].map((part) => {
+          const scaled = part / 255;
+          return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2];
+      };
+      const ratio = (fg, bg) => {
+        const lighter = Math.max(lum(fg), lum(bg));
+        const darker = Math.min(lum(fg), lum(bg));
+        return (lighter + 0.05) / (darker + 0.05);
+      };
+      const backdrop = (node) => {
+        const layers = [];
+        let current = node;
+        while (current) {
+          layers.push(parse(getComputedStyle(current).backgroundColor));
+          current = current.parentElement;
+        }
+        let painted = { r: 255, g: 255, b: 255, a: 1 };
+        for (const layer of layers.reverse()) painted = over(layer, painted);
+        return painted;
+      };
+      let worst = { ratio: 99, text: "" };
+      for (const node of document.querySelectorAll("button, a, p, small, label, h1, h2, .vayu-muted, .palette-item")) {
+        const style = getComputedStyle(node);
+        const text = (node.innerText || "").trim();
+        const box = node.getBoundingClientRect();
+        if (!text || style.visibility === "hidden" || style.display === "none" || box.width < 2 || box.height < 2) continue;
+        let opacity = 1;
+        let current = node;
+        while (current) {
+          opacity *= Number(getComputedStyle(current).opacity);
+          current = current.parentElement;
+        }
+        const bg = backdrop(node);
+        const fg = parse(style.color);
+        const painted = over({ ...fg, a: fg.a * opacity }, bg);
+        const got = ratio(painted, bg);
+        if (got < worst.ratio) worst = { ratio: got, text: text.slice(0, 40) };
+      }
+      return worst;
+    });
+    for (const theme of ["light", "dark"]) {
+      await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+      await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+      await t.page.getByLabel("Theme mode", { exact: true }).selectOption(theme);
+      await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+      await t.page.getByText("Paired", { exact: true }).waitFor();
+      assert.equal(await t.page.locator("[data-dark]").first().getAttribute("data-dark"), theme === "dark" ? "true" : "false");
+      const assistant = await measure();
+      assert.ok(assistant.ratio >= 4.5, `${theme} assistant ${assistant.ratio} ${assistant.text}`);
+      await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+      await t.page.locator(".palette-backdrop").waitFor();
+      const backdropAlpha = await t.page.locator(".palette-backdrop").evaluate((node) => {
+        const parts = (getComputedStyle(node).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+        return parts.length > 3 ? parts[3] : 1;
+      });
+      assert.ok(backdropAlpha > 0 && backdropAlpha < 1, `${theme} backdrop ${backdropAlpha}`);
+      const palette = await measure();
+      assert.ok(palette.ratio >= 4.5, `${theme} palette ${palette.ratio} ${palette.text}`);
+      await t.page.keyboard.press("Escape");
+    }
+    await t.context.close();
+  },
+
+  async "visible controls stay hittable on the workspace and palette"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByText("Paired", { exact: true }).waitFor();
+    const hidden = await t.page.evaluate(() => {
+      const missed = [];
+      for (const node of document.querySelectorAll("button, a, input, select, textarea")) {
+        const style = getComputedStyle(node);
+        const box = node.getBoundingClientRect();
+        if (style.visibility === "hidden" || style.display === "none" || box.width < 1 || box.height < 1) continue;
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue;
+        let clip = node.parentElement;
+        let clipped = false;
+        while (clip) {
+          const clipStyle = getComputedStyle(clip);
+          if (/(auto|scroll|hidden)/.test(clipStyle.overflowY) || /(auto|scroll|hidden)/.test(clipStyle.overflowX)) {
+            const clipBox = clip.getBoundingClientRect();
+            if (x < clipBox.left || x > clipBox.right || y < clipBox.top || y > clipBox.bottom) clipped = true;
+          }
+          clip = clip.parentElement;
+        }
+        if (clipped) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || (hit !== node && !node.contains(hit))) missed.push((node.innerText || node.getAttribute("aria-label") || node.tagName).trim().slice(0, 40));
+      }
+      return missed;
+    });
+    if (hidden.length) assert.fail(hidden.join(", "));
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    const paletteMissed = await t.page.evaluate(() => {
+      const missed = [];
+      for (const node of document.querySelectorAll(".palette-card button, .palette-card input")) {
+        const box = node.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        const card = node.closest(".palette-card").getBoundingClientRect();
+        if (y < card.top || y > card.bottom || x < card.left || x > card.right) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || (hit !== node && !node.contains(hit))) missed.push((node.innerText || node.getAttribute("aria-label") || node.tagName).trim().slice(0, 40));
+      }
+      return missed;
+    });
+    if (paletteMissed.length) assert.fail(paletteMissed.join(", "));
+    const duplicates = await t.page.evaluate(() => {
+      const items = [...document.querySelectorAll(".palette-item")];
+      const notButtons = items.filter((node) => node.tagName !== "BUTTON").length;
+      const pointerHosts = [...document.querySelectorAll("body *")].filter((node) => {
+        const style = getComputedStyle(node);
+        const box = node.getBoundingClientRect();
+        if (style.cursor !== "pointer" || style.visibility === "hidden" || style.display === "none" || box.width < 2 || box.height < 2) return false;
+        return !node.closest("button, a, select, input, textarea, label");
+      }).map((node) => `${node.tagName}.${node.className}`.slice(0, 40));
+      return { items: items.length, notButtons, pointerHosts };
+    });
+    assert.ok(duplicates.items > 0, "palette has no command buttons");
+    assert.equal(duplicates.notButtons, 0);
+    assert.deepEqual(duplicates.pointerHosts, []);
+    await t.context.close();
+  },
+
+  async "assistant frame timing and browser memory stay measurable"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByText("Paired", { exact: true }).waitFor();
+    const frames = await t.page.evaluate(async () => {
+      const gaps = [];
+      let last = performance.now();
+      await new Promise((resolve) => {
+        const tick = (now) => {
+          gaps.push(now - last);
+          last = now;
+          if (gaps.length < 24) requestAnimationFrame(tick);
+          else resolve();
+        };
+        requestAnimationFrame(tick);
+      });
+      const memory = performance.memory ? performance.memory.usedJSHeapSize : null;
+      return { gaps, memory };
+    });
+    assert.equal(frames.gaps.length, 24);
+    assert.ok(frames.gaps.every((gap) => gap >= 0));
+    const session = await t.page.context().newCDPSession(t.page);
+    await session.send("Performance.enable");
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    await t.page.getByRole("searchbox").fill("settings");
+    await t.page.keyboard.press("Escape");
+    const metrics = await session.send("Performance.getMetrics");
+    const heap = metrics.metrics.find((row) => row.name === "JSHeapUsedSize");
+    const task = metrics.metrics.find((row) => row.name === "TaskDuration");
+    const script = metrics.metrics.find((row) => row.name === "ScriptDuration");
+    assert.ok(heap && heap.value > 0, JSON.stringify(metrics.metrics.slice(0, 4)));
+    assert.ok(task && task.value > 0 && script, JSON.stringify({ task, script }));
+    const ordered = [...frames.gaps].sort((a, b) => a - b);
+    console.log("profile", JSON.stringify({
+      frames: frames.gaps.length,
+      frame_p50_ms: ordered[Math.floor(ordered.length * 0.5)],
+      frame_p95_ms: ordered[Math.floor(ordered.length * 0.95)],
+      heap_bytes: heap.value,
+      task_s: task.value,
+      script_s: script.value,
+    }));
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
