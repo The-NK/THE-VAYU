@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `64dba4018cc3ae357cb77095a0fbfd1c03aada58`. The composer can choose a file, inspect only its name, type, and size, and remove it. File contents were not sent or stored. A file larger than 5 MB was refused before inspect. Session-state passed 52. Security-client passed 45. R07.02 stays `NOT_RUN` because `/commands/stream` accepts text, voice hint, session, device, and mode only, and the microphone was not observed. Agent A remains 1316 `NOT_RUN`, 62 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: correction send guard and streamed scroll. Agent B still owns an in-flight research id, and a command attachment field if attachments must travel with a request.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `998f40e38d493026df4b2a6991c2c7593400911f`. Header actions now show visible labels. Turning off Keep drafts on error clears a failed draft, and the draft text is not stored. Session-state rerun passed 51 after one first-case timeout. The timeout was not raised. Security-native passed 5. R06.06 and R07.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1316 `NOT_RUN`, 62 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R07.02 stays `NOT_RUN` until attachments are checked. Next: authorized attachments, correction send guard, and streamed scroll.
 
 The previous checkpoint remains below.

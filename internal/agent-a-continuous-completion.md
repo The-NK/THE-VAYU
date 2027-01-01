@@ -90,4 +90,12 @@ Product `998f40e38d493026df4b2a6991c2c7593400911f` labels header actions and cle
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are authorized attachments, the correction send guard, and streamed scroll.
+## Attachment inspect
+
+Product `64dba4018cc3ae357cb77095a0fbfd1c03aada58` inspects a chosen file without sending its contents and refuses a file larger than 5 MB before inspect. Session-state passed 52. Security-client passed 45. R07.02 stays `NOT_RUN`. Agent A: 1316 `NOT_RUN`, 62 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+Shared contract for Agent B: `/commands/stream` accepts `text`, `voice_transcript_hint`, `session_id`, `device`, and `mode`. It has no attachment field. `/attachments/inspect` accepts `filename`, `content_type`, and `size_bytes` and does not receive file contents. Research cancel still needs an in-flight id because `/research/query` returns the research id only when the request finishes.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are the correction send guard and streamed scroll.

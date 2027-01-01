@@ -9,6 +9,7 @@ Product checkpoint: `3314e9275e96209d822607d19d51a76de98aab99`.
 Evidence checkpoint: `bbc3eb2fb1502ae15f202a4f545b80511fa277b3`.
 Product checkpoint: `d3dd413ba2d15cb96a5ba8768037e96b1ffd4a8a`.
 Product checkpoint: `998f40e38d493026df4b2a6991c2c7593400911f`.
+Product checkpoint: `64dba4018cc3ae357cb77095a0fbfd1c03aada58`.
 
 ## Done on this pass
 
@@ -38,14 +39,15 @@ Product checkpoint: `998f40e38d493026df4b2a6991c2c7593400911f`.
 | Mobile navigation | R06.09 | IMPLEMENTED_NOT_VERIFIED from session-state |
 | Labeled icons | R06.06 | IMPLEMENTED_NOT_VERIFIED from session-state |
 | Draft storage | R07.09 | IMPLEMENTED_NOT_VERIFIED from session-state |
+| Attachment inspect | R07.02 | Still NOT_RUN. The composer inspects metadata and can remove the file. The command stream has no attachment field, and the microphone was not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Authorized attachments | R07.02 | Multiline text is already checked. Voice and authorized attachments still need a composer path. | Browser session-state |
-| 2 | Correction send guard | R07.04 | A recognized correction should not send while it is being edited. | Browser session-state |
-| 3 | Streamed scroll | R08.02 | Streamed output should not jump the conversation scroll. | Browser session-state |
+| 1 | Correction send guard | R07.04 | A recognized correction should not send while it is being edited. | Browser session-state |
+| 2 | Streamed scroll | R08.02 | Streamed output should not jump the conversation scroll. | Browser session-state |
+| 3 | Readable task output | R08.09 | Task text should stay selectable. Screen-reader observation stays blocked. | Browser session-state |
 
 ## Blocked
 
@@ -53,6 +55,7 @@ Product checkpoint: `998f40e38d493026df4b2a6991c2c7593400911f`.
 - Docker daemon, WSL
 - Installed-app replacement
 - Research cancel until Agent B exposes an in-flight id
+- R07.02 command use of an attachment until Agent B adds an attachment field to the command request. Current contract: `/commands/stream` accepts text, voice_transcript_hint, session_id, device, and mode. `/attachments/inspect` accepts filename, content_type, and size_bytes and does not receive file contents.
 - R124.09 and physical accessibility gates
 
 ## Resume
