@@ -1070,11 +1070,25 @@ Tested source SHA: 8f025ae6fd5f4e2259a9c56eb88a2547c37cca08. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 137
+
+State backup now includes notes, conversations, and tasks. A disposable restore returned the original note body and task summary. A wrong key, a flipped byte, and schema 99 were rejected and left the current schedule and note in place. A vault secret was absent from the backup response and the decrypted payload. An interrupted restore rolled back, and restart kept only the prior schedule. Public registration returned 403. Account B could not read or cancel the owner task. A revoked device and an expired session returned 401. An untrusted origin write stored nothing. After logout, the next account saw no prior note. Native UI cache cleanup stays with Agent A. An MZ payload named `report.pdf` returned `content_type_mismatch`. A zip bomb returned `decompression_ratio_limit_exceeded`.
+
+Interface notes for Agent A:
+
+- `POST /state/backup` contents now include notes, conversations, and tasks.
+- `POST /state/restore` restores those records on a disposable instance.
+- PDF uploads whose bytes do not start with `%PDF` return 422 `content_type_mismatch`.
+
+Tested source SHA: dfb5d2cd047e1ee82a028f9222100f096e88a616. Verification: ruff clean; pytest **715 passed**; contract check 1125/1125 and 280/280. Pytest digest `51885a8ecb104d8aa3a0ee3613b2a7dd0d385ecda22ef17cd3d62b402a63ad59`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1259, IMPLEMENTED_NOT_VERIFIED 1088, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. EXEC-270 backend logout passed; Agent A UI cache cleanup stays open. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `8f025ae6fd5f4e2259a9c56eb88a2547c37cca08`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `dfb5d2cd047e1ee82a028f9222100f096e88a616`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
