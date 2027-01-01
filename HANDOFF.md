@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `e60ce0a54413376c735dedfac950e2d01f1a4862`. A completed answer can be opened, copied, and reused. Palette search, disabled reasons, Escape, Enter, and the absence of vault secret controls were checked. Session-state passed 110. Security-client passed 45. R92.06, R99.01, R99.03, R99.05, R99.06, and R99.07 are `IMPLEMENTED_NOT_VERIFIED`. R99.09 stays `NOT_RUN`. Agent A now has 1093 `NOT_RUN`, 285 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `8cd00ff94dd15f5b8ce175c314be57d7d2d1f190`. Examples show categories, tasks filter by date and device, failed tasks take structured feedback without free text, and voice settings say browser speech asks before audio may go to its speech provider. Session-state passed 109. Security-client passed 45. R20.09, R92.03, R92.09, R99.02, R99.08, and R100.04 are `IMPLEMENTED_NOT_VERIFIED`. R92.06 stays `NOT_RUN`. Agent A now has 1099 `NOT_RUN`, 279 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

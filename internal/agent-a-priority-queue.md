@@ -126,12 +126,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Local retention and latency conditions | R20.04, R44.08 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 107. Engine retention and a device profile were not observed. |
 | Readable research citations | R83.08, R101.04 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 108. Live retrieval was not observed. |
 | Examples, filters, feedback, and privacy language | R20.09, R92.03, R92.09, R99.02, R99.08, R100.04 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 109. The physical microphone and native shortcuts were not observed. |
+| Open answers and palette safety | R92.06, R99.01, R99.03, R99.05, R99.06, R99.07 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 110. Touch selection was not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | R34.05, R92.06, R99.01, R100.01, then other Agent A lead rows that do not need a device | Example, filter, feedback, and privacy-language checks are recorded. R34.05 stays open until a simulated product action is labeled. R64.07 still needs an in-flight research id from Agent B. | Browser, unit, or build |
+| 1 | Remaining executable rows | R34.05, R92.01, R99.04, R100.01, then other Agent A lead rows that do not need a device | Open-answer and palette-safety checks are recorded. R34.05 stays open until a simulated product action is labeled. R64.07 still needs an in-flight research id from Agent B. | Browser, unit, or build |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
