@@ -306,6 +306,10 @@ Product `1260c07f24ac697cfdc56501fa7830d46a500391` states the latency conditions
 
 Product `3cae919717bc0bc4e3708133f159e36cf2eb4f44` shows readable citations in the research answer, voice transcript, chat task, and saved brief. Session-state passed 108. Security-client passed 45. R83.08 and R101.04 moved to `IMPLEMENTED_NOT_VERIFIED`. R92.06 stays `NOT_RUN`. Agent A: 1105 `NOT_RUN`, 273 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Examples, filters, feedback, and privacy language
+
+Product `8cd00ff94dd15f5b8ce175c314be57d7d2d1f190` adds categorized examples, date and device filters, structured feedback, and corrected speech privacy language. Session-state passed 109. Security-client passed 45. R20.09, R92.03, R92.09, R99.02, R99.08, and R100.04 moved to `IMPLEMENTED_NOT_VERIFIED`. R92.06 stays `NOT_RUN`. Agent A: 1099 `NOT_RUN`, 279 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
