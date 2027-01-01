@@ -78,12 +78,8 @@ Still English, and not moved in this pass:
 - Header titles such as `Command palette (Ctrl+Shift+P)`
 - The disconnect confirmation `Disconnect and dismiss tab reminders?`
 - Preference field placeholders `Name` and `Value`
-- Remaining onboarding copy, including the visible `Skip` button text, `Listening…`, step headings, Back, Next, and Finish
 - Task card actions other than Approve plan, including Run in Agent mode
 - Mode notices such as `Agent mode: policy-gated execution.`
-- Composer placeholder `Type a command` and the Show private previews button text
-- History filter options, the clear-history confirmation, and Private previews hidden
-- Native orb chrome: Speak, Finish, Stop, Collapse, Open Vayu, Mic on, and the native orb Command field
 - In-page orb panel labels and state labels other than the catalogued Listening and Speaking phases
 - Credential label
 - Voice-owned copy such as Microphone test failed, which stays in `desktop/src/voice.ts`
@@ -93,7 +89,7 @@ Still English, and not moved in this pass:
 - Display copy is only partly localized.
 - Native Windows orb window was not retested in this pass.
 - Screen reader output was not observed.
-- Diamond still needs the coordinator rebuild of the 8080 client.
+- Diamond passed on the rebuilt 8080 client after U13 and U14.
 - Hardware blockers recorded in the backlog were not re-probed.
 - Release stays NOT READY.
 - No ledger row was marked verified.
@@ -101,3 +97,5 @@ Still English, and not moved in this pass:
 ## Resume action
 
 On `cursor/premium-ui-a11y-be14` in `C:\agent\worktrees\a-ui-be14`, rerun `npm run typecheck` and `desktop/session_state.mjs` with Edge. Do not push unless the coordinator asks.
+
+Coordinator continuation: U12 `1b57cc82bc7e5d6f734bc30c7f7a5c06fd9063a0` moved remaining composer and history labels. U13 `432bd734464ae3e7471192bd40dc88dd6a3e20f6` moved remaining onboarding copy. U14 `15d816a869fde44995334676292ccb8dc48c1bb6` moved native orb chrome labels. Session-state passed 22. Diamond passed on the rebuilt 8080 client.

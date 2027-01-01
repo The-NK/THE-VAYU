@@ -1,6 +1,22 @@
+# Agent A resume · NOT READY
+
+The owner asked to resume. Work continued on the recovery branch. Nothing was merged and nothing was deployed. Release stays **NOT READY**.
+
+- Branch: `cursor/native-product-agent-a-be14`
+- PR: https://github.com/The-NK/THE-VAYU/pull/10
+- Product head after this continuation: `726ba573e87238dc508cdfffc3f28ce4d1391255`
+- Pause head resumed from: `610f8fe1946e80d689bbbed138b6028f26baf503`
+- Resume record: `internal/agent-a-pause-checkpoint.md`
+
+This continuation reran the unfinished integrated checks and then U12 through A13. Voice gates passed 58. Session-state passed 22. Security-client passed 45. Cargo passed 57 with 38 ignored. Android unit tests stayed at 159 with 1 skip. Diamond passed on the rebuilt 8080 client. No ledger status was changed. No row is marked verified. Agent C acceptance is not claimed.
+
+Next packages are in `internal/agent-a-module-backlog.md`. Do not re-probe missing hardware. Do not replace the installed app, enable wake, or install the APK.
+
+---
+
 # Agent A pause · NOT READY
 
-Work is paused for transfer. Nothing was merged and nothing was deployed. Release stays **NOT READY**.
+Work was paused for transfer. Nothing was merged and nothing was deployed. Release stays **NOT READY**.
 
 - Branch: `cursor/native-product-agent-a-be14`
 - PR: https://github.com/The-NK/THE-VAYU/pull/10

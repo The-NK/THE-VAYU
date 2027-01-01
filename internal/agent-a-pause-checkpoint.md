@@ -1,6 +1,6 @@
 # Agent A pause checkpoint
 
-Release stays **NOT READY**. This pause was requested for a lossless handoff. No merge, deploy, production change, wake enable, APK install, or automatic restart.
+Release stays **NOT READY**. The owner later asked to resume. Current continuation is recorded at the end of this file. The original pause record stays below. No merge, deploy, production change, wake enable, APK install, or automatic restart.
 
 ## Why execution stopped
 
@@ -102,3 +102,7 @@ Do not start these until the owner resumes.
 5. Do not merge, deploy, replace the installed app, enable wake, install the APK, or mark a ledger row verified.
 6. Keep Agent C's independent-assurance ownership. Do not overwrite Agent C evidence.
 7. Release stays **NOT READY**.
+
+## Continuation after resume
+
+The owner asked to resume. HEAD after the resume product commits is `726ba573e87238dc508cdfffc3f28ce4d1391255` on `cursor/native-product-agent-a-be14`. Diamond 11 attachments were still absent. Evidence from this continuation is in `docs/parallel/native-progress.md`. Next packages are in `internal/agent-a-module-backlog.md`. Ledger statuses were not changed. Agent C acceptance is not claimed. Release stays **NOT READY**.

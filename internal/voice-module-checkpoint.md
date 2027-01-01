@@ -59,3 +59,5 @@ Stand-in cases filled drafts only. They did not use a microphone. The playback S
 ## Resume action
 
 Resume on `cursor/voice-speech-cancel-be14` in `C:\agent\worktrees\a-voice-be14` at the continuation commit that records this checkpoint. From `desktop`, run `node voice_gates.mjs` with Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B, `App.tsx`, or `SettingsCenter.tsx`. Do not mark any ledger row verified.
+
+Coordinator continuation V11 `54d7716d6c9a8e58f3af4505d8888c088c3c1724`: client-authored speech-failed sentences follow the display locale. Integrated voice gates passed 58. Wake stayed off. Stand-in recognition is not microphone evidence.

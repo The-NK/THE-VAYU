@@ -140,4 +140,6 @@ Debug APK was not rebuilt this pass and was not installed. Emulator, KVM, and de
 
 ## Resume
 
-Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding: capture still ends in `MainActivity.onStop()`. Hardware-independent A11 repair on `96935c5` keeps the previous live session, connection, and epoch when a re-pair fails. Remaining work is device observation (A10 overlay traces) and any later decision to keep listening after the main window hides. Device validation waits on an authorized Android runtime. Release stays **NOT READY**.
+Stay on `cursor/android-overlay-lifecycle-be14` in `C:\agent\worktrees\a-android-be14`. Do not rewrite earlier commits. Do not push unless asked. Keep the AT-306 finding: capture still ends in `MainActivity.onStop()`. Hardware-independent A11 repair on `96935c5` keeps the previous live session, connection, and epoch when a re-pair fails.
+
+Coordinator continuation: A12 `e062b12467c924285d939447ffdaaa8f0ca7a27e` refuses an unusable stored token and clears a rejected restore. A13 `726ba573e87238dc508cdfffc3f28ce4d1391255` covers clearing the saved session id for a leading-space or spaces-only stored token. Android unit tests: 159 tests, 0 failures, 1 skipped. APK was not installed. Remaining work is device observation and Android user-visible English. Device validation waits on an authorized Android runtime. Release stays **NOT READY**.

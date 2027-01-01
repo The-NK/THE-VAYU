@@ -70,6 +70,11 @@ Inspected `hide_for_lock` and `reveal_after_lock` in `desktop/src-tauri/src/host
 | Blocked | Installed observation of lock hide and reveal after a failed hide or show | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
 | Note | `OrbState` is unused | Warning existed before this work. |
 
+## Resume continuation on the coordinator branch
+
+W13 `993215dbc745b5e2612bf7febe6a3b06b324ef91`: a failed restore show or hide puts the window back and keeps the saved visibility. Cargo 56 passed, 38 ignored.
+W14 `7bfa123739db4e9ad27243056c1f702142b68e67`: a failed settle or restore move does not save the place the window did not take. Cargo 57 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed.
+
 ## Resume
 
 Stay on `cursor/windows-native-recovery-be14` in `C:\agent\worktrees\a-windows-be14`. Do not push unless asked. Next independent action: keep this recovery branch, and use a hardware run for a second display, microphone, lock screen, presentation mode, and installed native observation. No ledger row was marked verified. Release stays **NOT READY**.
