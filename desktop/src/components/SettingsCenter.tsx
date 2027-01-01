@@ -995,6 +995,7 @@ export function SettingsCenter({
           <>
             <h2>{copy.settingsOwner}</h2>
             <OwnerAdminPanel
+              copy={copy}
               session={session}
               onSessionRefresh={onSessionRefresh || (async () => {})}
               onNotice={onNotice}

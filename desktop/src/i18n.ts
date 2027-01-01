@@ -457,6 +457,85 @@ export interface Copy {
   pairingLinkCopied: string;
   couldntCopyLink: string;
   copyLink: string;
+  vaultTitle: string;
+  reauthFresh: string;
+  reauthRequired: string;
+  vaultHelp: string;
+  reauthKeyLabel: string;
+  reauthPlaceholder: string;
+  reauthenticate: string;
+  addCredentialHeading: string;
+  vaultProvider: string;
+  credentialLabel: string;
+  credentialLabelPlaceholder: string;
+  projectGroup: string;
+  apiSecret: string;
+  apiSecretPlaceholder: string;
+  saveCredential: string;
+  clear: string;
+  storedCredentials: string;
+  searchVault: string;
+  searchLabelGroup: string;
+  filterProvider: string;
+  allProviders: string;
+  filterStatus: string;
+  allStatuses: string;
+  enabled: string;
+  disabled: string;
+  noCredentials: string;
+  hintGroup: string;
+  reentryRequired: string;
+  test: string;
+  impact: string;
+  rotate: string;
+  disable: string;
+  enable: string;
+  revoke: string;
+  revokeNamed: string;
+  revokeConfirm: string;
+  revokedDeleted: string;
+  credentialStatus: string;
+  previous: string;
+  next: string;
+  showingRange: string;
+  rotateHeading: string;
+  newRotatedSecret: string;
+  newSecretValue: string;
+  applyRotation: string;
+  impactPreview: string;
+  close: string;
+  modelCatalog: string;
+  configured: string;
+  notConfigured: string;
+  enableModel: string;
+  couldNotToggleModel: string;
+  spendOversight: string;
+  estimate: string;
+  usageLine: string;
+  hardStopOn: string;
+  hardStopOff: string;
+  monthlyBudget: string;
+  perTaskBudget: string;
+  updateCaps: string;
+  budgetUpdated: string;
+  vaultAudit: string;
+  vaultLoadFailed: string;
+  reauthVerified: string;
+  reauthFailed: string;
+  credentialSaved: string;
+  couldNotAddCredential: string;
+  rotatedOverlap: string;
+  rotationFailed: string;
+  onlyInThisTab: string;
+  ideaNote: string;
+  ideaEvent: string;
+  ideaRemind: string;
+  ideaSearch: string;
+  modeHelpAsk: string;
+  modeHelpPlan: string;
+  modeHelpQuick: string;
+  modeHelpReview: string;
+  noResearchHosts: string;
 }
 
 const en: Copy = {
@@ -925,6 +1004,85 @@ const en: Copy = {
   pairingLinkCopied: "Pairing link copied.",
   couldntCopyLink: "Couldn’t copy the link.",
   copyLink: "Copy link",
+  vaultTitle: "Owner AI Vault (Owner-Only)",
+  reauthFresh: "Reauth fresh ({seconds}s)",
+  reauthRequired: "Reauth required",
+  vaultHelp: "Write-only encrypted credential registry. Raw API keys are never returned by the server, stored in localStorage, or exposed to the assistant chat.",
+  reauthKeyLabel: "Owner re-authentication key",
+  reauthPlaceholder: "Owner pairing key to re-authenticate",
+  reauthenticate: "Re-authenticate",
+  addCredentialHeading: "Add provider credential (write-only)",
+  vaultProvider: "Vault provider",
+  credentialLabel: "Credential label",
+  credentialLabelPlaceholder: "Label (e.g. Prod Key 1)",
+  projectGroup: "Project group",
+  apiSecret: "API secret value",
+  apiSecretPlaceholder: "Paste API key (cleared on submit or cancel)",
+  saveCredential: "Save credential",
+  clear: "Clear",
+  storedCredentials: "Stored credentials ({count})",
+  searchVault: "Search vault credentials",
+  searchLabelGroup: "Search label/group",
+  filterProvider: "Filter vault provider",
+  allProviders: "All providers",
+  filterStatus: "Filter vault status",
+  allStatuses: "All statuses",
+  enabled: "Enabled",
+  disabled: "Disabled",
+  noCredentials: "No credentials match the current filter.",
+  hintGroup: "Hint: {hint} · Group: {group} · v{version}",
+  reentryRequired: " · Re-entry required",
+  test: "Test",
+  impact: "Impact",
+  rotate: "Rotate",
+  disable: "Disable",
+  enable: "Enable",
+  revoke: "Revoke",
+  revokeNamed: "Revoke {label}",
+  revokeConfirm: "Revoke and remove '{label}' immediately?",
+  revokedDeleted: "Credential revoked and deleted immediately.",
+  credentialStatus: "Credential {status}.",
+  previous: "Previous",
+  next: "Next",
+  showingRange: "Showing {from}–{to} of {total}",
+  rotateHeading: "Rotate credential (v{from} → v{to})",
+  newRotatedSecret: "New rotated secret",
+  newSecretValue: "New secret value",
+  applyRotation: "Apply rotation",
+  impactPreview: "Impact preview ({provider})",
+  close: "Close",
+  modelCatalog: "Model catalog",
+  configured: "configured",
+  notConfigured: "not configured",
+  enableModel: "Enable model {id}",
+  couldNotToggleModel: "Could not toggle model.",
+  spendOversight: "Spend oversight (estimated)",
+  estimate: "estimate",
+  usageLine: "{tokens} tokens · {pct}% utilized · Hard stop: {stop}",
+  hardStopOn: "on",
+  hardStopOff: "off",
+  monthlyBudget: "Monthly budget USD",
+  perTaskBudget: "Per task budget USD",
+  updateCaps: "Update caps",
+  budgetUpdated: "Budget caps updated.",
+  vaultAudit: "Sanitized vault audit",
+  vaultLoadFailed: "Failed to load owner vault.",
+  reauthVerified: "Owner re-authentication verified.",
+  reauthFailed: "Re-authentication failed.",
+  credentialSaved: "Credential saved securely (write-only; raw value cleared from browser).",
+  couldNotAddCredential: "Could not add credential.",
+  rotatedOverlap: "Credential rotated with 300s overlap.",
+  rotationFailed: "Rotation failed.",
+  onlyInThisTab: "Only in this tab",
+  ideaNote: "Take a note",
+  ideaEvent: "Plan an event",
+  ideaRemind: "Remind me",
+  ideaSearch: "Search the web",
+  modeHelpAsk: "Read-only answers",
+  modeHelpPlan: "Proposal only · no mutation",
+  modeHelpQuick: "List events · Show my calendar · Open Maps, Calendar or YouTube",
+  modeHelpReview: "Review before sending",
+  noResearchHosts: "None",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -1395,6 +1553,85 @@ const enXA: Copy = {
   pairingLinkCopied: "[Pàîrîng lînk cöpîèd.]",
   couldntCopyLink: "[Cöüldn’t cöpý thè lînk.]",
   copyLink: "[Cöpý lînk]",
+  vaultTitle: "[Öwnèr ÀÎ Vàült (Öwnèr-Önlý)]",
+  reauthFresh: "[Rèàüth frèsh ({seconds}s)]",
+  reauthRequired: "[Rèàüth rèqüîrèd]",
+  vaultHelp: "[Wrîtè-önlý èncrýptèd crèdèntîàl règîstrý. Ràw ÀPÎ kèýs àrè nèvèr rètürnèd bý thè sèrvèr, störèd în löcàlStöràgè, ör èxpösèd tö thè àssîstànt chàt.]",
+  reauthKeyLabel: "Owner re-authentication key",
+  reauthPlaceholder: "[Öwnèr pàîrîng kèý tö rè-àüthèntîcàtè]",
+  reauthenticate: "[Rè-àüthèntîcàtè]",
+  addCredentialHeading: "[Àdd prövîdèr crèdèntîàl (wrîtè-önlý)]",
+  vaultProvider: "Vault provider",
+  credentialLabel: "Credential label",
+  credentialLabelPlaceholder: "[Làbèl (è.g. Pröd Kèý 1)]",
+  projectGroup: "Project group",
+  apiSecret: "API secret value",
+  apiSecretPlaceholder: "[Pàstè ÀPÎ kèý (clèàrèd ön sübmît ör càncèl)]",
+  saveCredential: "Save credential",
+  clear: "[Clèàr]",
+  storedCredentials: "[Störèd crèdèntîàls ({count})]",
+  searchVault: "[Sèàrch vàült crèdèntîàls]",
+  searchLabelGroup: "[Sèàrch làbèl/gröüp]",
+  filterProvider: "[Fîltèr vàült prövîdèr]",
+  allProviders: "[Àll prövîdèrs]",
+  filterStatus: "[Fîltèr vàült stàtüs]",
+  allStatuses: "[Àll stàtüsès]",
+  enabled: "[Ènàblèd]",
+  disabled: "[Dîsàblèd]",
+  noCredentials: "No credentials match the current filter.",
+  hintGroup: "[Hînt: {hint} · Gröüp: {group} · v{version}]",
+  reentryRequired: "[ · Rè-èntrý rèqüîrèd]",
+  test: "Test",
+  impact: "Impact",
+  rotate: "[Rötàtè]",
+  disable: "[Dîsàblè]",
+  enable: "[Ènàblè]",
+  revoke: "Revoke",
+  revokeNamed: "Revoke {label}",
+  revokeConfirm: "[Rèvökè ànd rèmövè '{label}' îmmèdîàtèlý?]",
+  revokedDeleted: "[Crèdèntîàl rèvökèd ànd dèlètèd îmmèdîàtèlý.]",
+  credentialStatus: "[Crèdèntîàl {status}.]",
+  previous: "[Prèvîöüs]",
+  next: "[Nèxt]",
+  showingRange: "[Shöwîng {from}–{to} öf {total}]",
+  rotateHeading: "[Rötàtè crèdèntîàl (v{from} → v{to})]",
+  newRotatedSecret: "[Nèw rötàtèd sècrèt]",
+  newSecretValue: "[Nèw sècrèt vàlüè]",
+  applyRotation: "[Àpplý rötàtîön]",
+  impactPreview: "Impact preview ({provider})",
+  close: "[Clösè]",
+  modelCatalog: "[Mödèl càtàlög]",
+  configured: "[cönfîgürèd]",
+  notConfigured: "[nöt cönfîgürèd]",
+  enableModel: "[Ènàblè mödèl {id}]",
+  couldNotToggleModel: "[Cöüld nöt tögglè mödèl.]",
+  spendOversight: "[Spènd övèrsîght (èstîmàtèd)]",
+  estimate: "[èstîmàtè]",
+  usageLine: "[{tokens} tökèns · {pct}% ütîlîzèd · Hàrd stöp: {stop}]",
+  hardStopOn: "[ön]",
+  hardStopOff: "[öff]",
+  monthlyBudget: "[Mönthlý büdget ÜSD]",
+  perTaskBudget: "[Pèr tàsk büdget ÜSD]",
+  updateCaps: "[Üpdàtè càps]",
+  budgetUpdated: "[Büdget càps üpdàtèd.]",
+  vaultAudit: "[Sànîtîzèd vàült àüdît]",
+  vaultLoadFailed: "[Fàîlèd tö löàd öwnèr vàült.]",
+  reauthVerified: "[Öwnèr rè-àüthèntîcàtîön vèrîfîèd.]",
+  reauthFailed: "[Rè-àüthèntîcàtîön fàîlèd.]",
+  credentialSaved: "[Crèdèntîàl sàvèd sècürèlý (wrîtè-önlý; ràw vàlüè clèàrèd fröm bröwsèr).]",
+  couldNotAddCredential: "[Cöüld nöt àdd crèdèntîàl.]",
+  rotatedOverlap: "[Crèdèntîàl rötàtèd wîth 300s övèrlàp.]",
+  rotationFailed: "[Rötàtîön fàîlèd.]",
+  onlyInThisTab: "[Önlý în thîs tàb]",
+  ideaNote: "[Tàkè à nötè]",
+  ideaEvent: "[Plàn àn èvènt]",
+  ideaRemind: "[Rèmînd mè]",
+  ideaSearch: "[Sèàrch thè wèb]",
+  modeHelpAsk: "[Rèàd-önlý ànswèrs]",
+  modeHelpPlan: "[Pröpösàl önlý · nö mütàtîön]",
+  modeHelpQuick: "[Lîst èvènts · Shöw mý càlèndàr · Öpèn Màps, Càlèndàr ör ÝöüTübè]",
+  modeHelpReview: "[Rèvîèw bèförè sèndîng]",
+  noResearchHosts: "[Nönè]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -1861,6 +2098,85 @@ const arXA: Copy = {
   pairingLinkCopied: "نُسخ رابط الربط.",
   couldntCopyLink: "تعذر نسخ الرابط.",
   copyLink: "نسخ الرابط",
+  vaultTitle: "خزنة المالك (للمالك فقط)",
+  reauthFresh: "إعادة المصادقة حديثة ({seconds} ث)",
+  reauthRequired: "إعادة المصادقة مطلوبة",
+  vaultHelp: "سجل بيانات اعتماد مشفّر للكتابة فقط. لا يعيد الخادم مفاتيح API الخام ولا تُحفظ في التخزين المحلي ولا تظهر في محادثة المساعد.",
+  reauthKeyLabel: "مفتاح إعادة مصادقة المالك",
+  reauthPlaceholder: "مفتاح ربط المالك لإعادة المصادقة",
+  reauthenticate: "إعادة المصادقة",
+  addCredentialHeading: "إضافة بيانات اعتماد للمزوّد (كتابة فقط)",
+  vaultProvider: "مزوّد الخزنة",
+  credentialLabel: "تسمية بيانات الاعتماد",
+  credentialLabelPlaceholder: "التسمية (مثلاً مفتاح الإنتاج 1)",
+  projectGroup: "مجموعة المشروع",
+  apiSecret: "قيمة سر API",
+  apiSecretPlaceholder: "الصق مفتاح API (يُمسح عند الإرسال أو الإلغاء)",
+  saveCredential: "حفظ بيانات الاعتماد",
+  clear: "مسح",
+  storedCredentials: "بيانات الاعتماد المخزّنة ({count})",
+  searchVault: "البحث في بيانات اعتماد الخزنة",
+  searchLabelGroup: "البحث بالتسمية أو المجموعة",
+  filterProvider: "تصفية مزوّد الخزنة",
+  allProviders: "كل المزوّدين",
+  filterStatus: "تصفية حالة الخزنة",
+  allStatuses: "كل الحالات",
+  enabled: "مفعّل",
+  disabled: "معطّل",
+  noCredentials: "لا توجد بيانات اعتماد تطابق التصفية الحالية.",
+  hintGroup: "التلميح: {hint} · المجموعة: {group} · الإصدار {version}",
+  reentryRequired: " · إعادة الإدخال مطلوبة",
+  test: "اختبار",
+  impact: "الأثر",
+  rotate: "تدوير",
+  disable: "تعطيل",
+  enable: "تفعيل",
+  revoke: "إلغاء",
+  revokeNamed: "إلغاء {label}",
+  revokeConfirm: "إلغاء '{label}' وإزالته فوراً؟",
+  revokedDeleted: "أُلغيت بيانات الاعتماد وحُذفت فوراً.",
+  credentialStatus: "بيانات الاعتماد {status}.",
+  previous: "السابق",
+  next: "التالي",
+  showingRange: "عرض {from}–{to} من {total}",
+  rotateHeading: "تدوير بيانات الاعتماد (الإصدار {from} → {to})",
+  newRotatedSecret: "السر الجديد بعد التدوير",
+  newSecretValue: "قيمة السر الجديدة",
+  applyRotation: "تطبيق التدوير",
+  impactPreview: "معاينة الأثر ({provider})",
+  close: "إغلاق",
+  modelCatalog: "كتالوج النماذج",
+  configured: "مهيأ",
+  notConfigured: "غير مهيأ",
+  enableModel: "تفعيل النموذج {id}",
+  couldNotToggleModel: "تعذر تبديل النموذج.",
+  spendOversight: "مراقبة الإنفاق (تقديري)",
+  estimate: "تقدير",
+  usageLine: "{tokens} رمزاً · الاستخدام {pct}% · الإيقاف القطعي: {stop}",
+  hardStopOn: "تشغيل",
+  hardStopOff: "إيقاف",
+  monthlyBudget: "الميزانية الشهرية بالدولار",
+  perTaskBudget: "ميزانية كل مهمة بالدولار",
+  updateCaps: "تحديث الحدود",
+  budgetUpdated: "حُدّثت حدود الميزانية.",
+  vaultAudit: "تدقيق الخزنة المنقّح",
+  vaultLoadFailed: "تعذر تحميل خزنة المالك.",
+  reauthVerified: "تم التحقق من إعادة مصادقة المالك.",
+  reauthFailed: "فشلت إعادة المصادقة.",
+  credentialSaved: "حُفظت بيانات الاعتماد بأمان (كتابة فقط؛ مُسحت القيمة الخام من المتصفح).",
+  couldNotAddCredential: "تعذرت إضافة بيانات الاعتماد.",
+  rotatedOverlap: "دُوّرت بيانات الاعتماد مع تداخل 300 ثانية.",
+  rotationFailed: "فشل التدوير.",
+  onlyInThisTab: "في هذا التبويب فقط",
+  ideaNote: "دوّن ملاحظة",
+  ideaEvent: "خطّط لحدث",
+  ideaRemind: "ذكّرني",
+  ideaSearch: "ابحث في الويب",
+  modeHelpAsk: "إجابات للقراءة فقط",
+  modeHelpPlan: "اقتراح فقط · بلا تغيير",
+  modeHelpQuick: "اعرض الأحداث · أظهر تقويمي · افتح الخرائط أو التقويم أو يوتيوب",
+  modeHelpReview: "راجع قبل الإرسال",
+  noResearchHosts: "لا يوجد",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

@@ -56,10 +56,10 @@ const tabs = [
 ] as const;
 
 const ideas = [
-  ["Take a note", "Write note ", PenLine],
-  ["Plan an event", "Schedule Focus at 14:00", CalendarDays],
-  ["Remind me", "Remind me in 10 minutes to stretch", Bell],
-  ["Search the web", "Search for ", Globe],
+  ["ideaNote", "Write note ", PenLine],
+  ["ideaEvent", "Schedule Focus at 14:00", CalendarDays],
+  ["ideaRemind", "Remind me in 10 minutes to stretch", Bell],
+  ["ideaSearch", "Search for ", Globe],
 ] as const;
 
 const landscape = (
@@ -969,11 +969,11 @@ export function App() {
         {alarms.map((a, i) => (
           <article role="status" key={a.due}>
             <Bell aria-hidden="true" />{" "}
-            {now >= a.due ? "Due now" : new Date(a.due).toLocaleTimeString()} ·{" "}
-            {settings.privateNotifications ? "Private reminder alert" : a.text} ·{" "}
-            Only in this tab{" "}
+            {now >= a.due ? copy.dueNow : new Date(a.due).toLocaleTimeString()} ·{" "}
+            {settings.privateNotifications ? copy.privateReminderAlert : a.text} ·{" "}
+            {copy.onlyInThisTab}{" "}
             <button onClick={() => remind(alarms.filter((_, j) => i !== j))}>
-              Dismiss
+              {copy.dismissReminder}
             </button>
           </article>
         ))}
@@ -1135,12 +1135,12 @@ export function App() {
                 </select>
                 <small>
                   {mode === "ask"
-                    ? "Read-only answers"
+                    ? copy.modeHelpAsk
                     : mode === "plan"
-                      ? "Proposal only · no mutation"
+                      ? copy.modeHelpPlan
                       : voice.lang === "quick"
-                        ? "List events · Show my calendar · Open Maps, Calendar or YouTube"
-                        : "Review before sending"}
+                        ? copy.modeHelpQuick
+                        : copy.modeHelpReview}
                 </small>
                 <span className="grow" />
                 <kbd>Enter · Shift+Enter newline · Ctrl/⌘K · Shift+P</kbd>
@@ -1178,7 +1178,7 @@ export function App() {
                   }}
                 >
                   <Icon aria-hidden="true" />
-                  {name}
+                  {copy[name]}
                 </button>
               ))}
             </div>
@@ -1360,7 +1360,7 @@ export function App() {
             <h1 className="page-title" style={{ marginTop: 0 }}>{copy.latestPlan}</h1>
             <p className="vayu-muted">
               {copy.allowedResearchHosts}{" "}
-              {security?.allowed_research_hosts.join(", ") || "None"}
+              {security?.allowed_research_hosts.join(", ") || copy.noResearchHosts}
             </p>
             {maskPrivate ? (
               <p className="vayu-muted" role="status">
