@@ -126,6 +126,10 @@ Evidence `87749c8b70cbf8c8d183fbfd309b83c369d40f61` showed the stand-in phase Ex
 
 Product `ea91fd544f396a0877470e6b9c1e3ec4cc2f003f` shows backend task and step ids, created and updated times, the required step states, and an unfinished notice when a completed result still has a pending step. Session-state passed 60. Security-client passed 45. R13.02, R13.03, and R13.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1307 `NOT_RUN`, 71 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Elapsed time and step evidence
+
+Product `0811c949ccd3ae5fc7b3923c97ba8ac171b97742` labels elapsed time, hides stand-in token and password values, and keeps rule details behind Steps. Session-state passed 61. R13.04, R13.05, and R13.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1304 `NOT_RUN`, 74 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are elapsed time, secret-safe step evidence, and history across a disconnect.
+Continue from the latest pushed head. Next eligible modules are history across a disconnect and verification evidence.

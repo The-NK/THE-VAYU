@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `0811c949ccd3ae5fc7b3923c97ba8ac171b97742`. Task cards label elapsed time, hide secret-looking token and password text, and keep rule details behind Steps. Session-state passed 61. R13.04, R13.05, and R13.06 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1304 `NOT_RUN`, 74 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: history across a disconnect, verification evidence, and the remaining hardware-independent Agent A rows.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `ea91fd544f396a0877470e6b9c1e3ec4cc2f003f`. Task cards show backend ids, created and updated times, and the step states Pending, In progress, Succeeded, Failed, Canceled, Skipped, and Uncertain. A completed stand-in result with a pending step stays unfinished. Session-state passed 60. Security-client passed 45. R13.02, R13.03, and R13.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1307 `NOT_RUN`, 71 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: elapsed time versus estimates, secret-safe step evidence, and history across a disconnect.
 
 The previous checkpoint remains below.
