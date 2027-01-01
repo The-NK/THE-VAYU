@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `a9440c7badc74e0541de91d4c4a1b1d582669ecf`. Owner credentials show distinct states, provider instructions, search, pagination, duplicate warning, revoke confirmation, and retry. A user-role AI page showed no credential form. Session-state passed 82. Security-client passed 45. R62.01, R62.02, R62.03, R62.05, R62.06, R62.07, and R62.09 are `IMPLEMENTED_NOT_VERIFIED`. R62.04 and R62.08 stay `NOT_RUN`. Agent A now has 1210 `NOT_RUN`, 168 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: task progress rows that do not need hardware. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `299580344be0b69670a6c656951ec2ebb3448054`. The owner vault stays off Assistant and off a user-role session. Vault load success and failure are status text. Catalog, spend, and audit stay behind advanced inspection. Session-state passed 80. Security-client passed 45. R74.06, R74.07, R74.08, and R74.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1217 `NOT_RUN`, 161 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: owner credential settings and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
