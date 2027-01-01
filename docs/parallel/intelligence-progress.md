@@ -1021,13 +1021,23 @@ Tested source SHA: b747eb278d9663a26df75d8fb6590518167a37ca. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 132
+
+A three-file rename preview left the directory digest unchanged. Case-only destinations produced a duplicate-destination conflict. Reserved name `CON` was refused and `one.txt` stayed in place. A move through a symlink wrote nothing outside the grant. A source changed after preview was rejected with `source_changed_preview_again`. A denied second placement recorded the placed count and restored both files. Native folder grants were not exercised.
+
+A long paragraph reflowed and the rendered page kept `ENDMARK`. A wide table row wrapped and every column value stayed readable. A heading that would have ended a page moved to the next page with its following sentence. DOCX and PPTX export returned 422 and wrote no mislabeled file. A revised section title matched the preview text and the download digest, and the original draft stayed unchanged.
+
+Tested source SHA: 851412b96dbd278ba99e5bcfe6043837d51cd0b7. Verification: ruff clean; pytest **676 passed**; contract check 1125/1125 and 280/280. Pytest digest `420c172cb65a6bfc06c3d2bc723bf767a05f516604faa5e0304d5d98c6094108`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1298, IMPLEMENTED_NOT_VERIFIED 1049, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `b747eb278d9663a26df75d8fb6590518167a37ca`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `851412b96dbd278ba99e5bcfe6043837d51cd0b7`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 open for native folder grants. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
+3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
