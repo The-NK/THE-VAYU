@@ -1020,6 +1020,62 @@ const cases = {
     assert.notEqual(ids[2], ids[0]);
   },
 
+  async "a rejected pair token leaves the previous live session and conversation"() {
+    const ids = [];
+    const wait = deferred();
+    globalThis.fetch = async (url, init) => {
+      const path = new URL(url).pathname;
+      if (path === "/commands/stream") {
+        ids.push(JSON.parse(String(init.body)).session_id);
+        return ndjson([{ task: task("a1", "alpha") }]);
+      }
+      if (path === "/tasks") return { ok: true, status: 200, json: () => wait.promise };
+      if (path === "/session/me")
+        return json({
+          principal_id: "p-a",
+          account_id: "alpha",
+          role: "owner",
+          scopes: [],
+          device_id: "d-a",
+          reauth_fresh: true,
+          reauth_expires_in: 60,
+        });
+      const key = String(init.headers.Authorization);
+      if (key.includes("pair-key-space")) return json({ token: "token with space" });
+      if (key.includes("pair-key-long")) return json({ token: "e".repeat(257) });
+      if (key.includes("pair-key-empty")) return json({ token: "" });
+      return json({ token: "token-from-pair" });
+    };
+    client.adoptSession("token-a");
+    await client.vayuApi.getSessionMe();
+    await client.stream("from-a", "idemp-a", new AbortController().signal, () => {});
+    const epoch = client.sessionEpoch();
+    const pending = client.vayuApi.listTasks();
+    await Promise.resolve();
+    await assert.rejects(client.pair("pair-key-space"), (err) => err.code === 401);
+    await assert.rejects(client.pair("pair-key-long"), (err) => err.code === 401);
+    await assert.rejects(client.pair("pair-key-empty"), (err) => err.code === 401);
+    assert.equal(client.sessionToken(), "token-a");
+    assert.equal(client.sessionActive(), true);
+    assert.equal(client.sessionAccount(), "alpha");
+    assert.equal(client.sessionEpoch(), epoch);
+    wait.resolve([task("a1", "alpha")]);
+    assert.equal((await pending)[0].task_id, "a1");
+    await client.stream("still-a", "idemp-a2", new AbortController().signal, () => {});
+    assert.equal(ids.length, 2);
+    assert.equal(ids[0], ids[1]);
+    client.endSession();
+    await assert.rejects(client.pair("pair-key-space"), (err) => err.code === 401);
+    assert.equal(client.sessionToken(), "");
+    assert.equal(client.sessionActive(), false);
+    client.adoptSession("token-a");
+    await client.pair("pair-key-b");
+    assert.equal(client.sessionToken(), "token-from-pair");
+    await client.stream("from-b", "idemp-b", new AbortController().signal, () => {});
+    assert.equal(ids.length, 3);
+    assert.notEqual(ids[2], ids[0]);
+  },
+
   async "a GET retry after the session changes does not use the next sign-in"() {
     const seen = [];
     globalThis.fetch = async (_url, init) => {

@@ -162,11 +162,14 @@ async function request<T>(path: string, init?: RequestInit, hidden = ""): Promis
 }
 export async function pair(key: string) {
   const secret = takeToken(key);
-  endSession();
   const epoch = generation;
   const response = await send("/pair", { method: "POST" }, secret, epoch);
-  const token = takeToken((await response.json()).token);
+  const returned = (await response.json()).token;
   keep(epoch);
+  // Reject a bad engine token before ending the live session or its in-flight requests.
+  const token = takeToken(returned);
+  keep(epoch);
+  endSession();
   bearer = token;
   conversation = crypto.randomUUID();
 }

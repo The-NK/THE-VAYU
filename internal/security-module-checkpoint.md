@@ -4,8 +4,8 @@ Release stays **NOT READY**. This file is the Agent A security worker record. Hi
 
 - Branch: `cursor/native-security-permissions-be14`
 - Worktree: `C:\agent\worktrees\a-security-be14`
-- Recovery head: `76c5c6e1a34adab1d186e7b162ffe6e0893626d8`
-- Product change: yes. `pair()` now runs `takeToken(key)` before `endSession()`, so a pairing key that contains whitespace, is empty, or is longer than 256 characters is rejected without signing out a live session, clearing the bearer, or replacing the conversation. `adoptSession()` already validated before `endSession()`; that order stayed. A valid pair path still replaces the session.
+- Recovery head: `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`
+- Product change: yes. `pair()` still rejects a bad pairing key before any session change. After the pairing reply arrives, `pair()` now validates the returned token with `takeToken()` before `endSession()`. If that token is empty, contains whitespace, or is longer than 256 characters, `pair()` throws and leaves the live bearer, account, conversation, generation, and in-flight requests unchanged. A valid returned token still ends the previous session and adopts the new one. A pair started with no live session stays signed out when the returned token is rejected.
 - Ownership: `desktop/src/api/**`, `desktop/src/native.ts`, `desktop/src/session.ts`, desktop security test scripts, and this checkpoint
 - Untouched this turn: `desktop/src-tauri`, android, backend, `App.tsx`, `SettingsCenter.tsx`, `voice.ts`, `ResearchPanel.tsx`, `desktop/src/native.ts`, `desktop/src/session.ts`, ledgers, Agent B, Agent C evidence
 - Coordinator checkout `C:\agent\repos\THE-VAYU` was not edited
@@ -15,12 +15,11 @@ Release stays **NOT READY**. This file is the Agent A security worker record. Hi
 
 ## Coverage added
 
-Package S11 added client coverage for rejected session tokens and pairing keys.
+Package S12 added client coverage for a rejected engine pairing token.
 
-- `adoptSession()` and `pair()` reject a token that contains whitespace and a token longer than 256 characters.
-- A 256-character token with no whitespace may still be adopted.
-- A rejected adoption does not replace a live session or clear its conversation.
-- A rejected pair after a live `adoptSession()` does not sign out that session or clear its conversation.
+- After a live `adoptSession()`, a pair reply with an empty, whitespace, or overlong token is rejected.
+- The previous token, account, conversation, generation, and an in-flight task list remain.
+- A pair started with no live session stays signed out when the returned token is rejected.
 - A valid pair path still replaces the session.
 
 ## Completed repairs not redone
@@ -28,7 +27,7 @@ Package S11 added client coverage for rejected session tokens and pairing keys.
 - Pairing links with extra fields are rejected.
 - DPAPI session resume does not save the pairing key. Disconnect clears the saved session.
 - Engine origin allowlist includes `https://tauri.localhost`.
-- Stale `/pair` replies, late API bodies, GET retries, empty Authorization, secret redaction, PC poll/run/report epoch checks, late logout, mixed-account `listed()`, native session-store serialization, `sessionAuthorization()`, later foreign-account lists, empty-history account binding, request-secret redaction, S3 through S10 client coverage.
+- Stale `/pair` replies, late API bodies, GET retries, empty Authorization, secret redaction, PC poll/run/report epoch checks, late logout, mixed-account `listed()`, native session-store serialization, `sessionAuthorization()`, later foreign-account lists, empty-history account binding, request-secret redaction, S3 through S11 client coverage, and S11 pairing-key validation before `endSession()`.
 
 ## Tests
 
@@ -37,7 +36,7 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | Passed |
-| `node desktop/security_client.mjs` | 43 passed, including the three new S11 cases |
+| `node desktop/security_client.mjs` | 44 passed, including the new S12 case |
 | `desktop/security_native.mjs` | Not run. Product code changed, but port 5173 was in use. |
 | `desktop/pairing_lifecycle.mjs` | Not run. `VAYU_TESTER_KEY` is unset. |
 | `desktop/boundaries.mjs` | Not run. `VAYU_PAIRING_KEY` is unset. |
@@ -52,9 +51,9 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 
 ## Commits
 
-- Recovery head `76c5c6e1a34adab1d186e7b162ffe6e0893626d8`.
-- `f31448a53e89c9fe6322c82c35cf3b789ad653d4` — Reject an invalid pairing key before pair() ends a live session.
+- Recovery head `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`.
+- This turn validates a returned pairing token before `pair()` ends the live session, and adds `security_client.mjs` coverage.
 
 ## Resume action
 
-Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at commit `f31448a53e89c9fe6322c82c35cf3b789ad653d4`, from recovery head `76c5c6e1a34adab1d186e7b162ffe6e0893626d8`. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Run `node desktop/security_native.mjs` with Edge only if port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
+Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at recovery head `ef347ad1dc82a3535f8d880bc0db718e24c7ceae` plus this commit. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Run `node desktop/security_native.mjs` with Edge only if port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
