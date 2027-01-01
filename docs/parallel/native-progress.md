@@ -323,6 +323,10 @@ Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops the previous micro
 
 Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resumes it, and releases the microphone on Stop and page hide. Session-state passed 88. Security-client passed 45. R25.01, R25.02, R25.03, and R25.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The stand-in stream is not a physical microphone.
 
+## Task titles, pins, archives, and export
+
+Product head `8ba385315732c5761965add3e260d406b692c389` lets a task be renamed, pinned, archived, and exported. Session-state passed 111. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-Ds8HLWkX.js` is 193.18 kB. R100.01, R100.02, R100.03, R100.05, R100.07, R100.08, and R100.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R100.06 stays `NOT_RUN`. Agent A now has 1086 `NOT_RUN`, 292 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine execution order was not observed.
+
 ## Open answers and palette safety
 
 Product head `e60ce0a54413376c735dedfac950e2d01f1a4862` opens a completed answer. Session-state passed 110. Security-client passed 45. The palette search found Settings, kept a disabled PC command explained, closed on Escape without running a highlighted command, opened Memory on Enter, and listed no vault secret control. R92.06, R99.01, R99.03, R99.05, R99.06, and R99.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R99.09 stays `NOT_RUN`. Agent A now has 1093 `NOT_RUN`, 285 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Touch selection was not observed.

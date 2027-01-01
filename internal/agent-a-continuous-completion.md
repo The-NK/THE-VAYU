@@ -314,6 +314,10 @@ Product `8cd00ff94dd15f5b8ce175c314be57d7d2d1f190` adds categorized examples, da
 
 Product `e60ce0a54413376c735dedfac950e2d01f1a4862` opens a completed answer. Session-state passed 110. Security-client passed 45. R92.06, R99.01, R99.03, R99.05, R99.06, and R99.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R99.09 stays `NOT_RUN`. Agent A: 1093 `NOT_RUN`, 285 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Task titles, pins, archives, and export
+
+Product `8ba385315732c5761965add3e260d406b692c389` adds task titles, pins, archives, and export. Session-state passed 111. Security-client passed 45. R100.01, R100.02, R100.03, R100.05, R100.07, R100.08, and R100.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R100.06 stays `NOT_RUN`. Agent A: 1086 `NOT_RUN`, 292 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
