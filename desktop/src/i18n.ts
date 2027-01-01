@@ -349,6 +349,9 @@ export interface Copy {
   taskPreviewOnly: string;
   taskSwapSides: string;
   taskEditTarget: string;
+  taskWhichContact: string;
+  taskStopCheckpoint: string;
+  replacePendingPlan: string;
   taskOutcomeUncertain: string;
   taskVerifyState: string;
   taskReadAloud: string;
@@ -995,6 +998,9 @@ const en: Copy = {
   taskPreviewOnly: "Preview only · Messaging unavailable",
   taskSwapSides: "Swap sides",
   taskEditTarget: "Edit target",
+  taskWhichContact: "Which contact?",
+  taskStopCheckpoint: "Stop cancels at the next safe checkpoint.",
+  replacePendingPlan: "Replace the pending plan with this new request?",
   taskOutcomeUncertain: "Outcome uncertain — verify before retrying",
   taskVerifyState: "Verify current state",
   taskReadAloud: "Read aloud",
@@ -1643,6 +1649,9 @@ const enXA: Copy = {
   taskPreviewOnly: "[Prèvîèw önlý · Mèssàgîng ünàvàîlàblè]",
   taskSwapSides: "[Swàp sîdès]",
   taskEditTarget: "[Èdît tàrgèt]",
+  taskWhichContact: "[Whîch cöntàct?]",
+  taskStopCheckpoint: "[Stöp càncèls àt thè nèxt sàfè chèckpöînt.]",
+  replacePendingPlan: "[Rèplàcè thè pèndîng plàn wîth thîs nèw rèqüèst?]",
   taskOutcomeUncertain: "[Öütcömè üncèrtàîn — vèrîfý bèförè rètrýîng]",
   taskVerifyState: "[Vèrîfý cürrènt stàtè]",
   taskReadAloud: "[Rèàd àlöüd]",
@@ -2287,6 +2296,9 @@ const arXA: Copy = {
   taskPreviewOnly: "معاينة فقط · المراسلة غير متاحة",
   taskSwapSides: "تبديل الجانبين",
   taskEditTarget: "تعديل الهدف",
+  taskWhichContact: "أي جهة اتصال؟",
+  taskStopCheckpoint: "الإيقاف يلغي عند نقطة التحقق الآمنة التالية.",
+  replacePendingPlan: "هل تريد استبدال الخطة المعلقة بهذا الطلب الجديد؟",
   taskOutcomeUncertain: "النتيجة غير مؤكدة — تحقق قبل إعادة المحاولة",
   taskVerifyState: "تحقق من الحالة الحالية",
   taskReadAloud: "اقرأ بصوت عالٍ",

@@ -95,9 +95,11 @@ export function TaskCard({
   const isMessage = task.steps.some(
     (s) => s.proposal?.action_type === "send_message",
   );
-  const hasAmbiguous = task.steps.some((s) =>
-    Boolean(s.proposal?.parameters?.ambiguous_contacts),
-  );
+  const ambiguousContacts = task.steps.flatMap((s) => {
+    const value = s.proposal?.parameters?.ambiguous_contacts;
+    return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+  });
+  const hasAmbiguous = ambiguousContacts.length > 0;
   const openChoice = task.layout?.targets.find((t) => !t.chosen);
   const approvalExpired = Boolean(
     task.approval_expires_at && Date.parse(task.approval_expires_at) <= Date.now(),
@@ -211,6 +213,21 @@ export function TaskCard({
           {approvalExpired && <p role="status">{copy.taskApprovalExpired}</p>}
           {!approvalExpired && !approvalBound && <p role="status">{copy.taskApprovalUnbound}</p>}
           {approvalStale && <p role="status">{copy.taskApprovalInvalidated}</p>}
+          {hasAmbiguous && (
+            <div className="row" role="group" aria-label={copy.taskWhichContact}>
+              <span>{copy.taskWhichContact}</span>
+              {ambiguousContacts.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onEditStepRecipient(task.task_id, name)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
           {openChoice && (
             <div className="row" role="group" aria-label={task.summary}>
               {openChoice.choices.map((choice) => (
@@ -333,6 +350,7 @@ export function TaskCard({
           <button type="button" onClick={() => onStopTask(task.task_id)}>
             <Square aria-hidden="true" /> {copy.stop}
           </button>
+          <span role="status">{copy.taskStopCheckpoint}</span>
         </div>
       )}
 

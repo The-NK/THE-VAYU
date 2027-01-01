@@ -2618,6 +2618,74 @@ const cases = {
     await t.context.close();
   },
 
+  async "corrections clarify, replace, and stop without repeating uncertainty"() {
+    const waiting = review("corr-1", 5);
+    waiting.normalized_input = "send the note";
+    waiting.steps = [{
+      step_id: "s1",
+      proposal: {
+        action_type: "send_message",
+        target_app: "Mail",
+        summary: "Send the note",
+        recipient: "Sam",
+        parameters: { body: "Meet at 3", ambiguous_contacts: ["Sam", "Alex"] },
+      },
+      decision: { verdict: "require_confirmation", risk_level: "high", reason: "This leaves the device.", rule_id: "r1" },
+      status: "pending",
+    }];
+    const t = await open({ a: [waiting] });
+    t.state.permissions = [{ permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true }];
+    await t.signIn("a");
+    await t.page.getByText("Which contact?", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Approve plan", exact: true }).count(), 0);
+    const clarified = review("corr-1", 5);
+    clarified.normalized_input = "send the note";
+    clarified.approval_digest = "d2";
+    clarified.steps = [{
+      ...waiting.steps[0],
+      proposal: { ...waiting.steps[0].proposal, recipient: "Alex", parameters: { body: "Meet at 3" } },
+    }];
+    t.state.next = () => clarified;
+    t.state.tasks.a = [clarified];
+    await t.page.getByRole("button", { name: "Alex", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "plan"); i++) await t.page.waitForTimeout(50);
+    assert.equal(t.state.sent.find((row) => row[0] === "plan")[1].recipient, "Alex");
+    await t.page.getByText("Recipient: Alex", { exact: false }).waitFor();
+    assert.equal(t.state.sent.some((row) => row[0] === "confirm"), false);
+
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.calls.includes("POST /tasks/corr-1/cancel"); i++) await t.page.waitForTimeout(50);
+    assert.ok(t.state.calls.includes("POST /tasks/corr-1/cancel"), t.state.calls.join("|"));
+    for (let i = 0; i < 40 && !(t.state.streams ?? []).length; i++) await t.page.waitForTimeout(50);
+    assert.equal((t.state.streams ?? []).length, 1);
+
+    t.state.tasks.a = [task("run-1", "executing", { normalized_input: "open notepad" })];
+    await t.page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByText("Stop cancels at the next safe checkpoint.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.calls.includes("POST /tasks/run-1/cancel"); i++) await t.page.waitForTimeout(50);
+    assert.ok(t.state.calls.includes("POST /tasks/run-1/cancel"));
+
+    t.state.tasks.a = [task("maybe-1", "uncertain", { normalized_input: "send the note", mode: "agent" })];
+    await t.page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByText("Outcome uncertain — verify before retrying", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Retry", exact: true }).count(), 0);
+    assert.equal((t.state.streams ?? []).length, 1);
+
+    t.state.tasks.a = [task("done-1", "completed", { normalized_input: "send the note" })];
+    await t.page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByRole("heading", { name: "send the note", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Edit target", exact: true }).count(), 0);
+
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor({ state: "hidden" });
+    assert.equal(t.state.calls.filter((call) => call === "POST /tasks/done-1/cancel").length, 0);
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {

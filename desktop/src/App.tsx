@@ -718,7 +718,7 @@ export function App() {
     notice(modeNotice(next));
   }, [heldMode, modeBusy]);
 
-  function submit(command?: string, requestMode = mode) {
+  function submit(command?: string, requestMode = mode, replacing = false) {
     const pending = (command ?? input).trim();
     if (/\b(password|passcode|pin|otp|secret|seed phrase)\b\s*[:=]?\s*\S+/i.test(pending)) {
       notice(copy.secretNotSaved);
@@ -742,6 +742,17 @@ export function App() {
     voice.stop();
     notice("");
     preview("");
+    const pendingPlan = history.tasks.find((task) => task.status === "awaiting_confirmation" || task.status === "planned");
+    if (!replacing && pendingPlan && requestMode === "agent") {
+      if (!confirm(copy.replacePendingPlan)) return;
+      void run(async () => {
+        const mine = signIn.current;
+        await vayuApi.cancelTask(pendingPlan.task_id);
+        if (mine !== signIn.current) return;
+        await load();
+      }).then(() => submit(text, requestMode, true));
+      return;
+    }
     const reminder = text.match(
       /^remind me in (\d{1,4}) (seconds?|minutes?|hours?) to (.+)$/i,
     );
