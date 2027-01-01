@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `1260c07f24ac697cfdc56501fa7830d46a500391`. AI settings say provider latency figures are provider-check latency reported by this engine. After stand-in dictation, a listed note, and a stand-in contact, browser storage kept only settings. Reload did not restore the transcript, and disconnect removed the contact and tool result from the page. Session-state passed 107. Security-client passed 45. R20.04 and R44.08 are `IMPLEMENTED_NOT_VERIFIED`. R20.09 stays `NOT_RUN`. Agent A now has 1107 `NOT_RUN`, 271 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `a37886b1337b09b4c72ef616580674329ce1fcf2`. An offline Send now keeps the draft and sends no command. The same prompt stayed read-only in Ask and waited for approval in Agent. Session-state passed 106. Security-client passed 45. R12.09 and R31.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R34.05 stays `NOT_RUN` because no simulated product action was labeled. Agent A now has 1109 `NOT_RUN`, 269 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

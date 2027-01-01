@@ -298,6 +298,10 @@ Product `c2191c65d6ab93b677239b8e3481e3a24920fc06` bounds activity and checks st
 
 Product `a37886b1337b09b4c72ef616580674329ce1fcf2` refuses an offline command. Session-state passed 106. Security-client passed 45. R12.09 and R31.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R34.05 stays `NOT_RUN`. Agent A: 1109 `NOT_RUN`, 269 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Local retention and latency conditions
+
+Product `1260c07f24ac697cfdc56501fa7830d46a500391` states the latency conditions and checks local retention. Session-state passed 107. Security-client passed 45. R20.04 and R44.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R20.09 stays `NOT_RUN`. Agent A: 1107 `NOT_RUN`, 271 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

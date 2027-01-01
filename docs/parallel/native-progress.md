@@ -323,6 +323,10 @@ Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops the previous micro
 
 Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resumes it, and releases the microphone on Stop and page hide. Session-state passed 88. Security-client passed 45. R25.01, R25.02, R25.03, and R25.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The stand-in stream is not a physical microphone.
 
+## Local retention and latency conditions
+
+Product head `1260c07f24ac697cfdc56501fa7830d46a500391` says provider latency figures are provider-check latency reported by this engine. Session-state passed 107. Security-client passed 45. After stand-in dictation, a listed note, and a stand-in contact, browser storage kept only settings. Reload did not restore the transcript, and disconnect removed the contact and tool result from the page. R20.04 and R44.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R20.09 stays `NOT_RUN`. Agent A now has 1107 `NOT_RUN`, 271 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine retention and physical microphone capture were not observed. The latency figures came from the stand-in.
+
 ## Same prompt and missing capability
 
 Product head `a37886b1337b09b4c72ef616580674329ce1fcf2` refuses an offline command and keeps the draft. Session-state passed 106. Security-client passed 45. The prompt open notes stayed read-only in Ask and waited for approval in Agent. A missing capability, microphone permission, and offline connection failed without executing. R12.09 and R31.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R34.05 stays `NOT_RUN`. Agent A now has 1109 `NOT_RUN`, 269 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine side effects and native connectivity were not observed.
