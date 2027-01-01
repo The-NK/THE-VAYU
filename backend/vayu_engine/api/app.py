@@ -449,6 +449,11 @@ class UpdateResearchSourcesRequest(BaseModel):
     exclude_ids: list[str] | None = Field(default=None, max_length=20)
 
 
+class ResearchPreviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    hide_private_previews: StrictBool
+
+
 class CompareOptionsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     options: list[dict[str, Any]] = Field(min_length=1, max_length=10)
@@ -1958,6 +1963,24 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 for item in revisions
             ],
         }
+
+    @app.get("/owner/research/previews")
+    def owner_get_research_previews(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        return runtime.research.preview_privacy()
+
+    @app.patch("/owner/research/previews")
+    def owner_set_research_previews(req: ResearchPreviewRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        return runtime.research.set_hide_private_previews(req.hide_private_previews)
+
+    @app.get("/research/{research_id}/dashboard")
+    def get_research_dashboard(research_id: str, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            return runtime.research.dashboard(research_id, account_id=acct)
+        except KeyError as exc:
+            raise HTTPException(404, "research_not_found") from exc
 
     @app.get("/research/{research_id}")
     def get_research(research_id: str, request: Request) -> dict[str, Any]:

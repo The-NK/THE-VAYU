@@ -595,6 +595,7 @@ class ResearchEngine:
         self._search_calls_used = 0
         self._search_call_limit: int | None = None
         self._search_cooldown_until = 0.0
+        self._hide_private_previews = False
 
     def _search_cooldown_remaining(self) -> int:
         remaining = self._search_cooldown_until - time.monotonic()
@@ -1261,7 +1262,7 @@ class ResearchEngine:
             status = "cancelled"
             uncertainty_note = "Research query cancelled."
 
-        if target_url and test_fixture is None:
+        if target_url and test_fixture is None and not cancel_ev.is_set():
             raw_items = [
                 {
                     "title": target_url,
@@ -1647,11 +1648,16 @@ class ResearchEngine:
             "cached": False,
             "stale_cache": stale_refresh,
         }
+        if cancel_ev.is_set() or (self._records.get(rid) or {}).get("status") == "cancelled":
+            record["status"] = "cancelled"
+            record["uncertainty_note"] = "Research query cancelled."
+            record["search_request"]["cancel"] = True
         self._records[rid] = record
         self._revisions[rid] = [dict(record)]
         self._search_calls_used += calls_used
-        if status == "completed":
+        if record["status"] == "completed":
             self._cache[cache_k] = dict(record)
+        self._cancel_flags.pop(rid, None)
         return record
 
     def _open_citations(
@@ -1717,8 +1723,14 @@ class ResearchEngine:
         rec = self._records.get(research_id)
         if not rec or rec["account_id"] != account_id:
             raise KeyError("research_not_found")
-        pinned = list(dict.fromkeys(pin_ids if pin_ids is not None else rec.get("pinned_source_ids", [])))
+        requested_pins = list(dict.fromkeys(pin_ids if pin_ids is not None else rec.get("pinned_source_ids", [])))
         excluded = set(exclude_ids if exclude_ids is not None else rec.get("excluded_source_ids", []))
+        eligible_ids = {
+            str(item.get("source_id") or "")
+            for item in rec.get("evidence", [])
+            if item.get("source_id") and not item.get("quarantined") and item.get("source_id") not in excluded
+        }
+        pinned = [source_id for source_id in requested_pins if source_id in eligible_ids]
         scoped_ev = [
             e
             for e in rec.get("evidence", [])
@@ -1797,6 +1809,31 @@ class ResearchEngine:
             raise KeyError("research_not_found")
         return rec
 
+    def set_hide_private_previews(self, hidden: bool) -> dict[str, Any]:
+        self._hide_private_previews = bool(hidden)
+        return {"hide_private_previews": self._hide_private_previews}
+
+    def preview_privacy(self) -> dict[str, Any]:
+        return {"hide_private_previews": self._hide_private_previews}
+
+    def dashboard(self, research_id: str, *, account_id: str) -> dict[str, Any]:
+        rec = self.get(research_id, account_id=account_id)
+        hidden = self._hide_private_previews
+        preview = None
+        if not hidden:
+            preview = {
+                "query": rec.get("query"),
+                "answer": (rec.get("answer") or {}).get("text"),
+                "evidence_titles": [item.get("title") for item in rec.get("evidence") or []],
+            }
+        return {
+            "research_id": research_id,
+            "status": rec.get("status"),
+            "retained": True,
+            "preview_hidden": hidden,
+            "preview": preview,
+        }
+
     def cancel(self, research_id: str, *, account_id: str) -> dict[str, Any]:
         rec = self._records.get(research_id)
         if not rec or rec["account_id"] != account_id:
@@ -1804,8 +1841,14 @@ class ResearchEngine:
         ev = self._cancel_flags.get(research_id)
         if ev:
             ev.set()
+        history = self._revisions.setdefault(research_id, [])
+        if rec.get("status") not in {"running", "cancelled"} and (
+            not history or history[-1].get("status") != rec.get("status")
+        ):
+            history.append(dict(rec))
         rec["status"] = "cancelled"
         rec["uncertainty_note"] = "Research query cancelled."
+        rec["previous_revision_retained"] = bool(history)
         return rec
 
     def delete(self, research_id: str, *, account_id: str) -> dict[str, Any]:
