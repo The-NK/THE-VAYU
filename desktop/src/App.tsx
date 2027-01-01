@@ -1543,7 +1543,7 @@ export function App() {
             <h1 className="page-title" style={{ marginTop: 0 }}>{copy.latestPlan}</h1>
             <p className="vayu-muted">
               {copy.allowedResearchHosts}{" "}
-              {security?.allowed_research_hosts.join(", ") || copy.noResearchHosts}
+              {security?.allowed_research_hosts?.join(", ") || copy.noResearchHosts}
             </p>
             {maskPrivate ? (
               <p className="vayu-muted" role="status">
@@ -1763,7 +1763,7 @@ export function App() {
             <h1 className="page-title" style={{ marginTop: 0 }}>{copy.securityPermissionsTitle}</h1>
             <p className="vayu-muted">
               {copy.hardBlockedCategories}{" "}
-              {security?.hard_blocks_enforced.join(", ")}
+              {(security?.hard_blocks_enforced ?? []).join(", ")}
             </p>
             <div
               style={{
@@ -1858,6 +1858,7 @@ export function App() {
               setTab("command");
             }}
             onNotice={notice}
+            onLeave={() => navigate("command")}
             onWipeMemory={() => {
               if (
                 confirm(copy.wipeMemoryConfirm)

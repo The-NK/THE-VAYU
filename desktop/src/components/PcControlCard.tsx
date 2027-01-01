@@ -12,13 +12,27 @@ interface Props {
 
 export function PcControlCard({ copy, status, granted, onStatus, onNotice }: Props) {
   const [apps, setApps] = useState<PcApp[] | null>(null);
+  const [appsFailed, setAppsFailed] = useState(false);
   const [query, setQuery] = useState("");
 
   const attempt = (work: Promise<unknown>) =>
     void work.catch((e) => onNotice(typeof e === "string" ? e : copy.pcRefusedChange));
 
+  const readApps = (next: unknown) => {
+    if (!Array.isArray(next)) {
+      setApps([]);
+      setAppsFailed(true);
+      return;
+    }
+    setAppsFailed(false);
+    setApps(next);
+  };
+
   useEffect(() => {
-    attempt(pc.apps().then(setApps));
+    attempt(pc.apps().then(readApps).catch(() => {
+      setApps([]);
+      setAppsFailed(true);
+    }));
   }, []);
 
   const shown = (apps ?? [])
@@ -67,7 +81,7 @@ export function PcControlCard({ copy, status, granted, onStatus, onNotice }: Pro
           </select>
         </div>
       ))}
-      {status.key_errors.map((error) => (
+      {(status.key_errors ?? []).map((error) => (
         <p role="alert" key={error}>
           {error}
         </p>
@@ -83,7 +97,8 @@ export function PcControlCard({ copy, status, granted, onStatus, onNotice }: Pro
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      {!apps && <p className="vayu-muted">{copy.readingInstalledApps}</p>}
+      {!apps && !appsFailed && <p className="vayu-muted">{copy.readingInstalledApps}</p>}
+      {appsFailed && <p className="vayu-muted" role="status">{copy.installedAppsUnavailable}</p>}
       <div style={{ maxHeight: 280, overflowY: "auto" }}>
         {shown.map((app) => (
           <label className="setting-row plain" key={app.id}>
@@ -92,7 +107,7 @@ export function PcControlCard({ copy, status, granted, onStatus, onNotice }: Pro
               type="checkbox"
               checked={app.allowed}
               onChange={(e) =>
-                attempt(pc.allow(app.id, e.target.checked).then(() => pc.apps()).then(setApps))
+                attempt(pc.allow(app.id, e.target.checked).then(() => pc.apps()).then(readApps))
               }
             />
           </label>

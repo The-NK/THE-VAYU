@@ -73,6 +73,8 @@ function fakeEngine(state) {
     }
     else if (path === "/permissions")
       body = state.permissions ?? [];
+    else if (path === "/security/status")
+      body = state.security ?? { hard_blocks_enforced: ["payments"], allowed_research_hosts: [] };
     else if (path === "/memory")
       body = { preferences: [], contacts: [], projects: [], routines: [], memory_enabled: true };
     else if (path === "/devices") {
@@ -153,6 +155,7 @@ async function open(tasks) {
         window.invoked.push(name);
         (window.args ??= []).push([name, args]);
         if (name === "plugin:window|show") return;
+        if (name === "pc_apps") return [];
         if (name === "pc_run") return window.report;
         if (name === "orb_expand") return { left: true, up: true };
         if (name === "session_load") return null;
@@ -1193,9 +1196,79 @@ const cases = {
     ];
     await t.page.clock.runFor(2000);
     await t.page.getByRole("button", { name: "Accessibility", exact: true }).waitFor();
-    assert.equal(await t.page.getByRole("button", { name: "Settings", exact: true }).getAttribute("aria-current"), "page");
+    assert.equal(await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).getAttribute("aria-current"), "page");
     await t.page.getByRole("button", { name: "Assistant", exact: true }).click();
     await card.getByText("Notepad is still open.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "the workspace keeps history, settings, devices, and permissions reachable"() {
+    const t = await open({ a: [task("hist-1", "completed", { normalized_input: "list notes", summary: "Two notes are saved." })] });
+    t.state.capabilities = {
+      modes: [],
+      tools: [
+        { id: "notes", label: "Notes", status: "available", granted: true },
+        { id: "calendar", label: "Calendar", status: "available", granted: true },
+        { id: "reminders", label: "Reminders", status: "available", granted: true },
+        { id: "search", label: "Search", status: "available", granted: true },
+        { id: "browser.research", label: "Research", status: "available", granted: true },
+      ],
+      speech_languages: [],
+    };
+    t.state.permissions = [
+      { permission_id: "calendar.events", title: "Calendar", description: "", scope: "", granted: true },
+      { permission_id: "browser.research", title: "Research", description: "", scope: "", granted: true },
+    ];
+    await t.signIn("a");
+    await t.page.getByRole("heading", { name: "Conversation", exact: true }).waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "list notes" }).waitFor();
+    await t.page.getByRole("button", { name: "Take a note", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "Write note ");
+    assert.equal(await t.page.getByText("VOICE ASSISTANT", { exact: true }).count(), 1);
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Settings", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("heading", { name: "Conversation", exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Tools & paired devices", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Permissions", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Security & Granular Permissions", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Conversation", exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "nested settings offer a predictable way back"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Accessibility", exact: true }).click();
+    const path = t.page.getByRole("navigation", { name: "Settings path" });
+    await path.getByText("Accessibility", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Back to settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Back to Assistant", exact: true }).waitFor();
+    await path.getByText("General", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Owner AI Vault", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Owner AI Vault", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Back to settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Back to Assistant", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "narrow navigation keeps all six destinations reachable"() {
+    const t = await open({ a: [] });
+    await t.page.setViewportSize({ width: 390, height: 844 });
+    await t.signIn("a");
+    for (const name of ["Assistant", "Inspector", "Activity", "Memory", "Permissions", "Settings"]) {
+      const button = t.page.getByRole("button", { name, exact: true });
+      await button.waitFor();
+      const box = await button.boundingBox();
+      assert.ok(box && box.height >= 44 && box.width >= 44, `${name} target ${JSON.stringify(box)}`);
+    }
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Back to Assistant", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
     await t.context.close();
   },
 

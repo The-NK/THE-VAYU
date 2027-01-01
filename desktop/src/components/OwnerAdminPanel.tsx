@@ -57,6 +57,9 @@ export function OwnerAdminPanel({ copy, session, onSessionRefresh, onNotice }: P
         vayuApi.ownerGetUsage(),
         vayuApi.ownerGetAudit(),
       ]);
+      if (!Array.isArray(page?.items) || !Array.isArray(cat) || !u?.budget || !Array.isArray(aud?.vault_events)) {
+        throw new Error(copy.vaultLoadFailed);
+      }
       setCreds(page.items);
       setTotal(page.total);
       setCatalog(cat);

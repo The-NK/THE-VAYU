@@ -114,6 +114,7 @@ interface Props {
   onToggleMemoryEnabled: (enabled: boolean) => void;
   session?: SessionMe | null;
   onSessionRefresh?: () => Promise<void>;
+  onLeave: () => void;
 }
 
 export function SettingsCenter({
@@ -138,6 +139,7 @@ export function SettingsCenter({
   onToggleMemoryEnabled,
   session = null,
   onSessionRefresh,
+  onLeave,
 }: Props) {
   const copy = LOCALES[settings.displayLocale] || LOCALES.en;
   const [section, setSection] = useState<Section>("general");
@@ -320,6 +322,24 @@ export function SettingsCenter({
       </nav>
 
       <section className="vayu-card settings-panel">
+        <nav className="settings-path" aria-label={copy.settingsPath}>
+          <button type="button" onClick={() => setSection("general")}>
+            {copy.settingsTitle}
+          </button>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{sectionLabel(copy, (allSections.find(([id]) => id === section) || BASE_SECTIONS[0])[1])}</span>
+        </nav>
+        <div className="row settings-escape">
+          <button
+            type="button"
+            onClick={() => {
+              if (section === "general") onLeave();
+              else setSection("general");
+            }}
+          >
+            {section === "general" ? copy.settingsBackToAssistant : copy.settingsBack}
+          </button>
+        </div>
         <h1 className="page-title" style={{ marginTop: 0, marginBottom: 8 }}>
           {copy.settingsTitle}
         </h1>

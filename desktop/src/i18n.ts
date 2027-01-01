@@ -14,6 +14,9 @@ export interface Copy {
   cancel: string;
   approvePlan: string;
   settingsTitle: string;
+  settingsPath: string;
+  settingsBack: string;
+  settingsBackToAssistant: string;
   conversation: string;
   searchPlaceholder: string;
   floatingOrb: string;
@@ -448,6 +451,7 @@ export interface Copy {
   allowedAppsHelp: string;
   findAnApp: string;
   readingInstalledApps: string;
+  installedAppsUnavailable: string;
   pcRefusedChange: string;
   pairingQr: string;
   phonesCantReach: string;
@@ -592,6 +596,9 @@ const en: Copy = {
   cancel: "Cancel",
   approvePlan: "Approve plan",
   settingsTitle: "Settings",
+  settingsPath: "Settings path",
+  settingsBack: "Back to settings",
+  settingsBackToAssistant: "Back to Assistant",
   conversation: "Conversation",
   searchPlaceholder: "Search",
   floatingOrb: "Floating orb",
@@ -1035,6 +1042,7 @@ const en: Copy = {
   allowedAppsHelp: "Vayu can only open and control the apps you allow here.",
   findAnApp: "Find an app",
   readingInstalledApps: "Reading installed apps…",
+  installedAppsUnavailable: "Installed apps are unavailable.",
   pcRefusedChange: "This PC refused the change.",
   pairingQr: "Pairing QR code for your phone",
   phonesCantReach: "Phones can’t reach this engine yet. Restart it with the --lan option to pair one.",
@@ -1180,6 +1188,9 @@ const enXA: Copy = {
   cancel: "[Càncèl àctîòn]",
   approvePlan: "[Àppròvè èxècütîòn plàn]",
   settingsTitle: "[Sèttîngs & prèfèrèncès]",
+  settingsPath: "[Sèttîngs pàth]",
+  settingsBack: "[Bàck tö sèttîngs]",
+  settingsBackToAssistant: "[Bàck tö Àssîstànt]",
   conversation: "[Cònvèrsàtîòn hîstòrý]",
   searchPlaceholder: "[Sèàrch hîstòrý]",
   floatingOrb: "[Flòàtîng àssîstànt òrb]",
@@ -1624,6 +1635,7 @@ const enXA: Copy = {
   allowedAppsHelp: "[Vàÿü càn önlý öpèn ànd cöntröl thè àpps ýöü àllöw hèrè.]",
   findAnApp: "[Fînd àn àpp]",
   readingInstalledApps: "[Rèàdîng înstàllèd àpps…]",
+  installedAppsUnavailable: "[Înstàllèd àpps àrè ünàvàîlàblè.]",
   pcRefusedChange: "[Thîs PC rèfüsèd thè chàngè.]",
   pairingQr: "[Pàîrîng QR cödè för ýöür phönè]",
   phonesCantReach: "[Phönès càn’ṫ rèàch thîs èngînè ýèt. Rèstàrt ît wîth thè --làn öptîön tö pàîr önè.]",
@@ -1769,6 +1781,9 @@ const arXA: Copy = {
   cancel: "إلغاء",
   approvePlan: "اعتماد الخطة",
   settingsTitle: "الإعدادات",
+  settingsPath: "مسار الإعدادات",
+  settingsBack: "العودة إلى الإعدادات",
+  settingsBackToAssistant: "العودة إلى المساعد",
   conversation: "المحادثة",
   searchPlaceholder: "بحث",
   floatingOrb: "الكرة العائمة",
@@ -2209,6 +2224,7 @@ const arXA: Copy = {
   allowedAppsHelp: "يستطيع Vayu فتح التطبيقات التي تسمح بها هنا والتحكم بها فقط.",
   findAnApp: "ابحث عن تطبيق",
   readingInstalledApps: "جارٍ قراءة التطبيقات المثبتة…",
+  installedAppsUnavailable: "التطبيقات المثبتة غير متاحة.",
   pcRefusedChange: "رفض هذا الحاسوب التغيير.",
   pairingQr: "رمز QR لربط هاتفك",
   phonesCantReach: "لا تستطيع الهواتف الوصول إلى هذا المحرك بعد. أعد تشغيله بخيار --lan لربط هاتف.",
