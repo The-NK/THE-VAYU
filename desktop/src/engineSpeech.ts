@@ -49,7 +49,7 @@ export function captureForEngine(language: string, cancel: AbortSignal) {
       const recording = wav(blocks.splice(0), audio.sampleRate);
       vayuApi.transcribe(language, recording, cancel).then(
         (text) => result(text, true),
-        (err) => fail(err instanceof ApiError ? `Speech failed: ${err.message}.` : undefined),
+        (err) => fail(err instanceof ApiError ? err.message : undefined),
       );
     };
   };

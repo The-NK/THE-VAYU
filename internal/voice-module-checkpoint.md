@@ -3,54 +3,52 @@
 Release stays **NOT READY**. This file is the Agent A voice, speech, and cancellation backlog for `cursor/voice-speech-cancel-be14`. It does not change historical ledgers, `docs/ax-current.csv`, or `docs/parallel/native-ledger.csv`. No ledger row is marked verified.
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
-- Inspected head: `7a679434b4cb24ef3bbb0f069ca65c0641757ad5`
-- Playback Stop repair already on this head: `89aba8a` shows Speaking even when Edge starts speech without `onstart`, and Stop ends that playback.
-- Agent B head read: `bd25b64bdef46f975f0f2206573e8707e6164917`. This continuation did not edit Agent B or backend research code.
+- Inspected head: `f528890f9aa6300d76b549207272767ee9751e77`
+- Agent B research cancel remains blocked: `/research/query` still returns the id only when the request finishes. This continuation did not edit Agent B or backend research code.
 - Wake stays off
 - Microphone evidence: none on this VM. Stand-in Edge recognition and stubbed engine uploads are not microphone evidence. File transcription is not microphone evidence.
 
-## Inspection on `7a67943`
+## Inspection on `f528890`
 
-Package V1 inspected capture cancel, playback Stop, stale callbacks, and English, Hindi, Telugu, and Hinglish draft handling.
+Package V2 inspected whether voice-owned language labels or live announcements stay English after the display locale changes.
 
 Owned files inspected:
 
 - `desktop/src/voice.ts`
+- `desktop/src/engineSpeech.ts`
+- `desktop/src/local.ts`
 - `desktop/src/components/ResearchPanel.tsx`
 - `desktop/voice_gates.mjs`
 
-Also read, and left unchanged: `desktop/src/engineSpeech.ts`, `desktop/src/local.ts`.
+Observed with Edge on the inspected head, before the product change:
 
-Findings that still hold:
+- Changing the display locale to `en-XA` or `ar-XA` updated the idle prompt and Dictate label.
+- The command-surface speech language options stayed `Quick commands · EN`, `English (US)`, `English (India)`, `Hinglish`, and the other `SPEECH_LANGUAGES` labels.
+- A muted Dictate announcement stayed `Microphone is muted in Voice settings.`
 
-- `stop()` increments `ttsGen` and `listenSeq`, runs cleanup, cancels playback, and clears listening state.
-- Recognition, engine, and local callbacks ignore a late result when the session is inactive or `listenSeq` has moved on.
-- Stop during Listening or Understanding ends capture. A cancelled engine listen does not upload audio. A late engine transcript after cancel does not replace the draft.
-- Playback enters Speaking when speech starts. The current gate uses Edge's real local voices, wraps speak and cancel, and checks that Stop ends playback.
-- Stand-in and stubbed engine drafts for `en-US`, `en-IN`, `hi-IN`, `hinglish`, and `te-IN` stay editable. Hinglish recognition uses `hi-IN`. Engine uploads send `en`, `hi`, or `te`. A missing Hindi, Hinglish, or Telugu model keeps the typed draft.
-- The speech language selector is disabled while a voice phase is active.
-- `ResearchPanel` still aborts the desktop research, URL, and re-synthesize waits and ignores a late result. It does not post `/research/{id}/cancel`, because the client still has no in-flight id.
+Those labels and announcements are produced in `desktop/src/voice.ts`. App and Settings print the exported speech labels. The defect was fixed in the owned voice files. `App.tsx` and `SettingsCenter.tsx` were not edited.
 
-No genuine hardware-independent product defect was found. No product code change was made.
+## Product change
 
-## Agent B dependency
+- `desktop/src/voice.ts` keeps the English speech labels used by current tests. After the display locale changes, those visible labels follow `en-XA` or `ar-XA`.
+- Voice notices, the cloud-consent prompt, timing text, and unnamed microphone or speaker fallbacks follow the same display locale.
+- `desktop/src/engineSpeech.ts` passes the engine error detail. `voice.ts` announces the localized speech-failure text. English still reads `Speech failed: …`.
+- `desktop/voice_gates.mjs` checks that `en-XA` and `ar-XA` change the speech labels and the muted announcement, then restores the English labels.
+- `ar-XA` strings are layout-test catalog text, not verified translations.
+- Speech language values stay independent of the display locale. Hinglish recognition still uses `hi-IN`.
+- The old fake-voice gate was not restored. Playback Stop still uses Edge local voices.
 
-Source read of Agent B `bd25b64`, not a live cancel observation:
+## Left unchanged outside this package
 
-- A live query stores a `running` record before provider work (`search.py` line 708).
-- `cancel()` still requires that stored record.
-- The provider loop checks the cancel flag.
-- `/research/query` still returns the research id only when the request finishes.
-- The desktop client has no in-flight id to cancel.
+These stay English after a display-locale change. They are not in the owned files:
 
-This branch's own engine still stores the record when the query returns. The local engine on this branch was not re-tested for the B change.
+- `App.tsx` accessible name `Speech language`
+- `SettingsCenter.tsx` field labels and the accessible name `Voice language setting`
+- Other Settings voice help text
 
-Keep client abort and late-result ignore. Do not claim server-side cancel. After Agent B exposes the in-flight id, wire `ResearchPanel` to that id.
+Phase headings already follow the display catalog in `App.tsx`. Internal phase names stay `Listening`, `Speaking`, and the other English phase values used by current tests.
 
-## What this continuation changed
-
-- `internal/voice-module-checkpoint.md`: this V1 inspection, the no-change finding, the gate count, and the remaining blockers.
-- No product code change.
+`ResearchPanel` still aborts the desktop research wait and ignores a late result. It does not post `/research/{id}/cancel`. Server-side cancel is not claimed.
 
 ## Tests
 
@@ -58,7 +56,8 @@ Runner: Windows Server 2022 VM, Edge at `C:\Program Files (x86)\Microsoft\Edge\A
 
 | Check | Result |
 | --- | --- |
-| `node desktop/voice_gates.mjs` with Edge | 51 passed |
+| `npm run typecheck` in `desktop` | passed |
+| `node desktop/voice_gates.mjs` with Edge | 52 passed |
 
 Stand-in cases filled drafts only. They did not use a microphone. The playback Stop case used Edge local voices and did not start audio.
 
@@ -66,11 +65,11 @@ Stand-in cases filled drafts only. They did not use a microphone. The playback S
 
 1. Keep wake off. Push-to-talk stays the only capture start.
 2. Spoken English, Hindi, Telugu, and Hinglish dictation is unverified until a physical microphone run exists. Do not treat stand-in or file transcription as that evidence.
-3. Server-side research cancel remains blocked on the desktop client receiving an in-flight research id. Agent B `bd25b64` stores a running record before provider work, but `/research/query` still returns the id only when the request finishes.
-4. AT-306 remains unverified. This continuation does not claim a Tauri hide observation.
-5. Live `speech_e2e.mjs` was not run on this continuation.
+3. Server-side research cancel remains blocked because `/research/query` still returns the id only when the request finishes, and the desktop client has no in-flight id.
+4. Speech language accessible names and Settings voice field labels stay English until App or SettingsCenter is changed. Those files were not edited.
+5. AT-306 remains unverified. This continuation does not claim a Tauri hide observation.
 6. Release stays **NOT READY**.
 
 ## Resume action
 
-Resume on `cursor/voice-speech-cancel-be14` in `C:\agent\worktrees\a-voice-be14` at the continuation commit that records this checkpoint. From the repository root, run `node desktop/voice_gates.mjs` with Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B. Do not mark any ledger row verified.
+Resume on `cursor/voice-speech-cancel-be14` in `C:\agent\worktrees\a-voice-be14` at the continuation commit that records this checkpoint. From the repository root, run `node desktop/voice_gates.mjs` with Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. Keep wake off. Do not push, merge, or deploy. Do not edit Agent B, `App.tsx`, or `SettingsCenter.tsx`. Do not mark any ledger row verified.

@@ -1416,6 +1416,55 @@ try {
     page.setDefaultTimeout(15000);
     page.on("dialog", (d) => d.accept());
     await stubEngine(page);
+    await installSpeech(page, { muted: true });
+    await pair(page);
+    const english = await page.getByLabel("Speech language").locator("option").allTextContents();
+    assert.ok(english.includes("English (US)"));
+    assert.ok(english.includes("Quick commands · EN"));
+    assert.ok(english.includes("Hinglish"));
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByLabel("Display language").selectOption("en-XA");
+    await page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
+    const pseudo = await page.getByLabel("Speech language").locator("option").allTextContents();
+    assert.ok(pseudo.includes("[Ènglîsh (ÜS)]"));
+    assert.equal(pseudo.includes("English (US)"), false);
+    await page.getByRole("button", { name: "[Dîctàtè nòw]" }).click();
+    await page.getByRole("alert").waitFor();
+    assert.equal(
+      await page.getByRole("alert").innerText(),
+      "[Mîcröphönè îs mütèd în Vöîcè sèttîngs.]",
+    );
+    await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+    await page.getByLabel("Display language").selectOption("ar-XA");
+    await page.getByRole("button", { name: "المساعد", exact: true }).click();
+    const arabic = await page.getByLabel("Speech language").locator("option").allTextContents();
+    assert.ok(arabic.includes("الإنجليزية (أمريكا)"));
+    assert.equal(arabic.includes("English (US)"), false);
+    await page.locator("button.mic").click();
+    await page.getByRole("alert").waitFor();
+    assert.equal(
+      await page.getByRole("alert").innerText(),
+      "الميكروفون مكتوم في إعدادات الصوت.",
+    );
+    await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
+    await page.getByLabel("Display language").selectOption("en");
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
+    const restored = await page.getByLabel("Speech language").locator("option").allTextContents();
+    assert.ok(restored.includes("English (US)"));
+    await page.getByLabel("Speech language").selectOption("hi-IN");
+    assert.equal(await page.getByLabel("Speech language").inputValue(), "hi-IN");
+    await page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await page.getByRole("alert").waitFor();
+    assert.match(await page.getByRole("alert").innerText(), /muted/i);
+    passed.push("display locale changes speech labels and voice announcements");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
     await installSpeech(page, { handsFree: true });
     await pair(page);
     await page.waitForTimeout(400);

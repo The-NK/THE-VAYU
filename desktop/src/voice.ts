@@ -35,7 +35,9 @@ export interface AudioDeviceOption {
   kind: MediaDeviceKind;
 }
 
-export const SPEECH_LANGUAGES: Array<[string, string]> = [
+type DisplayLocale = "en" | "en-XA" | "ar-XA";
+
+const SPEECH_LANGUAGE_EN: Array<[string, string]> = [
   ["quick", "Quick commands · EN"],
   ["en-US", "English (US)"],
   ["en-IN", "English (India)"],
@@ -47,6 +49,179 @@ export const SPEECH_LANGUAGES: Array<[string, string]> = [
   ["fr-FR", "Français"],
   ["de-DE", "Deutsch"],
 ];
+
+/** English labels stay the test contract. Other display locales rewrite the visible text. */
+const SPEECH_LANGUAGE_LABELS: Record<DisplayLocale, Record<string, string>> = {
+  en: Object.fromEntries(SPEECH_LANGUAGE_EN),
+  "en-XA": {
+    quick: "[Qüìck cömmànds · ÈN]",
+    "en-US": "[Ènglîsh (ÜS)]",
+    "en-IN": "[Ènglîsh (Îndîà)]",
+    "hi-IN": "[Hîndî · हिन्दी]",
+    hinglish: "[Hînglîsh]",
+    "te-IN": "[Tèlügü · తెలుగు]",
+    "ta-IN": "[Tàmîl · தமிழ்]",
+    "es-ES": "[Spànîsh · Èspàñöl]",
+    "fr-FR": "[Frènch · Fràñçàîs]",
+    "de-DE": "[Gèrmàn · Dèütsch]",
+  },
+  // Layout-test catalog text, not a verified translation.
+  "ar-XA": {
+    quick: "أوامر سريعة · إنجليزي",
+    "en-US": "الإنجليزية (أمريكا)",
+    "en-IN": "الإنجليزية (الهند)",
+    "hi-IN": "الهندية",
+    hinglish: "هنجليش",
+    "te-IN": "التيلوغوية",
+    "ta-IN": "التاميلية",
+    "es-ES": "الإسبانية",
+    "fr-FR": "الفرنسية",
+    "de-DE": "الألمانية",
+  },
+};
+
+export const SPEECH_LANGUAGES: Array<[string, string]> = SPEECH_LANGUAGE_EN.map(
+  ([value, label]) => [value, label],
+);
+
+const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
+  en: {
+    audioMuted: "Audio output is muted.",
+    noPlaybackVoice: "No local playback voice available. Text remains readable.",
+    noLanguageVoice: "No local playback voice for this language.",
+    playbackInterrupted: "Playback interrupted. Text remains available.",
+    synthUnavailable: "Speech synthesis unavailable in this browser.",
+    playbackError: "Playback interrupted.",
+    testHidden: "Open Vayu and unmute the microphone before testing.",
+    micApiMissing: "Microphone API unavailable in this browser.",
+    micDenied: "Microphone access denied. Check browser permissions.",
+    micTestFailed: "Microphone test failed. Check device availability.",
+    micMuted: "Microphone is muted in Voice settings.",
+    recognitionMissing: "Speech recognition is unavailable here. Use the keyboard.",
+    micTimeout: "Microphone timeout. Try again.",
+    quickNeedsEnglish:
+      "Quick commands require the local English model. Select another language or type.",
+    modelMissing: "The speech model for this language is not installed. Type a command.",
+    speechUnavailable: "Speech unavailable here. Type a command.",
+    cloudConsent:
+      "Local speech recognition is unavailable. Your browser may send audio to its speech provider. Allow this recording once?",
+    micLost: "Microphone disconnected or permission revoked. Capture stopped.",
+    recordLimit: "Recording limit reached. Review the draft.",
+    noFinalSpeech: "No final speech detected. Check the draft.",
+    noFinalTranscript: "No final transcript. Check the draft.",
+    voiceUnavailable: "Voice input unavailable. Check your device or type.",
+    localFailed: "Local recognition failed.",
+    timingSuffix: " ms from last detected sound to final text",
+  },
+  "en-XA": {
+    audioMuted: "[Àüdîö öütpüt îs mütèd.]",
+    noPlaybackVoice: "[Nö löcàl plàybàck vöîcè àvàîlàblè. Tèxt rèmàîns rèàdàblè.]",
+    noLanguageVoice: "[Nö löcàl plàybàck vöîcè för thîs làngüàgè.]",
+    playbackInterrupted: "[Plàybàck întèrrüptèd. Tèxt rèmàîns àvàîlàblè.]",
+    synthUnavailable: "[Spèèch synthèsîs ünàvàîlàblè în thîs bröwsèr.]",
+    playbackError: "[Plàybàck întèrrüptèd.]",
+    testHidden: "[Öpèn Vàÿü ànd ünmütè thè mîcröphönè bèförè tèstîng.]",
+    micApiMissing: "[Mîcröphönè ÀPÎ ünàvàîlàblè în thîs bröwsèr.]",
+    micDenied: "[Mîcröphönè àccèss dènîèd. Chèck bröwsèr pèrmîssîöns.]",
+    micTestFailed: "[Mîcröphönè tèst fàîlèd. Chèck dèvîcè àvàîlàbîlîtÿ.]",
+    micMuted: "[Mîcröphönè îs mütèd în Vöîcè sèttîngs.]",
+    recognitionMissing: "[Spèèch rècögnîtîön îs ünàvàîlàblè hèrè. Üsè thè kèÿböàrd.]",
+    micTimeout: "[Mîcröphönè tîmèöüt. Trÿ àgàîn.]",
+    quickNeedsEnglish:
+      "[Qüìck cömmànds rèqüîrè thè löcàl Ènglîsh mödèl. Sèlèct ànöthèr làngüàgè ör tÿpè.]",
+    modelMissing:
+      "[Thè spèèch mödèl för thîs làngüàgè îs nöt înstàllèd. Tÿpè à cömmànd.]",
+    speechUnavailable: "[Spèèch ünàvàîlàblè hèrè. Tÿpè à cömmànd.]",
+    cloudConsent:
+      "[Löcàl spèèch rècögnîtîön îs ünàvàîlàblè. Ýöür bröwsèr màÿ sènd àüdîö tö îts spèèch prövîdèr. Àllöw thîs rècördîng öncè?]",
+    micLost: "[Mîcröphönè dîscönnèctèd ör pèrmîssîön rèvökèd. Càptürè stöppèd.]",
+    recordLimit: "[Rècördîng lîmît rèàchèd. Rèvîèw thè dràft.]",
+    noFinalSpeech: "[Nö fînàl spèèch dètèctèd. Chèck thè dràft.]",
+    noFinalTranscript: "[Nö fînàl trànscript. Chèck thè dràft.]",
+    voiceUnavailable: "[Vöîcè înpüt ünàvàîlàblè. Chèck ÿöür dèvîcè ör tÿpè.]",
+    localFailed: "[Löcàl rècögnîtîön fàîlèd.]",
+    timingSuffix: " [ms fröm làst dètèctèd söünd tö fînàl tèxt]",
+  },
+  // Layout-test catalog text, not a verified translation.
+  "ar-XA": {
+    audioMuted: "إخراج الصوت مكتوم.",
+    noPlaybackVoice: "لا يوجد صوت تشغيل محلي. يبقى النص مقروءاً.",
+    noLanguageVoice: "لا يوجد صوت تشغيل محلي لهذه اللغة.",
+    playbackInterrupted: "انقطع التشغيل. يبقى النص متاحاً.",
+    synthUnavailable: "تركيب الكلام غير متاح في هذا المتصفح.",
+    playbackError: "انقطع التشغيل.",
+    testHidden: "افتح Vayu وألغِ كتم الميكروفون قبل الاختبار.",
+    micApiMissing: "واجهة الميكروفون غير متاحة في هذا المتصفح.",
+    micDenied: "رُفض الوصول إلى الميكروفون. تحقق من أذونات المتصفح.",
+    micTestFailed: "فشل اختبار الميكروفون. تحقق من توفر الجهاز.",
+    micMuted: "الميكروفون مكتوم في إعدادات الصوت.",
+    recognitionMissing: "التعرف على الكلام غير متاح هنا. استخدم لوحة المفاتيح.",
+    micTimeout: "انتهت مهلة الميكروفون. حاول مرة أخرى.",
+    quickNeedsEnglish: "الأوامر السريعة تحتاج نموذج الإنجليزية المحلي. اختر لغة أخرى أو اكتب.",
+    modelMissing: "نموذج الكلام لهذه اللغة غير مثبت. اكتب أمراً.",
+    speechUnavailable: "الكلام غير متاح هنا. اكتب أمراً.",
+    cloudConsent:
+      "التعرف المحلي على الكلام غير متاح. قد يرسل المتصفح الصوت إلى مزود الكلام. هل تسمح بهذا التسجيل مرة واحدة؟",
+    micLost: "انقطع الميكروفون أو أُلغي الإذن. توقف الالتقاط.",
+    recordLimit: "بلغ التسجيل الحد. راجع المسودة.",
+    noFinalSpeech: "لم يُكتشف كلام نهائي. تحقق من المسودة.",
+    noFinalTranscript: "لا يوجد نص نهائي. تحقق من المسودة.",
+    voiceUnavailable: "إدخال الصوت غير متاح. تحقق من الجهاز أو اكتب.",
+    localFailed: "فشل التعرف المحلي.",
+    timingSuffix: " مللي ثانية من آخر صوت مكتشف إلى النص النهائي",
+  },
+};
+
+/** Saved display locale. App does not pass it into useVoice. */
+export function displayLocale(): DisplayLocale {
+  try {
+    const raw = localStorage.getItem("vayu.settings.v1");
+    const loc = raw ? (JSON.parse(raw) as { displayLocale?: string }).displayLocale : "en";
+    return loc === "en-XA" || loc === "ar-XA" ? loc : "en";
+  } catch {
+    return "en";
+  }
+}
+
+function voiceText(key: string) {
+  const locale = displayLocale();
+  return VOICE_COPY[locale][key] || VOICE_COPY.en[key];
+}
+
+function deviceFallback(kind: "audioinput" | "audiooutput", index: number) {
+  const locale = displayLocale();
+  if (kind === "audioinput") {
+    if (locale === "en-XA") return `[Mîcröphönè ${index}]`;
+    if (locale === "ar-XA") return `الميكروفون ${index}`;
+    return `Microphone ${index}`;
+  }
+  if (locale === "en-XA") return `[Spèàkèr ${index}]`;
+  if (locale === "ar-XA") return `مكبر الصوت ${index}`;
+  return `Speaker ${index}`;
+}
+
+function recognitionStopped(error: string) {
+  const locale = displayLocale();
+  if (locale === "en-XA")
+    return `[Rècögnîtîön stöppèd · ${error}. Tÿpè ör trÿ àgàîn.]`;
+  if (locale === "ar-XA") return `توقف التعرف · ${error}. اكتب أو حاول مرة أخرى.`;
+  return "Recognition stopped · " + error + ". Type or try again.";
+}
+
+function speechFailed(detail: string) {
+  const locale = displayLocale();
+  if (locale === "en-XA") return `[Spèèch fàîlèd: ${detail}.]`;
+  if (locale === "ar-XA") return `فشل الكلام: ${detail}.`;
+  return `Speech failed: ${detail}.`;
+}
+
+/** App and Settings print these labels. Refresh them before that render. */
+export function applySpeechLanguageLabels(locale = displayLocale()) {
+  const labels = SPEECH_LANGUAGE_LABELS[locale] || SPEECH_LANGUAGE_LABELS.en;
+  for (const row of SPEECH_LANGUAGES) {
+    row[1] = labels[row[0]] || SPEECH_LANGUAGE_LABELS.en[row[0]];
+  }
+}
 
 /** Engine packs are two-letter codes. Hinglish uses the Hindi pack. */
 export function engineSpeechCode(lang: string) {
@@ -97,6 +272,8 @@ export function useVoice(
   const end = useRef(() => {});
   const ttsGen = useRef(0);
   const listenSeq = useRef(0);
+  // App re-renders this hook when the display locale changes, then prints SPEECH_LANGUAGES.
+  applySpeechLanguageLabels();
 
   async function refreshDevices() {
     if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -110,9 +287,7 @@ export function useVoice(
             kind: d.kind,
             label:
               d.label ||
-              (d.kind === "audioinput"
-                ? `Microphone ${i + 1}`
-                : `Speaker ${i + 1}`),
+              deviceFallback(d.kind === "audioinput" ? "audioinput" : "audiooutput", i + 1),
           })),
       );
     } catch {
@@ -168,11 +343,11 @@ export function useVoice(
     stop();
     setSpeechError("");
     if (document.hidden) return;
-    if (options.muted) return notice("Audio output is muted.");
+    if (options.muted) return notice(voiceText("audioMuted"));
     const synth = window.speechSynthesis;
     if (!synth) {
-      setSpeechError("Speech synthesis unavailable in this browser.");
-      return notice("No local playback voice available. Text remains readable.");
+      setSpeechError(voiceText("synthUnavailable"));
+      return notice(voiceText("noPlaybackVoice"));
     }
     const localVoices = synth.getVoices().filter((v) => v.localService);
     const locale = recognitionLang(quick ? "en-US" : lang);
@@ -180,8 +355,8 @@ export function useVoice(
       (options.voiceUri && localVoices.find((v) => v.voiceURI === options.voiceUri)) ||
       localVoices.find((v) => v.lang.split("-")[0] === locale.split("-")[0]);
     if (!chosen) {
-      setSpeechError("No local playback voice for this language.");
-      return notice("No local playback voice for this language.");
+      setSpeechError(voiceText("noLanguageVoice"));
+      return notice(voiceText("noLanguageVoice"));
     }
     const gen = ++ttsGen.current;
     const u = new SpeechSynthesisUtterance(text);
@@ -197,8 +372,8 @@ export function useVoice(
     u.onerror = () => {
       if (gen === ttsGen.current) {
         set("");
-        setSpeechError("Playback interrupted.");
-        notice("Playback interrupted. Text remains available.");
+        setSpeechError(voiceText("playbackError"));
+        notice(voiceText("playbackInterrupted"));
       }
     };
     cleanup.current = () => {
@@ -213,9 +388,9 @@ export function useVoice(
   async function testMicrophone(durationMs = 3500) {
     stop();
     if (document.hidden || options.muted)
-      return notice("Open Vayu and unmute the microphone before testing.");
+      return notice(voiceText("testHidden"));
     if (!navigator.mediaDevices?.getUserMedia) {
-      return notice("Microphone API unavailable in this browser.");
+      return notice(voiceText("micApiMissing"));
     }
     let active = true;
     let frame = 0;
@@ -282,8 +457,8 @@ export function useVoice(
       finishTest();
       notice(
         e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Microphone access denied. Check browser permissions."
-          : "Microphone test failed. Check device availability.",
+          ? voiceText("micDenied")
+          : voiceText("micTestFailed"),
       );
     }
   }
@@ -294,12 +469,10 @@ export function useVoice(
     const live = () => seq === listenSeq.current;
     if (document.hidden) return;
     if (options.muted) {
-      return notice("Microphone is muted in Voice settings.");
+      return notice(voiceText("micMuted"));
     }
     if (!navigator.mediaDevices?.getUserMedia)
-      return notice(
-        "Speech recognition is unavailable here. Use the keyboard.",
-      );
+      return notice(voiceText("recognitionMissing"));
     const cancel = new AbortController();
     let active = true,
       frame = 0,
@@ -330,7 +503,7 @@ export function useVoice(
     set("Checking microphone");
     time("");
     timer = window.setTimeout(
-      () => finish("Microphone timeout. Try again."),
+      () => finish(voiceText("micTimeout")),
       90000,
     );
     try {
@@ -347,9 +520,7 @@ export function useVoice(
           .catch(() => false));
       if (!active || !live()) return;
       if (quick && !installed)
-        return finish(
-          "Quick commands require the local English model. Select another language or type.",
-        );
+        return finish(voiceText("quickNeedsEnglish"));
       if (installed) set("Loading local speech");
       const language = engineSpeechCode(lang);
       const offered =
@@ -362,16 +533,14 @@ export function useVoice(
         offered.length > 0 &&
         !offered.includes(language)
       )
-        return finish(
-          "The speech model for this language is not installed. Type a command.",
-        );
+        return finish(voiceText("modelMissing"));
       const capture = installed
         ? await (await import("./local")).prepare(cancel.signal, quick)
         : offered?.includes(language)
           ? captureForEngine(language, cancel.signal)
           : null;
       if (!Provider && !capture)
-        return finish("Speech unavailable here. Type a command.");
+        return finish(voiceText("speechUnavailable"));
       const local =
         !!capture ||
         (await Provider?.available?.({
@@ -381,9 +550,7 @@ export function useVoice(
       if (!active || !live()) return;
       if (
         !local &&
-        !confirm(
-          "Local speech recognition is unavailable. Your browser may send audio to its speech provider. Allow this recording once?",
-        )
+        !confirm(voiceText("cloudConsent"))
       )
         return finish();
       stream = await navigator.mediaDevices.getUserMedia({
@@ -404,7 +571,7 @@ export function useVoice(
       const stopIfTrackEnded = () => {
         if (ending) return;
         if (stream?.getTracks().some((track) => track.readyState !== "live"))
-          finish("Microphone disconnected or permission revoked. Capture stopped.");
+          finish(voiceText("micLost"));
       };
       stream.getTracks().forEach((track) => {
         track.addEventListener("ended", stopIfTrackEnded);
@@ -417,7 +584,7 @@ export function useVoice(
       timer = window.setTimeout(
         () =>
           installed || !capture
-            ? finish("Recording limit reached. Review the draft.")
+            ? finish(voiceText("recordLimit"))
             : end.current(),
         28000,
       );
@@ -438,16 +605,13 @@ export function useVoice(
         if (text) draft(text);
         if (final) {
           if (last)
-            time(
-              Math.round(performance.now() - last) +
-                " ms from last detected sound to final text",
-            );
-          finish(text ? "" : "No final speech detected. Check the draft.");
+            time(Math.round(performance.now() - last) + voiceText("timingSuffix"));
+          finish(text ? "" : voiceText("noFinalSpeech"));
         }
       }
       if (capture) {
         finalize = await capture(audio, source, result, (reason?: string) =>
-          finish(reason || "Local recognition failed."),
+          finish(reason ? speechFailed(reason) : voiceText("localFailed")),
         );
       } else if (Provider) {
         rec = new Provider();
@@ -467,7 +631,7 @@ export function useVoice(
         };
         rec.onerror = (e) => {
           if (!live()) return;
-          finish("Recognition stopped · " + e.error + ". Type or try again.");
+          finish(recognitionStopped(e.error));
         };
         rec.onend = () => {
           if (!live()) return;
@@ -483,7 +647,7 @@ export function useVoice(
         if (capture) stream?.getTracks().forEach((t) => t.stop());
         clearTimeout(timer);
         timer = window.setTimeout(
-          () => finish("No final transcript. Check the draft."),
+          () => finish(voiceText("noFinalTranscript")),
           installed ? 20000 : capture ? 50000 : 4000,
         );
       };
@@ -518,8 +682,8 @@ export function useVoice(
       if (!live()) return;
       finish(
         e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Microphone access denied. Check browser permissions."
-          : "Voice input unavailable. Check your device or type.",
+          ? voiceText("micDenied")
+          : voiceText("voiceUnavailable"),
       );
     }
   }
