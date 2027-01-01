@@ -217,3 +217,14 @@ Unfinished voice Speaking-phase work remains uncommitted on `C:\agent\worktrees\
 ## Pause
 
 The user asked to pause. Resume details are in `internal/agent-a-pause-checkpoint.md`. Release stays **NOT READY**.
+
+## Resume
+
+The user asked to resume from `9cc9962`.
+
+- Integrated `session_state.mjs` with Edge failed only the first case on the existing 5 second navigation timeout, then the rerun passed 21. The timeout was not raised.
+- Integrated `security_native.mjs` passed 5.
+- The unfinished playback Stop gate first failed because a stand-in voice object cannot be assigned to `SpeechSynthesisUtterance.voice`. The repaired gate keeps Edge's real local voices and records `speak` without starting audio.
+- Without the product change, that gate failed while waiting for the Speaking heading. With the change, typecheck passed and integrated `voice_gates.mjs` passed 51. Product commit `89aba8a`. Wake stayed off. This is not microphone evidence.
+
+Remaining display copy is still only partly localized. Device and native-window observations remain blocked. Agent B research cancel remains unimplemented on this branch. No parallel row is marked verified. Release stays **NOT READY**.

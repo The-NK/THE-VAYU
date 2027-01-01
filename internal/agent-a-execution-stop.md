@@ -16,7 +16,7 @@ This record uses observed evidence only. Release stays **NOT READY**.
 - Branch: `cursor/native-product-agent-a-be14`
 - PR: https://github.com/The-NK/THE-VAYU/pull/10
 - Head at the start of this continuation: `15545af3e2d6541476aa8da484b68fcda4d6efb8`
-- Immediate resume action: wait for the user's resume instruction. Then continue from the pause commit on `cursor/native-product-agent-a-be14`. See `internal/agent-a-pause-checkpoint.md`. Do not re-probe missing hardware. Keep the live_9 gate at 100 ms.
+- Immediate resume action: the user asked to resume. Continue from the pause commit on `cursor/native-product-agent-a-be14`. See the resume section of `internal/agent-a-pause-checkpoint.md`. Do not re-probe missing hardware. Keep the live_9 gate at 100 ms. After resume, integrated session-state passed 21 on rerun, security-native passed 5, and voice gates passed 51 after the playback Speaking-phase repair. Next executable work is the remaining display copy.
 
 ## Later observed misses, not a stop
 

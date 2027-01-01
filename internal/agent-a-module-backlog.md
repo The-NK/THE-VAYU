@@ -33,6 +33,10 @@ Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT RE
 
 Work is paused at the user's request. Completed integrations, unfinished voice work, failed or incomplete reruns, and the resume action are in `internal/agent-a-pause-checkpoint.md`. Do not start the next package until the user asks to resume.
 
+## Resume
+
+The user asked to resume. Integrated session-state passed 21 on rerun, security-native passed 5, and the playback Speaking-phase repair passed 51 voice gates after the stand-in voice assignment was replaced with Edge's real local voices. Next executable package: remaining display copy. Device evidence stays blocked. Release stays **NOT READY**.
+
 ## External blockers
 
 - Android runtime, Docker, second display, microphone, NVDA, TalkBack, real lock screen, real presentation mode

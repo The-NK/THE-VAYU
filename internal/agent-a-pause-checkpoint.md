@@ -104,3 +104,25 @@ Do not restart them until the user asks to resume.
 ## Resume action
 
 Wait for the user's resume instruction. Then continue on `cursor/native-product-agent-a-be14` from the pause commit. Do not re-probe missing hardware. Keep `live_9` at 100 ms. First resume checks: integrated `session_state.mjs` with Edge, then `security_native.mjs`, then the unfinished voice worktree diff. Do not merge or deploy.
+
+## Resume
+
+The user asked to resume. Work continued on `cursor/native-product-agent-a-be14` from `9cc996216099b4556d5901269d0d048461e62c37`. Missing hardware was not re-probed. `live_9` stayed at 100 ms. Release stays **NOT READY**.
+
+Integrated `session_state.mjs` with Edge:
+
+- First resume run failed only the first case on the existing 5 second navigation timeout. The other 20 cases passed.
+- The rerun passed all 21 cases, including native orb Stop abort, listening Stop leaving a running task alone, and Inspector masking.
+- The timeout was not raised.
+
+Integrated `security_native.mjs` with Edge: **5 passed**, including account-history isolation and presentation masking of the private task preview.
+
+The unfinished voice Speaking-phase change was reviewed before integration. The first worktree gate failed because a plain stand-in voice object cannot be assigned to `SpeechSynthesisUtterance.voice`. Edge on this VM already has local English voices, including Microsoft David, Mark, and Zira. The gate now keeps those real voices and wraps `speak` so playback is recorded without starting audio and without firing `onstart`.
+
+- Without the product change, the recovery gate failed while waiting for the Speaking heading.
+- With the product change, `npm run typecheck` passed and integrated `voice_gates.mjs` passed **51** cases, including playback Stop. Wake stayed off.
+- This is a stand-in Edge check. It is not microphone evidence.
+
+Product commit: `89aba8ab83d84749196a8856d265779d6f22b7a7`.
+
+Next executable work: remaining display copy is still only partly localized. Device overlay, lock screen, second display, microphone, NVDA, TalkBack, native orb window, and real presentation mode remain unobserved. Agent B research cancel remains unimplemented on this branch.
