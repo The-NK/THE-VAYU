@@ -234,6 +234,14 @@ export interface Copy {
   filterCommands: string;
   testMicrophone: string;
   skipOnboarding: string;
+  palettePlanMode: string;
+  paletteAgentMode: string;
+  paletteResearchMode: string;
+  switchTheme: string;
+  openCommandPalette: string;
+  toggleFloatingOrb: string;
+  refresh: string;
+  disconnect: string;
 }
 
 const en: Copy = {
@@ -470,6 +478,14 @@ const en: Copy = {
   filterCommands: "Filter commands",
   testMicrophone: "Test microphone",
   skipOnboarding: "Skip onboarding",
+  palettePlanMode: "Switch to Plan mode (proposals)",
+  paletteAgentMode: "Switch to Agent mode (policy-gated)",
+  paletteResearchMode: "Switch to Research mode (live search)",
+  switchTheme: "Switch theme",
+  openCommandPalette: "Open command palette",
+  toggleFloatingOrb: "Toggle floating orb",
+  refresh: "Refresh",
+  disconnect: "Disconnect",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -707,6 +723,14 @@ const enXA: Copy = {
   filterCommands: "[Fîltèr cömmànds]",
   testMicrophone: "[Tèst mîcröphönè]",
   skipOnboarding: "[Skîp önböàrdîng]",
+  palettePlanMode: "[Swîtch tö Plàn mödè (pröpösàls)]",
+  paletteAgentMode: "[Swîtch tö Àgènt mödè (pölîcý-gàtèd)]",
+  paletteResearchMode: "[Swîtch tö Rèsèàrch mödè (lîvè sèàrch)]",
+  switchTheme: "[Swîtch thèmè]",
+  openCommandPalette: "[Öpèn cömmànd pàlèttè]",
+  toggleFloatingOrb: "[Töggle flöàtîng örb]",
+  refresh: "[Rèfrèsh]",
+  disconnect: "[Dîscönnèct]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -944,6 +968,14 @@ const arXA: Copy = {
   filterCommands: "تصفية الأوامر",
   testMicrophone: "اختبار الميكروفون",
   skipOnboarding: "تخطي التعريف",
+  palettePlanMode: "التبديل إلى وضع الخطة (اقتراحات)",
+  paletteAgentMode: "التبديل إلى وضع الوكيل (مقيد بالسياسة)",
+  paletteResearchMode: "التبديل إلى وضع البحث (بحث مباشر)",
+  switchTheme: "تبديل السمة",
+  openCommandPalette: "فتح لوحة الأوامر",
+  toggleFloatingOrb: "تبديل الكرة العائمة",
+  refresh: "تحديث",
+  disconnect: "قطع الاتصال",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

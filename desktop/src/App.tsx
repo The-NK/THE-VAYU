@@ -761,7 +761,7 @@ export function App() {
 
   const toggle = (
     <button
-      aria-label="Switch theme"
+      aria-label={copy.switchTheme}
       onClick={() => updateSettings({ ...settings, theme: dark ? "light" : "dark" })}
     >
       {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
@@ -880,21 +880,21 @@ export function App() {
           <span className="grow" />
           <small>{offline ? copy.statusOffline : busy ? copy.statusWorking : copy.statusPaired}</small>
           <button
-            aria-label="Open command palette"
+            aria-label={copy.openCommandPalette}
             title="Command palette (Ctrl+Shift+P)"
             onClick={() => setPaletteOpen(true)}
           >
             <Command aria-hidden="true" />
           </button>
           <button
-            aria-label="Toggle floating orb"
+            aria-label={copy.toggleFloatingOrb}
             title={copy.floatingOrb}
             onClick={toggleOrb}
           >
             <Sparkles aria-hidden="true" />
           </button>
           <button
-            aria-label="Refresh"
+            aria-label={copy.refresh}
             disabled={busy}
             onClick={() => navigate(tab)}
           >
@@ -902,7 +902,7 @@ export function App() {
           </button>
           {toggle}
           <button
-            aria-label="Disconnect"
+            aria-label={copy.disconnect}
             disabled={busy}
             onClick={() => {
               if (confirm("Disconnect and dismiss tab reminders?"))
@@ -1668,9 +1668,9 @@ export function App() {
         actions={
           [
             { id: "mode-ask", label: copy.paletteAskMode, category: "Mode", run: () => { setTab("command"); setMode("ask"); } },
-            { id: "mode-plan", label: "Switch to Plan mode (proposals)", category: "Mode", run: () => { setTab("command"); setMode("plan"); } },
-            { id: "mode-agent", label: "Switch to Agent mode (policy-gated)", category: "Mode", run: () => { setTab("command"); setMode("agent"); } },
-            { id: "mode-research", label: "Switch to Research mode (live search)", category: "Mode", run: () => { setTab("command"); setMode("research"); } },
+            { id: "mode-plan", label: copy.palettePlanMode, category: "Mode", run: () => { setTab("command"); setMode("plan"); } },
+            { id: "mode-agent", label: copy.paletteAgentMode, category: "Mode", run: () => { setTab("command"); setMode("agent"); } },
+            { id: "mode-research", label: copy.paletteResearchMode, category: "Mode", run: () => { setTab("command"); setMode("research"); } },
             { id: "nav-command", label: copy.paletteGoAssistant, category: "Tab", shortcut: "Ctrl+K", run: () => navigate("command") },
             { id: "nav-live", label: copy.paletteGoInspector, category: "Tab", run: () => navigate("live") },
             { id: "nav-audit", label: copy.paletteGoActivity, category: "Tab", run: () => navigate("audit") },

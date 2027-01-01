@@ -3,7 +3,7 @@
 Agent A worker for premium floating UI and accessibility.
 Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
-Inspected head: `76c5c6e1a34adab1d186e7b162ffe6e0893626d8`
+Inspected head: `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`
 
 ## Already completed (do not redo)
 
@@ -29,18 +29,17 @@ Inspected head: `76c5c6e1a34adab1d186e7b162ffe6e0893626d8`
 - U6: Settings sections, Show floating orb, Orb snap edge, Always on top, Telemetry opt-out, Keep drafts on error, Snap edge, and Always on top follow the display catalog
 - U7: remaining SettingsCenter headings and actions follow the display catalog
 - U8: remaining SettingsCenter help text, option names, pairing actions, Pairing key, Connecting…, the unsaved-key note, Speech language, and the palette Show floating orb and Hide floating orb labels follow the display catalog
+- U9: remaining palette and field labels, including Skip onboarding, Test microphone, Filter commands, Preference name, and Preference value, follow the display catalog
 
 ## This package
 
-U9: move the remaining palette and field labels into the display catalog: Switch to Ask mode (read-only), Start new topic, Switch to light theme, Switch to dark theme, Open an app on your PC, Preference name, Preference value, Filter commands, onboarding Test microphone, and Skip onboarding. English labels stay the same.
+U10: move the remaining header and palette labels into the display catalog: Switch to Plan mode (proposals), Switch to Agent mode (policy-gated), Switch to Research mode (live search), Switch theme, Open command palette, Toggle floating orb, Refresh, and Disconnect. English labels stay the same.
 
 ## Product change
 
-- `desktop/src/i18n.ts` now holds those ten labels.
-- English catalog values stay the same: `Switch to Ask mode (read-only)`, `Start new topic`, `Switch to light theme`, `Switch to dark theme`, `Open an app on your PC`, `Preference name`, `Preference value`, `Filter commands`, `Test microphone`, and `Skip onboarding`.
-- `App.tsx` uses the catalog for the preference-field aria-labels, the named palette labels, and the skip-onboarding focus query.
-- `OnboardingCard.tsx` uses the catalog for Skip onboarding and Test microphone.
-- `CommandPalette.tsx` uses the catalog for Filter commands.
+- `desktop/src/i18n.ts` now holds those eight labels.
+- English catalog values stay the same: `Switch to Plan mode (proposals)`, `Switch to Agent mode (policy-gated)`, `Switch to Research mode (live search)`, `Switch theme`, `Open command palette`, `Toggle floating orb`, `Refresh`, and `Disconnect`.
+- `App.tsx` uses the catalog for those header aria-labels and the remaining palette mode labels.
 - `session_state.mjs`, `voice_gates.mjs`, and `diamond_e2e.mjs` were left unchanged because the English names they query did not change.
 - ar-XA strings are layout-test catalog text, not verified translations.
 - Diamond was not run in this pass.
@@ -48,11 +47,12 @@ U9: move the remaining palette and field labels into the display catalog: Switch
 
 ## Inspection
 
-Inspected head `76c5c6e1a34adab1d186e7b162ffe6e0893626d8`.
+Inspected head `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`.
 
-- The ten named palette and field labels were still hardcoded English in `App.tsx`, `OnboardingCard.tsx`, and `CommandPalette.tsx`.
-- `session_state.mjs` queries `Skip onboarding` only while the display locale is English. The English name did not change, so the suite was not edited.
-- `voice_gates.mjs` does not query the U9 names.
+- The eight named header and palette labels were still hardcoded English in `App.tsx`.
+- `session_state.mjs` queries `Disconnect` and `Refresh` only while the display locale is English. The English names did not change, so the suite was not edited.
+- `voice_gates.mjs` queries `Disconnect` only while the display locale is English.
+- `diamond_e2e.mjs` queries `Switch theme` only while the display locale is English.
 - No genuine keyboard, contrast, motion, scale, or narrow-layout defect was confirmed in this pass, so no layout repair was made.
 - Native orb chrome was not edited. No native-window observation is claimed.
 
@@ -71,8 +71,9 @@ Still English, and not moved in this pass:
 
 - Settings search keywords, the spoken sample `Vayu voice playback check.`, and technical latency labels `p50` and `p95`
 - Engine-supplied device names, capability labels, and provider check messages
-- Other command-palette labels such as Switch to Plan mode, Switch to Agent mode, and Switch to Research mode
 - Command palette chrome such as Command palette, Close command palette, Palette commands, and the filter placeholder
+- Header titles such as `Command palette (Ctrl+Shift+P)`
+- The disconnect confirmation `Disconnect and dismiss tab reminders?`
 - Preference field placeholders `Name` and `Value`
 - Remaining onboarding copy, including the visible `Skip` button text, `Listening…`, step headings, Back, Next, and Finish
 - Task card actions other than Approve plan
