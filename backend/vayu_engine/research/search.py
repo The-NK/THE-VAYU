@@ -63,9 +63,20 @@ _JURISDICTIONS = (
     "canada",
     "australia",
 )
-_CURRENT_MARKERS = ("today", "current", "latest", "now", "price", "this week", "this year")
+_CURRENT_MARKERS = (
+    "today",
+    "current",
+    "latest",
+    "now",
+    "price",
+    "this week",
+    "this year",
+    "announcement",
+)
 _OFFICIAL_MARKERS = ("law", "regulation", "official", "statute", "government")
-_TECHNICAL_MARKERS = ("api", "version", "protocol", "specification", "sdk")
+_TECHNICAL_MARKERS = ("api", "version", "protocol", "specification", "sdk", "documentation")
+_HISTORICAL_MARKERS = ("history", "historical", "century", "invented", "ancient")
+_LOCAL_MARKERS = ("hours", "library", "near me", "public service", "opening")
 _HIGH_STAKES_MARKERS = ("medical", "diagnosis", "dosage", "legal", "lawsuit", "investment")
 _PRIMARY_TIERS = frozenset({"primary", "official", "documentation", "government"})
 _SECONDARY_TIERS = frozenset({"public_encyclopedia", "general_web", "fixture", "web", "untrusted"})
@@ -81,6 +92,8 @@ def plan_research_query(query: str, *, freshness_days: int | None = None) -> dic
         question_type = "official"
     elif any(marker in lowered for marker in _TECHNICAL_MARKERS):
         question_type = "technical"
+    elif any(marker in lowered for marker in _HISTORICAL_MARKERS):
+        question_type = "historical"
     else:
         question_type = "general"
     jurisdiction = next((name for name in _JURISDICTIONS if name in lowered), "unspecified")
@@ -277,18 +290,48 @@ def _claim_relation(answer_text: str) -> str:
 
 
 def rank_research_sources(
-    query: str, evidence: list[dict[str, Any]], *, fact_stability: str
+    query: str,
+    evidence: list[dict[str, Any]],
+    *,
+    fact_stability: str,
+    question_type: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Rank by relevance. A stable question does not prefer a newer date."""
+    """Rank by relevance. A technical question prefers official documentation."""
     tokens = [w for w in re.findall(r"[a-z0-9]{3,}", (query or "").lower())]
 
-    def score(item: dict[str, Any]) -> tuple[int, str]:
+    def score(item: dict[str, Any]) -> tuple[int, int, str]:
         text = f"{item.get('title', '')} {item.get('snippet', '')}".lower()
         overlap = sum(1 for token in tokens if token in text)
         date_key = "" if fact_stability == "stable_background" else str(item.get("published_at") or "")
-        return (overlap, date_key)
+        official = 0
+        if question_type == "technical":
+            tier = str(item.get("trust_tier") or "")
+            host = str(item.get("domain") or "").lower()
+            if tier in {"documentation", "official"} or host.startswith("docs.") or ".docs." in host:
+                official = 1
+        return (official, overlap, date_key)
 
     return sorted(evidence, key=score, reverse=True)
+
+
+def revise_research_query(query: str) -> str | None:
+    """Return one bounded revision. A second empty result stays empty."""
+    text = (query or "").strip()
+    if not text or text.lower().endswith(" overview"):
+        return None
+    parts = text.split()
+    if len(parts) >= 3:
+        return " ".join(parts[:-1])
+    return f"{text} overview"
+
+
+def place_bound_without_location(query: str, jurisdiction: str) -> bool:
+    lowered = (query or "").lower()
+    if jurisdiction != "unspecified":
+        return False
+    if re.search(r"\bin\s+[a-z]{3,}", lowered):
+        return False
+    return any(marker in lowered for marker in _LOCAL_MARKERS)
 
 
 def build_research_brief(
@@ -645,6 +688,34 @@ class ResearchEngine:
         clean_query = query.strip()
         if not clean_query:
             raise ValueError("query_required")
+        plan_now = plan_research_query(clean_query, freshness_days=freshness_days)
+        if (
+            test_fixture is None
+            and target_url is None
+            and place_bound_without_location(clean_query, str(plan_now["jurisdiction"]))
+        ):
+            record = {
+                "research_id": rid,
+                "account_id": account_id,
+                "query": clean_query,
+                "status": "needs_clarification",
+                "evidence": [],
+                "citations": [],
+                "answer": {
+                    "text": "A location was not supplied. No city or establishment was selected.",
+                    "grounded": False,
+                },
+                "uncertainty_note": "Public service information needs a supplied location. None was invented.",
+                "query_plan": {**plan_now, "executed_queries": []},
+                "clarification": {
+                    "needed": True,
+                    "reason": "location_unspecified",
+                    "candidates": [],
+                },
+                "cached": False,
+            }
+            self._records[rid] = record
+            return record
         if re.search(r"sk-[A-Za-z0-9_\-]{12,}|AIza[A-Za-z0-9_\-]{10,}|Bearer\s+\S{12,}", clean_query):
             raise ValueError("credential_like_query_refused")
 
@@ -755,6 +826,7 @@ class ResearchEngine:
         retry_after_seconds: int | None = None
         pref = (preferred_provider or "").strip().lower()
         executed_queries: list[str] = []
+        clarification: dict[str, Any] | None = None
         planned_queries = plan_research_query(clean_query, freshness_days=freshness_days)[
             "independent_queries"
         ]
@@ -911,6 +983,88 @@ class ResearchEngine:
                         "trust_tier": "fixture",
                     },
                 ]
+            elif test_fixture == "docs_rank":
+                raw_items = [
+                    {
+                        "title": "Community blog on the json API",
+                        "url": "https://blog.example.org/json-api",
+                        "domain": "blog.example.org",
+                        "snippet": "A blog post repeats json API documentation json API documentation.",
+                        "published_at": now_iso,
+                        "source_id": "fix:blog-1",
+                        "trust_tier": "fixture",
+                    },
+                    {
+                        "title": "json API documentation",
+                        "url": "https://docs.example.org/json",
+                        "domain": "docs.example.org",
+                        "snippet": "Official json API documentation for the current library.",
+                        "published_at": "2024-01-01T00:00:00+00:00",
+                        "source_id": "fix:docs-1",
+                        "trust_tier": "documentation",
+                    },
+                ]
+            elif test_fixture == "dated_event":
+                raw_items = [
+                    {
+                        "title": "Primary announcement",
+                        "url": "https://example.org/announcement",
+                        "domain": "example.org",
+                        "snippet": "The notice was published on 2025-01-10 for the 2024-11-02 event.",
+                        "published_at": "2025-01-10T00:00:00+00:00",
+                        "event_date": "2024-11-02",
+                        "source_id": "fix:event-1",
+                        "trust_tier": "primary",
+                    }
+                ]
+            elif test_fixture == "historical":
+                raw_items = [
+                    {
+                        "title": "Later chronicle",
+                        "url": "https://example.org/later",
+                        "domain": "example.org",
+                        "snippet": "A later chronicle dates the printing press to 1450.",
+                        "published_at": "1998-01-01T00:00:00+00:00",
+                        "source_id": "fix:hist-new",
+                        "trust_tier": "secondary_summary",
+                    },
+                    {
+                        "title": "Earlier chronicle",
+                        "url": "https://example.org/earlier",
+                        "domain": "example.org",
+                        "snippet": "An earlier chronicle dates the printing press to 1440.",
+                        "published_at": "1890-01-01T00:00:00+00:00",
+                        "source_id": "fix:hist-old",
+                        "trust_tier": "secondary_summary",
+                    },
+                ]
+            elif test_fixture == "ambiguous_name":
+                raw_items = [
+                    {
+                        "title": "Mercury (planet)",
+                        "url": "https://en.wikipedia.org/wiki/Mercury_(planet)",
+                        "domain": "en.wikipedia.org",
+                        "snippet": "Mercury is the closest planet to the Sun.",
+                        "published_at": now_iso,
+                        "source_id": "fix:merc-planet",
+                        "trust_tier": "public_encyclopedia",
+                    },
+                    {
+                        "title": "Mercury (element)",
+                        "url": "https://en.wikipedia.org/wiki/Mercury_(element)",
+                        "domain": "en.wikipedia.org",
+                        "snippet": "Mercury is a chemical element.",
+                        "published_at": now_iso,
+                        "source_id": "fix:merc-element",
+                        "trust_tier": "public_encyclopedia",
+                    },
+                ]
+            elif test_fixture == "empty":
+                raw_items = []
+                executed_queries.append(clean_query)
+                revised = revise_research_query(clean_query)
+                if revised:
+                    executed_queries.append(revised)
             else:
                 raise ValueError("unknown_research_fixture")
         else:
@@ -1064,6 +1218,18 @@ class ResearchEngine:
                                 raw_items.append(item)
                         executed_queries.append(part)
                     provider_used = "wikipedia"
+                    if not raw_items and calls_used < call_budget:
+                        revised = revise_research_query(clean_query)
+                        if revised:
+                            calls_used += 1
+                            for item in self.live_provider.search(
+                                revised, limit=eff_limit, page=clean_page, locale=clean_locale
+                            ):
+                                url = str(item.get("url") or "")
+                                if url and url not in seen_urls:
+                                    seen_urls.add(url)
+                                    raw_items.append(item)
+                            executed_queries.append(revised)
                 except (urllib.error.URLError, TimeoutError, OSError, RuntimeError, ValueError) as exc:
                     status = "unavailable"
                     uncertainty_note = f"Live search failed safely ({type(exc).__name__}). No fabricated citations returned."
@@ -1132,6 +1298,7 @@ class ResearchEngine:
                     "injection_flags": inj_hits,
                     "content_hash": hashlib.sha256(safe_snippet.encode("utf-8")).hexdigest(),
                     "retrieved_at": now_iso,
+                    "event_date": str(raw.get("event_date") or ""),
                 }
             )
 
@@ -1148,17 +1315,16 @@ class ResearchEngine:
         evidence = review["evidence"]
         clean_evidence = [e for e in evidence if not e["quarantined"]]
         clean_evidence = rank_research_sources(
-            clean_query, clean_evidence, fact_stability=review["fact_stability"]
+            clean_query,
+            clean_evidence,
+            fact_stability=review["fact_stability"],
+            question_type=plan_research_query(clean_query, freshness_days=freshness_days)["question_type"],
         )
         if test_fixture:
             start = (clean_page - 1) * eff_limit
             clean_evidence = clean_evidence[start : start + eff_limit]
-            page_ids = {str(item.get("source_id") or "") for item in clean_evidence}
-            evidence = [
-                item
-                for item in evidence
-                if item.get("quarantined") or str(item.get("source_id") or "") in page_ids
-            ]
+        quarantined_items = [item for item in evidence if item.get("quarantined")]
+        evidence = list(clean_evidence) + quarantined_items
 
         # Detect conflicting numeric claims across distinct sources
         conflict_detected = False
@@ -1205,6 +1371,39 @@ class ResearchEngine:
             answer_text = sanitize_html_text(proposed_answer)
         elif clean_evidence:
             answer_text = synthesize_evidence_answer(clean_evidence, conflict_detected)
+            content_tokens = [
+                token
+                for token in re.findall(r"[a-z0-9]{3,}", clean_query.lower())
+                if token not in {"the", "and", "for"}
+            ]
+            distinct_titles = []
+            if len(content_tokens) == 1:
+                needle = content_tokens[0]
+                for item in clean_evidence:
+                    title = str(item.get("title") or "")
+                    if needle in title.lower() and title not in distinct_titles:
+                        distinct_titles.append(title)
+            if len(distinct_titles) >= 2:
+                status = "needs_clarification"
+                answer_text = (
+                    "Several entities share this name. Select one before an answer is chosen: "
+                    + "; ".join(distinct_titles)
+                )
+                uncertainty_note = "The query matches more than one entity. No single identity was assumed."
+                clarification = {
+                    "needed": True,
+                    "reason": "ambiguous_entity",
+                    "candidates": distinct_titles,
+                }
+            if plan_research_query(clean_query, freshness_days=freshness_days)["question_type"] == "historical":
+                ordered = sorted(clean_evidence, key=lambda item: str(item.get("published_at") or ""))
+                uncertainty_note = (
+                    (uncertainty_note + " " if uncertainty_note else "")
+                    + "Historical sources are listed from earlier to later publication. The claim stays uncertain: "
+                    + "; ".join(
+                        f"{item.get('published_at')}: {item.get('title')}" for item in ordered
+                    )
+                )
             if conflict_detected:
                 uncertainty_note = (
                     (uncertainty_note + " " if uncertainty_note else "")
@@ -1271,6 +1470,16 @@ class ResearchEngine:
             "preferred_provider": pref or None,
             "provider_selection": provider_used,
             "retry_after_seconds": retry_after_seconds,
+            "clarification": clarification,
+            "freshness_ledger": [
+                {
+                    "source_id": item.get("source_id"),
+                    "publication_date": item.get("published_at"),
+                    "event_date": item.get("event_date") or None,
+                    "date_status": item.get("date_status"),
+                }
+                for item in evidence
+            ],
             "scope": "general_web" if source_mode in {"tavily", "brave"} else "encyclopedia_only",
             "budget": {
                 "max_calls": call_budget,
