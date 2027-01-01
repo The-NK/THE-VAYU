@@ -1,16 +1,27 @@
 # Agent A module backlog
 
-Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT READY**. Central AX ledger and historical ledgers stay unchanged. No parallel row is marked verified by this backlog.
+Base: `0d4115d51b8c6ddfb092f4f061d6ae1c899c0833`. PR #10. Release stays **NOT READY**. Central AX ledger, historical ledgers, and `docs/parallel/native-ledger.csv` stay unchanged. No row is marked verified by this backlog.
 
-## Packages
+## Ledger reconciliation
 
-| Module | Worker branch | Ownership | Completion criteria |
+`docs/parallel/native-ledger.csv` has 2339 rows. Agent A is lead on 1380 of them: 1370 `NOT_RUN`, 8 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`. Agent B is lead on 959 `NOT_RUN` rows. Those counts are a reconciliation snapshot, not a verification result.
+
+Agent A lead rows still waiting on evidence or a blocker:
+
+| ID | Status | Next concrete step | Evidence destination |
 | --- | --- | --- | --- |
-| Windows native and recovery | `cursor/windows-native-recovery-be14` | `desktop/src-tauri/**` | Hardware-independent defects fixed, cargo unit tests run, live suite only if control behavior changes, checkpoint written |
-| Android application and overlay | `cursor/android-overlay-lifecycle-be14` | `android/**` | Overlay, pairing, permission, storage and reconnect unit coverage updated, `testDebugUnitTest` run, no device install |
-| Voice, speech and cancellation | `cursor/voice-speech-cancel-be14` | `desktop/src/voice.ts`, `ResearchPanel.tsx`, voice test scripts | Client cancellation and language workflow defects fixed without enabling wake, `voice_gates.mjs` run, Agent B cancel left untouched |
-| Premium UI and accessibility | `cursor/premium-ui-a11y-be14` | desktop components, styles, settings, diamond and session-state suites | Keyboard, contrast, motion, scale and narrow-layout defects fixed, browser suites rerun after UI changes |
-| Native security and permissions | `cursor/native-security-permissions-be14` | desktop API, native session bridge, session helpers, pairing and boundary scripts | Stale session, permission and secret-handling defects fixed without weakening the permission policy |
+| BX-047 | IMPLEMENTED_NOT_VERIFIED | Lock and protected OS boundary remain blocked on this VM. Do not trigger a real lock screen. | `docs/parallel/native-progress.md` |
+| BX-048 | IMPLEMENTED_NOT_VERIFIED | Repeat on the installed candidate only when an install is authorized. Do not replace the installed app. | `docs/parallel/native-progress.md` |
+| BX-050 | IMPLEMENTED_NOT_VERIFIED | Installed same-title focus case remains open until an authorized install. | `docs/parallel/native-progress.md` |
+| BX-066 | IMPLEMENTED_NOT_VERIFIED | Installed Undo and monitor cases remain open. Second display is unavailable. | `docs/parallel/native-progress.md` |
+| AX-06.2 | IMPLEMENTED_NOT_VERIFIED | Installed two-Notes reproduction remains open. | `docs/parallel/native-progress.md` |
+| AX-08.2 | IMPLEMENTED_NOT_VERIFIED | Remaining acknowledgement-loss cuts need the installed candidate. | `docs/parallel/native-progress.md` |
+| AX-08.3 | IMPLEMENTED_NOT_VERIFIED | Agent C observes installed J04. Do not replace the installed app. | Agent C |
+| AX-09.1 | IMPLEMENTED_NOT_VERIFIED | Repeat Stop timing on the installed candidate. Keep `live_9` at 100 ms. | `docs/parallel/native-progress.md` |
+| BX-024 | BLOCKED | Microphone and installed lifecycle observation are unavailable. Do not re-probe. | `docs/parallel/native-progress.md` |
+| AX-27.1 | BLOCKED | Android runtime is unavailable. Do not install the APK. | `docs/parallel/native-progress.md` |
+
+The 1370 Agent A `NOT_RUN` rows stay `NOT_RUN`. Hardware-independent product work continues against `docs/contract.txt` without rewriting those rows.
 
 ## Already preserved
 
@@ -19,26 +30,37 @@ Base: `15545af3e2d6541476aa8da484b68fcda4d6efb8`. PR #10. Release stays **NOT RE
 - Desktop session resume stores a DPAPI token and does not save the pairing key
 - PC control starts disabled after process start
 - Wake stays off
+- Playback enters Speaking when speech starts, and Stop ends that playback
+- Command-surface idle prompt, voice phases, and Stop, Pause, and Resume follow the display catalog
 
-## Continuation status
+## Executable packages
 
-- Presentation-mode private preview hiding is on this branch. The browser stand-in masked the task preview. This VM reported presentation mode false. Real presentation mode was not entered.
-- Android restore retry and single follow ownership are integrated. Later coordinator rerun after the routines and memory failed-read repair: 88 tests, 0 failures, 1 skipped.
-- Voice URL abort, re-synthesize abort, and signed-out research fail-closed requests are integrated. Coordinator voice gates: 50 passed. Wake stayed off.
-- Late logout, mixed-account lists, orb snap persistence, native settings temp recovery, orb keyboard placement, drag cancel, Hinglish settings pack mapping, and serialized session-store writes are integrated after independent reruns.
-- Failed Android routines and memory reads, foreign task-list isolation, existing-catalog Settings strings, and keyboard orb place restore are integrated after independent reruns.
-- Device overlay behavior, real lock screen, second display, microphone, native orb window, and real presentation mode remain unobserved.
+Each package names the product change, the test criterion, and the evidence destination. A worker inspects first and changes code only for a genuine defect.
 
-## Pause
+| ID | Module | Product change | Test criterion | Evidence destination |
+| --- | --- | --- | --- | --- |
+| W1 | Windows runtime | Fix a hardware-independent defect in session resume, leftover writes, shortcut registration failure, tray recovery, crash recovery, or saved overlay visibility. If inspection finds none, record that and make no native change. | `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop`. Run the live suite only if typing, click, Undo, or Stop behavior changes. Keep `live_9` at 100 ms. | `internal/windows-module-checkpoint.md` |
+| A1 | Android lifecycle | Fix a hardware-independent defect in pairing, reconnect, permission revocation state, secure storage, configuration recovery, failed reads, or notification privacy. Keep the AT-306 finding unless source shows capture can survive a hidden main window. | `android\gradlew.bat testDebugUnitTest --offline --rerun-tasks`. Preserve 90 tests, 0 failures, 1 skip unless new coverage replaces that count. Do not install the APK. | `internal/android-module-checkpoint.md` |
+| V1 | Voice control | Fix a hardware-independent defect in capture cancel, playback Stop, stale callbacks, or English, Hindi, Telugu, and Hinglish draft handling. Do not enable wake. Do not claim server-side research cancel. | `node desktop/voice_gates.mjs` with Edge. Wake stays off. | `internal/voice-module-checkpoint.md` |
+| U1 | UI and accessibility | Move remaining settings headings and primary navigation labels into the display catalog. English labels used by current tests stay the same. Fix a keyboard, contrast, motion, scale, or narrow-layout defect if inspection finds one. | `npm run typecheck` and `desktop/session_state.mjs` with Edge. Do not raise the 5000 ms timeout. Diamond runs after the coordinator rebuilds the 8080 client. | `internal/ui-module-checkpoint.md` |
+| S1 | Security and permissions | Fix a hardware-independent defect in stale session replies, account isolation, permission revocation, or secret redaction. Do not weaken the permission policy: routine positioning may proceed; typing, clicking, and closing still ask first. | `npm run typecheck` and `node desktop/security_client.mjs`. Run `desktop/security_native.mjs` only when port 5173 is free. | `internal/security-module-checkpoint.md` |
 
-Work is paused at the user's request. Completed integrations, unfinished voice work, failed or incomplete reruns, and the resume action are in `internal/agent-a-pause-checkpoint.md`. Do not start the next package until the user asks to resume.
+## Joint dependency
 
-## Resume
+Agent B head is now `bd25b64bdef46f975f0f2206573e8707e6164917`. On that head, a live query stores a `running` record before provider work, and `cancel()` still requires that stored record. The provider loop checks the cancel flag. `/research/query` still returns the research id only when the request finishes, and the desktop client has no in-flight id to cancel. This branch's own engine still stores the record when the query returns. Agent A does not edit Agent B. Client abort and late-result ignore stay in place until B exposes the in-flight id.
 
-The user asked to resume. Integrated session-state passed 21 on rerun, security-native passed 5, and the playback Speaking-phase repair passed 51 voice gates after the stand-in voice assignment was replaced with Edge's real local voices. The command-surface display copy for the idle prompt, voice phases, and Stop, Pause, and Resume now follows the catalog. Session-state then passed 22, voice gates passed 51, and diamond passed on the rebuilt 8080 client. Other display copy is still partly English. Device evidence stays blocked. Release stays **NOT READY**.
+The local engine on this branch was not re-tested for that B change. Do not treat the B source read as a live cancel observation.
 
 ## External blockers
 
-- Android runtime, Docker, second display, microphone, NVDA, TalkBack, real lock screen, real presentation mode
-- Agent B in-flight research cancel. Rechecked on `bee594b`: cancel still requires a stored record, and the live query stores that record when it returns.
+Recorded once. Do not re-probe on this VM.
 
+- Android device or emulator, firmware virtualization false
+- Microphone, second display, NVDA, TalkBack, real lock screen, real presentation mode
+- Docker and self-hosted workers were absent on the earlier probe
+- `VAYU_TESTER_KEY` is unset, so `pairing_lifecycle.mjs` stays unrun
+- Installed Windows app is not replaced from this branch
+
+## Resume
+
+Continue from `0d4115d` on `cursor/native-product-agent-a-be14`. Dispatch W1, A1, V1, U1, and S1. Integrate a worker commit only after an independent rerun. Then select the next executable package. Release stays **NOT READY**.
