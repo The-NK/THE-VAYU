@@ -22,7 +22,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8420 http://localhost:8420 ws://127.0.0.1:8420 ws://localhost:8420 https: wss:; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8420 http://localhost:8420 ws://127.0.0.1:8420 ws://localhost:8420; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {

@@ -6,7 +6,10 @@ mod safety;
 mod session_store;
 mod window;
 
-use safety::{evaluate_desktop_target, validate_app_target, DesktopSafetyVerdict};
+use safety::{
+    bounded_command_text, evaluate_desktop_target, validate_app_target, work_area_size_allowed,
+    DesktopSafetyVerdict,
+};
 use serde::Serialize;
 use window::{clamp_position_to_work_area, restore_placement, Display, OrbPosition, WorkArea};
 
@@ -28,6 +31,13 @@ struct NativeCapabilities {
 
 #[tauri::command]
 fn preflight_safety_check(target: String) -> SafetyCheckResponse {
+    if !bounded_command_text(&target, 2048) {
+        return SafetyCheckResponse {
+            allowed: false,
+            category: Some("invalid_target".into()),
+            reason: Some("That target is empty or too long.".into()),
+        };
+    }
     match evaluate_desktop_target(&target) {
         DesktopSafetyVerdict::Allowed => SafetyCheckResponse {
             allowed: true,
@@ -48,8 +58,11 @@ fn check_app_allowed(app_id: String) -> Result<&'static str, &'static str> {
 }
 
 #[tauri::command]
-fn clamp_orb_position(x: i32, y: i32, width: i32, height: i32) -> OrbPosition {
-    clamp_position_to_work_area(
+fn clamp_orb_position(x: i32, y: i32, width: i32, height: i32) -> Result<OrbPosition, &'static str> {
+    if !work_area_size_allowed(width, height) {
+        return Err("invalid_work_area");
+    }
+    Ok(clamp_position_to_work_area(
         OrbPosition { x, y },
         72,
         8,
@@ -59,7 +72,7 @@ fn clamp_orb_position(x: i32, y: i32, width: i32, height: i32) -> OrbPosition {
             width,
             height,
         },
-    )
+    ))
 }
 
 #[tauri::command]
@@ -182,5 +195,43 @@ mod tests {
         assert!(!caps.arbitrary_shell);
         assert!(!caps.unrestricted_fs);
         assert!(caps.floating_orb);
+    }
+
+    #[test]
+    fn webview_privileges_omit_shell_filesystem_and_open_network() {
+        let cargo = include_str!("../Cargo.toml");
+        assert!(!cargo.contains("tauri-plugin-shell"));
+        assert!(!cargo.contains("tauri-plugin-fs"));
+        assert!(!cargo.contains("tauri-plugin-http"));
+        for capability in [
+            include_str!("../capabilities/default.json"),
+            include_str!("../capabilities/orb.json"),
+        ] {
+            assert!(!capability.contains("fs:"));
+            assert!(!capability.contains("shell:"));
+            assert!(!capability.contains("http:"));
+        }
+        let conf = include_str!("../tauri.conf.json");
+        assert!(conf.contains("\"withGlobalTauri\": false"));
+        let csp = conf
+            .split("\"csp\": \"")
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+            .expect("csp");
+        assert!(csp.contains("http://127.0.0.1:8420"));
+        assert!(!csp.split_whitespace().any(|part| part == "https:" || part == "wss:"));
+    }
+
+    #[test]
+    fn clamp_command_rejects_an_invalid_work_area() {
+        assert_eq!(clamp_orb_position(10, 10, 0, 768), Err("invalid_work_area"));
+        assert!(clamp_orb_position(10, 10, 1024, 768).is_ok());
+    }
+
+    #[test]
+    fn preflight_rejects_an_empty_or_oversized_target() {
+        assert!(!preflight_safety_check(String::new()).allowed);
+        assert!(!preflight_safety_check("a".repeat(2049)).allowed);
+        assert!(preflight_safety_check("calendar".into()).allowed);
     }
 }

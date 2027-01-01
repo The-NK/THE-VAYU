@@ -125,6 +125,34 @@ pub fn validate_sandbox_path(jail_root: &Path, requested: &str) -> Result<PathBu
     Ok(joined)
 }
 
+/// Display locales the tray command may store.
+pub fn allowed_tray_locale(locale: &str) -> bool {
+    matches!(locale, "en" | "en-XA" | "ar-XA")
+}
+
+/// Rejects empty, oversized, or control-character command text.
+pub fn bounded_command_text(value: &str, max_bytes: usize) -> bool {
+    !value.is_empty()
+        && value.len() <= max_bytes
+        && value.bytes().all(|b| b >= 0x20 && b != 0x7f)
+}
+
+/// Work-area sizes accepted by the clamp command.
+pub fn work_area_size_allowed(width: i32, height: i32) -> bool {
+    (1..=32_768).contains(&width) && (1..=32_768).contains(&height)
+}
+
+/// Pointer grip inside the floating control, in physical pixels.
+pub fn orb_drag_grip_allowed(x: i32, y: i32) -> bool {
+    (0..=4096).contains(&x) && (0..=4096).contains(&y)
+}
+
+/// Keyboard nudge steps used by the floating control.
+pub fn orb_nudge_step_allowed(dx: i32, dy: i32) -> bool {
+    let axis = |step: i32| matches!(step, -32 | -16 | 0 | 16 | 32);
+    axis(dx) && axis(dy) && (dx == 0) != (dy == 0)
+}
+
 /// Allowlist gate for local app launch requests.
 pub fn validate_app_target(app_id: &str) -> Result<&'static str, &'static str> {
     let lower = app_id.trim().to_lowercase();
@@ -205,5 +233,30 @@ mod tests {
         assert_eq!(validate_app_target("calendar"), Ok("calendar"));
         assert_eq!(validate_app_target("1password"), Err("hard_blocked_app"));
         assert_eq!(validate_app_target("powershell.exe"), Err("unsupported_app"));
+    }
+
+    #[test]
+    fn rejects_unconstrained_command_parameters() {
+        assert!(allowed_tray_locale("en"));
+        assert!(allowed_tray_locale("en-XA"));
+        assert!(allowed_tray_locale("ar-XA"));
+        assert!(!allowed_tray_locale("fr"));
+        assert!(!allowed_tray_locale("en "));
+        assert!(bounded_command_text("notepad", 80));
+        assert!(!bounded_command_text("", 80));
+        assert!(!bounded_command_text("bad\nid", 80));
+        assert!(!bounded_command_text(&"a".repeat(81), 80));
+        assert!(work_area_size_allowed(1024, 768));
+        assert!(!work_area_size_allowed(0, 768));
+        assert!(!work_area_size_allowed(1024, -1));
+        assert!(!work_area_size_allowed(40_000, 768));
+        assert!(orb_drag_grip_allowed(0, 144));
+        assert!(!orb_drag_grip_allowed(-1, 10));
+        assert!(!orb_drag_grip_allowed(5000, 10));
+        assert!(orb_nudge_step_allowed(16, 0));
+        assert!(orb_nudge_step_allowed(0, -32));
+        assert!(!orb_nudge_step_allowed(8, 0));
+        assert!(!orb_nudge_step_allowed(16, 16));
+        assert!(!orb_nudge_step_allowed(0, 0));
     }
 }

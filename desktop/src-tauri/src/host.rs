@@ -279,6 +279,9 @@ pub async fn pc_apps(host: State<'_, Host>) -> Result<Vec<PcApp>, String> {
 
 #[tauri::command]
 pub async fn pc_allow(host: State<'_, Host>, id: String, allowed: bool) -> Result<(), String> {
+    if !crate::safety::bounded_command_text(&id, 512) {
+        return Err("That app can’t be allowed.".into());
+    }
     let known = tauri::async_runtime::spawn_blocking(|| control::installed_apps(&[]))
         .await
         .unwrap_or_default();
@@ -302,6 +305,11 @@ pub async fn pc_run(
     age_ms: u64,
     job: Action,
 ) -> Result<Report, String> {
+    if !crate::safety::bounded_command_text(&job_id, 128)
+        || !crate::safety::bounded_command_text(&step_id, 80)
+    {
+        return Err("That action id is empty or too long.".into());
+    }
     let ticket = Ticket::new(step_id, age_ms);
     let worker = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -809,6 +817,9 @@ fn window_visibility_after_failed_show_or_hide(previous_visible: bool) -> bool {
 
 #[tauri::command]
 pub fn tray_locale(app: AppHandle, locale: String) -> Result<(), String> {
+    if !crate::safety::allowed_tray_locale(&locale) {
+        return Err("Choose a supported display language.".into());
+    }
     *lock(&app.state::<Host>().tray_locale) = locale;
     refresh_tray_result(&app)
 }
@@ -871,6 +882,9 @@ pub struct Growth {
 /// which a quick flick causes, and it then ignores every later drag.
 #[tauri::command]
 pub fn orb_drag(app: AppHandle, x: i32, y: i32, done: bool) -> Result<(), String> {
+    if !crate::safety::orb_drag_grip_allowed(x, y) {
+        return Err("That drag point is outside the floating control.".into());
+    }
     let host = app.state::<Host>();
     if host.expanded.load(Ordering::SeqCst) {
         host.dragging.store(false, Ordering::SeqCst);
@@ -929,6 +943,9 @@ fn drag_cancel_keeps_origin_when_move_fails(moved: bool) -> bool {
 /// Moves the collapsed orb by a keyboard step, clamps it to a work area, and remembers the place.
 #[tauri::command]
 pub fn orb_nudge(app: AppHandle, dx: i32, dy: i32) -> Result<OrbPosition, String> {
+    if !crate::safety::orb_nudge_step_allowed(dx, dy) {
+        return Err("That keyboard step is not supported.".into());
+    }
     let host = app.state::<Host>();
     if host.expanded.load(Ordering::SeqCst) {
         return Err("Close the floating panel first.".into());
