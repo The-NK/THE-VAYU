@@ -20,7 +20,7 @@ Transport and host checks stay open: TLS, encryption in transit, dependency scan
 
 Client display stays open for Agent A: browser credential form, frontend visibility, reminder UI, and actual client streaming.
 
-Owner pause of new background work already returns 409 for a later command and schedule tick. AT-054 restart resume, AT-345 delayed-write verify, and R136.06 upgrade rebuild now have backend checks. Agent C retest stays open.
+Owner pause of new background work already returns 409 for a later command and schedule tick. AT-054 restart resume, AT-345 delayed-write verify, R136.06 upgrade rebuild, AT-378 stream reconnect, AT-312 handoff restore, and AT-324 backend revoke now have backend checks. Agent C retest stays open. AT-094 stays open because Docker is not installed.
 
 Final review stays open: module 125 cannot close while lead rows remain `NOT_RUN`.
 

@@ -987,11 +987,29 @@ Tested source SHA: 6566a6a782391c1b812f1f09480f06b690d8a601. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-140 and AT-141 stay open for UI evidence. Live Tavily or Brave checks, paid usage, native UI, Android, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Root `HANDOFF.md` was left unchanged because it is the native desktop pause record.
 
+## Repair wave 130
+
+`POST /commands/stream` now stamps each event with `seq` and `stream_id` and keeps an account-scoped replay log. `GET /commands/streams/{stream_id}?after_seq=` returns only later events. A reconnect after the first event did not repeat that event and did not write a second note. An interrupted stream recorded `interrupted` and left no note. Another account received 404 for the stream id.
+
+A restarted app restored the completed handoff note and the same idempotency key returned the same task. A paired Android session returned 401 after the desktop revoked that device. A credential stored under one data directory was absent from a second directory.
+
+A synthetic secret was absent from tracked files, the desktop Vite bundle, the pytest log, and the audit export. Native installer and Android package builds were not run. `pip-audit` on `requirements.lock` reported no known vulnerabilities. `npm audit --omit=dev` reported zero issues. The product still has no LICENSE file, so release stays blocked on that provenance gap. The owner catalog listed local capabilities as `local_rules` and left cloud vision `unverified`. HEAD remained a descendant of the baseline.
+
+Interface notes for Agent A:
+
+- Stream events now include `seq` and `stream_id`.
+- `GET /commands/streams/{stream_id}` replays events with `seq` greater than `after_seq`.
+- A finished stream from another account returns 404.
+
+Tested source SHA: a9b2fe5867b360fc6a84f6af5c4b4d4071d43d1b. Verification: ruff clean; pytest **661 passed**; contract check 1125/1125 and 280/280. Pytest digest `f64bd7364e517328512b2e110d8e155d681433f64833ee58ab16e9436d10e0db`. The desktop bundle test ran because `desktop/dist` was present. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1314, IMPLEMENTED_NOT_VERIFIED 1034, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `6566a6a782391c1b812f1f09480f06b690d8a601`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `a9b2fe5867b360fc6a84f6af5c4b4d4071d43d1b`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
