@@ -1,3 +1,29 @@
+# Agent B pause checkpoint · NOT READY
+
+Work on `cursor/intelligence-backend-3fc5` is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
+Last pushed checkpoint before this pause record: `1ac528fb67dbf3e038b01f1d223e265f7ca6bcc8`. Last closed wave is wave 197. Product SHA `002f5cbb711324010a57546b7fc10c9150c6c31f`. Pytest **1013 passed**, 0 skipped on that wave. Digest `358557fefef8f32bfe52cb0d9303d2dab72a931b1fcea8429ee5e0eb54f4fed8`.
+
+Working ledger at pause, before any AX-24.4 status change: NOT_RUN 947, IMPLEMENTED_NOT_VERIFIED 1400, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
+
+## Unfinished work saved at pause
+
+AX-24.4 is still NOT_RUN. Uncommitted repair code was saved with this pause: `backend/vayu_engine/models/checkpoints.py`, `backend/vayu_engine/api/app.py`, and `backend/tests/test_ax_checkpoint_integrity_exec.py`. The focused integrity test passed before the pause. The later full regression printed **1013 passed, 1 skipped**. That skip is not a pass, so AX-24.4 was not moved to IMPLEMENTED_NOT_VERIFIED. `desktop/dist` was absent. The skip name was not rechecked after the pause order.
+
+## Blockers that stay open
+
+BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, R159.06. Live search, NVIDIA live inference, Gemini, Docker, staging, native UI, speech pack, visual review, spreadsheet recalculation, human review, and Agent C retest stay open. CE-136, CE-137, CE-139, and CE-140 stay open. CE-140 is not closed by this pause note alone.
+
+## Resume instructions
+
+1. Stay on `cursor/intelligence-backend-3fc5`. Do not merge, deploy, or modify Agent A's branch.
+2. Read `docs/parallel/intelligence-progress.md` and `docs/parallel/intelligence-ledger.csv`.
+3. Finish AX-24.4 only after a full regression with 0 skipped. Do not count the paused run as a pass.
+4. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr.
+5. Keep PR #2 title `Agent B: notes, account isolation, reminder commands`. Release stays NOT READY.
+
+---
+
 # Pause checkpoint · NOT READY
 
 Work is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

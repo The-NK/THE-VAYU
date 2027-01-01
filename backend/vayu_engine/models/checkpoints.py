@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tempfile
@@ -12,6 +13,75 @@ from typing import Any
 from cryptography.fernet import Fernet, InvalidToken
 
 CHECKPOINT_SCHEMA_VERSION = 1
+PLAN_FIELDS = ("task_id", "account_id", "raw_input", "normalized_input", "plan_version", "status")
+
+
+def plan_view(task: dict[str, Any]) -> dict[str, Any]:
+    steps = []
+    for step in task.get("steps") or []:
+        proposal = step.get("proposal") or {}
+        steps.append(
+            {
+                "step_id": step.get("step_id"),
+                "status": step.get("status"),
+                "action_type": proposal.get("action_type"),
+                "parameters": proposal.get("parameters"),
+                "summary": proposal.get("summary"),
+            }
+        )
+    view = {field: task.get(field) for field in PLAN_FIELDS}
+    view["steps"] = steps
+    return view
+
+
+def snapshot_digest(snapshot: dict[str, Any]) -> str:
+    encoded = json.dumps(snapshot, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def plan_digest(task: dict[str, Any]) -> str:
+    return snapshot_digest(plan_view(task))
+
+
+def stamp_plan(task: dict[str, Any]) -> dict[str, Any]:
+    stamped = dict(task)
+    stamped["plan_snapshot"] = plan_view(task)
+    stamped["plan_digest"] = plan_digest(task)
+    return stamped
+
+
+def reconcile_plan(task: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+    digest = task.get("plan_digest")
+    snapshot = task.get("plan_snapshot")
+    if not digest:
+        return task, None
+    if plan_digest(task) == digest:
+        return task, None
+    if isinstance(snapshot, dict) and snapshot_digest(snapshot) == digest:
+        restored = dict(task)
+        for field in PLAN_FIELDS:
+            if field in snapshot:
+                restored[field] = snapshot[field]
+        restored_steps = []
+        snap_steps = {step.get("step_id"): step for step in snapshot.get("steps") or []}
+        for step in task.get("steps") or []:
+            item = dict(step)
+            saved = snap_steps.get(step.get("step_id"))
+            if saved is not None:
+                item["status"] = saved.get("status")
+                proposal = dict(item.get("proposal") or {})
+                proposal["action_type"] = saved.get("action_type")
+                proposal["parameters"] = saved.get("parameters")
+                proposal["summary"] = saved.get("summary")
+                item["proposal"] = proposal
+            restored_steps.append(item)
+        restored["steps"] = restored_steps
+        restored["plan_snapshot"] = snapshot
+        restored["plan_digest"] = digest
+        if plan_digest(restored) != digest:
+            return None, "plan_digest_mismatch"
+        return restored, "plan_digest_mismatch"
+    return None, "plan_digest_mismatch"
 
 
 class CheckpointError(RuntimeError):
@@ -71,6 +141,29 @@ class StateCheckpointStore:
             if plan.get("plan_id") != pid or not plan.get("account_id"):
                 raise CheckpointError("Invalid plan")
         raw["plans"] = plans
+        for tid, task in raw["tasks"].items():
+            if task.get("task_id") != tid or not task.get("account_id"):
+                raise CheckpointError("Invalid task identity")
+        for key, tid in raw["idempotency"].items():
+            task = raw["tasks"].get(tid)
+            if task is not None and key.partition(":")[0] != task.get("account_id"):
+                raise CheckpointError("Invalid task ownership")
+        restored = {}
+        conflicts = []
+        for tid, task in raw["tasks"].items():
+            kept, reason = reconcile_plan(task)
+            if reason:
+                conflicts.append(
+                    {
+                        "task_id": tid,
+                        "account_id": task.get("account_id"),
+                        "reason": reason,
+                    }
+                )
+            if kept is not None:
+                restored[tid] = kept
+        raw["tasks"] = restored
+        raw["conflicts"] = conflicts
         return raw
 
     def save(
@@ -87,7 +180,7 @@ class StateCheckpointStore:
         payload = {
             "schema_version": CHECKPOINT_SCHEMA_VERSION,
             "updated_at": datetime.now(UTC).isoformat(),
-            "tasks": tasks,
+            "tasks": {tid: stamp_plan(task) for tid, task in tasks.items()},
             "idempotency": {k: v for k, v in list(idempotency.items())[-1024:] if v is not None},
             "calendar_events": calendar_events,
             "reminders": reminders,
@@ -118,6 +211,7 @@ class StateCheckpointStore:
             "schema_version": CHECKPOINT_SCHEMA_VERSION,
             "updated_at": "",
             "tasks": {},
+            "conflicts": [],
             "idempotency": {},
             "calendar_events": {},
             "reminders": {},

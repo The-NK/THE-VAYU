@@ -1683,14 +1683,23 @@ Tested source SHA: 002f5cbb711324010a57546b7fc10c9150c6c31f. Verification: ruff 
 
 AX-24.3 stays open for Agent C joint observation. This check used the fake PC fixture, not a live Windows desktop. CE-131 stays open for Agent C joint observation. AX-24.1 stays open because the kill covered one checkpoint boundary. CE-138 stays open for Agent C joint observation. CE-136 stays open until the complete relevant suites are run on final code. CE-132 stays open for Agent C joint observation. CE-135 stays open for the Agent A UI correlation and Agent C joint observation. WQ-256 stays open for independent reviewer evidence and rendered page inspection. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. WQ-248 stays open for a visual page audit. CE-061 still needs a visual page review. CE-043 stays open because the claim-source check opened disposable fixture pages rather than a live public source. CE-048 stays open because the fixture answers said the page was not opened. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Pause checkpoint
+
+Work is paused. Release stays **NOT READY**. Last closed wave is 197 at product SHA `002f5cbb711324010a57546b7fc10c9150c6c31f` and docs SHA `1ac528fb67dbf3e038b01f1d223e265f7ca6bcc8`. Working ledger: NOT_RUN 947, IMPLEMENTED_NOT_VERIFIED 1400, VERIFIED 27, BLOCKED 6, FAILED 0.
+
+AX-24.4 remains NOT_RUN. The unfinished repair is saved in `backend/vayu_engine/models/checkpoints.py`, `backend/vayu_engine/api/app.py`, and `backend/tests/test_ax_checkpoint_integrity_exec.py`. The focused test passed. The full regression after that repair printed **1013 passed, 1 skipped**. Digest `1a8063c9372c667ee768cbc931ff6a0fd18e462ba2834ec1e3edd7a745238a23`. A skip is not a pass, so the ledger row was not advanced. `desktop/dist` was absent. The skip name was not rechecked after the pause order.
+
+BLOCKED stay R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. CE-136, CE-137, CE-139, and CE-140 stay open. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
-Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
+Remain paused until continuation is requested. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `002f5cbb711324010a57546b7fc10c9150c6c31f`.
-2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
-4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
-5. Next offline package is AX-24.4, an altered recovery record loaded against an untouched plan. Do not rewrite the central ledgers. Do not mark AX-24.3 VERIFIED from the fake PC fixture alone. Do not mark CE-131 VERIFIED from the backend kill alone. Do not mark AX-24.1 from one checkpoint boundary. Do not mark CE-138 VERIFIED from the count script alone. Do not mark CE-132 as a live network outage. Do not mark WQ-256 from text extraction alone.
+1. Stay on `cursor/intelligence-backend-3fc5` at the pause commit recorded in `HANDOFF.md`.
+2. Keep the unfinished AX-24.4 files. Do not mark AX-24.4 from the paused regression, because that run skipped 1 test.
+3. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
+4. Keep AT-140 and AT-141 open. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
+5. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
+6. Next offline package after a skip-free AX-24.4 close is the next independently executable Agent B row. Do not rewrite the central ledgers. Do not mark AX-24.3 VERIFIED from the fake PC fixture alone. Do not mark CE-131 VERIFIED from the backend kill alone. Do not mark AX-24.1 from one checkpoint boundary. Do not mark CE-138 VERIFIED from the count script alone. Do not mark CE-132 as a live network outage. Do not mark WQ-256 from text extraction alone.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.

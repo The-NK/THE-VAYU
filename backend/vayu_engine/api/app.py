@@ -1007,9 +1007,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     # Load durable checkpoint safely without overwriting valid files on error
     app.state.checkpoint_ok = True
+    app.state.checkpoint_conflicts = []
     app.state.backup_hold = False
     try:
         loaded = runtime.checkpoints.load()
+        app.state.checkpoint_conflicts = list(loaded.get("conflicts") or [])
         restored = {}
         for tid, raw_task in loaded["tasks"].items():
             task = TaskSession.model_validate(raw_task)
@@ -4179,6 +4181,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "environment": runtime.config.env,
             "request_id": getattr(request.state, "request_id", ""),
             "checkpoint_ok": app.state.checkpoint_ok,
+            "checkpoint_conflicts": [
+                {"task_id": item["task_id"], "reason": item["reason"]}
+                for item in app.state.checkpoint_conflicts
+                if item.get("account_id") == acct
+            ],
             "sqlite_integrity_ok": runtime.sqlite.verify_integrity(),
             "sqlite_recovered_from_damage": runtime.sqlite.recovered_from_damage,
             "sqlite_migrations": runtime.sqlite.migration_status(),
