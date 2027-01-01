@@ -21,7 +21,6 @@ import {
   Square,
   Sun,
   Trash2,
-  Wind,
 } from "lucide-react";
 import { ApiError, adoptSession, endSession, pair, sessionToken, stream, vayuApi } from "./api/client";
 import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
@@ -31,6 +30,7 @@ import { OnboardingCard } from "./components/OnboardingCard";
 import { ResearchPanel } from "./components/ResearchPanel";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
+import { VayuMark } from "./components/VayuMark";
 import { LOCALES, fillCopy, formatDisplayDateTime, formatDisplayTime, navLabel, phaseLabel } from "./i18n";
 import { native, pc, useNativeOrb, usePcControl } from "./native";
 import { acknowledged, answered, focusOf, listed, NO_WORK, sendsOnEnter, type Work } from "./session";
@@ -1024,7 +1024,7 @@ export function App() {
 
   const brand = (
     <strong className="brand">
-      <Wind aria-hidden="true" />
+      <VayuMark />
       VAYU
     </strong>
   );

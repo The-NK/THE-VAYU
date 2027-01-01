@@ -734,6 +734,7 @@ export function SettingsCenter({
                 {copy.resetAppearance}
               </button>
             </div>
+            <AppearanceSpecimen copy={copy} />
           </>
         )}
 
@@ -1179,6 +1180,7 @@ export function SettingsCenter({
             <p className="vayu-muted">
               {copy.aboutBody}
             </p>
+            <p className="vayu-muted">{copy.assetProvenance}</p>
             <p className="vayu-muted" role="status">
               {settings.telemetryOptOut ? copy.diagTelemetryOptedOut : copy.diagTelemetryLocal}
             </p>
@@ -1202,5 +1204,28 @@ export function SettingsCenter({
         )}
       </section>
     </div>
+  );
+}
+
+function AppearanceSpecimen({ copy }: { copy: Copy }) {
+  const [ran, setRan] = useState(false);
+  return (
+    <section className="component-specimen" aria-label={copy.componentStates}>
+      <h3>{copy.componentStates}</h3>
+      <div className="row">
+        <button type="button" className="primary" onClick={() => setRan(true)}>
+          {copy.sampleAction}
+        </button>
+        <button type="button" className="quiet" disabled>
+          {copy.sampleDisabled}
+        </button>
+        <button type="button" aria-busy="true">
+          {copy.sampleLoading}
+        </button>
+      </div>
+      <input aria-label={copy.sampleField} aria-invalid="true" defaultValue="" />
+      <p role="alert">{copy.sampleError}</p>
+      {ran && <p role="status">{copy.sampleRan}</p>}
+    </section>
   );
 }

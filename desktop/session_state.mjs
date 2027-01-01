@@ -3163,6 +3163,88 @@ const cases = {
     await t.context.close();
   },
 
+  async "visual system keeps tokens, mark, density, and contrast"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.locator(".brand .vayu-mark").first().waitFor();
+    assert.equal(await t.page.locator(".brand").first().innerText(), "VAYU");
+    const tokens = await t.page.evaluate(() => {
+      const style = getComputedStyle(document.querySelector(".shell"));
+      return {
+        bg: style.getPropertyValue("--bg").trim(),
+        accent: style.getPropertyValue("--accent").trim(),
+        radius: style.getPropertyValue("--radius-md").trim(),
+        pad: style.getPropertyValue("--density-pad").trim(),
+        font: style.getPropertyValue("--font-sans").trim(),
+      };
+    });
+    assert.equal(tokens.radius, "14px");
+    assert.match(tokens.font, /Segoe UI|Inter|system-ui/);
+    assert.ok(tokens.bg && tokens.accent);
+    const send = t.page.getByRole("button", { name: "Send", exact: true });
+    const box = await send.boundingBox();
+    assert.ok(box && box.height >= 44 && box.width >= 44, JSON.stringify(box));
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Theme mode", { exact: true }).selectOption("light");
+    await t.page.getByLabel("Density", { exact: true }).selectOption("comfortable");
+    const comfy = await t.page.evaluate(() => getComputedStyle(document.querySelector(".shell")).getPropertyValue("--density-pad").trim());
+    await t.page.getByLabel("Density", { exact: true }).selectOption("compact");
+    const compact = await t.page.evaluate(() => getComputedStyle(document.querySelector(".shell")).getPropertyValue("--density-pad").trim());
+    assert.equal(comfy, "22px");
+    assert.equal(compact, "14px");
+    await t.page.getByRole("button", { name: "Sample action", exact: true }).click();
+    await t.page.getByRole("status").filter({ hasText: "Sample action ran." }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Sample disabled", exact: true }).isDisabled(), true);
+    assert.equal(await t.page.getByRole("button", { name: "Sample loading", exact: true }).getAttribute("aria-busy"), "true");
+    assert.equal(await t.page.getByLabel("Sample field", { exact: true }).getAttribute("aria-invalid"), "true");
+    await t.page.getByRole("alert").filter({ hasText: "Sample error" }).waitFor();
+    const motion = t.page.getByLabel("Reduced motion", { exact: true });
+    if (!(await motion.isChecked())) await motion.click();
+    assert.equal(await t.page.getByRole("button", { name: "Sample action", exact: true }).evaluate((node) => getComputedStyle(node).transitionDuration), "0s");
+    const measure = async () => t.page.evaluate(() => {
+      const parse = (value) => (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const lum = (rgb) => {
+        const channel = rgb.map((part) => {
+          const scaled = part / 255;
+          return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2];
+      };
+      const ratio = (fg, bg) => {
+        const lighter = Math.max(lum(parse(fg)), lum(parse(bg)));
+        const darker = Math.min(lum(parse(fg)), lum(parse(bg)));
+        return (lighter + 0.05) / (darker + 0.05);
+      };
+      const shell = getComputedStyle(document.querySelector(".shell"));
+      const probe = document.createElement("span");
+      probe.style.color = shell.getPropertyValue("--accent");
+      probe.style.background = shell.getPropertyValue("--wash");
+      document.body.append(probe);
+      const accent = getComputedStyle(probe);
+      const accentRatio = ratio(accent.color, accent.backgroundColor);
+      probe.style.color = shell.getPropertyValue("--warn");
+      probe.style.background = shell.getPropertyValue("--card");
+      const warn = getComputedStyle(probe);
+      const warnRatio = ratio(warn.color, warn.backgroundColor);
+      probe.remove();
+      return { ink: ratio(shell.color, shell.backgroundColor), accent: accentRatio, warn: warnRatio };
+    });
+    for (const theme of ["light", "dark"]) {
+      await t.page.getByLabel("Theme mode", { exact: true }).selectOption(theme);
+      const got = await measure();
+      assert.ok(got.ink >= 4.5, `${theme} ink ${got.ink}`);
+      assert.ok(got.accent >= 4.5, `${theme} accent ${got.accent}`);
+      assert.ok(got.warn >= 4.5, `${theme} warn ${got.warn}`);
+    }
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "About", exact: true }).click();
+    await t.page.getByText("The Vayu mark is an original wind glyph. Interface icons come from Lucide under the ISC license.", { exact: true }).waitFor();
+    await t.page.setViewportSize({ width: 390, height: 844 });
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    assert.ok(await t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1);
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {

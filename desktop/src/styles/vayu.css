@@ -10,36 +10,12 @@ p {
 }
 body {
   font:
-    16px/1.55 "Inter",
-    "Segoe UI",
-    system-ui,
-    sans-serif;
+    16px/1.55 var(--font-sans);
 }
 [data-dark] {
-  --bg: #f5f7f6;
-  --card: #fff;
-  --ink: #152e2c;
-  --sub: #536965;
-  --border: #d8e2df;
-  --accent: #106959;
-  --wash: #e0f2ea;
-  --shade: #c8eae1;
-  --warn: #9c3518;
   color: var(--ink);
   background: var(--bg);
   min-height: 100dvh;
-}
-[data-dark="true"] {
-  color-scheme: dark;
-  --bg: #0c1618;
-  --card: #142224;
-  --ink: #eef8f3;
-  --sub: #adc1bc;
-  --border: #2c4345;
-  --accent: #71e3c3;
-  --wash: #183531;
-  --shade: #16443f;
-  --warn: #ffb99e;
 }
 button,
 select,
@@ -75,7 +51,7 @@ a {
   min-height: 44px;
   min-width: 44px;
   padding: 9px 12px;
-  border-radius: 13px;
+  border-radius: var(--radius-md);
   font-size: calc(14px * var(--text-scale));
   font-weight: 600;
   /* The background changes at once. Fading it while the text colour has already
@@ -128,10 +104,41 @@ aside {
   font-size: 20px;
   margin-inline-start: 12px;
 }
-.brand svg {
+.brand svg,
+.vayu-mark {
   color: var(--accent);
   height: 34px;
   width: 34px;
+}
+button.quiet {
+  background: transparent;
+  border: 1px solid var(--border);
+}
+button[aria-busy="true"] {
+  opacity: 0.72;
+}
+input[aria-invalid="true"],
+textarea[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: var(--warn);
+  outline: 2px solid var(--warn);
+}
+.sheet,
+.menu,
+.list {
+  background: var(--card-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+}
+.component-specimen {
+  display: grid;
+  gap: var(--density-gap);
+  margin-top: var(--space-4);
+  padding: var(--density-pad);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
 }
 nav {
   margin-top: 55px;
@@ -240,9 +247,9 @@ article,
   border: 1px solid var(--border);
 }
 form {
-  border-radius: 22px;
-  padding: 10px;
-  box-shadow: 0 10px 32px #0d423514;
+  border-radius: var(--radius-lg);
+  padding: var(--space-2);
+  box-shadow: var(--shadow-soft);
 }
 form input {
   flex: 1;
@@ -308,8 +315,8 @@ article,
 .vayu-card,
 .empty {
   padding: 22px 26px;
-  border-radius: 20px;
-  margin: 14px 0;
+  border-radius: var(--radius-lg);
+  margin: var(--space-3) 0;
   overflow-wrap: anywhere;
 }
 article .row:last-child {

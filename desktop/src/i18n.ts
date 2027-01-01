@@ -237,6 +237,14 @@ export interface Copy {
   a11yContrastHelp: string;
   a11yMotionHelp: string;
   aboutBody: string;
+  assetProvenance: string;
+  componentStates: string;
+  sampleAction: string;
+  sampleDisabled: string;
+  sampleField: string;
+  sampleError: string;
+  sampleLoading: string;
+  sampleRan: string;
   diagVersion: string;
   diagEnvironment: string;
   diagRequestId: string;
@@ -911,6 +919,14 @@ const en: Copy = {
   a11yContrastHelp: "Strengthens text, borders, and control contrast.",
   a11yMotionHelp: "Suppress decorative motion across all surfaces.",
   aboutBody: "Vayu v0.4.0 — Private, single-owner voice & action assistant. Development candidate; open release gates documented in docs/verification.md.",
+  assetProvenance: "The Vayu mark is an original wind glyph. Interface icons come from Lucide under the ISC license.",
+  componentStates: "Component states",
+  sampleAction: "Sample action",
+  sampleDisabled: "Sample disabled",
+  sampleField: "Sample field",
+  sampleError: "Sample error",
+  sampleLoading: "Sample loading",
+  sampleRan: "Sample action ran.",
   diagVersion: "Version",
   diagEnvironment: "Environment",
   diagRequestId: "Request ID",
@@ -1595,6 +1611,14 @@ const enXA: Copy = {
   a11yContrastHelp: "[Strèngthèns tèxt, bördèrs, ànd cöntröl còntràst.]",
   a11yMotionHelp: "[Süpprèss dècöràtîvè mötîön àcröss àll sürfàcès.]",
   aboutBody: "[Vàýü v0.4.0 — Prîvàtè, sînglè-öwnèr vöîcè ànd àctîön àssîstànt. Dèvèlöpmènt càndîdàtè; öpèn rèlèàsè gàtès döcümèntèd în döcs/vèrîfîcàtîön.md.]",
+  assetProvenance: "[Thè Vàýü màrk îs àn örîgînàl wînd glýph. Întèrfàcè îcöns cömè fröm Lücîdè ündèr thè ISC lîcènsè.]",
+  componentStates: "[Cömpönènt stàtès]",
+  sampleAction: "[Sàmplè àctîön]",
+  sampleDisabled: "[Sàmplè dîsàblèd]",
+  sampleField: "[Sàmplè fîèld]",
+  sampleError: "[Sàmplè èrrör]",
+  sampleLoading: "[Sàmplè löàdîng]",
+  sampleRan: "[Sàmplè àctîön ràn.]",
   diagVersion: "[Vèrsîön]",
   diagEnvironment: "[Ènvîrönmènt]",
   diagRequestId: "[Rèqüèst ID]",
@@ -2280,6 +2304,14 @@ const arXA: Copy = {
   a11yContrastHelp: "يقوي تباين النص والحدود وعناصر التحكم.",
   a11yMotionHelp: "كتم الحركة الزخرفية في كل الأسطح.",
   aboutBody: "Vayu v0.4.0 — مساعد صوت وإجراء خاص بمالك واحد. مرشح تطوير؛ بوابات الإصدار المفتوحة موثقة في docs/verification.md.",
+  assetProvenance: "علامة Vayu رمز رياح أصلي. أيقونات الواجهة من Lucide بموجب رخصة ISC.",
+  componentStates: "حالات المكوّنات",
+  sampleAction: "إجراء تجريبي",
+  sampleDisabled: "معطّل تجريبي",
+  sampleField: "حقل تجريبي",
+  sampleError: "خطأ تجريبي",
+  sampleLoading: "تحميل تجريبي",
+  sampleRan: "نُفّذ الإجراء التجريبي.",
   diagVersion: "الإصدار",
   diagEnvironment: "البيئة",
   diagRequestId: "معرف الطلب",
