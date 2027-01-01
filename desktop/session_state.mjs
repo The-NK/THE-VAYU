@@ -99,6 +99,15 @@ function fakeEngine(state) {
       if (!state.researchProviders) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = state.researchProviders;
     }
+    else if (path === "/research/query" && method === "POST") {
+      state.sent.push(["research", request.postData() ? request.postDataJSON() : {}]);
+      if (!state.researchResult) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      body = state.researchResult;
+    }
+    else if (path === "/research/fetch-url" && method === "POST") {
+      state.sent.push(["research-url", request.postData() ? request.postDataJSON() : {}]);
+      body = state.fetchedUrl ?? { url: "", retrieval_status: "blocked", error: "blocked", retrieved_at: "2027-01-01T00:00:00Z" };
+    }
     else if (path === "/desktop/poll") {
       const sent = request.postDataJSON();
       if (sent.enabled) assert.equal(sent.pc_id, "a".repeat(32));
@@ -3958,6 +3967,112 @@ const cases = {
       task_s: task.value,
       script_s: script.value,
     }));
+    await t.context.close();
+  },
+
+  async "research shows filters, claims, and only https sources"() {
+    const t = await open({ a: [] });
+    t.state.researchProviders = { general_web_search_enabled: true, active_scope: "allowlisted_sources", limitation_notice: "Allowlisted sources only.", providers: [], presets: {} };
+    t.state.researchResult = {
+      research_id: "res-1",
+      query: "python release",
+      source_mode: "allowlisted",
+      status: "completed",
+      filters: { domain: "docs.python.org", freshness_days: 30 },
+      answer: {
+        text: "Python 3 is the current series.",
+        grounded: true,
+        claim_verification: { verified_numbers: ["3"], unverified_numbers: ["4"] },
+      },
+      evidence: [
+        { title: "Python docs", url: "https://docs.python.org/3/", domain: "docs.python.org", snippet: "The current series is documented here.", published_at: "2026-12-01T00:00:00Z", retrieved_at: "2027-01-01T00:00:00Z", retrieval_status: "opened", source_id: "src-1", trust_tier: "allowlisted", quarantined: false, injection_flags: [] },
+        { title: "Unsafe note", url: "javascript:alert(1)", domain: "example.invalid", snippet: "This source must not become a link.", published_at: "2026-11-01T00:00:00Z", source_id: "src-2", trust_tier: "unknown", quarantined: true, injection_flags: ["javascript"] },
+      ],
+      conflict_detected: false,
+      injection_quarantined_count: 1,
+      uncertainty_note: "One source could not be opened.",
+      retrieved_at: "2027-01-01T00:00:00Z",
+      cached: false,
+      revision_id: 1,
+    };
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    await t.page.getByText("General web search enabled", { exact: true }).waitFor();
+    await t.page.getByLabel("Research query", { exact: true }).fill("python release");
+    await t.page.getByLabel("Domain filter", { exact: true }).fill("docs.python.org");
+    await t.page.getByLabel("Freshness filter", { exact: true }).selectOption("30");
+    await t.page.getByRole("button", { name: "Search", exact: true }).click();
+    await t.page.getByText("Python 3 is the current series.", { exact: true }).waitFor();
+    const sent = t.state.sent.find((item) => item[0] === "research");
+    assert.equal(sent[1].query, "python release");
+    assert.equal(sent[1].domain_filter, "docs.python.org");
+    assert.equal(sent[1].freshness_days, 30);
+    await t.page.getByText("Answer", { exact: true }).waitFor();
+    await t.page.getByLabel("Checked claims").getByText("Verified numbers 3", { exact: true }).waitFor();
+    await t.page.getByLabel("Checked claims").getByText("Unverified numbers 4", { exact: true }).waitFor();
+    await t.page.getByText("One source could not be opened.", { exact: false }).waitFor();
+    const evidence = t.page.getByLabel("Evidence drawer", { exact: true });
+    await evidence.getByText("Python docs", { exact: true }).waitFor();
+    await evidence.getByText("Host: docs.python.org", { exact: true }).waitFor();
+    await evidence.getByText("Published:", { exact: false }).first().waitFor();
+    assert.equal(await evidence.getByRole("link", { name: "Source" }).getAttribute("href"), "https://docs.python.org/3/");
+    assert.equal(await evidence.locator('a[href^="javascript:"]').count(), 0);
+    await evidence.getByText("Link blocked", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Hide evidence drawer", exact: true }).click();
+    assert.equal(await t.page.getByText("Python docs", { exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Show evidence drawer", exact: true }).click();
+    await evidence.getByText("Python docs", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "research filters stay with this sign-in and leave on disconnect"() {
+    const t = await open({ a: [], b: [] });
+    t.state.researchProviders = { general_web_search_enabled: false, active_scope: "allowlisted_sources", providers: [], presets: {} };
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    await t.page.getByLabel("Domain filter", { exact: true }).fill("wikipedia.org");
+    await t.page.getByLabel("Freshness filter", { exact: true }).selectOption("365");
+    await t.page.getByRole("button", { name: "Agent", exact: true }).click();
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Domain filter", { exact: true }).inputValue(), "wikipedia.org");
+    assert.equal(await t.page.getByLabel("Freshness filter", { exact: true }).inputValue(), "365");
+    await t.signOut();
+    await t.signIn("b");
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Domain filter", { exact: true }).inputValue(), "");
+    assert.equal(await t.page.getByLabel("Freshness filter", { exact: true }).inputValue(), "");
+    await t.context.close();
+  },
+
+  async "unavailable research does not invent an answer"() {
+    const t = await open({ a: [] });
+    t.state.researchProviders = { general_web_search_enabled: false, active_scope: "allowlisted_sources", limitation_notice: "General web search is not configured.", providers: [], presets: {} };
+    t.state.researchResult = {
+      research_id: "res-off",
+      query: "python release",
+      source_mode: "allowlisted",
+      status: "unavailable",
+      filters: { domain: "", freshness_days: null },
+      answer: { text: "", grounded: false, claim_verification: { verified_numbers: [], unverified_numbers: [] } },
+      evidence: [],
+      conflict_detected: false,
+      injection_quarantined_count: 0,
+      uncertainty_note: "Search provider unavailable.",
+      retrieved_at: "2027-01-01T00:00:00Z",
+      cached: false,
+    };
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    await t.page.getByLabel("Research query", { exact: true }).fill("python release");
+    await t.page.getByRole("button", { name: "Search", exact: true }).click();
+    await t.page.getByRole("alert").getByText("Search provider unavailable. No fabricated answer generated.", { exact: true }).waitFor();
+    await t.page.getByText("unavailable", { exact: true }).waitFor();
+    await t.page.getByText("No verified citations returned.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Python 3 is the current series.", { exact: true }).count(), 0);
+    await t.page.getByLabel("Public HTTPS URL", { exact: true }).fill("javascript:alert(1)");
+    await t.page.getByRole("button", { name: "Read URL", exact: true }).click();
+    await t.page.getByRole("alert").getByText("Link blocked", { exact: true }).waitFor();
+    assert.equal(t.state.sent.some((item) => item[0] === "research-url"), false);
     await t.context.close();
   },
 

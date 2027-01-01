@@ -27,7 +27,7 @@ import { CommandPalette, type PaletteAction } from "./components/CommandPalette"
 import { FloatingOrb, type OrbState } from "./components/FloatingOrb";
 import { PcControlCard } from "./components/PcControlCard";
 import { OnboardingCard } from "./components/OnboardingCard";
-import { ResearchPanel } from "./components/ResearchPanel";
+import { ResearchPanel, clearResearchFilters } from "./components/ResearchPanel";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
 import { VayuMark } from "./components/VayuMark";
@@ -431,6 +431,7 @@ export function App() {
   }, []);
 
   function reset() {
+    clearResearchFilters();
     endSession();
     if (native) void pc.sessionClear().catch(() => {});
     signIn.current += 1;

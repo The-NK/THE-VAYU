@@ -13,7 +13,8 @@ import {
   Square,
   XCircle,
 } from "lucide-react";
-import { sessionAuthorization, sessionEpoch, sessionToken, vayuApi } from "../api/client";
+import { sessionAccount, sessionAuthorization, sessionEpoch, sessionToken, vayuApi } from "../api/client";
+import { displayFormatLocale } from "../i18n";
 import { displayLocale } from "../voice";
 import type {
   FetchedUrlResult,
@@ -85,6 +86,11 @@ type ResearchCopy = {
   httpsRequired: string;
   engineUnavailable: string;
   providerStatusUnavailable: string;
+  checkedClaims: string;
+  verifiedNumbers: string;
+  unverifiedNumbers: string;
+  linkBlocked: string;
+  sourceHost: string;
 };
 
 const RESEARCH_EN: ResearchCopy = {
@@ -151,6 +157,11 @@ const RESEARCH_EN: ResearchCopy = {
   httpsRequired: "HTTPS required for remote pairing.",
   engineUnavailable: "Engine unavailable",
   providerStatusUnavailable: "Search provider status is unavailable.",
+  checkedClaims: "Checked claims",
+  verifiedNumbers: "Verified numbers",
+  unverifiedNumbers: "Unverified numbers",
+  linkBlocked: "Link blocked",
+  sourceHost: "Host:",
 };
 
 const RESEARCH_COPY: Record<string, ResearchCopy> = {
@@ -219,6 +230,11 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     httpsRequired: "[HTTPS rèqüîrèd för rèmötè pàîrîng.]",
     engineUnavailable: "[Èngînè ünàvàîlàblè]",
     providerStatusUnavailable: "[Sèàrch prövîdèr stàtüs îs ünàvàîlàblè.]",
+    checkedClaims: "[Chèckèd clàîms]",
+    verifiedNumbers: "[Vèrîfîèd nümbèrs]",
+    unverifiedNumbers: "[Ünvèrîfîèd nümbèrs]",
+    linkBlocked: "[Lînk blöckèd]",
+    sourceHost: "[Höst:]",
   },
   // Layout-test catalog text, not a verified translation.
   "ar-XA": {
@@ -285,6 +301,11 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     httpsRequired: "HTTPS مطلوب للربط البعيد.",
     engineUnavailable: "المحرك غير متاح",
     providerStatusUnavailable: "حالة مزود البحث غير متاحة.",
+    checkedClaims: "ادعاءات مفحوصة",
+    verifiedNumbers: "أرقام موثقة",
+    unverifiedNumbers: "أرقام غير موثقة",
+    linkBlocked: "الرابط محظور",
+    sourceHost: "المضيف:",
   },
 };
 
@@ -296,8 +317,41 @@ function revisionNotice(revision: number) {
   return researchCopy().revisionNotice.replace("{revision}", String(revision));
 }
 
-const FILTER_KEY = "vayu.research.filters.v1";
+const FILTER_PREFIX = "vayu.research.filters.v1.";
 const ENGINE = import.meta.env.VITE_VAYU_ENGINE_URL || "http://127.0.0.1:8420";
+
+function filterKey() {
+  return `${FILTER_PREFIX}${sessionAccount() || "none"}`;
+}
+
+export function clearResearchFilters() {
+  try {
+    const doomed = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith(FILTER_PREFIX)) doomed.push(key);
+    }
+    for (const key of doomed) sessionStorage.removeItem(key);
+  } catch {
+    // sessionStorage unavailable
+  }
+}
+
+export function safeResearchHref(url: string) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+function formatResearchDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(displayFormatLocale(displayLocale()));
+}
 
 function isAbort(err: unknown) {
   return (
@@ -429,14 +483,14 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   const [preset, setPreset] = useState<"quick" | "standard" | "deep">("standard");
   const [domainFilter, setDomainFilter] = useState(() => {
     try {
-      return JSON.parse(sessionStorage.getItem(FILTER_KEY) || "{}").domainFilter || "";
+      return JSON.parse(sessionStorage.getItem(filterKey()) || "{}").domainFilter || "";
     } catch {
       return "";
     }
   });
   const [freshnessDays, setFreshnessDays] = useState<string>(() => {
     try {
-      return JSON.parse(sessionStorage.getItem(FILTER_KEY) || "{}").freshnessDays || "";
+      return JSON.parse(sessionStorage.getItem(filterKey()) || "{}").freshnessDays || "";
     } catch {
       return "";
     }
@@ -496,7 +550,7 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(FILTER_KEY, JSON.stringify({ domainFilter, freshnessDays }));
+      sessionStorage.setItem(filterKey(), JSON.stringify({ domainFilter, freshnessDays }));
     } catch {
       // sessionStorage unavailable
     }
@@ -578,6 +632,10 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
     e.preventDefault();
     const u = directUrl.trim();
     if (!u || fetchingUrl) return;
+    if (!safeResearchHref(u)) {
+      onNotice(researchCopy().linkBlocked);
+      return;
+    }
     fetchAbort.current?.abort();
     const gen = ++fetchGen.current;
     const abort = new AbortController();
@@ -770,6 +828,13 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
                 <strong>{copy.note}</strong> {result.uncertainty_note}
               </p>
             )}
+            {result.answer.claim_verification && (
+              <div className="vayu-muted" aria-label={copy.checkedClaims}>
+                <strong>{copy.checkedClaims}</strong>
+                <div>{copy.verifiedNumbers} {result.answer.claim_verification.verified_numbers.join(", ") || "—"}</div>
+                <div>{copy.unverifiedNumbers} {result.answer.claim_verification.unverified_numbers.join(", ") || "—"}</div>
+              </div>
+            )}
           </div>
 
           <div className="row" style={{ marginTop: 12 }}>
@@ -807,7 +872,6 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
                     <article
                       key={`${sid}-${idx}`}
                       className="review-box"
-                      style={{ opacity: isExcluded ? 0.55 : 1 }}
                     >
                       <div className="row">
                         <strong>{ev.title}</strong>
@@ -820,7 +884,8 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
                       </div>
                       <p className="vayu-muted">{ev.snippet}</p>
                       <div className="row" style={{ fontSize: 12 }}>
-                        <span>{copy.published} {new Date(ev.published_at).toLocaleDateString()}</span>
+                        <span>{copy.sourceHost} {ev.domain}</span>
+                        <span>{copy.published} {formatResearchDate(ev.published_at)}</span>
                         {ev.retrieved_at && (
                           <span>{copy.openedAt} {new Date(ev.retrieved_at).toLocaleString()}</span>
                         )}
@@ -851,9 +916,13 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
                           <XCircle aria-hidden="true" /> {isExcluded ? copy.include : copy.exclude}
                         </button>
                         <span className="grow" />
-                        <a href={ev.url} target="_blank" rel="noreferrer">
-                          {copy.source} <ExternalLink aria-hidden="true" />
-                        </a>
+                        {safeResearchHref(ev.url) ? (
+                          <a href={safeResearchHref(ev.url) || undefined} target="_blank" rel="noreferrer">
+                            {copy.source} <ExternalLink aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <span>{copy.linkBlocked}</span>
+                        )}
                       </div>
                     </article>
                   );
