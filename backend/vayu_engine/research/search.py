@@ -16,8 +16,10 @@ import hashlib
 import html
 import ipaddress
 import json
+import os
 import re
 import socket
+import tempfile
 import threading
 import time
 import urllib.error
@@ -25,7 +27,10 @@ import urllib.parse
 import urllib.request
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
+
+from cryptography.fernet import Fernet, InvalidToken
 
 _TAG_SCRIPT_STYLE_RE = re.compile(
     r"<(script|style|iframe|object|embed)\b[^>]*>.*?</\1>", re.IGNORECASE | re.DOTALL
@@ -582,6 +587,8 @@ class ResearchEngine:
         tavily_adapter: Any = None,
         brave_adapter: Any = None,
         retriever: Any = None,
+        checkpoint_path: Path | None = None,
+        cipher: Fernet | None = None,
     ) -> None:
         self.live_provider = live_provider or WikipediaLiveSearchProvider()
         self.vault = vault
@@ -596,6 +603,16 @@ class ResearchEngine:
         self._search_call_limit: int | None = None
         self._search_cooldown_until = 0.0
         self._hide_private_previews = False
+        self._checkpoint_path = checkpoint_path
+        self._cipher = cipher
+        self.checkpoint_ok = True
+        if checkpoint_path is not None and cipher is not None:
+            try:
+                self._load_checkpoint()
+            except (ValueError, TypeError):
+                self.checkpoint_ok = False
+                self._records = {}
+                self._revisions = {}
 
     def _search_cooldown_remaining(self) -> int:
         remaining = self._search_cooldown_until - time.monotonic()
@@ -651,6 +668,74 @@ class ResearchEngine:
         locale: str = "en",
         page: int = 1,
         cancel: bool = False,
+        halt_after_sources: bool = False,
+    ) -> dict[str, Any]:
+        if not self.checkpoint_ok:
+            raise ValueError("research_checkpoint_invalid")
+        record = self._query(
+            account_id=account_id,
+            query=query,
+            domain_filter=domain_filter,
+            freshness_days=freshness_days,
+            limit=limit,
+            preset=preset,
+            test_fixture=test_fixture,
+            target_url=target_url,
+            proposed_answer=proposed_answer,
+            force_refresh=force_refresh,
+            preferred_provider=preferred_provider,
+            require_general_search=require_general_search,
+            locale=locale,
+            page=page,
+            cancel=cancel,
+            halt_after_sources=halt_after_sources,
+        )
+        self._persist()
+        return record
+
+    def preview(
+        self,
+        *,
+        query: str,
+        freshness_days: int | None = None,
+        limit: int = 4,
+        preset: str = "standard",
+    ) -> dict[str, Any]:
+        clean_query = query.strip()
+        if not clean_query:
+            raise ValueError("query_required")
+        plan = plan_research_query(clean_query, freshness_days=freshness_days)
+        return {
+            "dispatched": False,
+            "fetched": False,
+            "query": clean_query,
+            "preset": preset,
+            "limit": limit,
+            "query_plan": plan,
+            "explanation": (
+                "Preview only. No source was fetched and no cited conclusion was written."
+            ),
+        }
+
+    def _query(
+        self,
+        *,
+        account_id: str,
+        query: str,
+        domain_filter: str = "",
+        freshness_days: int | None = None,
+        limit: int = 4,
+        preset: str = "standard",
+        test_fixture: str | None = None,
+        target_url: str | None = None,
+        proposed_answer: str | None = None,
+        force_refresh: bool = False,
+        preferred_provider: str | None = None,
+        require_general_search: bool = False,
+        locale: str = "en",
+        page: int = 1,
+        cancel: bool = False,
+        halt_after_sources: bool = False,
     ) -> dict[str, Any]:
         rid = f"res_{uuid.uuid4().hex[:10]}"
         cancel_ev = threading.Event()
@@ -1357,6 +1442,7 @@ class ResearchEngine:
         inaccessible: list[dict[str, Any]] = []
         if self.retriever is not None and test_fixture is None:
             evidence, inaccessible = self._open_citations(clean_query, evidence)
+            injection_count = len([item for item in evidence if item.get("quarantined")])
 
         review = review_research_evidence(
             clean_query,
@@ -1491,6 +1577,11 @@ class ResearchEngine:
             citations,
             jurisdiction=jurisdiction,
         )
+        if inaccessible:
+            uncertainty_note = (
+                (uncertainty_note + " " if uncertainty_note else "")
+                + "A selected source was unavailable and no excerpt was invented for it."
+            )
         if claim_support["snippet_only"]:
             uncertainty_note = (
                 (uncertainty_note + " " if uncertainty_note else "")
@@ -1681,6 +1772,18 @@ class ResearchEngine:
             record["status"] = "cancelled"
             record["uncertainty_note"] = "Research query cancelled."
             record["search_request"]["cancel"] = True
+        elif halt_after_sources and record["status"] == "completed" and clean_evidence:
+            record["status"] = "sources_selected"
+            record["answer"] = {
+                **record["answer"],
+                "text": "Sources selected. The cited conclusion is not written yet.",
+                "definitive": False,
+            }
+            record["uncertainty_note"] = "Research stopped after source selection."
+        record["search_calls"] = calls_used
+        record["open_calls"] = len(
+            [item for item in evidence if item.get("retrieval_status") == "opened"]
+        )
         self._records[rid] = record
         self._revisions[rid] = [dict(record)]
         self._search_calls_used += calls_used
@@ -1688,6 +1791,73 @@ class ResearchEngine:
             self._cache[cache_k] = dict(record)
         self._cancel_flags.pop(rid, None)
         return record
+
+    def resume(self, research_id: str, *, account_id: str) -> dict[str, Any]:
+        if not self.checkpoint_ok:
+            raise ValueError("research_checkpoint_invalid")
+        rec = self._records.get(research_id)
+        if not rec or rec["account_id"] != account_id:
+            raise KeyError("research_not_found")
+        if rec.get("status") == "cancelled":
+            raise ValueError("research_cancelled")
+        if rec.get("status") != "sources_selected":
+            raise ValueError("research_not_resumable")
+        evidence = [item for item in rec.get("evidence") or [] if not item.get("quarantined")]
+        if not evidence:
+            raise ValueError("research_evidence_missing")
+        conflict = bool(rec.get("conflict_detected"))
+        answer_text = synthesize_evidence_answer(evidence, conflict)
+        rec["answer"] = {
+            **(rec.get("answer") or {}),
+            "text": answer_text,
+            "definitive": False,
+        }
+        rec["status"] = "completed"
+        rec["uncertainty_note"] = (
+            "Conflicting figures detected across retrieved sources; inspect all citations below."
+            if conflict
+            else "Resumed from the saved source selection without fetching again."
+        )
+        rec["resumed_without_fetch"] = True
+        self._revisions.setdefault(research_id, []).append(dict(rec))
+        self._persist()
+        return rec
+
+    def _load_checkpoint(self) -> None:
+        path = self._checkpoint_path
+        cipher = self._cipher
+        if path is None or cipher is None or not path.is_file():
+            return
+        try:
+            raw = json.loads(cipher.decrypt(path.read_bytes()).decode("utf-8"))
+        except (InvalidToken, UnicodeDecodeError, json.JSONDecodeError, OSError) as exc:
+            raise ValueError("research_checkpoint_invalid") from exc
+        records = raw.get("records") if isinstance(raw, dict) else None
+        revisions = raw.get("revisions") if isinstance(raw, dict) else None
+        if not isinstance(records, dict) or not isinstance(revisions, dict):
+            raise TypeError("research_checkpoint_invalid")
+        self._records = records
+        self._revisions = revisions
+
+    def _persist(self) -> None:
+        path = self._checkpoint_path
+        cipher = self._cipher
+        if path is None or cipher is None or not self.checkpoint_ok:
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"schema_version": 1, "records": self._records, "revisions": self._revisions}
+        token = cipher.encrypt(json.dumps(payload).encode("utf-8"))
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            tmp = Path(stream.name)
+            try:
+                stream.write(token)
+                stream.flush()
+                os.fsync(stream.fileno())
+                stream.close()
+                tmp.replace(path)
+            except OSError:
+                tmp.unlink(missing_ok=True)
+                raise
 
     def _open_citations(
         self, query: str, evidence: list[dict[str, Any]]
@@ -1710,6 +1880,21 @@ class ResearchEngine:
                     opened = {"retrieval_status": "inaccessible", "error": type(exc).__name__}
                 opened_by_url[item["url"]] = opened
             passage = supporting_passage(query, opened) if opened.get("retrieval_status") == "retrieved" else None
+            opened_text = " ".join(
+                [
+                    str(opened.get("main_text") or ""),
+                    passage or "",
+                ]
+            )
+            if opened.get("retrieval_status") == "retrieved" and (
+                opened.get("quarantined") or detect_prompt_injection(opened_text)
+            ):
+                flagged = dict(item)
+                flagged["quarantined"] = True
+                flagged["injection_flags"] = detect_prompt_injection(opened_text) or ["opened_injection"]
+                flagged["retrieval_status"] = "quarantined"
+                opened_evidence.append(flagged)
+                continue
             if (
                 opened.get("retrieval_status") != "retrieved"
                 or opened.get("quarantined")
@@ -1878,6 +2063,7 @@ class ResearchEngine:
         rec["status"] = "cancelled"
         rec["uncertainty_note"] = "Research query cancelled."
         rec["previous_revision_retained"] = bool(history)
+        self._persist()
         return rec
 
     def delete(self, research_id: str, *, account_id: str) -> dict[str, Any]:
@@ -1897,6 +2083,7 @@ class ResearchEngine:
         ]
         for key in stale_keys:
             self._cache.pop(key, None)
+        self._persist()
         return {"research_id": research_id, "deleted": True}
 
 

@@ -454,6 +454,7 @@ class ResearchQueryRequest(BaseModel):
     locale: str = Field(default="en", pattern="^[a-z]{2}(-[A-Za-z]{2})?$", max_length=8)
     page: int = Field(default=1, ge=1, le=10)
     cancel: StrictBool = False
+    halt_after_sources: StrictBool = False
 
 
 class BulkFilePreviewRequest(BaseModel):
@@ -873,7 +874,12 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     vault.discover_env_credentials(actor_role="owner")
     providers.sync_configured_from_vault(vault)
     retriever = PublicSourceRetriever()
-    research = ResearchEngine(vault=vault, retriever=retriever)
+    research = ResearchEngine(
+        vault=vault,
+        retriever=retriever,
+        checkpoint_path=cfg.data_dir / "research.enc",
+        cipher=memory._fernet,
+    )
     skills = SkillRegistry()
     sqlite = SQLiteDurableStore(
         cfg.data_dir / "vayu_state.db",
@@ -1879,6 +1885,19 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         compared["fact_basis"] = "supplied"
         return compared
 
+    @app.post("/research/preview")
+    def research_preview(req: ResearchQueryRequest, request: Request) -> dict[str, Any]:
+        req_account(request)
+        try:
+            return runtime.research.preview(
+                query=req.query,
+                freshness_days=req.freshness_days,
+                limit=req.limit,
+                preset=req.preset,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.post("/research/query")
     def research_query(req: ResearchQueryRequest, request: Request) -> dict[str, Any]:
         _require_running()
@@ -1900,11 +1919,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 locale=req.locale,
                 page=req.page,
                 cancel=req.cancel,
+                halt_after_sources=req.halt_after_sources,
             )
         except ResearchSecurityError as exc:
             raise HTTPException(403, str(exc)) from exc
         except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
+            status = 503 if str(exc) == "research_checkpoint_invalid" else 422
+            raise HTTPException(status, str(exc)) from exc
 
     # -----------------------------------------------------------------------
     # Authorized Metadata-Only File Listing & Transactional Bulk Rename/Move
@@ -2147,6 +2168,17 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             return runtime.research.delete(research_id, account_id=acct)
         except KeyError as exc:
             raise HTTPException(404, "research_not_found") from exc
+
+    @app.post("/research/{research_id}/resume")
+    def resume_research(research_id: str, request: Request) -> dict[str, Any]:
+        acct = req_account(request)
+        try:
+            return runtime.research.resume(research_id, account_id=acct)
+        except KeyError as exc:
+            raise HTTPException(404, "research_not_found") from exc
+        except ValueError as exc:
+            status = 503 if str(exc) == "research_checkpoint_invalid" else 409
+            raise HTTPException(status, str(exc)) from exc
 
     @app.post("/research/{research_id}/cancel")
     def cancel_research(research_id: str, request: Request) -> dict[str, Any]:
