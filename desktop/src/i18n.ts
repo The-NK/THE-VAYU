@@ -179,6 +179,8 @@ export interface Copy {
   highContrastHelp: string;
   reducedMotionHelp: string;
   appearanceResetNotice: string;
+  resetAppearanceConfirm: string;
+  resetVoiceConfirm: string;
   floatingHelp: string;
   snapHelp: string;
   optionLeft: string;
@@ -785,6 +787,8 @@ const en: Copy = {
   highContrastHelp: "Strengthens borders and foreground contrast ratios.",
   reducedMotionHelp: "Disables continuous orb rings and transitions.",
   appearanceResetNotice: "Appearance reset. Privacy, voice, and permissions unchanged.",
+  resetAppearanceConfirm: "Reset appearance only? Voice, privacy, and permissions stay as they are.",
+  resetVoiceConfirm: "Reset voice settings only? Appearance and permissions stay as they are.",
   floatingHelp: "Draggable assistant shortcut sharing the active draft & mode.",
   snapHelp: "Dock the in-page orb to the left or right edge. Dragging near an edge also snaps.",
   optionLeft: "Left",
@@ -1401,6 +1405,8 @@ const enXA: Copy = {
   highContrastHelp: "[Strèngthèns bördèrs ànd förègröünd còntràst ràtîös.]",
   reducedMotionHelp: "[Dîsàblès cöntînüöüs örb rîngs ànd trànsîtîöns.]",
   appearanceResetNotice: "[Àppèàràncè rèsèt. Prîvàcý, vöîcè, ànd pèrmîssîöns ünchàngèd.]",
+  resetAppearanceConfirm: "[Rèsèt àppèàràncè önlý? Vöîcè, prîvàcý, ànd pèrmîssîöns stày às thèý àrè.]",
+  resetVoiceConfirm: "[Rèsèt vöîcè sèttîngs önlý? Àppèàràncè ànd pèrmîssîöns stày às thèý àrè.]",
   floatingHelp: "[Dràggàblè àssîstànt shörtcüt shàrîng thè àctîvè dràft ànd mödè.]",
   snapHelp: "[Döck thè în-pàgè örb tö thè lèft ör rîght èdgè. Dràggîng nèàr àn èdgè àlsö snàps.]",
   optionLeft: "[Lèft]",
@@ -2018,6 +2024,8 @@ const arXA: Copy = {
   highContrastHelp: "يقوي الحدود ونسب تباين المقدمة.",
   reducedMotionHelp: "يعطّل حلقات الكرة المستمرة والانتقالات.",
   appearanceResetNotice: "أُعيد ضبط المظهر. الخصوصية والصوت والأذونات دون تغيير.",
+  resetAppearanceConfirm: "إعادة ضبط المظهر فقط؟ يبقى الصوت والخصوصية والأذونات كما هي.",
+  resetVoiceConfirm: "إعادة ضبط إعدادات الصوت فقط؟ يبقى المظهر والأذونات كما هي.",
   floatingHelp: "اختصار مساعد قابل للسحب يشارك المسودة والوضع النشطين.",
   snapHelp: "ثبّت الكرة داخل الصفحة إلى الحافة اليسرى أو اليمنى. السحب قرب حافة يثبت أيضاً.",
   optionLeft: "يسار",

@@ -620,6 +620,7 @@ export function SettingsCenter({
               <button
                 type="button"
                 onClick={() => {
+                  if (!confirm(copy.resetVoiceConfirm)) return;
                   onUpdate(resetVoiceOnly(settings));
                   onNotice(copy.voicePreferencesReset);
                 }}
@@ -705,6 +706,7 @@ export function SettingsCenter({
               <button
                 type="button"
                 onClick={() => {
+                  if (!confirm(copy.resetAppearanceConfirm)) return;
                   onUpdate(resetAppearanceOnly(settings));
                   onNotice(copy.appearanceResetNotice);
                 }}
@@ -801,7 +803,7 @@ export function SettingsCenter({
             <p className="vayu-muted">
               {copy.aiHelp}
             </p>
-            {providers ? (
+            {providers?.latency ? (
               <div className="provider-list">
                 <div className="setting-row">
                   <div>
@@ -844,7 +846,7 @@ export function SettingsCenter({
               </div>
             ) : (
               <p className="vayu-muted" role="status">
-                {providerRead === "failed" ? copy.providerStatusUnavailable : copy.loadingProvider}
+                {providerRead === "pending" ? copy.loadingProvider : copy.providerStatusUnavailable}
               </p>
             )}
           </>

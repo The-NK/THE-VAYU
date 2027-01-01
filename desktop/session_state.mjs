@@ -1827,6 +1827,38 @@ const cases = {
     await t.context.close();
   },
 
+  async "settings stay grouped, persist, and reset only appearance"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    const sections = t.page.getByRole("navigation", { name: "Settings sections" });
+    await sections.getByRole("button", { name: "AI", exact: true }).click();
+    await t.page.getByText("Provider status is unavailable.", { exact: true }).waitFor();
+    for (const name of ["General", "Voice", "Appearance", "Floating assistant", "AI", "Tools & devices", "Privacy", "Accessibility", "About"]) {
+      const section = sections.getByRole("button", { name, exact: true });
+      await section.click();
+      assert.equal(await section.getAttribute("aria-current"), "true");
+    }
+    await sections.getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByLabel("Default mode", { exact: true }).selectOption("ask");
+    await sections.getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Theme mode", { exact: true }).selectOption("dark");
+    await t.page.reload();
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    const again = t.page.getByRole("navigation", { name: "Settings sections" });
+    await again.getByRole("button", { name: "General", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Default mode", { exact: true }).inputValue(), "ask");
+    await again.getByRole("button", { name: "Appearance", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Theme mode", { exact: true }).inputValue(), "dark");
+    await t.page.getByRole("button", { name: "Reset appearance only", exact: true }).click();
+    await t.page.getByText("Appearance reset. Privacy, voice, and permissions unchanged.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("Theme mode", { exact: true }).inputValue(), "system");
+    await again.getByRole("button", { name: "General", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Default mode", { exact: true }).inputValue(), "ask");
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
