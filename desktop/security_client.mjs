@@ -166,6 +166,77 @@ const cases = {
     assert.equal(current[0].granted, false);
   },
 
+  async "memory, audit, reminder, and capability reads after sign-out fail closed and do not call the engine"() {
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json([]);
+    };
+    client.adoptSession("token-a");
+    client.endSession();
+    await assert.rejects(client.vayuApi.getMemory(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.listAudit(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.listReminders(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.getCapabilities(), (err) => err.code === 401);
+    assert.equal(called, 0);
+  },
+
+  async "memory, audit, reminder, and capability bodies that arrive after a newer sign-in are discarded"() {
+    const late = {
+      "/memory": { preferences: [{ key: "from-a" }] },
+      "/audit": [{ entry_id: "audit-a" }],
+      "/reminders": [{ reminder_id: "rem-a" }],
+      "/capabilities": { tools: [{ id: "from-a" }] },
+    };
+    const current = {
+      "/memory": { preferences: [{ key: "from-b" }] },
+      "/audit": [{ entry_id: "audit-b" }],
+      "/reminders": [{ reminder_id: "rem-b" }],
+      "/capabilities": { tools: [{ id: "from-b" }] },
+    };
+    const reads = [
+      [() => client.vayuApi.getMemory(), "/memory"],
+      [() => client.vayuApi.listAudit(), "/audit"],
+      [() => client.vayuApi.listReminders(), "/reminders"],
+      [() => client.vayuApi.getCapabilities(), "/capabilities"],
+    ];
+    for (const [start, path] of reads) {
+      const wait = deferred();
+      globalThis.fetch = async (url, init) => {
+        if (String(init.headers.Authorization).includes("token-a"))
+          return { ok: true, status: 200, json: () => wait.promise };
+        return json(current[path]);
+      };
+      client.adoptSession("token-a");
+      const pending = start();
+      await Promise.resolve();
+      client.adoptSession("token-b");
+      wait.resolve(late[path]);
+      await assert.rejects(pending, (err) => err.name === "AbortError");
+      assert.equal(client.sessionToken(), "token-b");
+      assert.deepEqual(await start(), current[path]);
+    }
+  },
+
+  async "memory, audit, reminder, and capability errors redact the session token"() {
+    const token = "session-token-reads";
+    globalThis.fetch = async () => json({ detail: `leak Bearer ${token}` }, 500);
+    client.adoptSession(token);
+    for (const start of [
+      () => client.vayuApi.getMemory(),
+      () => client.vayuApi.listAudit(),
+      () => client.vayuApi.listReminders(),
+      () => client.vayuApi.getCapabilities(),
+    ]) {
+      await assert.rejects(start(), (err) => {
+        assert.equal(err.code, 500);
+        assert.doesNotMatch(err.message, new RegExp(token));
+        assert.match(err.message, /\[redacted\]/);
+        return true;
+      });
+    }
+  },
+
   async "a GET retry after the session changes does not use the next sign-in"() {
     const seen = [];
     globalThis.fetch = async (_url, init) => {
