@@ -286,12 +286,12 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Right-to-left (RTL) layout</strong>
+                <strong>{copy.rtlLayoutVisible}</strong>
                 <div className="vayu-muted">Mirrors workspace flow for RTL languages.</div>
               </div>
               <input
                 type="checkbox"
-                aria-label="RTL layout"
+                aria-label={copy.rtlLayout}
                 checked={settings.rtl}
                 onChange={(e) => set("rtl", e.target.checked)}
               />
@@ -371,7 +371,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Output device</strong>
+                <strong>{copy.outputDevice}</strong>
                 <div className="vayu-muted">
                   {audioOutputs.length
                     ? "Detected outputs (routing depends on browser support)."
@@ -379,7 +379,7 @@ export function SettingsCenter({
                 </div>
               </div>
               <select
-                aria-label="Output device"
+                aria-label={copy.outputDevice}
                 disabled={!audioOutputs.length}
                 value={settings.outputDeviceId}
                 onChange={(e) => set("outputDeviceId", e.target.value)}
@@ -492,7 +492,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Local TTS voice</strong>
+                <strong>{copy.localTtsVoice}</strong>
                 <div className="vayu-muted">
                   {voices.length
                     ? `${voices.length} local voice(s) available`
@@ -500,7 +500,7 @@ export function SettingsCenter({
                 </div>
               </div>
               <select
-                aria-label="TTS voice"
+                aria-label={copy.ttsVoice}
                 value={settings.voiceUri}
                 disabled={!voices.length}
                 onChange={(e) => set("voiceUri", e.target.value)}
@@ -515,12 +515,12 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Playback speed ({settings.voiceRate.toFixed(2)}×)</strong>
+                <strong>{copy.playbackSpeed} ({settings.voiceRate.toFixed(2)}×)</strong>
                 <div className="vayu-muted">Applies to local speech synthesis playback.</div>
               </div>
               <input
                 type="range"
-                aria-label="Playback speed"
+                aria-label={copy.playbackSpeed}
                 min="0.75"
                 max="1.5"
                 step="0.05"
@@ -597,12 +597,12 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>High contrast</strong>
+                <strong>{copy.highContrast}</strong>
                 <div className="vayu-muted">Strengthens borders and foreground contrast ratios.</div>
               </div>
               <input
                 type="checkbox"
-                aria-label="High contrast"
+                aria-label={copy.highContrast}
                 checked={settings.highContrast}
                 onChange={(e) => set("highContrast", e.target.checked)}
               />
@@ -968,7 +968,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>High contrast</strong>
+                <strong>{copy.highContrast}</strong>
                 <div className="vayu-muted">Strengthens text, borders, and control contrast.</div>
               </div>
               <input

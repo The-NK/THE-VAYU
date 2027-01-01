@@ -3,7 +3,7 @@
 Agent A worker for premium floating UI and accessibility.
 Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
-Inspected head: `f528890f9aa6300d76b549207272767ee9751e77`
+Inspected head: `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`
 
 ## Already completed (do not redo)
 
@@ -22,36 +22,36 @@ Inspected head: `f528890f9aa6300d76b549207272767ee9751e77`
 - Native orb listening Stop cancels capture
 - Inspector task dump hidden with private previews
 - U1: settings headings and primary navigation labels follow the display catalog
+- U2: test-used settings field labels, header status, Single-owner session, and Go to Assistant follow the display catalog
 
 ## This package
 
-U2: move remaining settings field labels that current tests use, plus the header status and the command-palette Assistant label, into the display catalog. English labels used by current tests stay the same.
+U3: move High contrast, RTL layout, Output device, TTS voice, Playback speed, Local TTS voice, and the remaining command-palette Go to labels into the display catalog. English labels stay the same.
 
 ## Product change
 
-- `desktop/src/i18n.ts` now holds Display language, Search settings, and the other settings field labels that current tests query, plus Offline, Working…, Paired, Single-owner session, and Go to Assistant.
-- English catalog values stay `Display language`, `Search settings`, `Search settings…`, `Microphone device`, `Refresh audio devices`, `Voice language setting`, `Mute voice`, `Hands-free opt-in`, `Noise suppression`, `Theme mode`, `Density`, `Text scale`, `Reduced motion`, `Enable durable memory`, `Offline`, `Working…`, `Paired`, `Single-owner session`, `Go to Assistant`, `Assistant`, `Settings`, `General`, `Voice`, `Appearance`, `Privacy`, `About`, `Permissions`, `Activity`, and `Memory`.
-- Matching visible field labels for those controls also follow the catalog. Accessibility-section copies of Theme, Layout density, Text scale, and Reduced motion use the same visible catalog labels.
-- `App.tsx` header status, the single-owner footer, and the command-palette Assistant action use the catalog.
-- `SettingsCenter` search, Display language, and the test-used field labels use the catalog.
+- `desktop/src/i18n.ts` now holds High contrast, RTL layout, Right-to-left (RTL) layout, Output device, TTS voice, Local TTS voice, Playback speed, Go to Inspector, Go to Activity, Go to Memory, Go to Permissions, and Go to Settings.
+- English catalog values stay `High contrast`, `RTL layout`, `Right-to-left (RTL) layout`, `Output device`, `TTS voice`, `Local TTS voice`, `Playback speed`, `Go to Inspector`, `Go to Activity`, `Go to Memory`, `Go to Permissions`, and `Go to Settings`.
+- `SettingsCenter` uses those catalog labels for the visible field text and the matching accessible names. The accessibility-section High contrast label uses the same catalog value.
+- `App.tsx` remaining command-palette Go to actions use the catalog.
+- No current test queries those accessible names, so `session_state.mjs` and `diamond_e2e.mjs` were left unchanged.
 - `ar-XA` strings are layout-test catalog text, not verified translations.
-- `desktop/session_state.mjs` and `desktop/diamond_e2e.mjs` still select Display language by the English name before the locale change. The second select, while en-XA is active, uses `[Dîsplày làngüàgè]`. After English is restored, later clicks still use `Assistant` and `Settings`.
-- Diamond was updated and was not run in this pass.
+- Diamond was not run in this pass.
 
 ## Inspection
 
-Inspected head `f528890f9aa6300d76b549207272767ee9751e77`.
+Inspected head `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`.
 
-- Display language, Search settings, and the other settings field labels used by current tests were still hardcoded English.
-- Header status Offline / Working… / Paired, Single-owner session, and Go to Assistant were still hardcoded English.
+- High contrast, RTL layout, Output device, TTS voice, Local TTS voice, Playback speed, and the remaining Go to palette labels were still hardcoded English.
+- No current desktop test queries those accessible names.
 - No genuine keyboard, contrast, motion, scale, or narrow-layout defect was confirmed in this pass, so no layout repair was made.
-- The in-page orb Offline label and other orb state labels were left in English. Native orb chrome was not edited. No native-window observation is claimed.
+- Native orb chrome was not edited. No native-window observation is claimed.
 
 ## Tests
 
 - `npm run typecheck`: passed.
 - `desktop/session_state.mjs` with Edge: 22 passed. The existing 5000 ms timeout was not raised. The first case did not hit that timeout.
-- Port 5173 was busy with `security_native.mjs` on the first attempt. That process was left running. Session-state ran after the port was free.
+- Port 5173 was free before session-state.
 - Diamond was not run.
 - Voice gates were not run.
 
@@ -59,9 +59,9 @@ Inspected head `f528890f9aa6300d76b549207272767ee9751e77`.
 
 Still English, and not moved in this pass:
 
-- Settings help text, option names, pairing and diagnostics body copy, and field labels that current tests do not query, including High contrast, RTL layout, Output device, TTS voice, and Playback speed
-- Accessibility-section aria-labels such as Accessibility theme mode
-- Other command-palette labels such as Go to Inspector
+- Settings help text, option names, pairing and diagnostics body copy, and field labels outside this package, including Default agent mode, Microphone test, and Show floating voice orb
+- Accessibility-section aria-labels such as Accessibility high contrast and Accessibility theme mode
+- Other command-palette labels such as Switch to Ask mode and Start new topic
 - Pairing placeholder, Connecting…, and onboarding copy
 - Task card actions other than Approve plan
 - Native orb chrome: Speak, Finish, Stop, Collapse, Open Vayu, Mic on

@@ -76,6 +76,18 @@ export interface Copy {
   textScale: string;
   reducedMotion: string;
   enableDurableMemory: string;
+  paletteGoInspector: string;
+  paletteGoActivity: string;
+  paletteGoMemory: string;
+  paletteGoPermissions: string;
+  paletteGoSettings: string;
+  rtlLayoutVisible: string;
+  rtlLayout: string;
+  outputDevice: string;
+  localTtsVoice: string;
+  ttsVoice: string;
+  playbackSpeed: string;
+  highContrast: string;
 }
 
 const en: Copy = {
@@ -154,6 +166,18 @@ const en: Copy = {
   textScale: "Text scale",
   reducedMotion: "Reduced motion",
   enableDurableMemory: "Enable durable memory",
+  paletteGoInspector: "Go to Inspector",
+  paletteGoActivity: "Go to Activity",
+  paletteGoMemory: "Go to Memory",
+  paletteGoPermissions: "Go to Permissions",
+  paletteGoSettings: "Go to Settings",
+  rtlLayoutVisible: "Right-to-left (RTL) layout",
+  rtlLayout: "RTL layout",
+  outputDevice: "Output device",
+  localTtsVoice: "Local TTS voice",
+  ttsVoice: "TTS voice",
+  playbackSpeed: "Playback speed",
+  highContrast: "High contrast",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -233,6 +257,18 @@ const enXA: Copy = {
   textScale: "[Tèxt scàlè sèttîng]",
   reducedMotion: "[Rèdücèd mötîön]",
   enableDurableMemory: "[Ènàblè düràblè mèmörý]",
+  paletteGoInspector: "[Gö tö thè Înspèctör plàn]",
+  paletteGoActivity: "[Gö tö thè Àctîvîtý lögs]",
+  paletteGoMemory: "[Gö tö thè Mèmörý stöàrè]",
+  paletteGoPermissions: "[Gö tö thè Pèrmîssîöns cèntrè]",
+  paletteGoSettings: "[Gö tö Sèttîngs & prèfèrèncès]",
+  rtlLayoutVisible: "[Rîght-tö-lèft (RTL) làýöüt]",
+  rtlLayout: "[RTL làýöüt]",
+  outputDevice: "[Oütpüt dèvîcè chöîcè]",
+  localTtsVoice: "[Löcàl TTS vöîcè]",
+  ttsVoice: "[TTS vöîcè sèlèctîön]",
+  playbackSpeed: "[Plàybàck spèèd]",
+  highContrast: "[Hîgh còntràst]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -312,6 +348,18 @@ const arXA: Copy = {
   textScale: "مقياس النص",
   reducedMotion: "تقليل الحركة",
   enableDurableMemory: "تفعيل الذاكرة الدائمة",
+  paletteGoInspector: "الانتقال إلى المفتش",
+  paletteGoActivity: "الانتقال إلى النشاط",
+  paletteGoMemory: "الانتقال إلى الذاكرة",
+  paletteGoPermissions: "الانتقال إلى الأذونات",
+  paletteGoSettings: "الانتقال إلى الإعدادات",
+  rtlLayoutVisible: "تخطيط من اليمين إلى اليسار",
+  rtlLayout: "تخطيط RTL",
+  outputDevice: "جهاز الإخراج",
+  localTtsVoice: "صوت النطق المحلي",
+  ttsVoice: "صوت النطق",
+  playbackSpeed: "سرعة التشغيل",
+  highContrast: "تباين عالٍ",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */
