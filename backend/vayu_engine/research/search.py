@@ -1065,6 +1065,29 @@ class ResearchEngine:
                 revised = revise_research_query(clean_query)
                 if revised:
                     executed_queries.append(revised)
+            elif test_fixture == "definition_conflict":
+                raw_items = [
+                    {
+                        "title": "Vendor latency definition",
+                        "url": "https://vendor.example.org/latency",
+                        "domain": "vendor.example.org",
+                        "snippet": "Latency means time to first byte and was 40 ms.",
+                        "definition": "time to first byte",
+                        "published_at": now_iso,
+                        "source_id": "fix:def-a",
+                        "trust_tier": "fixture",
+                    },
+                    {
+                        "title": "Lab latency definition",
+                        "url": "https://lab.example.org/latency",
+                        "domain": "lab.example.org",
+                        "snippet": "Latency means full page load and was 180 ms.",
+                        "definition": "full page load",
+                        "published_at": now_iso,
+                        "source_id": "fix:def-b",
+                        "trust_tier": "fixture",
+                    },
+                ]
             else:
                 raise ValueError("unknown_research_fixture")
         else:
@@ -1299,6 +1322,7 @@ class ResearchEngine:
                     "content_hash": hashlib.sha256(safe_snippet.encode("utf-8")).hexdigest(),
                     "retrieved_at": now_iso,
                     "event_date": str(raw.get("event_date") or ""),
+                    "definition": str(raw.get("definition") or ""),
                 }
             )
 
@@ -1451,6 +1475,55 @@ class ResearchEngine:
                 (uncertainty_note + " " if uncertainty_note else "")
                 + "A figure unit or place name in the question was not found in the retrieved evidence."
             )
+        display_answer = answer_text
+        evidence_corpus = " ".join(
+            f"{item.get('title', '')} {item.get('snippet', '')}" for item in evidence
+        ).lower()
+        quoted = re.findall(r'"([^"]+)"', answer_text or "")
+        invented_quote = any(span.lower() not in evidence_corpus for span in quoted)
+        if invented_quote:
+            display_answer = (
+                "The requested quotation is not in the retrieved sources. No quotation was invented."
+            )
+            uncertainty_note = (
+                (uncertainty_note + " " if uncertainty_note else "")
+                + "A requested quotation was absent from the retrieved sources."
+            )
+        elif claim_check["unverified_numbers"]:
+            display_answer = (
+                "The requested number is not present in the retrieved sources and is not asserted as sourced."
+            )
+        paraphrase_supported = bool(
+            proposed_answer
+            and claim_check["verified_numbers"]
+            and not claim_check["unverified_numbers"]
+            and not invented_quote
+            and answer_text.strip().lower()
+            not in {
+                str(item.get("snippet") or "").strip().lower()
+                for item in evidence
+            }
+        )
+        claim_support["paraphrase_supported"] = paraphrase_supported
+        definitions = [
+            {
+                "source_id": item.get("source_id"),
+                "definition": item.get("definition") or "",
+                "snippet": item.get("snippet"),
+            }
+            for item in evidence
+            if item.get("definition")
+        ]
+        source_choice = None
+        if (
+            plan_research_query(clean_query, freshness_days=freshness_days)["question_type"] == "current_fact"
+            and clean_evidence
+        ):
+            newest = max(clean_evidence, key=lambda item: str(item.get("published_at") or ""))
+            source_choice = (
+                f"Current answer uses {newest.get('title')} published {newest.get('published_at')}. "
+                "An older source was not treated as the current statement."
+            )
 
         record = {
             "research_id": rid,
@@ -1512,6 +1585,8 @@ class ResearchEngine:
             ),
             "pinned_source_ids": [],
             "excluded_source_ids": [],
+            "evidence_table": definitions,
+            "source_choice": source_choice,
             "status": status,
             "filters": {"domain": domain_filter, "freshness_days": freshness_days},
             "search_request": {
@@ -1525,8 +1600,8 @@ class ResearchEngine:
                 "cancel": status == "cancelled",
             },
             "answer": {
-                "text": answer_text,
-                "grounded": bool(clean_evidence) and not claim_check["unverified_numbers"],
+                "text": display_answer,
+                "grounded": bool(clean_evidence) and not claim_check["unverified_numbers"] and not invented_quote,
                 "claim_verification": claim_check,
                 "definitive": review["definitive"] and not conflict_detected,
                 "fact_stability": review["fact_stability"],
@@ -1535,7 +1610,7 @@ class ResearchEngine:
                     key: value
                     for key, value in build_research_brief(
                         query=clean_query,
-                        answer_text=answer_text,
+                        answer_text=display_answer,
                         evidence=clean_evidence,
                         conflict_detected=conflict_detected,
                         citations=citations,
