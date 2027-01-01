@@ -40,6 +40,7 @@ from vayu_engine.desktop.layout import CHECK, LOOK, UNPLACE, Seen
 from vayu_engine.intent.dry_adapter import DryIntentError, classify
 from vayu_engine.models.checkpoints import CheckpointError, StateCheckpointStore
 from vayu_engine.models.draft_store import DraftStore
+from vayu_engine.models.incident_store import IncidentStore, IncidentStoreError
 from vayu_engine.models.memory import (
     CredentialStorageForbiddenError,
     MemoryStore,
@@ -1034,6 +1035,36 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     except WorkflowStoreError:
         app.state.workflow_ok = False
 
+    incident_store = IncidentStore(runtime.config.data_dir / "incidents.enc", runtime.memory._fernet)
+    app.state.incident_ok = True
+    app.state.incidents = []
+    try:
+        app.state.incidents = incident_store.load()
+    except IncidentStoreError:
+        app.state.incident_ok = False
+
+    def _record_incident(kind: str, *, containment: str, rollback: str, detail: dict[str, Any]) -> dict[str, Any]:
+        if not app.state.incident_ok:
+            raise HTTPException(503, "incident_recovery_required")
+        now = datetime.now(UTC).isoformat()
+        record = {
+            "incident_id": "inc_" + uuid.uuid4().hex[:12],
+            "kind": kind,
+            "timeline": [
+                {"at": now, "event": "detected"},
+                {"at": now, "event": "contained"},
+            ],
+            "containment": containment,
+            "rollback": rollback,
+            "detail": detail,
+        }
+        blob = json.dumps(record)
+        if re.search(r"sk-[A-Za-z0-9_\-]{8,}|AIza[A-Za-z0-9_\-]{10,}", blob):
+            raise HTTPException(500, "incident_secret_rejected")
+        app.state.incidents.append(record)
+        incident_store.save(app.state.incidents)
+        return record
+
     pause_path = runtime.config.data_dir / "agent_pause.json"
 
     def _checkpoint_id() -> str:
@@ -1578,6 +1609,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 expected_version=req.expected_version,
             )
             runtime.providers.sync_configured_from_vault(runtime.vault)
+            if req.status == "revoked":
+                _record_incident(
+                    "credential_revoked",
+                    containment="The credential was revoked and later use is refused.",
+                    rollback="Restore only with a new owner-approved secret. The revoked secret is not written back.",
+                    detail={"credential_id": credential_id, "status": "revoked"},
+                )
             return item
         except KeyError as exc:
             raise HTTPException(404, "credential_not_found") from exc
@@ -1835,6 +1873,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(404, "preview_not_found") from exc
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/owner/incidents")
+    def owner_list_incidents(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request)
+        if not app.state.incident_ok:
+            raise HTTPException(503, "incident_recovery_required")
+        return {"items": list(app.state.incidents)}
 
     @app.get("/owner/audit")
     def owner_audit(request: Request, limit: int = Query(100, ge=1, le=500)) -> dict[str, Any]:
@@ -4023,6 +4068,16 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except SQLiteIntegrityError as exc:
             runtime.sqlite.cancel_migration = False
             status = runtime.sqlite.migration_status()
+            _record_incident(
+                "migration_cancelled",
+                containment="The schema migration stopped and the previous schema stayed in place.",
+                rollback="Resume the migration only after the owner applies it again without cancel.",
+                detail={
+                    "reason": str(exc),
+                    "applied_versions": status["applied_versions"],
+                    "unchanged": status["applied_versions"] == before,
+                },
+            )
             return {
                 "cancelled": True,
                 "reason": str(exc),
