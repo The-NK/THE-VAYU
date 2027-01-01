@@ -264,6 +264,23 @@ export interface Copy {
   emptyHistoryHelp: string;
   noMatchingCommands: string;
   noMatchingHelp: string;
+  onboardingWelcome: string;
+  onboardingStep: string;
+  onboardingSkip: string;
+  onboardingTitlePrivate: string;
+  onboardingBodyPrivate: string;
+  onboardingTitleSpeech: string;
+  onboardingBodySpeech: string;
+  onboardingTitleMic: string;
+  onboardingBodyMic: string;
+  onboardingListening: string;
+  onboardingMicLevel: string;
+  onboardingTitleSample: string;
+  onboardingBodySample: string;
+  onboardingTrySample: string;
+  onboardingBack: string;
+  onboardingNext: string;
+  onboardingFinish: string;
 }
 
 const en: Copy = {
@@ -534,6 +551,27 @@ const en: Copy = {
   noMatchingCommands: "No matching commands",
   noMatchingHelp:
     "Clear the search or choose All tasks to see the rest of this history.",
+  onboardingWelcome: "Welcome to Vayu setup",
+  onboardingStep: "WELCOME · STEP {step} OF 4",
+  onboardingSkip: "Skip",
+  onboardingTitlePrivate: "Private, policy-gated action assistance",
+  onboardingBodyPrivate:
+    "Vayu helps you ask questions, review step-by-step plans, and run approved actions without touching banking, passwords, or 2FA apps. Basic text commands work immediately.",
+  onboardingTitleSpeech: "Local vs. cloud speech processing",
+  onboardingBodySpeech:
+    "When the local English model is installed, audio stays inside this browser. If another language falls back to browser speech services, Vayu asks your permission before every recording. Microphone access is requested only when you choose voice.",
+  onboardingTitleMic: "Optional microphone check",
+  onboardingBodyMic:
+    "Test your microphone signal live, or skip to continue with keyboard-only input.",
+  onboardingListening: "Listening…",
+  onboardingMicLevel: "Onboarding microphone level",
+  onboardingTitleSample: "Try a safe synthetic command",
+  onboardingBodySample:
+    "Load a harmless preview command into the composer. You can revisit this guide anytime in Settings → General.",
+  onboardingTrySample: "Try “List events”",
+  onboardingBack: "Back",
+  onboardingNext: "Next",
+  onboardingFinish: "Finish",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -806,6 +844,27 @@ const enXA: Copy = {
   noMatchingCommands: "[Nö màtchîng cömmànds]",
   noMatchingHelp:
     "[Clèàr thè sèàrch ör chöösè Àll tàsks tö sèè thè rèst öf thîs hîstòrý.]",
+  onboardingWelcome: "[Wèlcömè tö Vàÿü sèütp]",
+  onboardingStep: "[WÈLCÖMÈ · STÈP {step} ÖF 4]",
+  onboardingSkip: "[Skîp]",
+  onboardingTitlePrivate: "[Prîvàtè, pölîcý-gàtèd àctîön àssîstàncè]",
+  onboardingBodyPrivate:
+    "[Vàÿü hèlps ýöü àsk qüèstîöns, rèvîèw stèp-bý-stèp plàns, ànd rün àpprövèd àctîöns wîthöüt töüchîng bànkîng, pàsswörds, ör 2FÀ àpps. Bàsîc tèxt cömmànds wörk îmmèdîàtèlý.]",
+  onboardingTitleSpeech: "[Löcàl vs. clöüd spèèch pröcèssîng]",
+  onboardingBodySpeech:
+    "[Whèn thè löcàl Ènglîsh mödèl îs înstàllèd, àüdîö stàýs însîdè thîs bröwsèr. Îf ànöthèr làngüàgè fàlls bàck tö bröwsèr spèèch sèrvîcès, Vàÿü àsks ýöür pèrmîssîön bèförè èvèrý rècördîng. Mîcröphönè àccèss îs rèqüèstèd önlý whèn ýöü chöösè vöîcè.]",
+  onboardingTitleMic: "[Öptîönàl mîcröphönè chèck]",
+  onboardingBodyMic:
+    "[Tèst ýöür mîcröphönè sîgnàl lîvè, ör skîp tö cöntînüè wîth kèýböàrd-önlý înpüt.]",
+  onboardingListening: "[Lîstènîng…]",
+  onboardingMicLevel: "[Önböàrdîng mîcröphönè lèvèl]",
+  onboardingTitleSample: "[Trý à sàfè sýnthètîc cömmànd]",
+  onboardingBodySample:
+    "[Löàd à hàrmlèss prèvîèw cömmànd întö thè cömpösèr. Ýöü càn rèvîsît thîs güîdè ànýtîmè în Sèttîngs → Gènèràl.]",
+  onboardingTrySample: "[Trý “Lîst èvènts”]",
+  onboardingBack: "[Bàck]",
+  onboardingNext: "[Nèxt]",
+  onboardingFinish: "[Fînîsh]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -1074,6 +1133,27 @@ const arXA: Copy = {
   emptyHistoryHelp: "اختر اقتراحاً أعلاه. أدِر وصول الأدوات من الأذونات.",
   noMatchingCommands: "لا توجد أوامر مطابقة",
   noMatchingHelp: "امسح البحث أو اختر كل المهام لرؤية بقية هذا السجل.",
+  onboardingWelcome: "مرحباً بإعداد Vayu",
+  onboardingStep: "ترحيب · الخطوة {step} من 4",
+  onboardingSkip: "تخطٍ",
+  onboardingTitlePrivate: "مساعدة إجراءات خاصة ومقيدة بالسياسة",
+  onboardingBodyPrivate:
+    "يساعدك Vayu على طرح الأسئلة ومراجعة الخطط خطوة بخطوة وتنفيذ الإجراءات المعتمدة دون لمس التطبيقات المصرفية أو كلمات المرور أو تطبيقات التحقق بخطوتين. تعمل الأوامر النصية الأساسية فوراً.",
+  onboardingTitleSpeech: "معالجة الكلام محلياً مقابل السحابة",
+  onboardingBodySpeech:
+    "عند تثبيت نموذج الإنجليزية المحلي يبقى الصوت داخل هذا المتصفح. إذا عادت لغة أخرى إلى خدمات كلام المتصفح، يطلب Vayu إذنك قبل كل تسجيل. يُطلب الوصول إلى الميكروفون فقط عندما تختار الصوت.",
+  onboardingTitleMic: "فحص اختياري للميكروفون",
+  onboardingBodyMic:
+    "اختبر إشارة الميكروفون مباشرة، أو تخطَّ للمتابعة بإدخال لوحة المفاتيح فقط.",
+  onboardingListening: "يستمع…",
+  onboardingMicLevel: "مستوى ميكروفون التعريف",
+  onboardingTitleSample: "جرّب أمراً اصطناعياً آمناً",
+  onboardingBodySample:
+    "حمّل أمر معاينة غير ضار في حقل الكتابة. يمكنك العودة إلى هذا الدليل في أي وقت من الإعدادات ← عام.",
+  onboardingTrySample: "جرّب “List events”",
+  onboardingBack: "رجوع",
+  onboardingNext: "التالي",
+  onboardingFinish: "إنهاء",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */
