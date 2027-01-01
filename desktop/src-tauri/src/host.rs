@@ -558,14 +558,45 @@ fn reveal_after_lock(app: &AppHandle) {
     }
 }
 
+fn saved_overlay_flags(host: &Host) -> (bool, bool) {
+    let saved = lock(&host.saved);
+    (saved.orb_visible, saved.orb_on_top)
+}
+
+/// Puts the orb window back to the last saved visibility and always-on-top values.
+fn restore_saved_overlay_window(app: &AppHandle) {
+    let host = app.state::<Host>();
+    let (visible, on_top) = saved_overlay_flags(&host);
+    let Some(orb) = app.get_webview_window("orb") else {
+        return;
+    };
+    let _ = orb.set_always_on_top(on_top);
+    if visible {
+        if overlay_allowed(control::on_user_desktop()) {
+            if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
+                restore_place(app, &orb);
+            }
+            let _ = orb.show();
+        }
+    } else {
+        let _ = orb.hide();
+    }
+}
+
 fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
     let host = app.state::<Host>();
     if visible && !overlay_allowed(control::on_user_desktop()) {
+        let previous_lock_hidden = host.lock_hidden.load(Ordering::SeqCst);
         host.lock_hidden.store(true, Ordering::SeqCst);
-        host.update(|s| s.orb_visible = true)?;
+        if let Err(err) = host.update(|s| s.orb_visible = true) {
+            host.lock_hidden
+                .store(previous_lock_hidden, Ordering::SeqCst);
+            return Err(err);
+        }
         announce(app);
         return Ok(());
     }
+    let previous_lock_hidden = host.lock_hidden.load(Ordering::SeqCst);
     if !visible {
         host.lock_hidden.store(false, Ordering::SeqCst);
     }
@@ -579,7 +610,12 @@ fn set_orb_visible(app: &AppHandle, visible: bool) -> Result<(), String> {
             let _ = orb.hide();
         }
     }
-    host.update(|s| s.orb_visible = visible)?;
+    if let Err(err) = host.update(|s| s.orb_visible = visible) {
+        host.lock_hidden
+            .store(previous_lock_hidden, Ordering::SeqCst);
+        restore_saved_overlay_window(app);
+        return Err(err);
+    }
     announce(app);
     Ok(())
 }
@@ -594,7 +630,10 @@ pub fn orb_on_top(app: AppHandle, on_top: bool) -> Result<(), String> {
     if let Some(orb) = app.get_webview_window("orb") {
         orb.set_always_on_top(on_top).map_err(|e| e.to_string())?;
     }
-    app.state::<Host>().update(|s| s.orb_on_top = on_top)?;
+    if let Err(err) = app.state::<Host>().update(|s| s.orb_on_top = on_top) {
+        restore_saved_overlay_window(&app);
+        return Err(err);
+    }
     announce(&app);
     Ok(())
 }
@@ -1145,6 +1184,33 @@ mod tests {
         assert!(!lock(&host.saved).orb_visible);
         let saved = read_saved_file(&file);
         assert!(!saved.orb_visible);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_overlay_save_keeps_the_previous_visibility_and_always_on_top() {
+        let dir =
+            std::env::temp_dir().join(format!("vayu-native-overlay-fail-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let blocker = dir.join("not-a-dir");
+        std::fs::write(&blocker, b"x").unwrap();
+        let host = test_host(
+            blocker.join("native.json"),
+            Saved {
+                orb_visible: true,
+                orb_on_top: true,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        host.update(|s| s.orb_visible = false).unwrap_err();
+        host.update(|s| s.orb_on_top = false).unwrap_err();
+        assert_eq!(saved_overlay_flags(&host), (true, true));
+        let status = host.status();
+        assert!(status.orb_visible);
+        assert!(status.orb_on_top);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
