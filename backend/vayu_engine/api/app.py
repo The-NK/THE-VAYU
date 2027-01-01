@@ -506,6 +506,8 @@ class ExportArtifactRequest(BaseModel):
     sections: list[dict[str, str]] = Field(default_factory=list, max_length=20)
     citations: list[str] = Field(default_factory=list, max_length=20)
     sheet_name: str = Field(default="Sheet1", max_length=31)
+    include_references: bool = False
+    locale: str = Field(default="en", pattern="^[a-z]{2}(-[A-Za-z]{2})?$", max_length=8)
     headers: list[str] = Field(default_factory=list, max_length=20)
     rows: list[list[Any]] = Field(default_factory=list, max_length=100)
     slides: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
@@ -2224,6 +2226,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                     sheet_name=req.sheet_name,
                     headers=req.headers,
                     rows=req.rows,
+                    include_references=req.include_references,
+                    locale=req.locale,
                 )
             if fmt in {"slides_html", "slides"}:
                 return export_slides_html(

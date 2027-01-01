@@ -99,6 +99,8 @@ class ModelSpec:
     metadata_recorded_at: str = "2026-12-31T00:00:00+00:00"
     capability_verification: str = "unverified"
     schema_support: str = "unverified"
+    license: str = "unspecified"
+    quota: str = "not measured"
 
 
 @dataclass
@@ -151,6 +153,8 @@ def _default_catalog(active_provider: str, api_key_configured: bool) -> dict[str
             supports_vision=False,
             supports_tools=True,
             max_context_tokens=16384,
+            license="local deterministic rules; no third-party model weights",
+            quota="local runtime; no provider quota",
         ),
         "gpt-4o-mini": ModelSpec(
             model_id="gpt-4o-mini",
@@ -165,6 +169,8 @@ def _default_catalog(active_provider: str, api_key_configured: bool) -> dict[str
             supports_vision=True,
             supports_tools=True,
             max_context_tokens=128000,
+            license="provider terms; license not independently verified",
+            quota="owner account quota; not measured",
         ),
         "gemini-2.5-flash": ModelSpec(
             model_id="gemini-2.5-flash",
@@ -179,6 +185,8 @@ def _default_catalog(active_provider: str, api_key_configured: bool) -> dict[str
             supports_vision=True,
             supports_tools=True,
             max_context_tokens=1000000,
+            license="provider terms; license not independently verified",
+            quota="owner account quota; not measured",
         ),
     }
 
@@ -852,6 +860,8 @@ class ProviderRouter:
             "metadata_recorded_at": spec.metadata_recorded_at,
             "capability_verification": spec.capability_verification,
             "schema_support": spec.schema_support,
+            "license": spec.license,
+            "quota": spec.quota,
         }
         if include_admin:
             item["provider"] = spec.provider

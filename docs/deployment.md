@@ -76,3 +76,6 @@ After explicit owner approval to sync and deploy **Vayu Singapore staging**:
 3. Keep `VAYU_ENCRYPTION_KEY` unchanged during rollback so encrypted files remain readable; restore the matching pre-deploy encrypted backup (`POST /state/restore` with SHA-256 verification) if schema changes require it.
 4. Confirm `GET /health` returns HTTP `200` and record the incident timestamp + commit SHA in `HANDOFF.md`.
 5. **Credential Incident Revocation**: Rotate `VAYU_PAIRING_KEY` to immediately invalidate all paired sessions without rotating `VAYU_ENCRYPTION_KEY`. Suspend/revoke any compromised LLM/search key inside Settings → Owner AI Vault.
+
+## 7. Hosted orchestration
+The Render blueprint runs the `vayu-engine` Docker web service. Model inference stays with a configured external provider or the local rules engine. The blueprint names no GPU, and the selected runtime is an orchestrator rather than a local GPU host. No remote service has been provisioned from this note.

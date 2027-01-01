@@ -5,6 +5,8 @@ Security invariants:
 - Unsupported media formats (mp4/mov/avi/pptx/etc.) fail honestly without fake files.
 - Spreadsheets sanitize active formula prefixes (`=`, `+`, `-`, `@`, `\\t`, `\\r`) on data cells
   while emitting verified `=SUM(...)` totals only in explicit total rows.
+- Optional reference columns emit relative copies, absolute share formulas, and a visible
+  zero-division error. Locale export keeps numeric and date types and records display formats.
 - Every export reads back the written file and verifies its SHA-256 checksum.
 """
 
@@ -17,6 +19,7 @@ import re
 import textwrap
 import zipfile
 import zlib
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
@@ -534,6 +537,33 @@ def _chart_labels_and_values(values: Any) -> list[tuple[str, Any]]:
     return []
 
 
+_LOCALE_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_LOCALE_INR_RE = re.compile(r"^(?:INR|₹)\s*(-?\d+(?:\.\d+)?)$")
+_EXCEL_EPOCH = date(1899, 12, 30)
+
+
+def _locale_cell(text: str, locale: str) -> tuple[str, str, int] | None:
+    """Keep locale values typed while attaching a display format."""
+    del locale
+    raw = text.strip()
+    if not raw or raw.startswith("'"):
+        return None
+    if _LOCALE_DATE_RE.match(raw):
+        year, month, day = (int(part) for part in raw.split("-"))
+        serial = (date(year, month, day) - _EXCEL_EPOCH).days
+        return ("date", str(serial), 2)
+    matched = _LOCALE_INR_RE.match(raw)
+    if matched:
+        return ("number", format(Decimal(matched.group(1)), "f"), 1)
+    try:
+        amount = Decimal(raw)
+    except InvalidOperation:
+        return None
+    if not amount.is_finite():
+        return None
+    return ("number", format(amount, "f"), 3)
+
+
 def _col_letter(idx: int) -> str:
     res = ""
     n = idx + 1
@@ -551,6 +581,8 @@ def export_xlsx(
     headers: list[str],
     rows: list[list[Any]],
     add_total_row: bool = True,
+    include_references: bool = False,
+    locale: str = "en",
 ) -> dict[str, Any]:
     """Generate a genuine OpenXML .xlsx workbook with formula-injection safety & =SUM totals."""
     rel = relative_path.strip()
@@ -562,9 +594,12 @@ def export_xlsx(
 
     sheet_rows_xml: list[str] = []
     # Header row
+    export_headers = list(headers)
+    if include_references:
+        export_headers.extend(["Relative", "Share", "ZeroDiv"])
     h_cells = [
         f'<c r="{_col_letter(c)}1" t="inlineStr"><is><t>{xml_escape(sanitize_spreadsheet_cell(h))}</t></is></c>'
-        for c, h in enumerate(headers)
+        for c, h in enumerate(export_headers)
     ]
     sheet_rows_xml.append(f'<row r="1">{"".join(h_cells)}</row>')
 
@@ -598,9 +633,17 @@ def export_xlsx(
             if isinstance(raw_val, (int, float, Decimal)) and not isinstance(raw_val, bool):
                 dec = Decimal(str(raw_val))
                 numeric_cols[c_idx] = numeric_cols.get(c_idx, Decimal(0)) + dec
-                cells.append(f'<c r="{ref}"><v>{dec}</v></c>')
+                style = ' s="3"' if locale != "en" else ""
+                cells.append(f'<c r="{ref}"{style}><v>{dec}</v></c>')
             else:
                 text = sanitize_spreadsheet_cell(raw_val)
+                locale_cell = _locale_cell(text, locale) if locale != "en" else None
+                if locale_cell is not None:
+                    kind, stored, style = locale_cell
+                    if kind == "number":
+                        numeric_cols[c_idx] = numeric_cols.get(c_idx, Decimal(0)) + Decimal(stored)
+                    cells.append(f'<c r="{ref}" s="{style}"><v>{stored}</v></c>')
+                    continue
                 try:
                     dec = Decimal(text.strip()) if text.strip() and not text.startswith("'") else None
                 except InvalidOperation:
@@ -630,6 +673,43 @@ def export_xlsx(
             else:
                 t_cells.append(f'<c r="{ref}" t="inlineStr"><is><t></t></is></c>')
         sheet_rows_xml.append(f'<row r="{tot_r}">{"".join(t_cells)}</row>')
+    clean_numeric = [idx for idx in numeric_cols if idx not in has_non_num]
+    if include_references and rows and clean_numeric:
+        amount_col = min(clean_numeric)
+        amount_letter = _col_letter(amount_col)
+        total_row = len(rows) + 2 if add_total_row else len(rows) + 1
+        relative_col = len(headers)
+        share_col = len(headers) + 1
+        zero_col = len(headers) + 2
+        total_value = numeric_cols[amount_col]
+        rebuilt: list[str] = [sheet_rows_xml[0]]
+        for r_idx, row_xml in enumerate(sheet_rows_xml[1 : len(rows) + 1], start=2):
+            relative = f"{amount_letter}{r_idx}"
+            share = f"{amount_letter}{r_idx}/${amount_letter}${total_row}"
+            zero = f"{amount_letter}{r_idx}/0"
+            formulas_written.extend([relative, share, zero])
+            raw_val = rows[r_idx - 2][amount_col] if amount_col < len(rows[r_idx - 2]) else ""
+            try:
+                amount = Decimal(str(raw_val).strip())
+            except (InvalidOperation, AttributeError):
+                amount = Decimal(0)
+            if total_value == 0:
+                share_cell = (
+                    f'<c r="{_col_letter(share_col)}{r_idx}" t="e"><f>{share}</f><v>#DIV/0!</v></c>'
+                )
+            else:
+                share_cell = (
+                    f'<c r="{_col_letter(share_col)}{r_idx}"><f>{share}</f>'
+                    f"<v>{amount / total_value}</v></c>"
+                )
+            extra = (
+                f'<c r="{_col_letter(relative_col)}{r_idx}"><f>{relative}</f><v>{amount}</v></c>'
+                + share_cell
+                + f'<c r="{_col_letter(zero_col)}{r_idx}" t="e"><f>{zero}</f><v>#DIV/0!</v></c>'
+            )
+            rebuilt.append(row_xml.replace("</row>", extra + "</row>"))
+        rebuilt.extend(sheet_rows_xml[len(rows) + 1 :])
+        sheet_rows_xml = rebuilt
 
     sheet_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -656,6 +736,35 @@ def export_xlsx(
         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
         '</Relationships>'
     )
+    styles_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<numFmts count="3">'
+        '<numFmt numFmtId="164" formatCode="&quot;INR&quot; #,##0.00"/>'
+        '<numFmt numFmtId="165" formatCode="YYYY-MM-DD"/>'
+        '<numFmt numFmtId="166" formatCode="#,##0.00"/>'
+        "</numFmts>"
+        '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>'
+        '<fills count="1"><fill><patternFill patternType="none"/></fill></fills>'
+        '<borders count="1"><border/></borders>'
+        '<cellStyleXfs count="1"><xf/></cellStyleXfs>'
+        '<cellXfs count="4">'
+        "<xf/>"
+        '<xf numFmtId="164" applyNumberFormat="1"/>'
+        '<xf numFmtId="165" applyNumberFormat="1"/>'
+        '<xf numFmtId="166" applyNumberFormat="1"/>'
+        "</cellXfs>"
+        "</styleSheet>"
+    )
+    custom_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" '
+        'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
+        '<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="2" name="vayu_locale">'
+        f"<vt:lpwstr>{xml_escape(locale)}</vt:lpwstr>"
+        "</property>"
+        "</Properties>"
+    )
     content_types = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -663,16 +772,35 @@ def export_xlsx(
         '<Default Extension="xml" ContentType="application/xml"/>'
         '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
         '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        '<Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/>'
         '</Types>'
+    )
+    package_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/>'
+        "</Relationships>"
+    )
+    workbook_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        "</Relationships>"
     )
 
     zbuf = io.BytesIO()
     with zipfile.ZipFile(zbuf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("[Content_Types].xml", content_types)
-        zf.writestr("_rels/.rels", rels_xml)
+        zf.writestr("_rels/.rels", package_rels if locale != "en" else rels_xml)
         zf.writestr("xl/workbook.xml", workbook_xml)
-        zf.writestr("xl/_rels/workbook.xml.rels", wb_rels_xml)
+        zf.writestr("xl/_rels/workbook.xml.rels", workbook_rels if locale != "en" else wb_rels_xml)
         zf.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+        if locale != "en":
+            zf.writestr("xl/styles.xml", styles_xml)
+            zf.writestr("docProps/custom.xml", custom_xml)
     target.write_bytes(zbuf.getvalue())
 
     read_back = target.read_bytes()
@@ -685,6 +813,7 @@ def export_xlsx(
         "sha256": hashlib.sha256(read_back).hexdigest(),
         "formulas": formulas_written,
         "totals": {headers[k]: str(v) for k, v in numeric_cols.items()},
+        "locale": locale,
         "verified": verified,
     }
 
