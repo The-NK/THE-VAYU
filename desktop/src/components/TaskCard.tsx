@@ -30,6 +30,7 @@ interface Props {
   locale: DisplayLocale;
   onSpeak: (text: string) => void;
   onEditDraft: (text: string) => void;
+  onCorrect: (text: string) => void;
   onRetry: (text: string, mode: "ask" | "plan" | "agent" | "research") => void;
   onBranch: (text: string) => void;
   onApprove: (task: TaskSession) => void;
@@ -114,6 +115,7 @@ export function TaskCard({
   locale,
   onSpeak,
   onEditDraft,
+  onCorrect,
   onRetry,
   onBranch,
   onApprove,
@@ -578,6 +580,9 @@ export function TaskCard({
         </button>
         <button type="button" onClick={() => onEditDraft(task.normalized_input)}>
           {copy.taskEdit}
+        </button>
+        <button type="button" onClick={() => onCorrect(task.normalized_input)}>
+          {copy.taskCorrect}
         </button>
         <button type="button" onClick={() => onBranch(task.normalized_input)}>
           {copy.taskBranch}

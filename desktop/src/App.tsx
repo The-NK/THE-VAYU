@@ -1806,6 +1806,12 @@ export function App() {
                     preview("");
                     field.current?.focus();
                   }}
+                  onCorrect={(txt) => {
+                    setInput(txt);
+                    preview("");
+                    notice(copy.taskCorrectNotice);
+                    field.current?.focus();
+                  }}
                   onRetry={(txt, taskMode) => {
                     setInput(txt);
                     submit(txt, taskMode);

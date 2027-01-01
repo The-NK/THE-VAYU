@@ -376,6 +376,8 @@ export interface Copy {
   taskVoiceTranscript: string;
   taskCopied: string;
   taskEdit: string;
+  taskCorrect: string;
+  taskCorrectNotice: string;
   taskSteps: string;
   taskPutWindowsBack: string;
   taskUndo: string;
@@ -1115,6 +1117,8 @@ const en: Copy = {
   taskVoiceTranscript: "Voice transcript",
   taskCopied: "Copied",
   taskEdit: "Edit",
+  taskCorrect: "Correct request",
+  taskCorrectNotice: "Correct the request. The earlier task stays in history.",
   taskSteps: "Steps ({count})",
   taskPutWindowsBack: "Put windows back",
   taskUndo: "Undo",
@@ -1856,6 +1860,8 @@ const enXA: Copy = {
   taskVoiceTranscript: "[Vöîcè trànscript]",
   taskCopied: "[Cöpîèd]",
   taskEdit: "[Èdît]",
+  taskCorrect: "[Cörrèct rèqüèst]",
+  taskCorrectNotice: "[Cörrèct thè rèqüèst. Thè èàrlîèr tàsk stàýs în hîstörý.]",
   taskSteps: "[Stèps ({count})]",
   taskPutWindowsBack: "[Püt wîndöws bàck]",
   taskUndo: "[Ündö]",
@@ -2593,6 +2599,8 @@ const arXA: Copy = {
   taskVoiceTranscript: "نص الصوت",
   taskCopied: "تم النسخ",
   taskEdit: "تعديل",
+  taskCorrect: "صحّح الطلب",
+  taskCorrectNotice: "صحّح الطلب. تبقى المهمة السابقة في السجل.",
   taskSteps: "الخطوات ({count})",
   taskPutWindowsBack: "أعد النوافذ",
   taskUndo: "تراجع",

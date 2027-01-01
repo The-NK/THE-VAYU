@@ -4753,6 +4753,24 @@ const cases = {
     await t.context.close();
   },
 
+  async "a task can be corrected without dropping the earlier request"() {
+    const t = await open({
+      a: [task("correct-me", "completed", { normalized_input: "save the morning note", summary: "The morning note is saved." })],
+    });
+    t.state.next = () => task("corrected", "completed", { normalized_input: "save the evening note", summary: "The evening note is saved." });
+    await t.signIn("a");
+    const card = t.page.locator("article.task-card").filter({ hasText: "save the morning note" });
+    await card.getByRole("button", { name: "Correct request", exact: true }).click();
+    await t.page.getByText("Correct the request. The earlier task stays in history.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "save the morning note");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("save the evening note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("heading", { name: "save the evening note", exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "save the morning note", exact: true }).waitFor();
+    assert.equal(t.state.streams.at(-1).text, "save the evening note");
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
