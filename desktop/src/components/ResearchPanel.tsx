@@ -91,6 +91,13 @@ type ResearchCopy = {
   unverifiedNumbers: string;
   linkBlocked: string;
   sourceHost: string;
+  searching: string;
+  searched: string;
+  sourcesFound: string;
+  refineSearch: string;
+  searchProviders: string;
+  providerConfigured: string;
+  providerMissing: string;
 };
 
 const RESEARCH_EN: ResearchCopy = {
@@ -162,6 +169,13 @@ const RESEARCH_EN: ResearchCopy = {
   unverifiedNumbers: "Unverified numbers",
   linkBlocked: "Link blocked",
   sourceHost: "Host:",
+  searching: "Searching",
+  searched: "Searched",
+  sourcesFound: "Sources found",
+  refineSearch: "Refine search",
+  searchProviders: "Search providers",
+  providerConfigured: "configured",
+  providerMissing: "not configured",
 };
 
 const RESEARCH_COPY: Record<string, ResearchCopy> = {
@@ -235,6 +249,13 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     unverifiedNumbers: "[Ünvèrîfîèd nümbèrs]",
     linkBlocked: "[Lînk blöckèd]",
     sourceHost: "[Höst:]",
+    searching: "[Sèàrchîng]",
+    searched: "[Sèàrchèd]",
+    sourcesFound: "[Söürcès föünd]",
+    refineSearch: "[Rèfînè sèàrch]",
+    searchProviders: "[Sèàrch prövîdèrs]",
+    providerConfigured: "[cönfîgürèd]",
+    providerMissing: "[nöt cönfîgürèd]",
   },
   // Layout-test catalog text, not a verified translation.
   "ar-XA": {
@@ -306,6 +327,13 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     unverifiedNumbers: "أرقام غير موثقة",
     linkBlocked: "الرابط محظور",
     sourceHost: "المضيف:",
+    searching: "جارٍ البحث",
+    searched: "تم البحث",
+    sourcesFound: "المصادر الموجودة",
+    refineSearch: "تنقيح البحث",
+    searchProviders: "مزودو البحث",
+    providerConfigured: "مضبوط",
+    providerMissing: "غير مضبوط",
   },
 };
 
@@ -480,6 +508,7 @@ interface Props {
 export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   const copy = researchCopy();
   const [query, setQuery] = useState(initialQuery);
+  const queryRef = useRef<HTMLInputElement>(null);
   const [preset, setPreset] = useState<"quick" | "standard" | "deep">("standard");
   const [domainFilter, setDomainFilter] = useState(() => {
     try {
@@ -716,12 +745,24 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
               {caps.limitation_notice}
             </div>
           )}
+          {(caps.providers ?? []).length > 0 && (
+            <ul aria-label={copy.searchProviders} style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+              {(caps.providers ?? []).map((provider) => (
+                <li key={provider.id}>
+                  {provider.label}: {provider.configured ? copy.providerConfigured : copy.providerMissing}
+                  {" · "}
+                  {provider.scope.replaceAll("_", " ")}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
       <form onSubmit={runSearch} className="research-form">
         <div className="row">
           <input
+            ref={queryRef}
             type="search"
             aria-label={copy.researchQuery}
             placeholder={copy.queryPlaceholder}
@@ -766,6 +807,9 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
           )}
         </div>
       </form>
+      {loading && (
+        <p role="status">{copy.searching} {query.trim()}</p>
+      )}
 
       <form onSubmit={handleFetchUrl} className="research-form" style={{ marginTop: 4 }}>
         <div className="row">
@@ -804,6 +848,8 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
 
       {result && (
         <div className="research-results" style={{ marginTop: 10 }}>
+          <p role="status">{copy.searched} {result.query}. {copy.sourcesFound}: {result.evidence.length}</p>
+          <button type="button" onClick={() => queryRef.current?.focus()}>{copy.refineSearch}</button>
           <div className="review-box">
             <div className="row">
               {result.answer.grounded ? (

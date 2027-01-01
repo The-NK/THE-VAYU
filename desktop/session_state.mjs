@@ -4076,6 +4076,96 @@ const cases = {
     await t.context.close();
   },
 
+  async "research shows the query, providers, cancel, and refine"() {
+    const t = await open({ a: [] });
+    t.state.researchProviders = {
+      general_web_search_enabled: true,
+      active_scope: "allowlisted_sources",
+      providers: [
+        { id: "web", label: "General web search", scope: "general_web", configured: true, general_web_search: true, notes: "" },
+        { id: "wiki", label: "Encyclopedia search", scope: "encyclopedia", configured: true, general_web_search: false, notes: "" },
+        { id: "private", label: "Private connected data", scope: "private_connected", configured: false, general_web_search: false, notes: "" },
+      ],
+      presets: {},
+    };
+    t.state.researchResult = {
+      research_id: "res-2",
+      query: "python release",
+      source_mode: "allowlisted",
+      status: "completed",
+      filters: { domain: "", freshness_days: null },
+      answer: { text: "Python 3 is the current series.", grounded: true, claim_verification: { verified_numbers: [], unverified_numbers: [] } },
+      evidence: [{ title: "Python docs", url: "https://docs.python.org/3/", domain: "docs.python.org", snippet: "Current series.", published_at: "2026-12-01T00:00:00Z", source_id: "src-1", trust_tier: "allowlisted", quarantined: false, injection_flags: [] }],
+      conflict_detected: false,
+      injection_quarantined_count: 0,
+      retrieved_at: "2027-01-01T00:00:00Z",
+      cached: false,
+    };
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    const providers = t.page.getByLabel("Search providers", { exact: true });
+    await providers.getByText("General web search: configured · general web", { exact: true }).waitFor();
+    await providers.getByText("Encyclopedia search: configured · encyclopedia", { exact: true }).waitFor();
+    await providers.getByText("Private connected data: not configured · private connected", { exact: true }).waitFor();
+    const slow = gate();
+    t.state.hold["/research/query"] = slow.wait;
+    await t.page.getByLabel("Research query", { exact: true }).fill("python release");
+    await t.page.getByRole("button", { name: "Search", exact: true }).click();
+    await t.page.getByText("Searching python release", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).click();
+    slow.open();
+    await t.page.getByText("Stopped waiting. A late result will be ignored.", { exact: true }).waitFor();
+    await t.page.waitForTimeout(200);
+    assert.equal(await t.page.getByText("Python 3 is the current series.", { exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Search", exact: true }).click();
+    await t.page.getByText("Searched python release. Sources found: 1", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Refine search", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Research query", { exact: true }).evaluate((node) => node === document.activeElement), true);
+    assert.equal(await t.page.getByLabel("Freshness filter", { exact: true }).count(), 1);
+    assert.equal(await t.page.getByLabel("Domain filter", { exact: true }).count(), 1);
+    await t.context.close();
+  },
+
+  async "research keeps long titles and many sources reachable on a narrow screen"() {
+    const t = await open({ a: [] }, { viewport: { width: 390, height: 844 } });
+    const longTitle = "Python documentation for the current stable series and the migration notes that explain incompatible changes";
+    t.state.researchProviders = { general_web_search_enabled: true, active_scope: "allowlisted_sources", providers: [], presets: {} };
+    t.state.researchResult = {
+      research_id: "res-3",
+      query: "python release",
+      source_mode: "allowlisted",
+      status: "completed",
+      filters: { domain: "", freshness_days: null },
+      answer: { text: "Python 3 is the current series.", grounded: true, claim_verification: { verified_numbers: [], unverified_numbers: [] } },
+      evidence: Array.from({ length: 12 }, (_, index) => ({
+        title: `${longTitle} ${index + 1}`,
+        url: `https://docs.python.org/3/note-${index + 1}`,
+        domain: "docs.python.org",
+        snippet: "A short citation.",
+        published_at: "2026-12-01T00:00:00Z",
+        source_id: `src-${index + 1}`,
+        trust_tier: "allowlisted",
+        quarantined: false,
+        injection_flags: [],
+      })),
+      conflict_detected: false,
+      injection_quarantined_count: 0,
+      retrieved_at: "2027-01-01T00:00:00Z",
+      cached: false,
+    };
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    await t.page.getByLabel("Research query", { exact: true }).fill("python release");
+    await t.page.getByRole("button", { name: "Search", exact: true }).click();
+    await t.page.getByText("Sources found: 12", { exact: false }).waitFor();
+    await t.page.getByText(`${longTitle} 12`, { exact: true }).waitFor();
+    const overflow = await t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(overflow <= 1, `overflow ${overflow}`);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).waitFor();
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
