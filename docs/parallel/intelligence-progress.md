@@ -1499,11 +1499,19 @@ Tested source SHA: a38f3d123a52ddc21923f6965cc2cb940157f287. Verification: ruff 
 
 CE-061 stays open because the PDF exporter does not embed an image. CE-062 records the current refusal; DOCX is not an advertised export. CE-066 stays open for workbook reference formulas. CE-067 stays open for date and Telugu labels. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 175
+
+Restart kept one updated note and the waiting message task. The other account could not read the note, and no message was sent.
+
+Tested source SHA: e57067e4ef20884ed2460bb39ef0195d776d63f8. Verification: ruff clean; pytest **925 passed**; contract check 1125/1125 and 280/280. Pytest digest `3941a16152b89d17de7a7fbff9298630460da4f49de7609d34e72d5b2b41b5e3`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1032, IMPLEMENTED_NOT_VERIFIED 1315, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-061 stays open because the PDF exporter does not embed an image. CE-066 stays open for workbook reference formulas. CE-067 stays open for date and Telugu labels. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `a38f3d123a52ddc21923f6965cc2cb940157f287`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `e57067e4ef20884ed2460bb39ef0195d776d63f8`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
