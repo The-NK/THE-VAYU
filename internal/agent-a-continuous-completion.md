@@ -44,4 +44,14 @@ R07.06, R07.07, R14.01, R14.05, and R14.07 moved to `IMPLEMENTED_NOT_VERIFIED`. 
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are task-result distinction, model and tool tags, and Android confirmation detail.
+## Task results and Android confirmation
+
+Product `3cf1bd14731d63ec41711e044c1f799416411bbd` labels user text, assistant output, and tool results separately. Session-state passed 39. R08.01 and R08.05 moved to `IMPLEMENTED_NOT_VERIFIED`.
+
+Product `783e2d4b721365878083e1803acd69398bc5d179` parses Android confirmation target, payload, and consequence and drops secret-looking payload keys. Android unit tests: 167/0/1. The APK was not installed. This is not device evidence.
+
+Agent A: 1334 `NOT_RUN`, 44 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are model and tool tags, step sequence, and stop-and-edit.

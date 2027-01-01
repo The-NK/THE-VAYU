@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Latest product head `783e2d4b721365878083e1803acd69398bc5d179`. `3cf1bd1` labels user text, assistant output, and tool results separately. Session-state passed 39. `783e2d4` shows Android confirmation target, payload, and consequence and drops secret-looking payload keys. Android unit tests: 167 tests, 0 failures, 1 skip. The APK was not installed. R08.01 and R08.05 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1334 `NOT_RUN`, 44 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: model and tool tags, step sequence, and stop-and-edit.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Latest product head `6673d9ec7b45c642ef277442162e0950f6c8cedf` adds confirmation action, target, payload, and consequence, Edit request and Cancel at the confirmation point, and capability-based suggestions that explain why a command is unavailable. Session-state passed 38. Security-native passed 5. Voice gates passed 58 with wake off. R07.06, R07.07, R14.01, R14.05, and R14.07 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1336 `NOT_RUN`, 42 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: task-result distinction, model and tool tags, and Android confirmation detail.
 
 The earlier checkpoint on `63afa8c` remains below.
