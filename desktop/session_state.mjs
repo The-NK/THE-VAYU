@@ -2184,6 +2184,52 @@ const cases = {
     await t.context.close();
   },
 
+  async "appearance colors stay within contrast limits"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    assert.equal(await t.page.locator("input[type=color]").count(), 0);
+    const measure = async () => t.page.evaluate(() => {
+      const parse = (value) => (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const lum = (rgb) => {
+        const channel = rgb.map((part) => {
+          const scaled = part / 255;
+          return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2];
+      };
+      const ratio = (fg, bg) => {
+        const lighter = Math.max(lum(parse(fg)), lum(parse(bg)));
+        const darker = Math.min(lum(parse(fg)), lum(parse(bg)));
+        return (lighter + 0.05) / (darker + 0.05);
+      };
+      const shell = document.querySelector(".shell");
+      const muted = document.querySelector(".settings-panel .vayu-muted");
+      const selected = document.querySelector('.settings-nav button[aria-current="true"]');
+      const shellStyle = getComputedStyle(shell);
+      const mutedStyle = getComputedStyle(muted);
+      const selectedStyle = getComputedStyle(selected);
+      return {
+        ink: ratio(shellStyle.color, shellStyle.backgroundColor),
+        muted: ratio(mutedStyle.color, getComputedStyle(muted.parentElement).backgroundColor === "rgba(0, 0, 0, 0)" ? shellStyle.backgroundColor : getComputedStyle(muted.parentElement).backgroundColor),
+        selected: ratio(selectedStyle.color, selectedStyle.backgroundColor),
+      };
+    });
+    for (const theme of ["light", "dark"]) {
+      await t.page.getByLabel("Theme mode", { exact: true }).selectOption(theme);
+      for (const contrast of [false, true]) {
+        const box = t.page.getByLabel("High contrast", { exact: true });
+        if ((await box.isChecked()) !== contrast) await box.click();
+        const got = await measure();
+        assert.ok(got.ink >= 4.5, `${theme} contrast ${contrast} ink ${got.ink}`);
+        assert.ok(got.muted >= 4.5, `${theme} contrast ${contrast} muted ${got.muted}`);
+        assert.ok(got.selected >= 4.5, `${theme} contrast ${contrast} selected ${got.selected}`);
+      }
+    }
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
