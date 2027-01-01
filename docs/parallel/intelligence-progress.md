@@ -1039,11 +1039,19 @@ Tested source SHA: d129bf11e658a6dbc1bd55ae0831e3f185062662. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 134
+
+An opening deck for new technicians kept the title `Lab safety` and the sample-check purpose. Headless Edge captured that slide. Eight bullets split across two slides and the type stayed readable. An unsupported `42 ms` claim was marked unverified. A highest-score claim was refused and wrote no deck. Speaker notes asked the room to confirm the label and added no extra claim. Replacing slide three left the other slide digests unchanged. A PPTX request returned 422 and wrote no deck file. The client UI response for that blocker stays with Agent A.
+
+Tested source SHA: 92b6079ab90bf46aa0902919f7cbc02af4012b52. Verification: ruff clean; pytest **688 passed**; contract check 1125/1125 and 280/280. Pytest digest `ffe8475058d44e09cb7245097eb8ca6010cb4564e7f552780888df5575c9a486`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1286, IMPLEMENTED_NOT_VERIFIED 1061, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `d129bf11e658a6dbc1bd55ae0831e3f185062662`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `92b6079ab90bf46aa0902919f7cbc02af4012b52`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
