@@ -574,6 +574,8 @@ export interface Copy {
   taskAssistantOutput: string;
   taskToolResults: string;
   taskNoToolResult: string;
+  deviceListUnavailable: string;
+  diagnosticsUnavailable: string;
 }
 
 const en: Copy = {
@@ -1159,6 +1161,8 @@ const en: Copy = {
   taskAssistantOutput: "Assistant result",
   taskToolResults: "Tool results",
   taskNoToolResult: "No tool result yet.",
+  deviceListUnavailable: "Paired device list is unavailable.",
+  diagnosticsUnavailable: "Diagnostics are unavailable.",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -1746,6 +1750,8 @@ const enXA: Copy = {
   taskAssistantOutput: "[Àssîstànt rèsült]",
   taskToolResults: "[Tööl rèsülts]",
   taskNoToolResult: "[Nö tööl rèsült ýèt.]",
+  deviceListUnavailable: "[Pàîrèd dèvîcè lîst îs ünàvàîlàblè.]",
+  diagnosticsUnavailable: "[Dîàgnöstîcs àrè ünàvàîlàblè.]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -2329,6 +2335,8 @@ const arXA: Copy = {
   taskAssistantOutput: "نتيجة المساعد",
   taskToolResults: "نتائج الأدوات",
   taskNoToolResult: "لا توجد نتيجة أداة بعد.",
+  deviceListUnavailable: "قائمة الأجهزة المرتبطة غير متاحة.",
+  diagnosticsUnavailable: "التشخيص غير متاح.",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

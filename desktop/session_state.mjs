@@ -75,7 +75,15 @@ function fakeEngine(state) {
       body = state.permissions ?? [];
     else if (path === "/memory")
       body = { preferences: [], contacts: [], projects: [], routines: [], memory_enabled: true };
-    else if (["/reminders", "/audit", "/devices"].includes(path)) body = [];
+    else if (path === "/devices") {
+      if (state.devicesFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      body = state.devices ?? [];
+    }
+    else if (path === "/diagnostics") {
+      if (state.diagnosticsFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      body = state.diagnostics ?? { version: "test", environment: "stand-in", request_id: "r1", checkpoint_ok: true, memory_enabled: true, task_count: 0, reminder_count: 0, calendar_event_count: 0, paired_device_count: 0, secrets_exposed: false, provider: {} };
+    }
+    else if (["/reminders", "/audit"].includes(path)) body = [];
     else if (path === "/session/me") body = { account_id: state.account, role: "owner", scopes: [] };
     else if (path.endsWith("/cancel")) body = task(path.split("/")[2], "cancelled");
     else if (/^\/tasks\/.+\/(plan|undo|confirm|execute|verify)$/.test(path)) {
@@ -1080,6 +1088,20 @@ const cases = {
     await t.page.getByRole("button", { name: "Send", exact: true }).click();
     await t.page.waitForTimeout(200);
     assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "keep this failed draft");
+    await t.context.close();
+  },
+
+  async "failed device and diagnostics reads stay visible"() {
+    const t = await open({ a: [] });
+    t.state.devicesFail = true;
+    t.state.diagnosticsFail = true;
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Paired device list is unavailable.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("No phone or other device is paired.", { exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "About", exact: true }).click();
+    await t.page.getByText("Diagnostics are unavailable.", { exact: true }).waitFor();
     await t.context.close();
   },
 

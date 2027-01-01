@@ -166,6 +166,8 @@ export function SettingsCenter({
   const [capabilityRead, setCapabilityRead] = useState<"pending" | "ready" | "failed">("pending");
   const [providerRead, setProviderRead] = useState<"pending" | "ready" | "failed">("pending");
   const [diagnostics, setDiagnostics] = useState<DiagnosticsSnapshot | null>(null);
+  const [deviceRead, setDeviceRead] = useState<"pending" | "ready" | "failed">("pending");
+  const [diagnosticsRead, setDiagnosticsRead] = useState<"pending" | "ready" | "failed">("pending");
 
   const allSections: Array<[Section, keyof Copy, typeof Sliders, string]> =
     session?.role === "owner"
@@ -195,7 +197,13 @@ export function SettingsCenter({
         setProviderRead("failed");
       });
     } else if (section === "tools") {
-      vayuApi.listDevices().then(setPairedDevices).catch(() => {});
+      setDeviceRead("pending");
+      vayuApi.listDevices().then((devices) => {
+        setPairedDevices(devices);
+        setDeviceRead("ready");
+      }).catch(() => {
+        setDeviceRead("failed");
+      });
       setCapabilities(null);
       setCapabilityRead("pending");
       vayuApi.getCapabilities().then((table) => {
@@ -206,7 +214,15 @@ export function SettingsCenter({
         setCapabilityRead("failed");
       });
     } else if (section === "about") {
-      vayuApi.getDiagnostics().then(setDiagnostics).catch(() => {});
+      setDiagnostics(null);
+      setDiagnosticsRead("pending");
+      vayuApi.getDiagnostics().then((snapshot) => {
+        setDiagnostics(snapshot);
+        setDiagnosticsRead("ready");
+      }).catch(() => {
+        setDiagnostics(null);
+        setDiagnosticsRead("failed");
+      });
     }
   }, [section]);
 
@@ -844,7 +860,10 @@ export function SettingsCenter({
             )}
             <PhoneLink copy={copy} onNotice={onNotice} />
             <h3>{copy.pairedDevices}</h3>
-            {pairedDevices.length === 0 && (
+            {deviceRead === "failed" && (
+              <p className="vayu-muted" role="status">{copy.deviceListUnavailable}</p>
+            )}
+            {deviceRead !== "failed" && pairedDevices.length === 0 && (
               <p className="vayu-muted" role="status">{copy.noPairedDevices}</p>
             )}
             {pairedDevices.map((d) => (
@@ -1078,7 +1097,9 @@ export function SettingsCenter({
                 <div>{copy.secretsExposed}: {String(diagnostics.secrets_exposed)}</div>
               </div>
             ) : (
-              <p className="vayu-muted">{copy.loadingDiagnostics}</p>
+              <p className="vayu-muted" role="status">
+                {diagnosticsRead === "failed" ? copy.diagnosticsUnavailable : copy.loadingDiagnostics}
+              </p>
             )}
           </>
         )}
