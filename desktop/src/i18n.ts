@@ -623,6 +623,25 @@ export interface Copy {
   ideaEvent: string;
   ideaRemind: string;
   ideaSearch: string;
+  exampleCategoryNotes: string;
+  exampleCategoryCalendar: string;
+  exampleCategoryReminders: string;
+  exampleCategorySearch: string;
+  filterTasksByDate: string;
+  filterAllDates: string;
+  filterToday: string;
+  filterTasksByDevice: string;
+  filterAllDevices: string;
+  taskReuseAnswer: string;
+  feedbackLabel: string;
+  feedbackUnclear: string;
+  feedbackWrong: string;
+  feedbackSlow: string;
+  feedbackOther: string;
+  feedbackSaved: string;
+  paletteFavorite: string;
+  paletteUnfavorite: string;
+  paletteHarmless: string;
   modeHelpAsk: string;
   modeHelpPlan: string;
   modeHelpAgent: string;
@@ -839,7 +858,7 @@ const en: Copy = {
   resetLocalConfirm: "Reset all device-local preferences? Server memory stays untouched.",
   localPreferencesReset: "Local preferences reset.",
   processingLabel: "Processing:",
-  processingEngine: "By your paired Vayu engine. Recordings are not stored or sent to a speech provider.",
+  processingEngine: "By your paired Vayu engine. This path does not keep the recording. Browser speech, when used, asks before audio may go to its speech provider.",
   processingModelMissing: "The speech model for this language is not installed. Type a command.",
   processingVosk: "Local Vosk WASM when model installed (browser fallback asks consent).",
   processingBrowser: "Browser speech recognition (explicit consent required if cloud).",
@@ -1325,6 +1344,25 @@ const en: Copy = {
   ideaEvent: "Plan an event",
   ideaRemind: "Remind me",
   ideaSearch: "Search the web",
+  exampleCategoryNotes: "Notes",
+  exampleCategoryCalendar: "Calendar",
+  exampleCategoryReminders: "Reminders",
+  exampleCategorySearch: "Search",
+  filterTasksByDate: "Filter tasks by date",
+  filterAllDates: "All dates",
+  filterToday: "Today",
+  filterTasksByDevice: "Filter tasks by device",
+  filterAllDevices: "All devices",
+  taskReuseAnswer: "Reuse answer",
+  feedbackLabel: "What went wrong?",
+  feedbackUnclear: "Unclear",
+  feedbackWrong: "Wrong result",
+  feedbackSlow: "Too slow",
+  feedbackOther: "Something else",
+  feedbackSaved: "Feedback saved for this session. No free-text note was stored.",
+  paletteFavorite: "Favorite",
+  paletteUnfavorite: "Remove favorite",
+  paletteHarmless: "Harmless example",
   modeHelpAsk: "Read-only answers",
   modeHelpPlan: "Proposal only · no mutation",
   modeHelpAgent: "Policy-gated actions",
@@ -1542,7 +1580,7 @@ const enXA: Copy = {
   resetLocalConfirm: "[Rèsèt àll dèvîcè-löcàl prèfèrèncès? Sèrvèr mèmörý stàýs üntöüchéd.]",
   localPreferencesReset: "[Löcàl prèfèrèncès rèsèt.]",
   processingLabel: "[Pröcèssîng:]",
-  processingEngine: "[Bý ýöür pàîrèd Vàýü èngînè. Rècördîngs àrè nöt störèd ör sènt tö à spèèch prövîdèr.]",
+  processingEngine: "[Bý ýöür pàîrèd Vàýü èngînè. Thîs pàth döès nöt kèèp thè rècördîng. Bröwsèr spèèch, whèn üsèd, àsks bèförè àüdîö màý gö tö îts spèèch prövîdèr.]",
   processingModelMissing: "[Thè spèèch mödèl för thîs làngüàgè îs nöt înstàllèd. Týpè à cömmànd.]",
   processingVosk: "[Löcàl Vösk WASM whèn mödèl înstàllèd (bröwsèr fàllbàck àsks cönsènt).]",
   processingBrowser: "[Bröwsèr spèèch rècögnîtîön (èxplîcît cönsènt rèqüîrèd îf clöüd).]",
@@ -2029,6 +2067,25 @@ const enXA: Copy = {
   ideaEvent: "[Plàn àn èvènt]",
   ideaRemind: "[Rèmînd mè]",
   ideaSearch: "[Sèàrch thè wèb]",
+  exampleCategoryNotes: "[Nötès]",
+  exampleCategoryCalendar: "[Càlèndàr]",
+  exampleCategoryReminders: "[Rèmîndèrs]",
+  exampleCategorySearch: "[Sèàrch]",
+  filterTasksByDate: "[Fîltèr tàsks bý dàtè]",
+  filterAllDates: "[Àll dàtès]",
+  filterToday: "[Tödàý]",
+  filterTasksByDevice: "[Fîltèr tàsks bý dèvîcè]",
+  filterAllDevices: "[Àll dèvîcès]",
+  taskReuseAnswer: "[Rèüsè ànswèr]",
+  feedbackLabel: "[Whàt wènt wröng?]",
+  feedbackUnclear: "[Ünclèàr]",
+  feedbackWrong: "[Wröng rèsült]",
+  feedbackSlow: "[Töà slöw]",
+  feedbackOther: "[Sömèthîng èlsè]",
+  feedbackSaved: "[Fèèdbàck sàvèd för thîs sèssîön. Nö frèè-tèxt nötè wàs störèd.]",
+  paletteFavorite: "[Fàvörîtè]",
+  paletteUnfavorite: "[Rèmövè fàvörîtè]",
+  paletteHarmless: "[Hàrmlèss èxàmplè]",
   modeHelpAsk: "[Rèàd-önlý ànswèrs]",
   modeHelpPlan: "[Pröpösàl önlý · nö mütàtîön]",
   modeHelpAgent: "[Pölîcý-gàtèd àctîöns]",
@@ -2246,7 +2303,7 @@ const arXA: Copy = {
   resetLocalConfirm: "إعادة ضبط كل تفضيلات الجهاز؟ ذاكرة الخادم تبقى كما هي.",
   localPreferencesReset: "أُعيد ضبط التفضيلات المحلية.",
   processingLabel: "المعالجة:",
-  processingEngine: "بواسطة محرك Vayu المقترن. لا تُحفظ التسجيلات ولا تُرسل إلى مزود كلام.",
+  processingEngine: "بواسطة محرك Vayu المقترن. هذا المسار لا يحتفظ بالتسجيل. كلام المتصفح، عند استخدامه، يطلب الموافقة قبل أن يذهب الصوت إلى مزود الكلام.",
   processingModelMissing: "نموذج الكلام لهذه اللغة غير مثبت. اكتب أمراً.",
   processingVosk: "Vosk المحلي عند تثبيت النموذج (المتصفح يطلب موافقة).",
   processingBrowser: "تعرف كلام المتصفح (موافقة صريحة مطلوبة إن كان سحابياً).",
@@ -2729,6 +2786,25 @@ const arXA: Copy = {
   ideaEvent: "خطّط لحدث",
   ideaRemind: "ذكّرني",
   ideaSearch: "ابحث في الويب",
+  exampleCategoryNotes: "ملاحظات",
+  exampleCategoryCalendar: "تقويم",
+  exampleCategoryReminders: "تذكيرات",
+  exampleCategorySearch: "بحث",
+  filterTasksByDate: "تصفية المهام حسب التاريخ",
+  filterAllDates: "كل التواريخ",
+  filterToday: "اليوم",
+  filterTasksByDevice: "تصفية المهام حسب الجهاز",
+  filterAllDevices: "كل الأجهزة",
+  taskReuseAnswer: "أعد استخدام الإجابة",
+  feedbackLabel: "ما الذي حدث خطأ؟",
+  feedbackUnclear: "غير واضح",
+  feedbackWrong: "نتيجة خاطئة",
+  feedbackSlow: "بطيء جداً",
+  feedbackOther: "شيء آخر",
+  feedbackSaved: "حُفظت الملاحظة لهذه الجلسة. لم يُحفظ نص حر.",
+  paletteFavorite: "مفضلة",
+  paletteUnfavorite: "إزالة المفضلة",
+  paletteHarmless: "مثال غير ضار",
   modeHelpAsk: "إجابات للقراءة فقط",
   modeHelpPlan: "اقتراح فقط · بلا تغيير",
   modeHelpAgent: "إجراءات مقيدة بالسياسة",

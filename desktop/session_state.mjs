@@ -4372,6 +4372,67 @@ const cases = {
     await t.context.close();
   },
 
+  async "assistant examples, filters, feedback, and privacy language stay usable"() {
+    const today = new Date().toISOString();
+    const t = await open({
+      a: [
+        task("today-desk", "completed", { normalized_input: "today desk", summary: "Desk answer", created_at: today, active_device: "desktop" }),
+        task("old-phone", "failed", { normalized_input: "old phone", summary: "Phone failed", created_at: "2026-01-02T10:00:00Z", active_device: "phone" }),
+      ],
+    });
+    t.state.capabilities = {
+      modes: [{ id: "ask", status: "available" }, { id: "plan", status: "available" }, { id: "agent", status: "available" }, { id: "research", status: "available" }],
+      tools: [
+        { id: "notes", label: "Notes", status: "available", granted: true },
+        { id: "calendar", label: "Calendar", status: "available", granted: true },
+        { id: "reminders", label: "Reminders", status: "available", granted: true },
+        { id: "research", label: "Research", status: "available", granted: true },
+      ],
+      speech_languages: ["en"],
+    };
+    t.state.permissions = [
+      { permission_id: "calendar.events", title: "Calendar", description: "", scope: "", granted: true },
+      { permission_id: "browser.research", title: "Research", description: "", scope: "", granted: true },
+    ];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Ask", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Take a note", exact: true }).getByText("Notes", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Plan an event", exact: true }).getByText("Calendar", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Remind me", exact: true }).getByText("Reminders", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Search the web", exact: true }).getByText("Search", { exact: true }).waitFor();
+    await t.page.getByLabel("Filter tasks by date", { exact: true }).selectOption("today");
+    await t.page.getByRole("heading", { name: "today desk", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("heading", { name: "old phone", exact: true }).count(), 0);
+    await t.page.getByLabel("Filter tasks by date", { exact: true }).selectOption("all");
+    await t.page.getByLabel("Filter tasks by device", { exact: true }).selectOption("phone");
+    await t.page.getByRole("heading", { name: "old phone", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("heading", { name: "today desk", exact: true }).count(), 0);
+    await t.page.getByLabel("Filter tasks by device", { exact: true }).selectOption("all");
+    const failed = t.page.locator("article.task-card").filter({ hasText: "old phone" });
+    await failed.getByRole("button", { name: "Wrong result", exact: true }).click();
+    await failed.getByText("Feedback saved for this session. No free-text note was stored.", { exact: true }).waitFor();
+    assert.equal(await failed.locator("textarea").count(), 0);
+    const stored = await t.page.evaluate(() => JSON.stringify(localStorage));
+    assert.equal(stored.includes("Wrong result"), false);
+    const done = t.page.locator("article.task-card").filter({ hasText: "today desk" });
+    await done.getByRole("button", { name: "Reuse answer", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "Desk answer");
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    const palette = t.page.getByRole("dialog", { name: "Command palette" });
+    await palette.getByRole("option", { name: /Go to Assistant/ }).getByText("Ctrl+K", { exact: true }).waitFor();
+    await palette.getByRole("searchbox").fill("Favorite Take a note");
+    await palette.getByRole("option").filter({ hasText: "Favorite Take a note" }).click();
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    await t.page.getByRole("dialog", { name: "Command palette" }).getByRole("option").filter({ hasText: "Take a note" }).getByText("Favorite", { exact: true }).waitFor();
+    await t.page.keyboard.press("Escape");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("This path does not keep the recording. Browser speech, when used, asks before audio may go to its speech provider.", { exact: false }).waitFor();
+    await t.context.close();
+  },
+
   async "local storage keeps settings and not audio, transcripts, or contacts"() {
     const t = await open({ a: [] });
     t.state.permissions = [

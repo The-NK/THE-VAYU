@@ -160,6 +160,9 @@ export function App() {
   const [pcUnavailable, setPcUnavailable] = useState("");
   const [hidePrivate, setHidePrivate] = useState(false);
   const [taskFilter, setTaskFilter] = useState<"all" | "active" | "completed">("all");
+  const [dateFilter, setDateFilter] = useState<"all" | "today">("all");
+  const [deviceFilter, setDeviceFilter] = useState("all");
+  const [feedback, setFeedback] = useState<Record<string, string>>({});
 
   async function refreshSession() {
     const mine = signIn.current;
@@ -1141,6 +1144,8 @@ export function App() {
           ? t.status === "completed"
           : t.status !== "completed",
     )
+    .filter((t) => dateFilter === "all" || t.created_at.slice(0, 10) === new Date().toISOString().slice(0, 10))
+    .filter((t) => deviceFilter === "all" || t.active_device === deviceFilter)
     .filter((t) => {
       const needle = query.toLowerCase();
       return (t.normalized_input + " " + t.summary + " " + t.created_at)
@@ -1535,9 +1540,18 @@ export function App() {
             <div className="ideas">
               {ideas.map(([name, text, Icon]) => {
                 const reason = ideaReason(name);
+                const category =
+                  name === "ideaNote"
+                    ? copy.exampleCategoryNotes
+                    : name === "ideaEvent"
+                      ? copy.exampleCategoryCalendar
+                      : name === "ideaRemind"
+                        ? copy.exampleCategoryReminders
+                        : copy.exampleCategorySearch;
                 return (
                 <button
                   key={name}
+                  aria-label={copy[name]}
                   disabled={busy || !!reason}
                   title={reason || undefined}
                   aria-disabled={reason ? true : undefined}
@@ -1550,6 +1564,7 @@ export function App() {
                 >
                   <Icon aria-hidden="true" />
                   {copy[name]}
+                  <small>{category}</small>
                 </button>
                 );
               })}
@@ -1677,6 +1692,24 @@ export function App() {
                 <option value="active">{copy.filterActivePending}</option>
                 <option value="completed">{copy.filterCompletedTasks}</option>
               </select>
+              <select
+                aria-label={copy.filterTasksByDate}
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value as "all" | "today")}
+              >
+                <option value="all">{copy.filterAllDates}</option>
+                <option value="today">{copy.filterToday}</option>
+              </select>
+              <select
+                aria-label={copy.filterTasksByDevice}
+                value={deviceFilter}
+                onChange={(e) => setDeviceFilter(e.target.value)}
+              >
+                <option value="all">{copy.filterAllDevices}</option>
+                {[...new Set(tasks.map((item) => item.active_device).filter(Boolean))].map((device) => (
+                  <option key={device} value={device}>{device}</option>
+                ))}
+              </select>
               <span className="grow" />
               <label>
                 <Search aria-hidden="true" />
@@ -1798,6 +1831,12 @@ export function App() {
                     setInput("Delete that note");
                     field.current?.focus();
                   }}
+                  onReuseAnswer={(text) => {
+                    setInput(text);
+                    field.current?.focus();
+                  }}
+                  feedback={feedback[t.task_id]}
+                  onFeedback={(choice) => setFeedback((old) => ({ ...old, [t.task_id]: choice }))}
                 />
               ))}
           </>
@@ -2171,6 +2210,13 @@ export function App() {
             { id: "toggle-orb", label: (native ? pcControl.status?.orb_visible : settings.orbEnabled) ? copy.hideFloatingOrb : copy.showFloatingOrb, category: copy.paletteCategoryView, shortcut: "Ctrl+Shift+V", run: toggleOrb },
             { id: "toggle-theme", label: dark ? copy.paletteLightTheme : copy.paletteDarkTheme, category: copy.paletteCategoryView, run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
             { id: "native-launch", label: copy.paletteOpenApp, category: copy.paletteCategoryNative, disabled: !!pcUnavailable, disabledReason: pcUnavailable, run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
+            ...ideas.flatMap(([name, text]) => {
+              const favorite = settings.favoriteExamples.includes(name);
+              return [
+                { id: `example-${name}`, label: copy[name], category: favorite ? copy.paletteFavorite : copy.paletteHarmless, disabled: !!ideaReason(name), disabledReason: ideaReason(name) || copy.paletteUnavailable, run: () => { setTab("command"); setInput(text); window.setTimeout(() => field.current?.focus(), 60); } },
+                { id: `favorite-${name}`, label: `${favorite ? copy.paletteUnfavorite : copy.paletteFavorite} ${copy[name]}`, category: copy.paletteHarmless, run: () => updateSettings({ ...settings, favoriteExamples: favorite ? settings.favoriteExamples.filter((item) => item !== name) : [...settings.favoriteExamples, name] }) },
+              ];
+            }),
           ] as PaletteAction[]
         }
       />

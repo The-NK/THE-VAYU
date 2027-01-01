@@ -43,6 +43,9 @@ interface Props {
   onUndoTask: (taskId: string) => void;
   onUndo: (entryId: string) => void;
   onDeleteThatNote: () => void;
+  onReuseAnswer: (text: string) => void;
+  feedback?: string;
+  onFeedback: (choice: string) => void;
 }
 
 function safePayload(parameters?: Record<string, unknown>) {
@@ -117,6 +120,9 @@ export function TaskCard({
   onUndoTask,
   onUndo,
   onDeleteThatNote,
+  onReuseAnswer,
+  feedback,
+  onFeedback,
 }: Props) {
   const copy = LOCALES[locale] || LOCALES.en;
   const [expanded, setExpanded] = useState(
@@ -488,6 +494,11 @@ export function TaskCard({
         >
           <Volume2 aria-hidden="true" />
         </button>
+        {task.status === "completed" && (
+          <button type="button" onClick={() => onReuseAnswer(safeText(task.summary, copy.taskSecretHidden))}>
+            {copy.taskReuseAnswer}
+          </button>
+        )}
         <button
           type="button"
           aria-label={copy.taskCopySummary}
@@ -559,6 +570,17 @@ export function TaskCard({
             </button>
           )}
       </div>
+      {(task.status === "failed" || task.status === "blocked" || task.status === "uncertain") && (
+        <section aria-label={copy.feedbackLabel}>
+          <small>{copy.feedbackLabel}</small>
+          <div className="row">
+            {[copy.feedbackUnclear, copy.feedbackWrong, copy.feedbackSlow, copy.feedbackOther].map((choice) => (
+              <button key={choice} type="button" onClick={() => onFeedback(choice)}>{choice}</button>
+            ))}
+          </div>
+          {feedback && <p role="status">{copy.feedbackSaved}</p>}
+        </section>
+      )}
     </article>
   );
 }

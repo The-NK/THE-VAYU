@@ -38,6 +38,7 @@ export interface VayuSettings {
   telemetryOptOut: boolean;
   retainDraftsOnError: boolean;
   privateNotifications: boolean;
+  favoriteExamples: string[];
 }
 
 const STORAGE_KEY = "vayu.settings.v1";
@@ -79,6 +80,7 @@ export function defaultSettings(): VayuSettings {
     telemetryOptOut: true,
     retainDraftsOnError: true,
     privateNotifications: true,
+    favoriteExamples: [],
   };
 }
 
@@ -100,6 +102,9 @@ export function loadSettings(): VayuSettings {
       textScale:
         parsed.textScale === 115 || parsed.textScale === 130 ? parsed.textScale : 100,
       orbSnapEdge: parsed.orbSnapEdge === "left" ? "left" : "right",
+      favoriteExamples: Array.isArray(parsed.favoriteExamples)
+        ? parsed.favoriteExamples.filter((item) => typeof item === "string" && /^idea(Note|Event|Remind|Search)$/.test(item))
+        : base.favoriteExamples,
     };
   } catch {
     return base;
