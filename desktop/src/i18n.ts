@@ -536,6 +536,12 @@ export interface Copy {
   modeHelpQuick: string;
   modeHelpReview: string;
   noResearchHosts: string;
+  composerMode: string;
+  modeHeldNotice: string;
+  modeUnavailable: string;
+  shareLinkPrompt: string;
+  openInNewTab: string;
+  composerShortcuts: string;
 }
 
 const en: Copy = {
@@ -1083,6 +1089,12 @@ const en: Copy = {
   modeHelpQuick: "List events · Show my calendar · Open Maps, Calendar or YouTube",
   modeHelpReview: "Review before sending",
   noResearchHosts: "None",
+  composerMode: "Composer mode",
+  modeHeldNotice: "{mode} applies after this task finishes.",
+  modeUnavailable: "{mode} is unavailable. {reason}",
+  shareLinkPrompt: "Share this address with an external site?",
+  openInNewTab: "Open in new tab",
+  composerShortcuts: "Enter · Shift+Enter newline · Ctrl/⌘K · Shift+P",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -1632,6 +1644,12 @@ const enXA: Copy = {
   modeHelpQuick: "[Lîst èvènts · Shöw mý càlèndàr · Öpèn Màps, Càlèndàr ör ÝöüTübè]",
   modeHelpReview: "[Rèvîèw bèförè sèndîng]",
   noResearchHosts: "[Nönè]",
+  composerMode: "[Cömpösèr mödè]",
+  modeHeldNotice: "[{mode} àpplîès àftèr thîs tàsk fînîshès.]",
+  modeUnavailable: "[{mode} îs ünàvàîlàblè. {reason}]",
+  shareLinkPrompt: "[Shàrè thîs àddrèss wîth àn èxtèrnàl sîtè?]",
+  openInNewTab: "[Öpèn în nèw tàb]",
+  composerShortcuts: "[Èntèr · Shîft+Èntèr nèwlînè · Ctrl/⌘K · Shîft+P]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -2177,6 +2195,12 @@ const arXA: Copy = {
   modeHelpQuick: "اعرض الأحداث · أظهر تقويمي · افتح الخرائط أو التقويم أو يوتيوب",
   modeHelpReview: "راجع قبل الإرسال",
   noResearchHosts: "لا يوجد",
+  composerMode: "وضع المحرر",
+  modeHeldNotice: "يُطبَّق {mode} بعد انتهاء هذه المهمة.",
+  modeUnavailable: "{mode} غير متاح. {reason}",
+  shareLinkPrompt: "مشاركة هذا العنوان مع موقع خارجي؟",
+  openInNewTab: "فتح في تبويب جديد",
+  composerShortcuts: "Enter · Shift+Enter سطر جديد · Ctrl/⌘K · Shift+P",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

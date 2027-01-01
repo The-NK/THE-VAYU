@@ -48,8 +48,11 @@ function fakeEngine(state) {
       state.account = request.headers().authorization.replace("Bearer key-", "");
       body = { token: `token-${state.account}` };
     } else if (path === "/tasks") body = state.tasks[state.account] ?? [];
-    else if (path === "/commands/stream") body = { task: state.next(), engine: 1 };
-    else if (path === "/capabilities") body = { modes: [], tools: [], speech_languages: [] };
+    else if (path === "/commands/stream") {
+      (state.streams ??= []).push(request.postData() ? request.postDataJSON() : {});
+      body = { task: state.next(), engine: 1 };
+    }
+    else if (path === "/capabilities") body = state.capabilities ?? { modes: [], tools: [], speech_languages: [] };
     else if (path === "/desktop/poll") {
       const sent = request.postDataJSON();
       if (sent.enabled) assert.equal(sent.pc_id, "a".repeat(32));
@@ -721,6 +724,82 @@ const cases = {
     await t.page.getByLabel("[Dîsplày làngüàgè]").selectOption("en");
     await t.page.getByRole("button", { name: "Assistant", exact: true }).click();
     await t.page.getByRole("heading", { name: "What’s on your mind?", exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "a draft survives going offline and coming back"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByLabel("Command", { exact: true }).fill("keep this draft");
+    await t.context.setOffline(true);
+    await t.page.getByText("Offline", { exact: true }).waitFor();
+    await t.until("offline orb", (v) => v.state === "offline");
+    assert.equal(await t.page.getByLabel("Command", { exact: true }).inputValue(), "keep this draft");
+    await t.context.setOffline(false);
+    await t.page.getByText("Paired", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("Command", { exact: true }).inputValue(), "keep this draft");
+    await t.context.close();
+  },
+
+  async "mode change waits while a command is in flight"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByLabel("Composer mode", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Agent");
+    const slow = gate();
+    t.state.hold["/commands/stream"] = slow.wait;
+    t.state.next = () => task("flight", "completed", { mode: "agent" });
+    await t.page.getByLabel("Command", { exact: true }).fill("open notepad");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.waitForTimeout(80);
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    assert.equal(await t.page.getByRole("button", { name: "Agent", exact: true }).getAttribute("aria-pressed"), "true");
+    assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Agent");
+    await t.page.getByRole("status").filter({ hasText: "Ask applies after this task finishes." }).waitFor();
+    assert.equal(t.state.streams.at(-1).mode, "agent");
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 1);
+    slow.open();
+    await t.page.getByRole("button", { name: "Ask", exact: true }).waitFor();
+    await t.page.waitForFunction(() => document.querySelector('[aria-label="Composer mode"]')?.textContent === "Ask");
+    assert.equal(await t.page.getByRole("button", { name: "Ask", exact: true }).getAttribute("aria-pressed"), "true");
+    await t.context.close();
+  },
+
+  async "mode change while waiting for approval does not elevate authority"() {
+    const t = await open({ a: [review("hold-1")] });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Approve plan" }).waitFor();
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    assert.equal(await t.page.getByRole("button", { name: "Agent", exact: true }).getAttribute("aria-pressed"), "true");
+    await t.page.getByRole("status").filter({ hasText: "Ask applies after this task finishes." }).waitFor();
+    assert.equal(t.state.sent.length, 0);
+    t.state.tasks.a = [task("hold-1", "cancelled")];
+    t.state.next = () => task("hold-1", "cancelled");
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await t.page.getByLabel("Refresh").click();
+    await t.page.waitForFunction(() => document.querySelector('[aria-label="Composer mode"]')?.textContent === "Ask");
+    assert.equal(t.state.sent.some((item) => item[0] === "execute"), false);
+    assert.equal(t.state.sent.some((item) => item[0] === "confirm" && item[1].approved !== false), false);
+    await t.context.close();
+  },
+
+  async "an unavailable mode stays visible with its reason"() {
+    const t = await open({ a: [] });
+    t.state.capabilities = {
+      modes: [
+        { id: "ask", label: "Ask", status: "available", side_effects: "read_only" },
+        { id: "plan", label: "Plan", status: "available", side_effects: "proposal_only" },
+        { id: "agent", label: "Agent", status: "available", side_effects: "policy_gated" },
+        { id: "research", label: "Research", status: "unavailable", side_effects: "read_only_grounded", reason: "Search provider is not configured." },
+      ],
+      tools: [],
+      speech_languages: [],
+    };
+    await t.signIn("a");
+    await t.page.getByText("Research is unavailable. Search provider is not configured.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Research", exact: true }).isDisabled(), true);
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Ask");
     await t.context.close();
   },
 

@@ -101,6 +101,10 @@ export function App() {
   );
   const [tab, setTab] = useState<Tab>("command");
   const [mode, setMode] = useState<AgentMode>(() => settings.defaultMode);
+  const [heldMode, setHeldMode] = useState<AgentMode | null>(null);
+  const [engineModes, setEngineModes] = useState<
+    { id: string; label: string; status: string; reason?: string | null }[]
+  >([]);
   const [input, setInput] = useState("");
   const [history, setHistory] = useState(NO_WORK);
   const { tasks } = history;
@@ -169,6 +173,7 @@ export function App() {
       const languages = table.speech_languages ?? [];
       engineSpeech.current = { known: true, languages };
       setEngineLanguages(languages);
+      setEngineModes(table.modes ?? []);
     } catch {
       // Keep the last known snapshot if this refresh fails.
     }
@@ -326,6 +331,8 @@ export function App() {
     setRoutines([]);
     setInput("");
     setMode(settings.defaultMode);
+    setHeldMode(null);
+    setEngineModes([]);
     setHidePrivate(false);
     setTaskFilter("all");
     measure("");
@@ -550,6 +557,62 @@ export function App() {
     void voice.listen();
   }
 
+  const modeName = (value: AgentMode) =>
+    value === "ask"
+      ? copy.modeAsk
+      : value === "plan"
+        ? copy.modePlan
+        : value === "research"
+          ? copy.modeResearch
+          : copy.modeAgent;
+  const modeNotice = (value: AgentMode) =>
+    value === "ask"
+      ? copy.modeAskNotice
+      : value === "plan"
+        ? copy.modePlanNotice
+        : value === "research"
+          ? copy.modeResearchNotice
+          : copy.modeAgentNotice;
+  const modeBusy =
+    busy ||
+    focus.kind === "running" ||
+    focus.kind === "review" ||
+    focus.kind === "waiting";
+  const modeReason = (value: AgentMode) => {
+    const row = engineModes.find((item) => item.id === value);
+    if (!row || row.status === "available") return "";
+    return row.reason || row.status;
+  };
+
+  function chooseMode(next: AgentMode) {
+    const reason = modeReason(next);
+    if (reason) {
+      notice(fillCopy(copy.modeUnavailable, { mode: modeName(next), reason }));
+      return;
+    }
+    if (next === mode) {
+      setHeldMode(null);
+      notice(modeNotice(next));
+      return;
+    }
+    if (modeBusy) {
+      setHeldMode(next);
+      notice(fillCopy(copy.modeHeldNotice, { mode: modeName(next) }));
+      return;
+    }
+    setHeldMode(null);
+    setMode(next);
+    notice(modeNotice(next));
+  }
+
+  useEffect(() => {
+    if (!heldMode || modeBusy) return;
+    const next = heldMode;
+    setHeldMode(null);
+    setMode(next);
+    notice(modeNotice(next));
+  }, [heldMode, modeBusy]);
+
   function submit(command?: string) {
     const text = (command ?? input).trim();
     if (
@@ -640,13 +703,14 @@ export function App() {
       if (retry.current.text !== text) {
         retry.current = { text, id: crypto.randomUUID() };
       }
-      status(mode === "plan" ? "Planning" : mode === "ask" ? "Thinking" : "Understanding");
+      const requestMode = mode;
+      status(requestMode === "plan" ? "Planning" : requestMode === "ask" ? "Thinking" : "Understanding");
       const result = await stream(
         text,
         retry.current.id,
         controller.signal,
         status,
-        mode,
+        requestMode,
       );
       if (mine !== signIn.current) return;
       retry.current = { text: "", id: "" };
@@ -1011,36 +1075,42 @@ export function App() {
                 </div>
                 <span className="grow" />
                 <div className="mode-switch" role="group" aria-label={copy.agentModeGroup}>
-                  {(["ask", "plan", "agent", "research"] as AgentMode[]).map((m) => (
+                  {(["ask", "plan", "agent", "research"] as AgentMode[]).map((m) => {
+                    const reason = modeReason(m);
+                    return (
                     <button
                       key={m}
                       type="button"
                       aria-pressed={mode === m}
+                      aria-disabled={reason ? true : undefined}
                       className={mode === m ? "active" : ""}
-                      onClick={() => {
-                        setMode(m);
-                        notice(
-                          m === "ask"
-                            ? copy.modeAskNotice
-                            : m === "plan"
-                              ? copy.modePlanNotice
-                              : m === "research"
-                                ? copy.modeResearchNotice
-                                : copy.modeAgentNotice,
-                        );
-                      }}
+                      disabled={!!reason}
+                      title={reason || undefined}
+                      onClick={() => chooseMode(m)}
                     >
-                      {m === "ask"
-                        ? copy.modeAsk
-                        : m === "plan"
-                          ? copy.modePlan
-                          : m === "research"
-                            ? copy.modeResearch
-                            : copy.modeAgent}
+                      {modeName(m)}
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
+              <small aria-label={copy.composerMode}>{modeName(mode)}</small>
+              {heldMode && (
+                <small role="status">{fillCopy(copy.modeHeldNotice, { mode: modeName(heldMode) })}</small>
+              )}
+              {engineModes.some((item) => item.status !== "available") && (
+                <small role="status">
+                  {engineModes
+                    .filter((item) => item.status !== "available")
+                    .map((item) =>
+                      fillCopy(copy.modeUnavailable, {
+                        mode: modeName((["ask", "plan", "agent", "research"] as AgentMode[]).includes(item.id as AgentMode) ? (item.id as AgentMode) : "agent"),
+                        reason: item.reason || item.status,
+                      }),
+                    )
+                    .join(" ")}
+                </small>
+              )}
 
               <h1 aria-live="polite">
                 {(voice.phase ? phaseLabel(copy, voice.phase) : "") || phase || copy.idlePrompt}
@@ -1143,7 +1213,7 @@ export function App() {
                         : copy.modeHelpReview}
                 </small>
                 <span className="grow" />
-                <kbd>Enter · Shift+Enter newline · Ctrl/⌘K · Shift+P</kbd>
+                <kbd>{copy.composerShortcuts}</kbd>
               </div>
             </section>
 
@@ -1151,7 +1221,7 @@ export function App() {
 
             {link && (
               <article>
-                Share this address with an external site?{" "}
+                {copy.shareLinkPrompt}{" "}
                 <p>{decodeURIComponent(link)}</p>
                 <a
                   href={link}
@@ -1159,9 +1229,9 @@ export function App() {
                   rel="noreferrer"
                   onClick={() => preview("")}
                 >
-                  Open in new tab
+                  {copy.openInNewTab}
                 </a>
-                <button onClick={cancel}>Cancel</button>
+                <button onClick={cancel}>{copy.cancel}</button>
               </article>
             )}
 
@@ -1702,10 +1772,10 @@ export function App() {
         onClose={() => setPaletteOpen(false)}
         actions={
           [
-            { id: "mode-ask", label: copy.paletteAskMode, category: copy.paletteCategoryMode, run: () => { setTab("command"); setMode("ask"); } },
-            { id: "mode-plan", label: copy.palettePlanMode, category: copy.paletteCategoryMode, run: () => { setTab("command"); setMode("plan"); } },
-            { id: "mode-agent", label: copy.paletteAgentMode, category: copy.paletteCategoryMode, run: () => { setTab("command"); setMode("agent"); } },
-            { id: "mode-research", label: copy.paletteResearchMode, category: copy.paletteCategoryMode, run: () => { setTab("command"); setMode("research"); } },
+            { id: "mode-ask", label: copy.paletteAskMode, category: copy.paletteCategoryMode, disabled: !!modeReason("ask"), disabledReason: modeReason("ask") || copy.paletteUnavailable, run: () => { setTab("command"); chooseMode("ask"); } },
+            { id: "mode-plan", label: copy.palettePlanMode, category: copy.paletteCategoryMode, disabled: !!modeReason("plan"), disabledReason: modeReason("plan") || copy.paletteUnavailable, run: () => { setTab("command"); chooseMode("plan"); } },
+            { id: "mode-agent", label: copy.paletteAgentMode, category: copy.paletteCategoryMode, disabled: !!modeReason("agent"), disabledReason: modeReason("agent") || copy.paletteUnavailable, run: () => { setTab("command"); chooseMode("agent"); } },
+            { id: "mode-research", label: copy.paletteResearchMode, category: copy.paletteCategoryMode, disabled: !!modeReason("research"), disabledReason: modeReason("research") || copy.paletteUnavailable, run: () => { setTab("command"); chooseMode("research"); } },
             { id: "nav-command", label: copy.paletteGoAssistant, category: copy.paletteCategoryTab, shortcut: "Ctrl+K", run: () => navigate("command") },
             { id: "nav-live", label: copy.paletteGoInspector, category: copy.paletteCategoryTab, run: () => navigate("live") },
             { id: "nav-audit", label: copy.paletteGoActivity, category: copy.paletteCategoryTab, run: () => navigate("audit") },
@@ -1726,7 +1796,7 @@ export function App() {
           state={orbState}
           level={voice.level}
           mode={mode}
-          onModeChange={setMode}
+          onModeChange={chooseMode}
           draft={input}
           onDraftChange={(v) => {
             voice.stop();

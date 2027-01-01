@@ -193,7 +193,7 @@ export interface ReminderItem {
 }
 
 export interface CapabilityTable {
-  modes: Array<{ id: string; label: string; status: string; side_effects: string }>;
+  modes: Array<{ id: string; label: string; status: string; side_effects: string; reason?: string | null }>;
   tools: Array<{
     id: string;
     label: string;
