@@ -132,6 +132,7 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(!navigator.onLine);
   const [message, notice] = useState("");
+  const [staleApprovals, setStaleApprovals] = useState<Record<string, string>>({});
   const [phase, status] = useState("");
   const [query, search] = useState("");
   const [metric, measure] = useState("");
@@ -1571,6 +1572,7 @@ export function App() {
                   task={t}
                   isLatest={t === tasks[0]}
                   busy={busy}
+                  approvalStale={staleApprovals[t.task_id] === `${t.plan_version ?? ""}:${t.approval_digest ?? ""}`}
                   locale={settings.displayLocale}
                   onSpeak={voice.speak}
                   onEditDraft={(txt) => {
@@ -1589,7 +1591,11 @@ export function App() {
                     notice(copy.freshTopicNotice);
                     field.current?.focus();
                   }}
-                  onApprove={(task) =>
+                  onApprove={(task) => {
+                    if (staleApprovals[task.task_id] === `${task.plan_version ?? ""}:${task.approval_digest ?? ""}`) {
+                      notice(copy.taskApprovalInvalidated);
+                      return;
+                    }
                     change(
                       () =>
                         vayuApi.confirmTask(task.task_id, true, {
@@ -1598,8 +1604,8 @@ export function App() {
                           approval_digest: task.approval_digest,
                         }),
                       true,
-                    )
-                  }
+                    );
+                  }}
                   onDecline={(task) =>
                     change(
                       () =>
@@ -1610,9 +1616,14 @@ export function App() {
                     )
                   }
                   onExecutePlan={(tid) => change(() => vayuApi.executePlan(tid))}
-                  onEditStepRecipient={(tid, recipient) =>
-                    change(() => vayuApi.editTaskPlan(tid, { recipient }))
-                  }
+                  onEditStepRecipient={(tid, recipient) => {
+                    const current = tasks.find((item) => item.task_id === tid);
+                    setStaleApprovals((old) => ({
+                      ...old,
+                      [tid]: `${current?.plan_version ?? ""}:${current?.approval_digest ?? ""}`,
+                    }));
+                    change(() => vayuApi.editTaskPlan(tid, { recipient }));
+                  }}
                   onCancelTask={(tid) => change(() => vayuApi.cancelTask(tid), true)}
                   onStopTask={(tid) => stopTask(tid)}
                   onVerifyTask={(tid) => change(() => vayuApi.verifyTask(tid))}

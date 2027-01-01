@@ -25,6 +25,7 @@ interface Props {
   task: TaskSession;
   isLatest: boolean;
   busy: boolean;
+  approvalStale?: boolean;
   locale: DisplayLocale;
   onSpeak: (text: string) => void;
   onEditDraft: (text: string) => void;
@@ -62,6 +63,7 @@ export function TaskCard({
   task,
   isLatest,
   busy,
+  approvalStale = false,
   locale,
   onSpeak,
   onEditDraft,
@@ -208,6 +210,7 @@ export function TaskCard({
           {task.note && <p role="status">{task.note}</p>}
           {approvalExpired && <p role="status">{copy.taskApprovalExpired}</p>}
           {!approvalExpired && !approvalBound && <p role="status">{copy.taskApprovalUnbound}</p>}
+          {approvalStale && <p role="status">{copy.taskApprovalInvalidated}</p>}
           {openChoice && (
             <div className="row" role="group" aria-label={task.summary}>
               {openChoice.choices.map((choice) => (
@@ -286,7 +289,7 @@ export function TaskCard({
             ) : openChoice ? null : (
               <button
                 type="button"
-                disabled={busy || hasAmbiguous || approvalExpired || !approvalBound}
+                disabled={busy || hasAmbiguous || approvalExpired || !approvalBound || approvalStale}
                 className="primary"
                 onClick={() => onApprove(task)}
               >

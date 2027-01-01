@@ -114,6 +114,12 @@ function fakeEngine(state) {
     else if (["/reminders", "/audit"].includes(path)) body = [];
     else if (path === "/session/me") body = { account_id: state.account, role: "owner", scopes: [] };
     else if (path.endsWith("/cancel")) body = task(path.split("/")[2], "cancelled");
+    else if (method === "PATCH" && /^\/tasks\/.+\/plan$/.test(path)) {
+      state.sent.push(["plan", request.postData() ? request.postDataJSON() : {}]);
+      body = state.next();
+      const others = (state.tasks[state.account] ?? []).filter((t) => t.task_id !== body.task_id);
+      state.tasks[state.account] = [body, ...others];
+    }
     else if (/^\/tasks\/.+\/(plan|undo|confirm|execute|verify)$/.test(path)) {
       state.sent.push([path.split("/")[3], request.postData() ? request.postDataJSON() : {}]);
       body = state.next();
@@ -1754,6 +1760,46 @@ const cases = {
     assert.equal(await loose.page.getByRole("button", { name: "Approve plan", exact: true }).isDisabled(), true);
     assert.equal(loose.state.sent.some((item) => item[0] === "confirm"), false);
     await loose.context.close();
+  },
+
+  async "a recipient edit invalidates the previous approval"() {
+    const waiting = review("edit-1", 5);
+    waiting.normalized_input = "send the note";
+    waiting.plan_version = 1;
+    waiting.steps = [{
+      step_id: "s1",
+      proposal: {
+        action_type: "send_message",
+        target_app: "Mail",
+        summary: "Send the note",
+        recipient: "Sam",
+        parameters: { body: "Meet at 3" },
+      },
+      decision: { verdict: "require_confirmation", risk_level: "high", reason: "This leaves the device.", rule_id: "r1" },
+      status: "pending",
+    }];
+    const t = await open({ a: [waiting] });
+    await t.signIn("a");
+    await t.page.getByText("Recipient: Sam", { exact: false }).waitFor();
+    await t.page.getByRole("button", { name: "Edit target", exact: true }).click();
+    await t.page.getByLabel("Updated recipient", { exact: true }).fill("Alex");
+    const updated = review("edit-1", 5);
+    updated.normalized_input = "send the note";
+    updated.plan_version = 1;
+    updated.approval_digest = "d";
+    updated.steps = [{
+      ...waiting.steps[0],
+      proposal: { ...waiting.steps[0].proposal, recipient: "Alex" },
+    }];
+    t.state.next = () => updated;
+    t.state.tasks.a = [updated];
+    await t.page.getByRole("button", { name: "Update & re-verify", exact: true }).click();
+    await t.page.getByText("The previous approval no longer applies. Review the updated request.", { exact: true }).waitFor();
+    await t.page.getByText("Recipient: Alex", { exact: false }).waitFor();
+    assert.equal(t.state.sent.at(-1)[0], "plan");
+    assert.equal(t.state.sent.at(-1)[1].recipient, "Alex");
+    assert.equal(t.state.sent.some((item) => item[0] === "confirm"), false);
+    await t.context.close();
   },
 
   async "a planned step without a decision stays visible"() {

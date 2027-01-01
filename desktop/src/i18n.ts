@@ -354,6 +354,7 @@ export interface Copy {
   taskEvidence: string;
   taskApprovalExpired: string;
   taskApprovalUnbound: string;
+  taskApprovalInvalidated: string;
   orbStateIdle: string;
   orbStateTranscribing: string;
   orbStateThinking: string;
@@ -968,6 +969,7 @@ const en: Copy = {
   taskEvidence: "Evidence {id}",
   taskApprovalExpired: "This approval expired. Ask again before approving.",
   taskApprovalUnbound: "This approval is missing its binding. Ask again before approving.",
+  taskApprovalInvalidated: "The previous approval no longer applies. Review the updated request.",
   orbStateIdle: "Idle",
   orbStateTranscribing: "Transcribing",
   orbStateThinking: "Thinking",
@@ -1584,6 +1586,7 @@ const enXA: Copy = {
   taskEvidence: "[Èvîdèncè {id}]",
   taskApprovalExpired: "[Thîs àpprövàl èxpîrèd. Àsk àgàîn bèförè àpprövîng.]",
   taskApprovalUnbound: "[Thîs àpprövàl îs mîssîng îts bîndîng. Àsk àgàîn bèförè àpprövîng.]",
+  taskApprovalInvalidated: "[Thè prèvîöüs àpprövàl nö löngèr àpplîès. Rèvîèw thè üpdàtèd rèqüèst.]",
   orbStateIdle: "[Îdlè]",
   orbStateTranscribing: "[Trànscrîbîng]",
   orbStateThinking: "[Thînkîng]",
@@ -2196,6 +2199,7 @@ const arXA: Copy = {
   taskEvidence: "الدليل {id}",
   taskApprovalExpired: "انتهت صلاحية هذا الاعتماد. اسأل مرة أخرى قبل الاعتماد.",
   taskApprovalUnbound: "هذا الاعتماد بلا ربط. اسأل مرة أخرى قبل الاعتماد.",
+  taskApprovalInvalidated: "لم يعد الاعتماد السابق ساريًا. راجع الطلب المحدّث.",
   orbStateIdle: "خامل",
   orbStateTranscribing: "جارٍ التفريغ",
   orbStateThinking: "يفكر",
