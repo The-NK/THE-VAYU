@@ -31,7 +31,7 @@ import { OnboardingCard } from "./components/OnboardingCard";
 import { ResearchPanel } from "./components/ResearchPanel";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
-import { LOCALES, navLabel, phaseLabel } from "./i18n";
+import { LOCALES, fillCopy, navLabel, phaseLabel } from "./i18n";
 import { native, pc, useNativeOrb, usePcControl } from "./native";
 import { acknowledged, answered, focusOf, listed, NO_WORK, sendsOnEnter, type Work } from "./session";
 import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from "./settings";
@@ -815,8 +815,8 @@ export function App() {
         <section className="hero">
           {landscape}
           {brand}
-          <h1>Restoring this PC session</h1>
-          <p role="status">Checking the saved session. The pairing key is not stored.</p>
+          <h1>{copy.restoringSessionTitle}</h1>
+          <p role="status">{copy.restoringSessionHelp}</p>
         </section>
       </main>
     );
@@ -1434,25 +1434,24 @@ export function App() {
                   alignItems: "center",
                 }}
               >
-                <h1 className="page-title" style={{ margin: 0, fontSize: 18 }}>Encrypted Memory</h1>
+                <h1 className="page-title" style={{ margin: 0, fontSize: 18 }}>{copy.encryptedMemoryTitle}</h1>
                 <button
                   className="vayu-btn danger"
                   onClick={async () => {
-                    if (
-                      confirm(
-                        "Delete preferences, projects, contacts, patterns and routines?",
-                      )
-                    )
+                    if (confirm(copy.wipeMemoryConfirm))
                       change(vayuApi.wipeMemory);
                   }}
                 >
-                  Wipe Memory
+                  {copy.wipeMemoryAction}
                 </button>
               </div>
               <p className="vayu-muted">
-                Preferences: {memory.preferences.length} · Contacts:{" "}
-                {memory.contacts.length} · Projects: {memory.projects.length}
-                {memory.memory_enabled === false ? " · Collection paused" : ""}
+                {fillCopy(copy.memoryCounts, {
+                  preferences: memory.preferences.length,
+                  contacts: memory.contacts.length,
+                  projects: memory.projects.length,
+                })}
+                {memory.memory_enabled === false ? copy.collectionPaused : ""}
               </p>
               <form
                 onSubmit={(e) => {
@@ -1469,18 +1468,18 @@ export function App() {
                 <input
                   required
                   aria-label={copy.preferenceName}
-                  placeholder="Name"
+                  placeholder={copy.fieldName}
                   value={pref}
                   onChange={(e) => key(e.target.value)}
                 />
                 <input
                   required
                   aria-label={copy.preferenceValue}
-                  placeholder="Value"
+                  placeholder={copy.fieldValue}
                   value={value}
                   onChange={(e) => edit(e.target.value)}
                 />
-                <button className="primary">Save</button>
+                <button className="primary">{copy.save}</button>
               </form>
               {memory.preferences.map((p) => (
                 <p key={p.key}>
@@ -1491,7 +1490,7 @@ export function App() {
                       edit(p.value);
                     }}
                   >
-                    Edit
+                    {copy.edit}
                   </button>
                   <button
                     onClick={() =>
@@ -1499,7 +1498,7 @@ export function App() {
                       change(() => vayuApi.forget("preferences", p.key))
                     }
                   >
-                    Delete
+                    {copy.delete}
                   </button>
                 </p>
               ))}
@@ -1512,7 +1511,7 @@ export function App() {
                       change(() => vayuApi.forget("projects", p.name))
                     }
                   >
-                    Delete
+                    {copy.delete}
                   </button>
                 </p>
               ))}
@@ -1529,16 +1528,16 @@ export function App() {
                       change(() => vayuApi.forget("contacts", c.contact_id))
                     }
                   >
-                    Delete
+                    {copy.delete}
                   </button>
                 </div>
               ))}
             </section>
 
             <section className="vayu-card">
-              <h2 style={{ marginTop: 0, fontSize: 16 }}>Routines</h2>
+              <h2 style={{ marginTop: 0, fontSize: 16 }}>{copy.routinesTitle}</h2>
               {routines.length === 0 ? (
-                <p className="vayu-muted">No routines configured yet.</p>
+                <p className="vayu-muted">{copy.noRoutines}</p>
               ) : (
                 routines.map((r) => (
                   <div
@@ -1567,7 +1566,7 @@ export function App() {
                         );
                       }}
                     >
-                      {r.status === "active" ? "Pause" : "Resume"}
+                      {r.status === "active" ? copy.pause : copy.resume}
                     </button>
                   </div>
                 ))
@@ -1578,9 +1577,9 @@ export function App() {
 
         {tab === "security" && (
           <section className="vayu-card">
-            <h1 className="page-title" style={{ marginTop: 0 }}>Security & Granular Permissions</h1>
+            <h1 className="page-title" style={{ marginTop: 0 }}>{copy.securityPermissionsTitle}</h1>
             <p className="vayu-muted">
-              Hard-blocked categories:{" "}
+              {copy.hardBlockedCategories}{" "}
               {security?.hard_blocks_enforced.join(", ")}
             </p>
             <div
@@ -1613,14 +1612,14 @@ export function App() {
                     <div>
                       <strong>
                         {perm.permission_id === "browser.research"
-                          ? "Browser links"
+                          ? copy.browserLinks
                           : perm.title}
                       </strong>
                       <div className="vayu-muted">
                         {perm.permission_id === "browser.research"
-                          ? "Review search, Maps, Calendar or YouTube links before opening."
+                          ? copy.browserLinksHelp
                           : perm.permission_id === "calendar.events"
-                            ? "Durable Vayu calendar & reminders (encrypted checkpoints)."
+                            ? copy.calendarEventsHelp
                             : perm.description}
                       </div>
                     </div>
@@ -1635,7 +1634,7 @@ export function App() {
                         );
                       }}
                     >
-                      {perm.granted ? "Granted" : "Revoked"}
+                      {perm.granted ? copy.granted : copy.revoked}
                     </button>
                   </div>
                 ))}
@@ -1645,6 +1644,7 @@ export function App() {
 
         {tab === "security" && native && pcControl.status && (
           <PcControlCard
+            copy={copy}
             status={pcControl.status}
             granted={granted("desktop.control")}
             onStatus={pcControl.setStatus}

@@ -415,6 +415,48 @@ export interface Copy {
   earlierRequestWaiting: string;
   primaryNavigation: string;
   voiceAssistantLabel: string;
+  restoringSessionTitle: string;
+  restoringSessionHelp: string;
+  encryptedMemoryTitle: string;
+  wipeMemoryAction: string;
+  memoryCounts: string;
+  collectionPaused: string;
+  fieldName: string;
+  fieldValue: string;
+  save: string;
+  edit: string;
+  delete: string;
+  routinesTitle: string;
+  noRoutines: string;
+  securityPermissionsTitle: string;
+  hardBlockedCategories: string;
+  browserLinks: string;
+  browserLinksHelp: string;
+  calendarEventsHelp: string;
+  revoked: string;
+  controlThisPc: string;
+  pcControlHelp: string;
+  pcOn: string;
+  pcOff: string;
+  turnOn: string;
+  turnOff: string;
+  grantPcControlAbove: string;
+  openFloatingControl: string;
+  stopAndTurnOff: string;
+  allowedApps: string;
+  allowedAppsHelp: string;
+  findAnApp: string;
+  readingInstalledApps: string;
+  pcRefusedChange: string;
+  pairingQr: string;
+  phonesCantReach: string;
+  pairAPhone: string;
+  phoneStepNetwork: string;
+  phoneStepScan: string;
+  phoneStepCode: string;
+  pairingLinkCopied: string;
+  couldntCopyLink: string;
+  copyLink: string;
 }
 
 const en: Copy = {
@@ -841,6 +883,48 @@ const en: Copy = {
   earlierRequestWaiting: "An earlier request is waiting. Open Vayu to review it.",
   primaryNavigation: "Primary navigation",
   voiceAssistantLabel: "VOICE ASSISTANT",
+  restoringSessionTitle: "Restoring this PC session",
+  restoringSessionHelp: "Checking the saved session. The pairing key is not stored.",
+  encryptedMemoryTitle: "Encrypted Memory",
+  wipeMemoryAction: "Wipe Memory",
+  memoryCounts: "Preferences: {preferences} · Contacts: {contacts} · Projects: {projects}",
+  collectionPaused: " · Collection paused",
+  fieldName: "Name",
+  fieldValue: "Value",
+  save: "Save",
+  edit: "Edit",
+  delete: "Delete",
+  routinesTitle: "Routines",
+  noRoutines: "No routines configured yet.",
+  securityPermissionsTitle: "Security & Granular Permissions",
+  hardBlockedCategories: "Hard-blocked categories:",
+  browserLinks: "Browser links",
+  browserLinksHelp: "Review search, Maps, Calendar or YouTube links before opening.",
+  calendarEventsHelp: "Durable Vayu calendar & reminders (encrypted checkpoints).",
+  revoked: "Revoked",
+  controlThisPc: "Control this PC",
+  pcControlHelp: "While this is on, approved commands from your paired devices run here. It turns off when Vayu closes. Press {stopKey} to stop at any time, or Escape while an action runs.",
+  pcOn: "On",
+  pcOff: "Off",
+  turnOn: "Turn on",
+  turnOff: "Turn off",
+  grantPcControlAbove: "Grant PC control above before turning this on.",
+  openFloatingControl: "Open the floating control",
+  stopAndTurnOff: "Stop and turn off",
+  allowedApps: "Allowed apps",
+  allowedAppsHelp: "Vayu can only open and control the apps you allow here.",
+  findAnApp: "Find an app",
+  readingInstalledApps: "Reading installed apps…",
+  pcRefusedChange: "This PC refused the change.",
+  pairingQr: "Pairing QR code for your phone",
+  phonesCantReach: "Phones can’t reach this engine yet. Restart it with the --lan option to pair one.",
+  pairAPhone: "Pair a phone",
+  phoneStepNetwork: "Connect the phone to the same network as this PC.",
+  phoneStepScan: "Scan the QR code, or paste the copied link into Vayu on the phone.",
+  phoneStepCode: "Check that the phone shows {address}, then enter the one-time code.",
+  pairingLinkCopied: "Pairing link copied.",
+  couldntCopyLink: "Couldn’t copy the link.",
+  copyLink: "Copy link",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -1269,6 +1353,48 @@ const enXA: Copy = {
   earlierRequestWaiting: "[Àn èàrlîèr rèqüèst îs wàîtîng. Öpèn Vàÿü tö rèvîèw ìt.]",
   primaryNavigation: "[Prîmàrý nàvîgàtîön]",
   voiceAssistantLabel: "[VÖÎCÈ ÀSSÎSTÀNT]",
+  restoringSessionTitle: "[Rèstörîng thîs PC sèssîön]",
+  restoringSessionHelp: "[Chèckîng thè sàvèd sèssîön. Thè pàîrîng kèý îs nöt störèd.]",
+  encryptedMemoryTitle: "[Èncrýptèd Mèmörý]",
+  wipeMemoryAction: "[Wîpè Mèmörý]",
+  memoryCounts: "[Prèfèrèncès: {preferences} · Cöntàcts: {contacts} · Pröjècts: {projects}]",
+  collectionPaused: "[ · Cöllèctîön pàüsèd]",
+  fieldName: "[Nàme]",
+  fieldValue: "[Vàlüè]",
+  save: "[Sàvè]",
+  edit: "[Èdît]",
+  delete: "[Dèlètè]",
+  routinesTitle: "[Röütînès]",
+  noRoutines: "[Nö röütînès cönfîgürèd ýèt.]",
+  securityPermissionsTitle: "[Sècürîtý & Grànülàr Pèrmîssîöns]",
+  hardBlockedCategories: "[Hàrd-blöckèd càtègörîès:]",
+  browserLinks: "Browser links",
+  browserLinksHelp: "[Rèvîèw sèàrch, Màps, Càlèndàr ör ÝöüTübè lînks bèförè öpènîng.]",
+  calendarEventsHelp: "[Düràblè Vàÿü càlèndàr & rèmîndèrs (èncrýptèd chèckpöînts).]",
+  revoked: "[Rèvökèd]",
+  controlThisPc: "[Cöntröl thîs PC]",
+  pcControlHelp: "[Whîlè thîs îs ön, àpprövèd cömmànds fröm ýöür pàîrèd dèvîcès rün hèrè. Ît türns öff whèn Vàÿü clösès. Prèss {stopKey} tö stöp àt àný tîmè, ör Èscàpè whîlè àn àctîön rüns.]",
+  pcOn: "[Ön]",
+  pcOff: "[Öff]",
+  turnOn: "[Türn ön]",
+  turnOff: "[Türn öff]",
+  grantPcControlAbove: "[Grànt PC cöntröl àbövè bèförè türnîng thîs ön.]",
+  openFloatingControl: "[Öpèn thè flöàtîng cöntröl]",
+  stopAndTurnOff: "[Stöp ànd türn öff]",
+  allowedApps: "[Àllöwèd àpps]",
+  allowedAppsHelp: "[Vàÿü càn önlý öpèn ànd cöntröl thè àpps ýöü àllöw hèrè.]",
+  findAnApp: "[Fînd àn àpp]",
+  readingInstalledApps: "[Rèàdîng înstàllèd àpps…]",
+  pcRefusedChange: "[Thîs PC rèfüsèd thè chàngè.]",
+  pairingQr: "[Pàîrîng QR cödè för ýöür phönè]",
+  phonesCantReach: "[Phönès càn’ṫ rèàch thîs èngînè ýèt. Rèstàrt ît wîth thè --làn öptîön tö pàîr önè.]",
+  pairAPhone: "[Pàîr à phönè]",
+  phoneStepNetwork: "[Cönnèct thè phönè tö thè sàme nètwörk às thîs PC.]",
+  phoneStepScan: "[Scàn thè QR cödè, ör pàstè thè cöpîèd lînk întö Vàÿü ön thè phönè.]",
+  phoneStepCode: "[Chèck thàt thè phönè shöws {address}, thèn èntèr thè önè-tîmè cödè.]",
+  pairingLinkCopied: "[Pàîrîng lînk cöpîèd.]",
+  couldntCopyLink: "[Cöüldn’t cöpý thè lînk.]",
+  copyLink: "[Cöpý lînk]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -1693,6 +1819,48 @@ const arXA: Copy = {
   earlierRequestWaiting: "طلب سابق بانتظار المراجعة. افتح Vayu لمراجعته.",
   primaryNavigation: "التنقل الرئيسي",
   voiceAssistantLabel: "المساعد الصوتي",
+  restoringSessionTitle: "جارٍ استعادة جلسة هذا الحاسوب",
+  restoringSessionHelp: "جارٍ التحقق من الجلسة المحفوظة. مفتاح الربط غير مخزّن.",
+  encryptedMemoryTitle: "الذاكرة المشفّرة",
+  wipeMemoryAction: "مسح الذاكرة",
+  memoryCounts: "التفضيلات: {preferences} · جهات الاتصال: {contacts} · المشاريع: {projects}",
+  collectionPaused: " · الجمع متوقف",
+  fieldName: "الاسم",
+  fieldValue: "القيمة",
+  save: "حفظ",
+  edit: "تعديل",
+  delete: "حذف",
+  routinesTitle: "الروتينات",
+  noRoutines: "لا توجد روتينات بعد.",
+  securityPermissionsTitle: "الأمان والأذونات التفصيلية",
+  hardBlockedCategories: "الفئات المحظورة قطعاً:",
+  browserLinks: "روابط المتصفح",
+  browserLinksHelp: "راجع روابط البحث والخرائط والتقويم ويوتيوب قبل فتحها.",
+  calendarEventsHelp: "تقويم Vayu والتذكيرات الدائمة (نقاط تحقق مشفّرة).",
+  revoked: "ملغى",
+  controlThisPc: "التحكم بهذا الحاسوب",
+  pcControlHelp: "أثناء التشغيل تعمل هنا الأوامر المعتمدة من أجهزتك المرتبطة. يتوقف عند إغلاق Vayu. اضغط {stopKey} للإيقاف في أي وقت، أو Escape أثناء تنفيذ إجراء.",
+  pcOn: "تشغيل",
+  pcOff: "إيقاف",
+  turnOn: "تشغيل",
+  turnOff: "إيقاف التشغيل",
+  grantPcControlAbove: "امنح التحكم بالحاسوب أعلاه قبل تشغيل هذا.",
+  openFloatingControl: "فتح عنصر التحكم العائم",
+  stopAndTurnOff: "إيقاف وإطفاء",
+  allowedApps: "التطبيقات المسموحة",
+  allowedAppsHelp: "يستطيع Vayu فتح التطبيقات التي تسمح بها هنا والتحكم بها فقط.",
+  findAnApp: "ابحث عن تطبيق",
+  readingInstalledApps: "جارٍ قراءة التطبيقات المثبتة…",
+  pcRefusedChange: "رفض هذا الحاسوب التغيير.",
+  pairingQr: "رمز QR لربط هاتفك",
+  phonesCantReach: "لا تستطيع الهواتف الوصول إلى هذا المحرك بعد. أعد تشغيله بخيار --lan لربط هاتف.",
+  pairAPhone: "اربط هاتفاً",
+  phoneStepNetwork: "وصّل الهاتف بالشبكة نفسها لهذا الحاسوب.",
+  phoneStepScan: "امسح رمز QR أو الصق الرابط المنسوخ في Vayu على الهاتف.",
+  phoneStepCode: "تحقق أن الهاتف يعرض {address} ثم أدخل الرمز لمرة واحدة.",
+  pairingLinkCopied: "نُسخ رابط الربط.",
+  couldntCopyLink: "تعذر نسخ الرابط.",
+  copyLink: "نسخ الرابط",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

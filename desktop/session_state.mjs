@@ -58,6 +58,8 @@ function fakeEngine(state) {
     }
     else if (path === "/permissions")
       body = state.permissions ?? [];
+    else if (path === "/memory")
+      body = { preferences: [], contacts: [], projects: [], routines: [], memory_enabled: true };
     else if (["/reminders", "/audit", "/devices"].includes(path)) body = [];
     else if (path === "/session/me") body = { account_id: state.account, role: "owner", scopes: [] };
     else if (path.endsWith("/cancel")) body = task(path.split("/")[2], "cancelled");
@@ -686,6 +688,24 @@ const cases = {
     await t.page.getByRole("dialog", { name: "[Cömmànd pàlèttè]" }).waitFor();
     await t.page.keyboard.press("Escape");
     await t.until("locale on native orb", (v) => v.displayLocale === "en-XA");
+    await t.context.close();
+  },
+
+  async "display locale changes memory labels and restores English"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Memory", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Encrypted Memory", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Wipe Memory", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByLabel("Display language").selectOption("en-XA");
+    await t.page.getByRole("button", { name: "[Mèmörý stöàrè]", exact: true }).click();
+    await t.page.getByRole("heading", { name: "[Èncrýptèd Mèmörý]", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "[Wîpè Mèmörý]", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+    await t.page.getByLabel("[Dîsplày làngüàgè]").selectOption("en");
+    await t.page.getByRole("button", { name: "Memory", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Encrypted Memory", exact: true }).waitFor();
     await t.context.close();
   },
 

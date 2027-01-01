@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
+import { fillCopy, type Copy } from "../i18n";
 import { pc, type PcApp, type PcStatus } from "../native";
 
 interface Props {
+  copy: Copy;
   status: PcStatus;
   granted: boolean;
   onStatus: (status: PcStatus) => void;
   onNotice: (text: string) => void;
 }
 
-export function PcControlCard({ status, granted, onStatus, onNotice }: Props) {
+export function PcControlCard({ copy, status, granted, onStatus, onNotice }: Props) {
   const [apps, setApps] = useState<PcApp[] | null>(null);
   const [query, setQuery] = useState("");
 
   const attempt = (work: Promise<unknown>) =>
-    void work.catch((e) => onNotice(typeof e === "string" ? e : "This PC refused the change."));
+    void work.catch((e) => onNotice(typeof e === "string" ? e : copy.pcRefusedChange));
 
   useEffect(() => {
     attempt(pc.apps().then(setApps));
@@ -25,13 +27,12 @@ export function PcControlCard({ status, granted, onStatus, onNotice }: Props) {
 
   return (
     <section className="vayu-card">
-      <h2 style={{ marginTop: 0 }}>Control this PC</h2>
+      <h2 style={{ marginTop: 0 }}>{copy.controlThisPc}</h2>
       <p className="vayu-muted">
-        While this is on, approved commands from your paired devices run here. It turns off when
-        Vayu closes. Press {status.stop_key} to stop at any time, or Escape while an action runs.
+        {fillCopy(copy.pcControlHelp, { stopKey: status.stop_key })}
       </p>
       <div className="setting-row">
-        <strong>{status.enabled ? "On" : "Off"}</strong>
+        <strong>{status.enabled ? copy.pcOn : copy.pcOff}</strong>
         <button
           type="button"
           className={`vayu-btn ${status.enabled ? "safe" : ""}`}
@@ -39,15 +40,15 @@ export function PcControlCard({ status, granted, onStatus, onNotice }: Props) {
           disabled={!status.supported || (!granted && !status.enabled)}
           onClick={() => attempt(pc.enable(!status.enabled).then(onStatus))}
         >
-          {status.enabled ? "Turn off" : "Turn on"}
+          {status.enabled ? copy.turnOff : copy.turnOn}
         </button>
       </div>
-      {!granted && <p className="vayu-muted">Grant PC control above before turning this on.</p>}
+      {!granted && <p className="vayu-muted">{copy.grantPcControlAbove}</p>}
 
       {(
         [
-          ["Open the floating control", "open_key", status.open_keys],
-          ["Stop and turn off", "stop_key", status.stop_keys],
+          [copy.openFloatingControl, "open_key", status.open_keys],
+          [copy.stopAndTurnOff, "stop_key", status.stop_keys],
         ] as const
       ).map(([label, field, choices]) => (
         <div className="setting-row" key={field}>
@@ -72,17 +73,17 @@ export function PcControlCard({ status, granted, onStatus, onNotice }: Props) {
         </p>
       ))}
 
-      <h3>Allowed apps</h3>
-      <p className="vayu-muted">Vayu can only open and control the apps you allow here.</p>
+      <h3>{copy.allowedApps}</h3>
+      <p className="vayu-muted">{copy.allowedAppsHelp}</p>
       <input
         type="search"
         className="settings-search"
-        aria-label="Find an app"
-        placeholder="Find an app"
+        aria-label={copy.findAnApp}
+        placeholder={copy.findAnApp}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      {!apps && <p className="vayu-muted">Reading installed apps…</p>}
+      {!apps && <p className="vayu-muted">{copy.readingInstalledApps}</p>}
       <div style={{ maxHeight: 280, overflowY: "auto" }}>
         {shown.map((app) => (
           <label className="setting-row plain" key={app.id}>

@@ -792,7 +792,7 @@ export function SettingsCenter({
                   <code className="mono">{challenge.code}</code>
                   <button type="button" onClick={() => setChallenge(null)}>{copy.hideCode}</button>
                 </p>
-                <PhoneLink onNotice={onNotice} />
+                <PhoneLink copy={copy} onNotice={onNotice} />
               </div>
             )}
             <h3>{copy.pairedDevices}</h3>
