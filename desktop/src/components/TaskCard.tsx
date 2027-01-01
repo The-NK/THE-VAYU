@@ -113,8 +113,26 @@ export function TaskCard({
         <small className="status-label">{taskStatusLabel(copy, task.status)}</small>
       </div>
 
-      <h3>{task.normalized_input}</h3>
-      <p>{task.summary}</p>
+      <section aria-label={copy.taskUserText}>
+        <small>{copy.taskUserText}</small>
+        <h3>{task.normalized_input}</h3>
+      </section>
+      <section aria-label={copy.taskAssistantOutput}>
+        <small>{copy.taskAssistantOutput}</small>
+        <p>{task.summary}</p>
+      </section>
+      {task.steps.length > 0 && (
+        <section aria-label={copy.taskToolResults}>
+          <small>{copy.taskToolResults}</small>
+          <ol>
+            {task.steps.map((s) => (
+              <li key={s.step_id}>
+                <strong>{s.proposal.action_type}</strong> · {s.status} · {s.result_summary || copy.taskNoToolResult}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {task.status === "planned" && (
         <div className="review-box">

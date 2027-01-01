@@ -965,6 +965,29 @@ const cases = {
     await t.context.close();
   },
 
+  async "user text, assistant output, and tool results stay distinct"() {
+    const t = await open({
+      a: [task("trace-1", "completed", {
+        raw_input: "list notes",
+        normalized_input: "list notes",
+        summary: "Two notes are saved.",
+        steps: [{
+          step_id: "s1",
+          proposal: { action_type: "list_notes", summary: "List notes" },
+          decision: { verdict: "allow", risk_level: "low", reason: "Read only.", rule_id: "r1" },
+          status: "succeeded",
+          result_summary: "Found 2 notes.",
+        }],
+      })],
+    });
+    await t.signIn("a");
+    const card = t.page.locator("article.task-card").first();
+    await card.getByLabel("Your request", { exact: true }).getByRole("heading", { name: "list notes" }).waitFor();
+    await card.getByLabel("Assistant result", { exact: true }).getByText("Two notes are saved.", { exact: true }).waitFor();
+    await card.getByLabel("Tool results", { exact: true }).getByText("Found 2 notes.", { exact: false }).waitFor();
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");

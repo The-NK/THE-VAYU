@@ -570,6 +570,10 @@ export interface Copy {
   taskExternalConsequence: string;
   suggestionUnavailable: string;
   suggestionsNeedInventory: string;
+  taskUserText: string;
+  taskAssistantOutput: string;
+  taskToolResults: string;
+  taskNoToolResult: string;
 }
 
 const en: Copy = {
@@ -1151,6 +1155,10 @@ const en: Copy = {
   taskExternalConsequence: "This sends information outside Vayu.",
   suggestionUnavailable: "{name} is unavailable. {reason}",
   suggestionsNeedInventory: "Suggestions wait for the capability inventory.",
+  taskUserText: "Your request",
+  taskAssistantOutput: "Assistant result",
+  taskToolResults: "Tool results",
+  taskNoToolResult: "No tool result yet.",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -1734,6 +1742,10 @@ const enXA: Copy = {
   taskExternalConsequence: "[Thîs sènds înförmàtîön öütsîdè Vàÿü.]",
   suggestionUnavailable: "[{name} îs ünàvàîlàblè. {reason}]",
   suggestionsNeedInventory: "[Süggèstîöns wàît för thè càpàbîlîtý învèntörý.]",
+  taskUserText: "[Ýöür rèqüèst]",
+  taskAssistantOutput: "[Àssîstànt rèsült]",
+  taskToolResults: "[Tööl rèsülts]",
+  taskNoToolResult: "[Nö tööl rèsült ýèt.]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -2313,6 +2325,10 @@ const arXA: Copy = {
   taskExternalConsequence: "هذا يرسل معلومات خارج Vayu.",
   suggestionUnavailable: "{name} غير متاح. {reason}",
   suggestionsNeedInventory: "تنتظر الاقتراحات جرد القدرات.",
+  taskUserText: "طلبك",
+  taskAssistantOutput: "نتيجة المساعد",
+  taskToolResults: "نتائج الأدوات",
+  taskNoToolResult: "لا توجد نتيجة أداة بعد.",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */
