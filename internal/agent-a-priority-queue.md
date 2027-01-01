@@ -23,6 +23,7 @@ Product checkpoint: `6e840c023379886c9dc184569f79e1415be765aa`.
 Product checkpoint: `bc1dc76225b72f7cae43020fd438456fafece11a`.
 Product checkpoint: `c4cd009c46816f761bd17d1289fe9d7e628e11d4`.
 Product checkpoint: `ade8d39db148713c1a78d700208b8676b3971247`.
+Product checkpoint: `a5edc9c02195aac3ac48c5cecf02510e42602539`.
 
 ## Done on this pass
 
@@ -65,13 +66,15 @@ Product checkpoint: `ade8d39db148713c1a78d700208b8676b3971247`.
 | Edit invalidation | R14.04 | IMPLEMENTED_NOT_VERIFIED from session-state. Server invalidation was not observed. |
 | Decision logging | R14.09 | IMPLEMENTED_NOT_VERIFIED from session-state. Stand-in audit row only. |
 | Settings grouping | R15.01, R15.03, R15.06 | IMPLEMENTED_NOT_VERIFIED from session-state. Persistence is browser reload, not a native restart. |
+| Settings scope and apply | R15.02, R15.04, R15.05, R15.07, R15.08 | IMPLEMENTED_NOT_VERIFIED from session-state. Unavailable Calendar came from the stand-in capability payload. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining settings | R15.02, R15.04, R15.05, R15.07 | Grouping, reload persistence, and appearance reset are checked. Setting effects, local versus account scope, unavailable settings, and immediate apply still need a direct check. | Browser session-state |
-| 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
+| 1 | Settings toggles | R15.09 | Preference rows now show state and effect. Every displayed toggle still needs a check against actual behavior. | Browser session-state |
+| 2 | Appearance modes | R16.01, R16.02, R16.03, R16.04, R16.06, R16.08 | Light and Dark already changed the shell. System retention, contrast, motion, density, and per-device appearance still need a direct check. | Browser session-state |
+| 3 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked
 

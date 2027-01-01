@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `ade8d39db148713c1a78d700208b8676b3971247`. The nine settings sections stayed reachable. Default mode and Theme mode survived a browser reload. Reset appearance only returned Theme mode to system and left Default mode on ask. An incomplete provider read no longer blanks AI. Session-state passed 67. R15.01, R15.03, and R15.06 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1293 `NOT_RUN`, 85 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining settings rows and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `a5edc9c02195aac3ac48c5cecf02510e42602539`. Preference settings showed a current control and effect text. Device-local preferences stayed separate from account memory. An unavailable Calendar tool showed its reason. Theme, text scale, and density applied without a reload. An older settings payload kept theme and default mode and reset an invalid text scale to 100. Session-state passed 68. R15.02, R15.04, R15.05, R15.07, and R15.08 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1288 `NOT_RUN`, 90 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: R15.09 toggle behavior, R16 appearance, and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 

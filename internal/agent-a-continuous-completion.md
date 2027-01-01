@@ -150,6 +150,10 @@ Product `c4cd009c46816f761bd17d1289fe9d7e628e11d4` shows the stand-in activity d
 
 Product `ade8d39db148713c1a78d700208b8676b3971247` keeps the nine settings sections reachable, persists Default mode and Theme mode across a browser reload, and confirms an appearance-only reset. An incomplete provider read no longer blanks AI. Session-state passed 67. R15.01, R15.03, and R15.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1293 `NOT_RUN`, 85 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Settings scope and apply
+
+Product `a5edc9c02195aac3ac48c5cecf02510e42602539` shows each preference setting's control and effect, separates device-local preferences from account memory, shows an unavailable Calendar reason, applies theme, text scale, and density immediately, and keeps an older theme and default mode while clamping an invalid text scale. Telemetry help now matches the default opt-out. Session-state passed 68. R15.02, R15.04, R15.05, R15.07, and R15.08 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1288 `NOT_RUN`, 90 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is the remaining settings rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is R15.09 toggle behavior, then R16 appearance. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
