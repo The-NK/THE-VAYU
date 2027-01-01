@@ -954,6 +954,12 @@ A preview of two names that normalize to the same target reported a conflict and
 
 Tested source SHA: b58925642cc6becea9297ba5184ba8c59700a504. Verification: ruff clean; pytest **637 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 01dfcda2f0fefb0dd84bc1c12020e622505997c5c00a9258570fc07611b0a45e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1342, IMPLEMENTED_NOT_VERIFIED 1006, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
+## Repair wave 127
+
+The current Render blueprint names the vayu-engine service singapore and the free plan. Environment values stay unsynced placeholders and automatic deploy stays off. The free blueprint still lacks durable storage and staging still awaits owner approval so the inspection records that blocker. No paid resource was created. Staging and release files omit SRIT and no SRIT credential was changed. The contract check kept 1125 requirements and 280 scenarios. Ledger totals at this review were VERIFIED 26 and BLOCKED 6. AT-150 stays NOT_RUN. AT-161 stays NOT_RUN because staging was not deployed. AT-280 and AT-385 stay NOT_RUN because the final release review is not closed. The six blocked rows stay BLOCKED.
+
+Tested source SHA: b58925642cc6becea9297ba5184ba8c59700a504. Focused checks: render blueprint staging isolation and release configuration tests passed; contract check 1125/1125 and 280/280. The preceding full suite on that source was pytest **637 passed, 1 skipped** digest 01dfcda2f0fefb0dd84bc1c12020e622505997c5c00a9258570fc07611b0a45e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1338, IMPLEMENTED_NOT_VERIFIED 1010, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows from AT-001 and the later open acceptance items. Do not merge, deploy, publish, or modify Agent A's branch.
