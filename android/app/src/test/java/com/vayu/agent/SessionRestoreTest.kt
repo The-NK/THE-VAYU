@@ -1651,4 +1651,61 @@ class SessionRestoreTest {
         assertNull(repository.fetchSecurityStatus())
         assertTrue(securityReads > 1)
     }
+
+    @Test
+    fun failedMemoryWipeKeepsStoredMemoryAndSaysItDidNotFinish() = runBlocking {
+        val memory = """{"preferences":[{"pref_id":"p1","key":"tone","value":"calm"}]}"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/memory" && request.method == "DELETE" -> MockResponse().setResponseCode(500)
+                    path == "/memory" -> MockResponse().setBody(memory)
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (model.uiState.value.memoryItems.none { it.id == "p1" }) delay(20)
+        }
+        model.wipeAllMemory()
+        withTimeout(10_000) {
+            while (model.uiState.value.statusBanner != "Memory wipe did not finish. Stored memory is unchanged.") delay(20)
+        }
+        assertTrue(model.uiState.value.paired)
+        assertEquals("p1", model.uiState.value.memoryItems.single().id)
+    }
+
+    @Test
+    fun failedPermissionToggleKeepsThePreviousGrant() = runBlocking {
+        val micGranted =
+            """[{"permission_id":"voice.microphone","title":"Microphone","description":"Dictate","scope":"device","granted":true}]"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/permissions" -> MockResponse().setBody(micGranted)
+                    path.startsWith("/permissions/") -> MockResponse().setResponseCode(500)
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (model.uiState.value.permissions.none { it.permissionId == "voice.microphone" && it.granted }) delay(20)
+        }
+        model.togglePermission("voice.microphone", false)
+        withTimeout(10_000) {
+            while (model.uiState.value.statusBanner != "The permission change did not finish. Check Safety.") delay(20)
+        }
+        assertTrue(model.uiState.value.paired)
+        assertTrue(model.uiState.value.permissions.single { it.permissionId == "voice.microphone" }.granted)
+    }
 }

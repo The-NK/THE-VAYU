@@ -1100,12 +1100,12 @@ fn build_orb(app: &AppHandle) -> tauri::Result<()> {
         .focused(false)
         .visible(false)
         .build()?;
-    let _ = orb.set_size(tauri::LogicalSize::new(ORB, ORB));
+    let sized = orb.set_size(tauri::LogicalSize::new(ORB, ORB)).is_ok();
     // Even while hidden: an approval can expand it, which remembers where it is.
     let placed = restore_place(app, &orb);
     if lock(&app.state::<Host>().saved).orb_visible {
         if overlay_allowed(control::on_user_desktop()) {
-            if may_show_after_place_restore(placed.is_ok()) {
+            if may_show_after_place_restore(placed.is_ok()) && may_show_after_orb_size(sized) {
                 orb.show()?;
             }
         } else {
@@ -1935,11 +1935,22 @@ mod tests {
         assert!(drag_cancel_keeps_origin_when_move_fails(false));
         assert!(!drag_cancel_keeps_origin_when_move_fails(true));
     }
+
+    #[test]
+    fn a_failed_startup_size_does_not_show_the_orb() {
+        assert!(!may_show_after_orb_size(false));
+        assert!(may_show_after_orb_size(true));
+    }
 }
 
 /// A show that follows a hidden restore waits for that place restore.
 fn may_show_after_place_restore(place_restored: bool) -> bool {
     place_restored
+}
+
+/// A failed startup size does not show the orb.
+fn may_show_after_orb_size(sized: bool) -> bool {
+    sized
 }
 
 /// Overlay restore succeeds only when always-on-top and the window change both succeed.

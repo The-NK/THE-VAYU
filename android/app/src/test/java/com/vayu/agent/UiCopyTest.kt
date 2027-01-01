@@ -50,6 +50,14 @@ class UiCopyTest {
         assertEquals("[$banner · long label]", displayKnown(DisplayLocale.EN_XA, banner))
         assertEquals("انتهت الجلسة. اربط مرة أخرى.", displayKnown(DisplayLocale.AR_XA, banner))
         assertEquals("Engine said this.", displayKnown(DisplayLocale.AR_XA, "Engine said this."))
+        assertEquals(
+            "لم يكتمل مسح الذاكرة. الذاكرة المخزّنة كما هي.",
+            displayKnown(DisplayLocale.AR_XA, "Memory wipe did not finish. Stored memory is unchanged.")
+        )
+        assertEquals(
+            "[The permission change did not finish. Check Safety. · long label]",
+            displayKnown(DisplayLocale.EN_XA, "The permission change did not finish. Check Safety.")
+        )
         val model = CommandViewModel()
         model.setDisplayLocale(DisplayLocale.AR_XA)
         assertEquals(DisplayLocale.AR_XA, com.vayu.agent.ui.DisplayLocaleStore.current)

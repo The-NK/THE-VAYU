@@ -531,7 +531,7 @@ export function SettingsCenter({
             <div className="row setting-actions">
               <button
                 type="button"
-                onClick={() => onSpeakSample("Vayu voice playback check.")}
+                onClick={() => onSpeakSample(copy.playbackSample)}
               >
                 {copy.testPlayback}
               </button>

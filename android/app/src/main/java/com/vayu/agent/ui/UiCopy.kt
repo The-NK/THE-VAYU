@@ -165,6 +165,8 @@ private val knownArabic = mapOf(
     "Action reversed safely." to "عُكس الإجراء بأمان.",
     "Reversal unavailable for this item." to "العكس غير متاح لهذا العنصر.",
     "All stored memory deleted." to "حُذفت كل الذاكرة المخزّنة.",
+    "Memory wipe did not finish. Stored memory is unchanged." to "لم يكتمل مسح الذاكرة. الذاكرة المخزّنة كما هي.",
+    "The permission change did not finish. Check Safety." to "لم يكتمل تغيير الإذن. راجع الأمان.",
     "Enable microphone access in Safety to dictate. You can still type a command." to "فعّل الميكروفون في الأمان للإملاء. يمكنك كتابة الأمر.",
     "Microphone access was denied. Type your command instead." to "رُفض إذن الميكروفون. اكتب أمرك بدلاً من ذلك.",
     "Floating overlay permission granted. You can start or stop the orb anytime." to "مُنح إذن الطبقة العائمة. يمكنك بدء الكرة أو إيقافها في أي وقت.",

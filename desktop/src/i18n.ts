@@ -152,6 +152,7 @@ export interface Copy {
   defaultLocalVoice: string;
   playbackHelp: string;
   testPlayback: string;
+  playbackSample: string;
   resetVoiceSettings: string;
   voicePreferencesReset: string;
   themeHelp: string;
@@ -699,6 +700,7 @@ const en: Copy = {
   defaultLocalVoice: "Default local voice",
   playbackHelp: "Applies to local speech synthesis playback.",
   testPlayback: "Test playback",
+  playbackSample: "Vayu voice playback check.",
   resetVoiceSettings: "Reset voice settings",
   voicePreferencesReset: "Voice preferences reset.",
   themeHelp: "Persists per device. System follows OS changes live.",
@@ -1256,6 +1258,7 @@ const enXA: Copy = {
   defaultLocalVoice: "[Dèfàült löcàl vöîcè]",
   playbackHelp: "[Àpplîès tö löcàl spèèch sýnthèsîs plàybàck.]",
   testPlayback: "[Tèst plàybàck]",
+  playbackSample: "[Vàÿü vöîcè plàybàck chèck.]",
   resetVoiceSettings: "[Rèsèt vöîcè sèttîngs]",
   voicePreferencesReset: "[Vöîcè prèfèrèncès rèsèt.]",
   themeHelp: "[Pèrsîsts pèr dèvîcè. Sýstèm föllöws OS chàngès lîvè.]",
@@ -1814,6 +1817,7 @@ const arXA: Copy = {
   defaultLocalVoice: "صوت محلي افتراضي",
   playbackHelp: "ينطبق على تشغيل تركيب الكلام المحلي.",
   testPlayback: "اختبار التشغيل",
+  playbackSample: "فحص تشغيل صوت Vayu.",
   resetVoiceSettings: "إعادة ضبط إعدادات الصوت",
   voicePreferencesReset: "أُعيد ضبط تفضيلات الصوت.",
   themeHelp: "يُحفظ لكل جهاز. النظام يتبع تغييرات النظام مباشرة.",

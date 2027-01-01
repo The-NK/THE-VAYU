@@ -659,7 +659,12 @@ class CommandViewModel(
                 dropExpiredSession(started)
                 return@launch
             }
-            if (!ok) return@launch
+            if (!ok) {
+                _uiState.value = _uiState.value.copy(
+                    statusBanner = "The permission change did not finish. Check Safety."
+                )
+                return@launch
+            }
             if (permissionId == ClientPermissionPolicy.MICROPHONE && !granted) stopVoice()
             val updated = _uiState.value.permissions.map {
                 if (it.permissionId == permissionId) it.copy(granted = granted) else it
@@ -684,7 +689,12 @@ class CommandViewModel(
                 dropExpiredSession(started)
                 return@launch
             }
-            if (!wiped) return@launch
+            if (!wiped) {
+                _uiState.value = _uiState.value.copy(
+                    statusBanner = "Memory wipe did not finish. Stored memory is unchanged."
+                )
+                return@launch
+            }
             refreshDashboard()
             _uiState.value = _uiState.value.copy(
                 memoryItems = emptyList(),
