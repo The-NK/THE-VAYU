@@ -1425,7 +1425,7 @@ try {
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByLabel("Display language").selectOption("en-XA");
     await page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
-    const pseudo = await page.getByLabel("Speech language").locator("option").allTextContents();
+    const pseudo = await page.getByLabel("[Spèèch làngüàgè]").locator("option").allTextContents();
     assert.ok(pseudo.includes("[Ènglîsh (ÜS)]"));
     assert.equal(pseudo.includes("English (US)"), false);
     await page.getByRole("button", { name: "[Dîctàtè nòw]" }).click();
@@ -1437,7 +1437,7 @@ try {
     await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
     await page.getByLabel("[Dîsplày làngüàgè]").selectOption("ar-XA");
     await page.getByRole("button", { name: "المساعد", exact: true }).click();
-    const arabic = await page.getByLabel("Speech language").locator("option").allTextContents();
+    const arabic = await page.getByLabel("لغة الكلام").locator("option").allTextContents();
     assert.ok(arabic.includes("الإنجليزية (أمريكا)"));
     assert.equal(arabic.includes("English (US)"), false);
     await page.locator("button.mic").click();

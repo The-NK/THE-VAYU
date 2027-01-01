@@ -817,20 +817,20 @@ export function App() {
           >
             <input
               ref={pairKey}
-              aria-label="Pairing key"
+              aria-label={copy.pairingKey}
               type="password"
               name="secret"
               required
               autoComplete="off"
-              placeholder="Pairing key"
+              placeholder={copy.pairingKey}
             />
             <button className="primary" disabled={busy}>
-              {busy ? "Connecting…" : copy.connect}
+              {busy ? copy.connecting : copy.connect}
             </button>
           </form>
           {alert}
           <small>
-            One-hour session · Key never saved by Vayu in this browser
+            {copy.unsavedKeyNote}
           </small>
         </section>
         {toggle}
@@ -1089,7 +1089,7 @@ export function App() {
 
               <div className="row fine">
                 <select
-                  aria-label="Speech language"
+                  aria-label={copy.speechLanguage}
                   disabled={!!voice.phase}
                   value={voice.lang}
                   onChange={(e) => voice.setLang(e.target.value)}
@@ -1676,7 +1676,7 @@ export function App() {
             { id: "nav-security", label: copy.paletteGoPermissions, category: "Tab", run: () => navigate("security") },
             { id: "nav-settings", label: copy.paletteGoSettings, category: "Tab", run: () => navigate("settings") },
             { id: "new-topic", label: "Start new topic", category: "Workspace", run: () => { setTab("command"); setInput(""); preview(""); retry.current = { text: "", id: "" }; notice("Started a fresh topic context."); } },
-            { id: "toggle-orb", label: (native ? pcControl.status?.orb_visible : settings.orbEnabled) ? "Hide floating orb" : "Show floating orb", category: "View", shortcut: "Ctrl+Shift+V", run: toggleOrb },
+            { id: "toggle-orb", label: (native ? pcControl.status?.orb_visible : settings.orbEnabled) ? copy.hideFloatingOrb : copy.showFloatingOrb, category: "View", shortcut: "Ctrl+Shift+V", run: toggleOrb },
             { id: "toggle-theme", label: dark ? "Switch to light theme" : "Switch to dark theme", category: "View", run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
             { id: "native-launch", label: "Open an app on your PC", category: "Native", disabled: !!pcUnavailable, disabledReason: pcUnavailable, run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
           ] as PaletteAction[]

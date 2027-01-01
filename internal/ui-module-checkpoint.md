@@ -3,7 +3,7 @@
 Agent A worker for premium floating UI and accessibility.
 Worktree: `C:\agent\worktrees\a-ui-be14`
 Branch: `cursor/premium-ui-a11y-be14`
-Inspected head: `f8633335d6adf09015b2f9848de827f6ac269992`
+Inspected head: `1bca8c15a74346fe3652fd2bdb55bb1b7dec1372`
 
 ## Already completed (do not redo)
 
@@ -27,36 +27,38 @@ Inspected head: `f8633335d6adf09015b2f9848de827f6ac269992`
 - U4: Default agent mode, Microphone test, Show floating voice orb, Accessibility high contrast, and Accessibility theme mode follow the display catalog
 - U5: Test mic, Testing…, Settings mic meter, Default mode, Accessibility density, Accessibility text scale, and Accessibility reduced motion follow the display catalog
 - U6: Settings sections, Show floating orb, Orb snap edge, Always on top, Telemetry opt-out, Keep drafts on error, Snap edge, and Always on top follow the display catalog
+- U7: remaining SettingsCenter headings and actions follow the display catalog
 
 ## This package
 
-U7: move the remaining SettingsCenter headings and actions that stay English into the display catalog: Opt out of optional telemetry, Keep unsent draft on error, Active provider, Measured latency, Paired devices, Capability inventory, Hide code, Export personal data, Clear session history, and Wipe memory. English labels stay the same.
+U8: move the remaining SettingsCenter help text, option names, and pairing actions into the display catalog, plus App.tsx Pairing key, Connecting…, the unsaved-key note, composer Speech language, and the palette Show floating orb and Hide floating orb labels. English labels stay the same, including Pairing key.
 
 ## Product change
 
-- `desktop/src/i18n.ts` now holds Opt out of optional telemetry, Keep unsent draft on error, Active provider, Measured latency, Paired devices, Capability inventory, Hide code, Export personal data, Clear session history, and Wipe memory.
-- English catalog values stay `Opt out of optional telemetry`, `Keep unsent draft on error`, `Active provider`, `Measured latency`, `Paired devices`, `Capability inventory`, `Hide code`, `Export personal data`, `Clear session history`, and `Wipe memory`.
-- `SettingsCenter` uses those catalog values for the named headings and actions.
-- en-XA and ar-XA catalog text were added. `ar-XA` strings are layout-test catalog text, not verified translations.
-- `pairing_lifecycle.mjs` still clicks `Hide code`. The English name did not change, so that test was left unchanged. `session_state.mjs` and `diamond_e2e.mjs` were left unchanged.
+- `desktop/src/i18n.ts` now holds the remaining SettingsCenter help text, option names, pairing actions, notices, and diagnostics labels, plus Pairing key, Connecting…, the unsaved-key note, Speech language, and Hide floating orb.
+- English catalog values stay the same, including `Pairing key`, `Speech language`, `Connecting…`, `Check connection`, `Create pairing challenge`, `Single-use challenge code`, `Status`, `Secrets exposed`, `Test playback`, `Show floating orb`, and `Hide floating orb`.
+- `SettingsCenter.tsx` and `App.tsx` use those catalog values.
+- `voice_gates.mjs` still queries `Speech language` while the display locale is English. After en-XA it queries `[Spèèch làngüàgè]`. After ar-XA it queries `لغة الكلام`.
+- `session_state.mjs` and `diamond_e2e.mjs` were left unchanged because the English names they query did not change.
+- ar-XA strings are layout-test catalog text, not verified translations.
 - Diamond was not run in this pass.
-- `App.tsx` was not edited.
+- Native orb chrome stays English.
 
 ## Inspection
 
-Inspected head `f8633335d6adf09015b2f9848de827f6ac269992`.
+Inspected head `1bca8c15a74346fe3652fd2bdb55bb1b7dec1372`.
 
-- The named SettingsCenter headings and actions were still hardcoded English.
-- `pairing_lifecycle.mjs` queries `Hide code`. The English name stayed `Hide code`.
+- SettingsCenter help text, option names, and pairing actions were still hardcoded English.
+- App.tsx Pairing key, Connecting…, the unsaved-key note, Speech language, Show floating orb, and Hide floating orb were still hardcoded English.
+- `voice_gates.mjs` queries Speech language after the display locale changes.
 - No genuine keyboard, contrast, motion, scale, or narrow-layout defect was confirmed in this pass, so no layout repair was made.
 - Native orb chrome was not edited. No native-window observation is claimed.
 
 ## Tests
 
 - `npm run typecheck`: passed.
-- First `desktop/session_state.mjs` run with Edge: the first case hit the 5000 ms timeout. The later 21 cases passed. Exit 1.
-- Rerun once: 22 passed. Exit 0. The existing 5000 ms timeout was not raised.
-- Port 5173 was free before both session-state runs.
+- `desktop/session_state.mjs` with Edge: 22 passed. The existing 5000 ms timeout was not raised. The first case did not hit that timeout.
+- Port 5173 was free before session-state.
 - Diamond was not run.
 - Voice gates were not run.
 - `pairing_lifecycle.mjs` stayed unrun because `VAYU_TESTER_KEY` is unset.
@@ -65,13 +67,14 @@ Inspected head `f8633335d6adf09015b2f9848de827f6ac269992`.
 
 Still English, and not moved in this pass:
 
-- Settings help text, option names, pairing and diagnostics body copy, including Create pairing challenge, Single-use challenge code, Revoke, Ready, and Cooldown
-- Other command-palette labels such as Switch to Ask mode, Start new topic, and Show floating orb in `App.tsx`
-- Pairing placeholder, Connecting…, and onboarding copy, including Test microphone
+- Settings search keywords, the spoken sample `Vayu voice playback check.`, and technical latency labels `p50` and `p95`
+- Engine-supplied device names, capability labels, and provider check messages
+- Other command-palette labels such as Switch to Ask mode and Start new topic
+- Pairing restore copy and onboarding copy, including Test microphone
 - Task card actions other than Approve plan
 - Native orb chrome: Speak, Finish, Stop, Collapse, Open Vayu, Mic on
 - In-page orb panel labels and state labels other than the catalogued Listening and Speaking phases
-- Composer Speech language, Preference name, Preference value, Credential label, and Filter commands
+- Preference name, Preference value, Credential label, and Filter commands
 - Voice-owned copy such as Microphone test failed, which stays in `desktop/src/voice.ts`
 
 ## Remaining blockers

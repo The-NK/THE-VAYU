@@ -117,6 +117,113 @@ export interface Copy {
   exportPersonalData: string;
   clearSessionHistory: string;
   wipeMemory: string;
+  pairingKey: string;
+  connecting: string;
+  unsavedKeyNote: string;
+  speechLanguage: string;
+  hideFloatingOrb: string;
+  displayLanguageHelp: string;
+  localeEnglish: string;
+  localeLongStrings: string;
+  localeArabicRtl: string;
+  rtlHelp: string;
+  defaultModeHelp: string;
+  revisitOnboarding: string;
+  resetLocalPreferences: string;
+  resetLocalConfirm: string;
+  localPreferencesReset: string;
+  processingLabel: string;
+  processingEngine: string;
+  processingModelMissing: string;
+  processingVosk: string;
+  processingBrowser: string;
+  micInputHelp: string;
+  systemDefault: string;
+  outputDetected: string;
+  outputUnavailable: string;
+  micTestHelp: string;
+  speechLangHelp: string;
+  muteHelp: string;
+  handsFreeHelp: string;
+  handsFreeConfirm: string;
+  noiseHelp: string;
+  noLocalTts: string;
+  localVoicesAvailable: string;
+  defaultLocalVoice: string;
+  playbackHelp: string;
+  testPlayback: string;
+  resetVoiceSettings: string;
+  voicePreferencesReset: string;
+  themeHelp: string;
+  optionSystem: string;
+  optionLight: string;
+  optionDark: string;
+  densityHelp: string;
+  optionComfortable: string;
+  optionCompact: string;
+  textScaleHelp: string;
+  scale100: string;
+  scale115: string;
+  scale130: string;
+  highContrastHelp: string;
+  reducedMotionHelp: string;
+  appearanceResetNotice: string;
+  floatingHelp: string;
+  snapHelp: string;
+  optionLeft: string;
+  optionRight: string;
+  alwaysOnTopNative: string;
+  alwaysOnTopBrowser: string;
+  resetOrbPosition: string;
+  orbResetLeft: string;
+  orbResetRight: string;
+  aiHelp: string;
+  cooldown: string;
+  ready: string;
+  samplesLabel: string;
+  checkConnection: string;
+  statusPrefix: string;
+  loadingProvider: string;
+  createPairingChallenge: string;
+  challengeFailed: string;
+  accountId: string;
+  singleUseChallenge: string;
+  expiresLabel: string;
+  deviceRevoked: string;
+  deviceActive: string;
+  lastSeen: string;
+  revokeDevice: string;
+  unavailable: string;
+  granted: string;
+  permissionRequired: string;
+  privacyHelp: string;
+  memoryHelp: string;
+  telemetryHelp: string;
+  draftsHelp: string;
+  exportDone: string;
+  exportFailed: string;
+  a11yHelp: string;
+  shortcutFocusComposer: string;
+  shortcutSubmit: string;
+  shortcutEscape: string;
+  shortcutToggleOrb: string;
+  shortcutPalette: string;
+  a11yThemeHelp: string;
+  a11yDensityHelp: string;
+  a11yScaleHelp: string;
+  a11yContrastHelp: string;
+  a11yMotionHelp: string;
+  aboutBody: string;
+  diagVersion: string;
+  diagEnvironment: string;
+  diagRequestId: string;
+  diagCheckpoints: string;
+  diagMemoryEnabled: string;
+  diagTasks: string;
+  diagReminders: string;
+  diagPairedDevices: string;
+  secretsExposed: string;
+  loadingDiagnostics: string;
 }
 
 const en: Copy = {
@@ -236,6 +343,113 @@ const en: Copy = {
   exportPersonalData: "Export personal data",
   clearSessionHistory: "Clear session history",
   wipeMemory: "Wipe memory",
+  pairingKey: "Pairing key",
+  connecting: "Connecting…",
+  unsavedKeyNote: "One-hour session · Key never saved by Vayu in this browser",
+  speechLanguage: "Speech language",
+  hideFloatingOrb: "Hide floating orb",
+  displayLanguageHelp: "Independent of speech language. Pseudo-locales test wrapping & RTL.",
+  localeEnglish: "English (en)",
+  localeLongStrings: "Long strings test (en-XA)",
+  localeArabicRtl: "Arabic RTL test (ar-XA · partial)",
+  rtlHelp: "Mirrors workspace flow for RTL languages.",
+  defaultModeHelp: "Ask (read-only), Plan (proposal), or Agent (gated).",
+  revisitOnboarding: "Revisit onboarding",
+  resetLocalPreferences: "Reset local preferences",
+  resetLocalConfirm: "Reset all device-local preferences? Server memory stays untouched.",
+  localPreferencesReset: "Local preferences reset.",
+  processingLabel: "Processing:",
+  processingEngine: "By your paired Vayu engine. Recordings are not stored or sent to a speech provider.",
+  processingModelMissing: "The speech model for this language is not installed. Type a command.",
+  processingVosk: "Local Vosk WASM when model installed (browser fallback asks consent).",
+  processingBrowser: "Browser speech recognition (explicit consent required if cloud).",
+  micInputHelp: "Switch input cleanly without stale streams.",
+  systemDefault: "System default",
+  outputDetected: "Detected outputs (routing depends on browser support).",
+  outputUnavailable: "Browser does not expose output device switching.",
+  micTestHelp: "Real RMS signal meter from live input.",
+  speechLangHelp: "Independent of display language.",
+  muteHelp: "Prevents listening and spoken output immediately.",
+  handsFreeHelp: "Push-to-talk is default. Hands-free shows a persistent mic indicator when active.",
+  handsFreeConfirm: "Enable optional hands-free mode? Vayu still requires clicking voice to start and shows an active mic indicator.",
+  noiseHelp: "Requested from OS/browser audio driver (no synthetic fake filter).",
+  noLocalTts: "No local TTS voices reported by browser.",
+  localVoicesAvailable: "local voice(s) available",
+  defaultLocalVoice: "Default local voice",
+  playbackHelp: "Applies to local speech synthesis playback.",
+  testPlayback: "Test playback",
+  resetVoiceSettings: "Reset voice settings",
+  voicePreferencesReset: "Voice preferences reset.",
+  themeHelp: "Persists per device. System follows OS changes live.",
+  optionSystem: "System",
+  optionLight: "Light",
+  optionDark: "Dark",
+  densityHelp: "Switch between comfortable and compact spacing.",
+  optionComfortable: "Comfortable",
+  optionCompact: "Compact",
+  textScaleHelp: "Enlarge UI text without clipping actions.",
+  scale100: "100%",
+  scale115: "115%",
+  scale130: "130%",
+  highContrastHelp: "Strengthens borders and foreground contrast ratios.",
+  reducedMotionHelp: "Disables continuous orb rings and transitions.",
+  appearanceResetNotice: "Appearance reset. Privacy, voice, and permissions unchanged.",
+  floatingHelp: "Draggable assistant shortcut sharing the active draft & mode.",
+  snapHelp: "Dock the in-page orb to the left or right edge. Dragging near an edge also snaps.",
+  optionLeft: "Left",
+  optionRight: "Right",
+  alwaysOnTopNative: "Keep the floating control above other windows.",
+  alwaysOnTopBrowser: "Available in the Vayu app for Windows. In a browser it floats inside this page.",
+  resetOrbPosition: "Reset orb position",
+  orbResetLeft: "Orb position reset to the bottom left.",
+  orbResetRight: "Orb position reset to the bottom right.",
+  aiHelp: "Server-side credentials stay on the engine and are never bundled into this client.",
+  cooldown: "Cooldown",
+  ready: "Ready",
+  samplesLabel: "Samples:",
+  checkConnection: "Check connection",
+  statusPrefix: "Status",
+  loadingProvider: "Loading provider status…",
+  createPairingChallenge: "Create pairing challenge",
+  challengeFailed: "Could not create a code. Check the session and retry.",
+  accountId: "Account ID",
+  singleUseChallenge: "Single-use challenge code",
+  expiresLabel: "expires",
+  deviceRevoked: "Revoked",
+  deviceActive: "Active",
+  lastSeen: "Last seen",
+  revokeDevice: "Revoke",
+  unavailable: "Unavailable",
+  granted: "Granted",
+  permissionRequired: "Permission required",
+  privacyHelp: "Only submitted text is sent to your configured engine. Raw audio is never sent to FastAPI. Notes and audit logs stay in your engine’s isolated data directory. Deleting local history does not erase notes, trash, or audit records.",
+  memoryHelp: "When off, Vayu refuses to save new preferences, contacts, or projects.",
+  telemetryHelp: "On by default. Only local redacted diagnostics run.",
+  draftsHelp: "Preserves text in memory if offline or interrupted.",
+  exportDone: "Exported personal data JSON.",
+  exportFailed: "Export failed. Check engine connection.",
+  a11yHelp: "Every orb and task status exposes a text label alongside its icon. Keyboard shortcuts:",
+  shortcutFocusComposer: "Focus command composer",
+  shortcutSubmit: "Submit / insert newline",
+  shortcutEscape: "Stop voice capture or cancel active stream",
+  shortcutToggleOrb: "Toggle floating voice orb",
+  shortcutPalette: "Open command palette",
+  a11yThemeHelp: "Light, dark, or follow the system.",
+  a11yDensityHelp: "Comfortable spacing or a tighter compact layout.",
+  a11yScaleHelp: "Enlarge text on every screen, including settings and the orb.",
+  a11yContrastHelp: "Strengthens text, borders, and control contrast.",
+  a11yMotionHelp: "Suppress decorative motion across all surfaces.",
+  aboutBody: "Vayu v0.4.0 — Private, single-owner voice & action assistant. Development candidate; open release gates documented in docs/verification.md.",
+  diagVersion: "Version",
+  diagEnvironment: "Environment",
+  diagRequestId: "Request ID",
+  diagCheckpoints: "Checkpoints healthy",
+  diagMemoryEnabled: "Memory enabled",
+  diagTasks: "Tasks",
+  diagReminders: "Reminders",
+  diagPairedDevices: "Active paired devices",
+  secretsExposed: "Secrets exposed",
+  loadingDiagnostics: "Loading diagnostics…",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -356,6 +570,113 @@ const enXA: Copy = {
   exportPersonalData: "[Èxpört pèrsönàl dàtà]",
   clearSessionHistory: "[Clèàr sèssîön hîstörý]",
   wipeMemory: "[Wîpè mèmörý]",
+  pairingKey: "[Pàîrîng kèý]",
+  connecting: "[Cònnèctîng sècürèlý…]",
+  unsavedKeyNote: "[Önè-höür sèssîön · Kèý nèvèr sàvèd bý Vàýü în thîs bröwsèr]",
+  speechLanguage: "[Spèèch làngüàgè]",
+  hideFloatingOrb: "[Hîdè flòàtîng örb]",
+  displayLanguageHelp: "[Îndèpèndènt öf spèèch làngüàgè. Psèüdö-löcàlès tèst wràppîng ànd RTL.]",
+  localeEnglish: "[Ènglîsh (èn)]",
+  localeLongStrings: "[Löng strîngs tèst (èn-XA)]",
+  localeArabicRtl: "[Àràbîc RTL tèst (àr-XA · pàrtîàl)]",
+  rtlHelp: "[Mîrrörs wörkspàcè flöw för RTL làngüàgès.]",
+  defaultModeHelp: "[Àsk (rèàd-ònlý), Plàn (pröpösàl), ör Àgènt (gàtèd).]",
+  revisitOnboarding: "[Rèvîsît önböàrdîng]",
+  resetLocalPreferences: "[Rèsèt löcàl prèfèrèncès]",
+  resetLocalConfirm: "[Rèsèt àll dèvîcè-löcàl prèfèrèncès? Sèrvèr mèmörý stàýs üntöüchéd.]",
+  localPreferencesReset: "[Löcàl prèfèrèncès rèsèt.]",
+  processingLabel: "[Pröcèssîng:]",
+  processingEngine: "[Bý ýöür pàîrèd Vàýü èngînè. Rècördîngs àrè nöt störèd ör sènt tö à spèèch prövîdèr.]",
+  processingModelMissing: "[Thè spèèch mödèl för thîs làngüàgè îs nöt înstàllèd. Týpè à cömmànd.]",
+  processingVosk: "[Löcàl Vösk WASM whèn mödèl înstàllèd (bröwsèr fàllbàck àsks cönsènt).]",
+  processingBrowser: "[Bröwsèr spèèch rècögnîtîön (èxplîcît cönsènt rèqüîrèd îf clöüd).]",
+  micInputHelp: "[Swîtch înpüt clèànlý wîthöüt stàlè strèàms.]",
+  systemDefault: "[Sýstèm dèfàült]",
+  outputDetected: "[Dètèctèd oütpüts (röütîng dèpènds ön bröwsèr süppört).]",
+  outputUnavailable: "[Bröwsèr döès nöt èxpösè oütpüt dèvîcè swîtchîng.]",
+  micTestHelp: "[Rèàl RMS sîgnàl mètèr fröm lîvè înpüt.]",
+  speechLangHelp: "[Îndèpèndènt öf dîsplày làngüàgè.]",
+  muteHelp: "[Prèvènts lîstènîng ànd spökèn oütpüt îmmèdîàtèlý.]",
+  handsFreeHelp: "[Püsh-tö-tàlk îs dèfàült. Hànds-frèè shöws à pèrsîstènt mîc îndîcàtör whèn àctîvè.]",
+  handsFreeConfirm: "[Ènàblè öptîönàl hànds-frèè mödè? Vàýü stîll rèqüîrès clîckîng vöîcè tö stàrt ànd shöws àn àctîvè mîc îndîcàtör.]",
+  noiseHelp: "[Rèqüèstèd fröm OS/bröwsèr àüdîö drîvèr (nö sýnthètîc fàkè fîltèr).]",
+  noLocalTts: "[Nö löcàl TTS vöîcès rèpörtèd bý bröwsèr.]",
+  localVoicesAvailable: "[löcàl vöîcè(s) àvàîlàblè]",
+  defaultLocalVoice: "[Dèfàült löcàl vöîcè]",
+  playbackHelp: "[Àpplîès tö löcàl spèèch sýnthèsîs plàybàck.]",
+  testPlayback: "[Tèst plàybàck]",
+  resetVoiceSettings: "[Rèsèt vöîcè sèttîngs]",
+  voicePreferencesReset: "[Vöîcè prèfèrèncès rèsèt.]",
+  themeHelp: "[Pèrsîsts pèr dèvîcè. Sýstèm föllöws OS chàngès lîvè.]",
+  optionSystem: "[Sýstèm]",
+  optionLight: "[Lîght]",
+  optionDark: "[Dàrk]",
+  densityHelp: "[Swîtch bètwèèn cömförtàblè ànd cömpàct spàcîng.]",
+  optionComfortable: "[Cömförtàblè]",
+  optionCompact: "[Cömpàct]",
+  textScaleHelp: "[Ènlàrgè UI tèxt wîthöüt clîppîng àctîöns.]",
+  scale100: "[100%]",
+  scale115: "[115%]",
+  scale130: "[130%]",
+  highContrastHelp: "[Strèngthèns bördèrs ànd förègröünd còntràst ràtîös.]",
+  reducedMotionHelp: "[Dîsàblès cöntînüöüs örb rîngs ànd trànsîtîöns.]",
+  appearanceResetNotice: "[Àppèàràncè rèsèt. Prîvàcý, vöîcè, ànd pèrmîssîöns ünchàngèd.]",
+  floatingHelp: "[Dràggàblè àssîstànt shörtcüt shàrîng thè àctîvè dràft ànd mödè.]",
+  snapHelp: "[Döck thè în-pàgè örb tö thè lèft ör rîght èdgè. Dràggîng nèàr àn èdgè àlsö snàps.]",
+  optionLeft: "[Lèft]",
+  optionRight: "[Rîght]",
+  alwaysOnTopNative: "[Kèèp thè flòàtîng cöntröl àbövè öthèr wîndöws.]",
+  alwaysOnTopBrowser: "[Àvàîlàblè în thè Vàýü àpp för Wîndöws. În à bröwsèr ît flòàts însîdè thîs pàgè.]",
+  resetOrbPosition: "[Rèsèt örb pösîtîön]",
+  orbResetLeft: "[Örb pösîtîön rèsèt tö thè böttöm lèft.]",
+  orbResetRight: "[Örb pösîtîön rèsèt tö thè böttöm rîght.]",
+  aiHelp: "[Sèrvèr-sîdè crèdèntîàls stày ön thè èngînè ànd àrè nèvèr bündlèd întö thîs clîènt.]",
+  cooldown: "[Cööldöwn]",
+  ready: "[Rèàdý]",
+  samplesLabel: "[Sàmplès:]",
+  checkConnection: "[Chèck cönnèctîön]",
+  statusPrefix: "[Stàtüs]",
+  loadingProvider: "[Löàdîng prövîdèr stàtüs…]",
+  createPairingChallenge: "[Crèàtè pàîrîng chàllèngè]",
+  challengeFailed: "[Cöüld nöt crèàtè à cödè. Chèck thè sèssîön ànd rètrý.]",
+  accountId: "[Àccöünt ID]",
+  singleUseChallenge: "[Sînglè-üsè chàllèngè cödè]",
+  expiresLabel: "[èxpîrès]",
+  deviceRevoked: "[Rèvökèd]",
+  deviceActive: "[Àctîvè]",
+  lastSeen: "[Làst sèèn]",
+  revokeDevice: "[Rèvökè]",
+  unavailable: "[Ünàvàîlàblè]",
+  granted: "[Gràntèd]",
+  permissionRequired: "[Pèrmîssîön rèqüîrèd]",
+  privacyHelp: "[Önlý sübmîttèd tèxt îs sènt tö ýöür cönfîgürèd èngînè. Ràw àüdîö îs nèvèr sènt tö FàstÀPI. Nötès ànd àüdît lögs stày în ýöür èngînè’s îsölàtèd dàtà dîrèctörý. Dèlètîng löcàl hîstörý döès nöt èràsè nötès, tràsh, ör àüdît rècörds.]",
+  memoryHelp: "[Whèn öff, Vàýü rèfüsès tö sàvè nèw prèfèrèncès, cöntàcts, ör pröjècts.]",
+  telemetryHelp: "[Ön bý dèfàült. Önlý löcàl rèdàctèd dîàgnöstîcs rün.]",
+  draftsHelp: "[Prèsèrvès tèxt în mèmörý îf öfflînè ör întèrrüptèd.]",
+  exportDone: "[Èxpörtèd pèrsönàl dàtà JSON.]",
+  exportFailed: "[Èxpört fàîlèd. Chèck èngînè cönnèctîön.]",
+  a11yHelp: "[Èvèrý örb ànd tàsk stàtüs èxpösès à tèxt làbèl àlöngsîdè îts îcön. Kèýböàrd shörtcüts:]",
+  shortcutFocusComposer: "[Föcüs cömmànd cömpösèr]",
+  shortcutSubmit: "[Sübmît / însèrt nèwlînè]",
+  shortcutEscape: "[Stöp vöîcè càptürè ör càncèl àctîvè strèàm]",
+  shortcutToggleOrb: "[Töggle flòàtîng vöîcè örb]",
+  shortcutPalette: "[Öpèn cömmànd pàlèttè]",
+  a11yThemeHelp: "[Lîght, dàrk, ör föllöw thè sýstèm.]",
+  a11yDensityHelp: "[Cömförtàblè spàcîng ör à tîghtèr cömpàct làýöüt.]",
+  a11yScaleHelp: "[Ènlàrgè tèxt ön èvèrý scrèèn, înclüdîng sèttîngs ànd thè örb.]",
+  a11yContrastHelp: "[Strèngthèns tèxt, bördèrs, ànd cöntröl còntràst.]",
+  a11yMotionHelp: "[Süpprèss dècöràtîvè mötîön àcröss àll sürfàcès.]",
+  aboutBody: "[Vàýü v0.4.0 — Prîvàtè, sînglè-öwnèr vöîcè ànd àctîön àssîstànt. Dèvèlöpmènt càndîdàtè; öpèn rèlèàsè gàtès döcümèntèd în döcs/vèrîfîcàtîön.md.]",
+  diagVersion: "[Vèrsîön]",
+  diagEnvironment: "[Ènvîrönmènt]",
+  diagRequestId: "[Rèqüèst ID]",
+  diagCheckpoints: "[Chèckpöînts hèàlthý]",
+  diagMemoryEnabled: "[Mèmörý ènàblèd]",
+  diagTasks: "[Tàsks]",
+  diagReminders: "[Rèmîndèrs]",
+  diagPairedDevices: "[Àctîvè pàîrèd dèvîcès]",
+  secretsExposed: "[Sècrèts èxpösèd]",
+  loadingDiagnostics: "[Löàdîng dîàgnöstîcs…]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -476,6 +797,113 @@ const arXA: Copy = {
   exportPersonalData: "تصدير البيانات الشخصية",
   clearSessionHistory: "مسح سجل الجلسة",
   wipeMemory: "مسح الذاكرة",
+  pairingKey: "مفتاح الربط",
+  connecting: "جارٍ الاتصال…",
+  unsavedKeyNote: "جلسة لمدة ساعة · لا يحفظ Vayu المفتاح في هذا المتصفح",
+  speechLanguage: "لغة الكلام",
+  hideFloatingOrb: "إخفاء الكرة العائمة",
+  displayLanguageHelp: "مستقلة عن لغة الكلام. اللغات التجريبية تختبر الالتفاف والاتجاه.",
+  localeEnglish: "الإنجليزية (en)",
+  localeLongStrings: "اختبار النصوص الطويلة (en-XA)",
+  localeArabicRtl: "اختبار العربية من اليمين (ar-XA · جزئي)",
+  rtlHelp: "يعكس تدفق مساحة العمل للغات من اليمين.",
+  defaultModeHelp: "سؤال للقراءة فقط، أو خطة، أو وكيل مقيد.",
+  revisitOnboarding: "إعادة عرض التعريف",
+  resetLocalPreferences: "إعادة ضبط التفضيلات المحلية",
+  resetLocalConfirm: "إعادة ضبط كل تفضيلات الجهاز؟ ذاكرة الخادم تبقى كما هي.",
+  localPreferencesReset: "أُعيد ضبط التفضيلات المحلية.",
+  processingLabel: "المعالجة:",
+  processingEngine: "بواسطة محرك Vayu المقترن. لا تُحفظ التسجيلات ولا تُرسل إلى مزود كلام.",
+  processingModelMissing: "نموذج الكلام لهذه اللغة غير مثبت. اكتب أمراً.",
+  processingVosk: "Vosk المحلي عند تثبيت النموذج (المتصفح يطلب موافقة).",
+  processingBrowser: "تعرف كلام المتصفح (موافقة صريحة مطلوبة إن كان سحابياً).",
+  micInputHelp: "بدّل الدخل دون تدفقات قديمة.",
+  systemDefault: "افتراضي النظام",
+  outputDetected: "مخارج مكتشفة (التوجيه يعتمد على دعم المتصفح).",
+  outputUnavailable: "المتصفح لا يعرض تبديل جهاز الإخراج.",
+  micTestHelp: "مقياس إشارة RMS من الدخل الحي.",
+  speechLangHelp: "مستقلة عن لغة العرض.",
+  muteHelp: "يمنع الاستماع والإخراج المنطوق فوراً.",
+  handsFreeHelp: "الضغط للتحدث هو الافتراضي. اليدان الحرتان تظهران مؤشر ميكروفون مستمر عند التفعيل.",
+  handsFreeConfirm: "تفعيل وضع اليدين الحرتين الاختياري؟ ما زال Vayu يتطلب النقر على الصوت للبدء ويعرض مؤشر ميكروفون نشط.",
+  noiseHelp: "يُطلب من مشغل صوت النظام أو المتصفح (بدون مرشح اصطناعي).",
+  noLocalTts: "المتصفح لم يبلغ عن أصوات نطق محلية.",
+  localVoicesAvailable: "صوت محلي متاح",
+  defaultLocalVoice: "صوت محلي افتراضي",
+  playbackHelp: "ينطبق على تشغيل تركيب الكلام المحلي.",
+  testPlayback: "اختبار التشغيل",
+  resetVoiceSettings: "إعادة ضبط إعدادات الصوت",
+  voicePreferencesReset: "أُعيد ضبط تفضيلات الصوت.",
+  themeHelp: "يُحفظ لكل جهاز. النظام يتبع تغييرات النظام مباشرة.",
+  optionSystem: "النظام",
+  optionLight: "فاتح",
+  optionDark: "داكن",
+  densityHelp: "التبديل بين تباعد مريح ومضغوط.",
+  optionComfortable: "مريح",
+  optionCompact: "مضغوط",
+  textScaleHelp: "تكبير نص الواجهة دون قص الإجراءات.",
+  scale100: "100%",
+  scale115: "115%",
+  scale130: "130%",
+  highContrastHelp: "يقوي الحدود ونسب تباين المقدمة.",
+  reducedMotionHelp: "يعطّل حلقات الكرة المستمرة والانتقالات.",
+  appearanceResetNotice: "أُعيد ضبط المظهر. الخصوصية والصوت والأذونات دون تغيير.",
+  floatingHelp: "اختصار مساعد قابل للسحب يشارك المسودة والوضع النشطين.",
+  snapHelp: "ثبّت الكرة داخل الصفحة إلى الحافة اليسرى أو اليمنى. السحب قرب حافة يثبت أيضاً.",
+  optionLeft: "يسار",
+  optionRight: "يمين",
+  alwaysOnTopNative: "إبقاء عنصر التحكم العائم فوق النوافذ الأخرى.",
+  alwaysOnTopBrowser: "متاح في تطبيق Vayu لويندوز. في المتصفح يطفو داخل هذه الصفحة.",
+  resetOrbPosition: "إعادة موضع الكرة",
+  orbResetLeft: "أُعيد موضع الكرة إلى أسفل اليسار.",
+  orbResetRight: "أُعيد موضع الكرة إلى أسفل اليمين.",
+  aiHelp: "بيانات الاعتماد تبقى على المحرك ولا تُضمَّن في هذا العميل.",
+  cooldown: "تهدئة",
+  ready: "جاهز",
+  samplesLabel: "عينات:",
+  checkConnection: "فحص الاتصال",
+  statusPrefix: "الحالة",
+  loadingProvider: "جارٍ تحميل حالة المزود…",
+  createPairingChallenge: "إنشاء تحدي الربط",
+  challengeFailed: "تعذر إنشاء رمز. تحقق من الجلسة وأعد المحاولة.",
+  accountId: "معرف الحساب",
+  singleUseChallenge: "رمز تحدٍ للاستخدام مرة واحدة",
+  expiresLabel: "ينتهي",
+  deviceRevoked: "ملغى",
+  deviceActive: "نشط",
+  lastSeen: "آخر ظهور",
+  revokeDevice: "إلغاء",
+  unavailable: "غير متاح",
+  granted: "ممنوح",
+  permissionRequired: "إذن مطلوب",
+  privacyHelp: "يُرسل النص المقدم فقط إلى محركك. لا يُرسل الصوت الخام إلى FastAPI. الملاحظات وسجلات التدقيق تبقى في مجلد بيانات محركك المعزول. حذف السجل المحلي لا يمحو الملاحظات أو المهملات أو سجلات التدقيق.",
+  memoryHelp: "عند الإيقاف، يرفض Vayu حفظ تفضيلات أو جهات اتصال أو مشاريع جديدة.",
+  telemetryHelp: "مفعّل افتراضياً. تعمل تشخيصات محلية منقحة فقط.",
+  draftsHelp: "يحفظ النص في الذاكرة إذا انقطع الاتصال أو توقف العمل.",
+  exportDone: "صُدّرت بيانات شخصية بصيغة JSON.",
+  exportFailed: "فشل التصدير. تحقق من اتصال المحرك.",
+  a11yHelp: "كل حالة للكرة والمهمة تعرض تسمية نصية بجانب أيقونتها. اختصارات لوحة المفاتيح:",
+  shortcutFocusComposer: "تركيز مؤلف الأمر",
+  shortcutSubmit: "إرسال / إدراج سطر جديد",
+  shortcutEscape: "إيقاف التقاط الصوت أو إلغاء التدفق النشط",
+  shortcutToggleOrb: "تبديل كرة الصوت العائمة",
+  shortcutPalette: "فتح لوحة الأوامر",
+  a11yThemeHelp: "فاتح أو داكن أو اتباع النظام.",
+  a11yDensityHelp: "تباعد مريح أو تخطيط مضغوط أضيق.",
+  a11yScaleHelp: "تكبير النص في كل الشاشات بما فيها الإعدادات والكرة.",
+  a11yContrastHelp: "يقوي تباين النص والحدود وعناصر التحكم.",
+  a11yMotionHelp: "كتم الحركة الزخرفية في كل الأسطح.",
+  aboutBody: "Vayu v0.4.0 — مساعد صوت وإجراء خاص بمالك واحد. مرشح تطوير؛ بوابات الإصدار المفتوحة موثقة في docs/verification.md.",
+  diagVersion: "الإصدار",
+  diagEnvironment: "البيئة",
+  diagRequestId: "معرف الطلب",
+  diagCheckpoints: "نقاط التحقق سليمة",
+  diagMemoryEnabled: "الذاكرة مفعّلة",
+  diagTasks: "المهام",
+  diagReminders: "التذكيرات",
+  diagPairedDevices: "الأجهزة المقترنة النشطة",
+  secretsExposed: "الأسرار مكشوفة",
+  loadingDiagnostics: "جارٍ تحميل التشخيص…",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */

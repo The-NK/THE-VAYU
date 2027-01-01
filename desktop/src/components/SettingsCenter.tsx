@@ -201,9 +201,9 @@ export function SettingsCenter({
       a.download = "vayu-personal-export.json";
       a.click();
       URL.revokeObjectURL(url);
-      onNotice("Exported personal data JSON.");
+      onNotice(copy.exportDone);
     } catch {
-      onNotice("Export failed. Check engine connection.");
+      onNotice(copy.exportFailed);
     }
   }
 
@@ -268,7 +268,7 @@ export function SettingsCenter({
               <div>
                 <strong>{copy.displayLanguage}</strong>
                 <div className="vayu-muted">
-                  Independent of speech language. Pseudo-locales test wrapping &amp; RTL.
+                  {copy.displayLanguageHelp}
                 </div>
               </div>
               <select
@@ -279,15 +279,15 @@ export function SettingsCenter({
                   onUpdate({ ...settings, displayLocale: loc, rtl: loc === "ar-XA" });
                 }}
               >
-                <option value="en">English (en)</option>
-                <option value="en-XA">Long strings test (en-XA)</option>
-                <option value="ar-XA">Arabic RTL test (ar-XA · partial)</option>
+                <option value="en">{copy.localeEnglish}</option>
+                <option value="en-XA">{copy.localeLongStrings}</option>
+                <option value="ar-XA">{copy.localeArabicRtl}</option>
               </select>
             </div>
             <div className="setting-row">
               <div>
                 <strong>{copy.rtlLayoutVisible}</strong>
-                <div className="vayu-muted">Mirrors workspace flow for RTL languages.</div>
+                <div className="vayu-muted">{copy.rtlHelp}</div>
               </div>
               <input
                 type="checkbox"
@@ -299,33 +299,33 @@ export function SettingsCenter({
             <div className="setting-row">
               <div>
                 <strong>{copy.defaultAgentMode}</strong>
-                <div className="vayu-muted">Ask (read-only), Plan (proposal), or Agent (gated).</div>
+                <div className="vayu-muted">{copy.defaultModeHelp}</div>
               </div>
               <select
                 aria-label={copy.defaultMode}
                 value={settings.defaultMode}
                 onChange={(e) => set("defaultMode", e.target.value as AgentMode)}
               >
-                <option value="ask">Ask</option>
-                <option value="plan">Plan</option>
-                <option value="agent">Agent</option>
-                <option value="research">Research</option>
+                <option value="ask">{copy.modeAsk}</option>
+                <option value="plan">{copy.modePlan}</option>
+                <option value="agent">{copy.modeAgent}</option>
+                <option value="research">{copy.modeResearch}</option>
               </select>
             </div>
             <div className="row setting-actions">
               <button type="button" onClick={onRevisitOnboarding}>
-                Revisit onboarding
+                {copy.revisitOnboarding}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  if (confirm("Reset all device-local preferences? Server memory stays untouched.")) {
+                  if (confirm(copy.resetLocalConfirm)) {
                     onUpdate(defaultSettings());
-                    onNotice("Local preferences reset.");
+                    onNotice(copy.localPreferencesReset);
                   }
                 }}
               >
-                Reset local preferences
+                {copy.resetLocalPreferences}
               </button>
             </div>
           </>
@@ -335,21 +335,21 @@ export function SettingsCenter({
           <>
             <h2>{copy.settingsVoice}</h2>
             <p className="vayu-muted">
-              Processing:{" "}
+              {copy.processingLabel}{" "}
               <strong>
                 {engineLanguages.includes(engineSpeechCode(speechLang))
-                  ? "By your paired Vayu engine. Recordings are not stored or sent to a speech provider."
+                  ? copy.processingEngine
                   : engineLanguages.length > 0
-                    ? "The speech model for this language is not installed. Type a command."
+                    ? copy.processingModelMissing
                     : speechLang === "quick" || speechLang === "en-US"
-                      ? "Local Vosk WASM when model installed (browser fallback asks consent)."
-                      : "Browser speech recognition (explicit consent required if cloud)."}
+                      ? copy.processingVosk
+                      : copy.processingBrowser}
               </strong>
             </p>
             <div className="setting-row">
               <div>
                 <strong>{copy.microphoneInput}</strong>
-                <div className="vayu-muted">Switch input cleanly without stale streams.</div>
+                <div className="vayu-muted">{copy.micInputHelp}</div>
               </div>
               <div className="row">
                 <select
@@ -357,7 +357,7 @@ export function SettingsCenter({
                   value={settings.inputDeviceId}
                   onChange={(e) => set("inputDeviceId", e.target.value)}
                 >
-                  <option value="">System default</option>
+                  <option value="">{copy.systemDefault}</option>
                   {audioInputs.map((d) => (
                     <option key={d.deviceId} value={d.deviceId}>
                       {d.label}
@@ -374,8 +374,8 @@ export function SettingsCenter({
                 <strong>{copy.outputDevice}</strong>
                 <div className="vayu-muted">
                   {audioOutputs.length
-                    ? "Detected outputs (routing depends on browser support)."
-                    : "Browser does not expose output device switching."}
+                    ? copy.outputDetected
+                    : copy.outputUnavailable}
                 </div>
               </div>
               <select
@@ -384,7 +384,7 @@ export function SettingsCenter({
                 value={settings.outputDeviceId}
                 onChange={(e) => set("outputDeviceId", e.target.value)}
               >
-                <option value="">System default</option>
+                <option value="">{copy.systemDefault}</option>
                 {audioOutputs.map((d) => (
                   <option key={d.deviceId} value={d.deviceId}>
                     {d.label}
@@ -395,7 +395,7 @@ export function SettingsCenter({
             <div className="setting-row">
               <div>
                 <strong>{copy.microphoneTest}</strong>
-                <div className="vayu-muted">Real RMS signal meter from live input.</div>
+                <div className="vayu-muted">{copy.micTestHelp}</div>
               </div>
               <div className="row">
                 <button type="button" onClick={onTestMic}>
@@ -420,7 +420,7 @@ export function SettingsCenter({
             <div className="setting-row">
               <div>
                 <strong>{copy.speechRecognitionLanguage}</strong>
-                <div className="vayu-muted">Independent of display language.</div>
+                <div className="vayu-muted">{copy.speechLangHelp}</div>
               </div>
               <select
                 aria-label={copy.voiceLanguageSetting}
@@ -437,7 +437,7 @@ export function SettingsCenter({
             <div className="setting-row">
               <div>
                 <strong>{copy.muteMicrophonePlayback}</strong>
-                <div className="vayu-muted">Prevents listening and spoken output immediately.</div>
+                <div className="vayu-muted">{copy.muteHelp}</div>
               </div>
               <input
                 type="checkbox"
@@ -450,7 +450,7 @@ export function SettingsCenter({
               <div>
                 <strong>{copy.handsFreeMode}</strong>
                 <div className="vayu-muted">
-                  Push-to-talk is default. Hands-free shows a persistent mic indicator when active.
+                  {copy.handsFreeHelp}
                 </div>
               </div>
               <input
@@ -461,7 +461,7 @@ export function SettingsCenter({
                   if (e.target.checked) {
                     if (
                       confirm(
-                        "Enable optional hands-free mode? Vayu still requires clicking voice to start and shows an active mic indicator.",
+                        copy.handsFreeConfirm,
                       )
                     ) {
                       onUpdate({
@@ -480,7 +480,7 @@ export function SettingsCenter({
               <div>
                 <strong>{copy.noiseSuppressionRequest}</strong>
                 <div className="vayu-muted">
-                  Requested from OS/browser audio driver (no synthetic fake filter).
+                  {copy.noiseHelp}
                 </div>
               </div>
               <input
@@ -495,8 +495,8 @@ export function SettingsCenter({
                 <strong>{copy.localTtsVoice}</strong>
                 <div className="vayu-muted">
                   {voices.length
-                    ? `${voices.length} local voice(s) available`
-                    : "No local TTS voices reported by browser."}
+                    ? `${voices.length} ${copy.localVoicesAvailable}`
+                    : copy.noLocalTts}
                 </div>
               </div>
               <select
@@ -505,7 +505,7 @@ export function SettingsCenter({
                 disabled={!voices.length}
                 onChange={(e) => set("voiceUri", e.target.value)}
               >
-                <option value="">Default local voice</option>
+                <option value="">{copy.defaultLocalVoice}</option>
                 {voices.map((v) => (
                   <option key={v.voiceURI} value={v.voiceURI}>
                     {v.name} ({v.lang})
@@ -516,7 +516,7 @@ export function SettingsCenter({
             <div className="setting-row">
               <div>
                 <strong>{copy.playbackSpeed} ({settings.voiceRate.toFixed(2)}×)</strong>
-                <div className="vayu-muted">Applies to local speech synthesis playback.</div>
+                <div className="vayu-muted">{copy.playbackHelp}</div>
               </div>
               <input
                 type="range"
@@ -533,16 +533,16 @@ export function SettingsCenter({
                 type="button"
                 onClick={() => onSpeakSample("Vayu voice playback check.")}
               >
-                Test playback
+                {copy.testPlayback}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   onUpdate(resetVoiceOnly(settings));
-                  onNotice("Voice preferences reset.");
+                  onNotice(copy.voicePreferencesReset);
                 }}
               >
-                Reset voice settings
+                {copy.resetVoiceSettings}
               </button>
             </div>
           </>
@@ -554,51 +554,51 @@ export function SettingsCenter({
             <div className="setting-row">
               <div>
                 <strong>{copy.theme}</strong>
-                <div className="vayu-muted">Persists per device. System follows OS changes live.</div>
+                <div className="vayu-muted">{copy.themeHelp}</div>
               </div>
               <select
                 aria-label={copy.themeMode}
                 value={settings.theme}
                 onChange={(e) => set("theme", e.target.value as ThemeChoice)}
               >
-                <option value="system">System</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
+                <option value="system">{copy.optionSystem}</option>
+                <option value="light">{copy.optionLight}</option>
+                <option value="dark">{copy.optionDark}</option>
               </select>
             </div>
             <div className="setting-row">
               <div>
                 <strong>{copy.layoutDensity}</strong>
-                <div className="vayu-muted">Switch between comfortable and compact spacing.</div>
+                <div className="vayu-muted">{copy.densityHelp}</div>
               </div>
               <select
                 aria-label={copy.density}
                 value={settings.density}
                 onChange={(e) => set("density", e.target.value as DensityChoice)}
               >
-                <option value="comfortable">Comfortable</option>
-                <option value="compact">Compact</option>
+                <option value="comfortable">{copy.optionComfortable}</option>
+                <option value="compact">{copy.optionCompact}</option>
               </select>
             </div>
             <div className="setting-row">
               <div>
                 <strong>{copy.textScale}</strong>
-                <div className="vayu-muted">Enlarge UI text without clipping actions.</div>
+                <div className="vayu-muted">{copy.textScaleHelp}</div>
               </div>
               <select
                 aria-label={copy.textScale}
                 value={String(settings.textScale)}
                 onChange={(e) => set("textScale", Number(e.target.value) as TextScaleChoice)}
               >
-                <option value="100">100%</option>
-                <option value="115">115%</option>
-                <option value="130">130%</option>
+                <option value="100">{copy.scale100}</option>
+                <option value="115">{copy.scale115}</option>
+                <option value="130">{copy.scale130}</option>
               </select>
             </div>
             <div className="setting-row">
               <div>
                 <strong>{copy.highContrast}</strong>
-                <div className="vayu-muted">Strengthens borders and foreground contrast ratios.</div>
+                <div className="vayu-muted">{copy.highContrastHelp}</div>
               </div>
               <input
                 type="checkbox"
@@ -610,7 +610,7 @@ export function SettingsCenter({
             <div className="setting-row">
               <div>
                 <strong>{copy.reducedMotion}</strong>
-                <div className="vayu-muted">Disables continuous orb rings and transitions.</div>
+                <div className="vayu-muted">{copy.reducedMotionHelp}</div>
               </div>
               <input
                 type="checkbox"
@@ -624,7 +624,7 @@ export function SettingsCenter({
                 type="button"
                 onClick={() => {
                   onUpdate(resetAppearanceOnly(settings));
-                  onNotice("Appearance reset. Privacy, voice, and permissions unchanged.");
+                  onNotice(copy.appearanceResetNotice);
                 }}
               >
                 {copy.resetAppearance}
@@ -640,7 +640,7 @@ export function SettingsCenter({
               <div>
                 <strong>{copy.showFloatingVoiceOrb}</strong>
                 <div className="vayu-muted">
-                  Draggable assistant shortcut sharing the active draft &amp; mode.
+                  {copy.floatingHelp}
                 </div>
               </div>
               <input
@@ -656,7 +656,7 @@ export function SettingsCenter({
               <div>
                 <strong>{copy.snapEdge}</strong>
                 <div className="vayu-muted">
-                  Dock the in-page orb to the left or right edge. Dragging near an edge also snaps.
+                  {copy.snapHelp}
                 </div>
               </div>
               <select
@@ -671,8 +671,8 @@ export function SettingsCenter({
                   });
                 }}
               >
-                <option value="left">Left</option>
-                <option value="right">Right</option>
+                <option value="left">{copy.optionLeft}</option>
+                <option value="right">{copy.optionRight}</option>
               </select>
             </div>
             <div className="setting-row">
@@ -680,8 +680,8 @@ export function SettingsCenter({
                 <strong>{copy.alwaysOnTop}</strong>
                 <div className="vayu-muted">
                   {pcStatus
-                    ? "Keep the floating control above other windows."
-                    : "Available in the Vayu app for Windows. In a browser it floats inside this page."}
+                    ? copy.alwaysOnTopNative
+                    : copy.alwaysOnTopBrowser}
                 </div>
               </div>
               <input
@@ -699,15 +699,15 @@ export function SettingsCenter({
                   const done = () =>
                     onNotice(
                       settings.orbSnapEdge === "left"
-                        ? "Orb position reset to the bottom left."
-                        : "Orb position reset to the bottom right.",
+                        ? copy.orbResetLeft
+                        : copy.orbResetRight,
                     );
                   if (pcStatus) return native(pc.orbReset().then(done));
                   set("orbPosition", null);
                   done();
                 }}
               >
-                Reset orb position
+                {copy.resetOrbPosition}
               </button>
             </div>
           </>
@@ -717,7 +717,7 @@ export function SettingsCenter({
           <>
             <h2>{copy.settingsAiHeading}</h2>
             <p className="vayu-muted">
-              Server-side credentials stay on the engine and are never bundled into this client.
+              {copy.aiHelp}
             </p>
             {providers ? (
               <div className="provider-list">
@@ -730,15 +730,15 @@ export function SettingsCenter({
                   </div>
                   <span className="badge">
                     {providers.in_cooldown
-                      ? `Cooldown (${providers.cooldown_remaining_seconds}s)`
-                      : "Ready"}
+                      ? `${copy.cooldown} (${providers.cooldown_remaining_seconds}s)`
+                      : copy.ready}
                   </span>
                 </div>
                 <div className="setting-row">
                   <div>
                     <strong>{copy.measuredLatency}</strong>
                     <div className="vayu-muted">
-                      Samples: {providers.latency.samples} · p50:{" "}
+                      {copy.samplesLabel} {providers.latency.samples} · p50:{" "}
                       {providers.latency.p50_ms ?? "—"} ms · p95:{" "}
                       {providers.latency.p95_ms ?? "—"} ms
                     </div>
@@ -750,18 +750,18 @@ export function SettingsCenter({
                       setCheckResult(res);
                     }}
                   >
-                    Check connection
+                    {copy.checkConnection}
                   </button>
                 </div>
                 {checkResult && (
                   <div className="review-box">
-                    <strong>Status: {checkResult.status}</strong> ({checkResult.latency_ms} ms)
+                    <strong>{copy.statusPrefix}: {checkResult.status}</strong> ({checkResult.latency_ms} ms)
                     <p className="vayu-muted">{checkResult.message}</p>
                   </div>
                 )}
               </div>
             ) : (
-              <p className="vayu-muted">Loading provider status…</p>
+              <p className="vayu-muted">{copy.loadingProvider}</p>
             )}
           </>
         )}
@@ -777,17 +777,17 @@ export function SettingsCenter({
                     setChallenge(await vayuApi.createChallenge(120));
                   } catch {
                     setChallenge(null);
-                    onNotice("Could not create a code. Check the session and retry.");
+                    onNotice(copy.challengeFailed);
                   }
                 }}
               >
-                Create pairing challenge
+                {copy.createPairingChallenge}
               </button>
             </div>
             {challenge && (
               <div className="review-box">
                 <p>
-                  Account ID <code>{challenge.account_id}</code> · Single-use challenge code (expires{" "}
+                  {copy.accountId} <code>{challenge.account_id}</code> · {copy.singleUseChallenge} ({copy.expiresLabel}{" "}
                   {new Date(challenge.expires_at).toLocaleTimeString()}):{" "}
                   <code className="mono">{challenge.code}</code>
                   <button type="button" onClick={() => setChallenge(null)}>{copy.hideCode}</button>
@@ -803,7 +803,7 @@ export function SettingsCenter({
                     {d.device_name} ({d.platform})
                   </strong>
                   <div className="vayu-muted">
-                    {d.revoked ? "Revoked" : "Active"} · Last seen{" "}
+                    {d.revoked ? copy.deviceRevoked : copy.deviceActive} · {copy.lastSeen}{" "}
                     {new Date(d.last_seen).toLocaleTimeString()}
                   </div>
                 </div>
@@ -815,7 +815,7 @@ export function SettingsCenter({
                       setPairedDevices(await vayuApi.listDevices());
                     }}
                   >
-                    Revoke
+                    {copy.revokeDevice}
                   </button>
                 )}
               </div>
@@ -829,10 +829,10 @@ export function SettingsCenter({
                 </div>
                 <span className="badge">
                   {t.status === "unavailable"
-                    ? "Unavailable"
+                    ? copy.unavailable
                     : t.granted
-                      ? "Granted"
-                      : "Permission required"}
+                      ? copy.granted
+                      : copy.permissionRequired}
                 </span>
               </div>
             ))}
@@ -843,15 +843,13 @@ export function SettingsCenter({
           <>
             <h2>{copy.settingsPrivacyHeading}</h2>
             <p className="vayu-muted">
-              Only submitted text is sent to your configured engine. Raw audio is never sent to
-              FastAPI. Notes and audit logs stay in your engine’s isolated data directory. Deleting
-              local history does not erase notes, trash, or audit records.
+              {copy.privacyHelp}
             </p>
             <div className="setting-row">
               <div>
                 <strong>{copy.enableDurableMemory}</strong>
                 <div className="vayu-muted">
-                  When off, Vayu refuses to save new preferences, contacts, or projects.
+                  {copy.memoryHelp}
                 </div>
               </div>
               <input
@@ -864,7 +862,7 @@ export function SettingsCenter({
             <div className="setting-row">
               <div>
                 <strong>{copy.telemetryOptOutVisible}</strong>
-                <div className="vayu-muted">On by default. Only local redacted diagnostics run.</div>
+                <div className="vayu-muted">{copy.telemetryHelp}</div>
               </div>
               <input
                 type="checkbox"
@@ -876,7 +874,7 @@ export function SettingsCenter({
             <div className="setting-row">
               <div>
                 <strong>{copy.keepDraftsVisible}</strong>
-                <div className="vayu-muted">Preserves text in memory if offline or interrupted.</div>
+                <div className="vayu-muted">{copy.draftsHelp}</div>
               </div>
               <input
                 type="checkbox"
@@ -903,73 +901,73 @@ export function SettingsCenter({
           <>
             <h2>{copy.settingsAccessibility}</h2>
             <p className="vayu-muted">
-              Every orb and task status exposes a text label alongside its icon. Keyboard shortcuts:
+              {copy.a11yHelp}
             </p>
             <ul className="shortcut-list">
               <li>
-                <kbd>Ctrl / ⌘ K</kbd> — Focus command composer
+                <kbd>Ctrl / ⌘ K</kbd> — {copy.shortcutFocusComposer}
               </li>
               <li>
-                <kbd>Enter</kbd> / <kbd>Shift + Enter</kbd> — Submit / insert newline
+                <kbd>Enter</kbd> / <kbd>Shift + Enter</kbd> — {copy.shortcutSubmit}
               </li>
               <li>
-                <kbd>Escape</kbd> — Stop voice capture or cancel active stream
+                <kbd>Escape</kbd> — {copy.shortcutEscape}
               </li>
               <li>
-                <kbd>Ctrl / ⌘ Shift V</kbd> — Toggle floating voice orb
+                <kbd>Ctrl / ⌘ Shift V</kbd> — {copy.shortcutToggleOrb}
               </li>
               <li>
-                <kbd>Ctrl / ⌘ Shift P</kbd> — Open command palette
+                <kbd>Ctrl / ⌘ Shift P</kbd> — {copy.shortcutPalette}
               </li>
             </ul>
             <div className="setting-row">
               <div>
                 <strong>{copy.theme}</strong>
-                <div className="vayu-muted">Light, dark, or follow the system.</div>
+                <div className="vayu-muted">{copy.a11yThemeHelp}</div>
               </div>
               <select
                 aria-label={copy.accessibilityThemeMode}
                 value={settings.theme}
                 onChange={(e) => set("theme", e.target.value as ThemeChoice)}
               >
-                <option value="system">System</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
+                <option value="system">{copy.optionSystem}</option>
+                <option value="light">{copy.optionLight}</option>
+                <option value="dark">{copy.optionDark}</option>
               </select>
             </div>
             <div className="setting-row">
               <div>
                 <strong>{copy.layoutDensity}</strong>
-                <div className="vayu-muted">Comfortable spacing or a tighter compact layout.</div>
+                <div className="vayu-muted">{copy.a11yDensityHelp}</div>
               </div>
               <select
                 aria-label={copy.accessibilityDensity}
                 value={settings.density}
                 onChange={(e) => set("density", e.target.value as DensityChoice)}
               >
-                <option value="comfortable">Comfortable</option>
-                <option value="compact">Compact</option>
+                <option value="comfortable">{copy.optionComfortable}</option>
+                <option value="compact">{copy.optionCompact}</option>
               </select>
             </div>
             <div className="setting-row">
               <div>
                 <strong>{copy.textScale}</strong>
-                <div className="vayu-muted">Enlarge text on every screen, including settings and the orb.</div>
+                <div className="vayu-muted">{copy.a11yScaleHelp}</div>
               </div>
               <select
                 aria-label={copy.accessibilityTextScale}
                 value={String(settings.textScale)}
                 onChange={(e) => set("textScale", Number(e.target.value) as TextScaleChoice)}
               >
-                <option value="100">100%</option>
-                <option value="115">115%</option>
-                <option value="130">130%</option>
+                <option value="100">{copy.scale100}</option>
+                <option value="115">{copy.scale115}</option>
+                <option value="130">{copy.scale130}</option>
               </select>
             </div>
             <div className="setting-row">
               <div>
                 <strong>{copy.highContrast}</strong>
-                <div className="vayu-muted">Strengthens text, borders, and control contrast.</div>
+                <div className="vayu-muted">{copy.a11yContrastHelp}</div>
               </div>
               <input
                 type="checkbox"
@@ -981,7 +979,7 @@ export function SettingsCenter({
             <div className="setting-row">
               <div>
                 <strong>{copy.reducedMotion}</strong>
-                <div className="vayu-muted">Suppress decorative motion across all surfaces.</div>
+                <div className="vayu-muted">{copy.a11yMotionHelp}</div>
               </div>
               <input
                 type="checkbox"
@@ -1008,22 +1006,21 @@ export function SettingsCenter({
           <>
             <h2>{copy.settingsAboutHeading}</h2>
             <p className="vayu-muted">
-              Vayu v0.4.0 — Private, single-owner voice &amp; action assistant. Development
-              candidate; open release gates documented in <code>docs/verification.md</code>.
+              {copy.aboutBody}
             </p>
             {diagnostics ? (
               <div className="review-box mono">
-                <div>Version: {diagnostics.version}</div>
-                <div>Environment: {diagnostics.environment}</div>
-                <div>Request ID: {diagnostics.request_id}</div>
-                <div>Checkpoints healthy: {String(diagnostics.checkpoint_ok)}</div>
-                <div>Memory enabled: {String(diagnostics.memory_enabled)}</div>
-                <div>Tasks: {diagnostics.task_count} · Reminders: {diagnostics.reminder_count}</div>
-                <div>Active paired devices: {diagnostics.paired_device_count}</div>
-                <div>Secrets exposed: {String(diagnostics.secrets_exposed)}</div>
+                <div>{copy.diagVersion}: {diagnostics.version}</div>
+                <div>{copy.diagEnvironment}: {diagnostics.environment}</div>
+                <div>{copy.diagRequestId}: {diagnostics.request_id}</div>
+                <div>{copy.diagCheckpoints}: {String(diagnostics.checkpoint_ok)}</div>
+                <div>{copy.diagMemoryEnabled}: {String(diagnostics.memory_enabled)}</div>
+                <div>{copy.diagTasks}: {diagnostics.task_count} · {copy.diagReminders}: {diagnostics.reminder_count}</div>
+                <div>{copy.diagPairedDevices}: {diagnostics.paired_device_count}</div>
+                <div>{copy.secretsExposed}: {String(diagnostics.secrets_exposed)}</div>
               </div>
             ) : (
-              <p className="vayu-muted">Loading diagnostics…</p>
+              <p className="vayu-muted">{copy.loadingDiagnostics}</p>
             )}
           </>
         )}
