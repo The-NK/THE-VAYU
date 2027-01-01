@@ -325,7 +325,7 @@ class CatalogToggleRequest(BaseModel):
 
 class TaskRouteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    text: str = Field(min_length=1, max_length=500)
+    text: str = Field(min_length=1, max_length=80000)
     require_vision: StrictBool = False
     require_tools: StrictBool = False
     critical: StrictBool = False

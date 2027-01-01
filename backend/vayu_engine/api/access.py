@@ -277,6 +277,8 @@ def protect(app, config):
             if request.headers.get("transfer-encoding"):
                 return error(413, "fixed_length_required")
             max_len = 65536 if path.startswith("/owner/") else 16384
+            if path == "/providers/route":
+                max_len = 90000
             if path == RECORDING_PATH:
                 max_len = MAX_RECORDING_BYTES
             length = request.headers.get("content-length", "0")

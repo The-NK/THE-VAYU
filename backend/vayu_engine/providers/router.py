@@ -963,6 +963,34 @@ class ProviderRouter:
                 "fabricated": False,
             }
         if require_vision:
+            active = self.catalog.get(self.active_model)
+            verified_vision = any(
+                self._model_ready(spec)
+                and spec.supports_vision
+                and spec.capability_verification in {"verified", "local_rules"}
+                for spec in self.catalog.values()
+            )
+            if (
+                verified_vision
+                and active is not None
+                and self._model_ready(active)
+                and not active.supports_vision
+            ):
+                selection = {
+                    "selected": None,
+                    "error": "owner_model_lacks_modality",
+                    "message": "The selected model does not accept image input. No vision call was made.",
+                    "active_model": self.active_model,
+                }
+                return {
+                    "text": text,
+                    "model": selection,
+                    "model_id": None,
+                    "tool_chain": [],
+                    "workflow": "vision",
+                    "step_count": 0,
+                    "unsupported_call": False,
+                }
             selection = self.select_model_for_task(require_vision=True)
             if selection.get("capability_verification") not in {"verified", "local_rules"}:
                 selection = {
@@ -976,6 +1004,7 @@ class ProviderRouter:
                 "tool_chain": [],
                 "workflow": "vision",
                 "step_count": 0,
+                "unsupported_call": False,
             }
         if require_tools:
             selection = self.select_model_for_task(require_tools=True)
@@ -998,29 +1027,57 @@ class ProviderRouter:
                 "step_count": 0 if selection.get("error") else 1,
                 "fallback_used": False,
             }
-        selection = self.select_model_for_task()
+        selection = self._select_with_context(text)
+        if selection.get("error"):
+            return {
+                "text": text,
+                "model": selection,
+                "model_id": None,
+                "tool_chain": [],
+                "workflow": "context",
+                "step_count": 0,
+                "truncated": False,
+            }
+        budgeted = self._refuse_over_budget(selection, text)
+        if budgeted.get("error"):
+            return {
+                "text": text,
+                "model": budgeted,
+                "model_id": None,
+                "tool_chain": [],
+                "workflow": "budget",
+                "step_count": 0,
+                "truncated": False,
+            }
+        selection = budgeted
         if lowered.startswith("calculate "):
             return {
                 "text": text,
+                "model": selection,
                 "model_id": selection["model_id"],
                 "tool_chain": ["calculator"],
                 "workflow": "smallest",
                 "step_count": 1,
+                "truncated": False,
             }
         if "research" in lowered:
             return {
                 "text": text,
+                "model": selection,
                 "model_id": selection["model_id"],
                 "tool_chain": ["browser.research"],
                 "workflow": "research",
                 "step_count": 1,
+                "truncated": False,
             }
         return {
             "text": text,
+            "model": selection,
             "model_id": selection["model_id"],
             "tool_chain": [],
             "workflow": "answer",
             "step_count": 1,
+            "truncated": False,
         }
 
     def owner_catalog(self) -> list[dict[str, Any]]:
@@ -1212,7 +1269,82 @@ class ProviderRouter:
                     "message": "Critical reasoning was not silently routed to a cheap unverified model.",
                 }
             raise ValueError("no_models_available")
+        preferred = self.catalog.get(self.active_model)
+        if preferred is not None and preferred in candidates:
+            return self._serialize_model(preferred, include_admin=False)
         return self._serialize_model(candidates[0], include_admin=False)
+
+    def _estimate_tokens(self, text: str) -> int:
+        return max(1, (len(text) + 3) // 4)
+
+    def _estimated_cost(self, spec: ModelSpec, text: str) -> float:
+        tokens = self._estimate_tokens(text)
+        return round(spec.est_cost_per_1k_tokens_usd * tokens / 1000, 6)
+
+    def _refuse_over_budget(self, selection: dict[str, Any], text: str) -> dict[str, Any]:
+        model_id = selection.get("model_id")
+        spec = self.catalog.get(model_id) if model_id else None
+        if spec is None:
+            return selection
+        cost = self._estimated_cost(spec, text)
+        selection["estimated_cost_usd"] = cost
+        allowed, reason = self.check_task_budget(cost)
+        if allowed:
+            selection["budget_decision"] = reason
+            return selection
+        if self.active_model == spec.model_id and spec.est_cost_per_1k_tokens_usd > 0:
+            return {
+                "selected": None,
+                "error": "budget_limit_exceeded",
+                "message": reason,
+                "estimated_cost_usd": cost,
+                "active_model": spec.model_id,
+            }
+        for candidate in self.catalog.values():
+            if not self._model_ready(candidate) or candidate.est_cost_per_1k_tokens_usd > 0:
+                continue
+            if candidate.max_context_tokens < self._estimate_tokens(text):
+                continue
+            chosen = self._serialize_model(candidate, include_admin=False)
+            chosen["estimated_tokens"] = self._estimate_tokens(text)
+            chosen["context_limit"] = candidate.max_context_tokens
+            chosen["estimated_cost_usd"] = 0.0
+            chosen["budget_decision"] = "within_budget"
+            chosen["reason"] = "paid_model_exceeded_budget"
+            return chosen
+        return {
+            "selected": None,
+            "error": "budget_limit_exceeded",
+            "message": reason,
+            "estimated_cost_usd": cost,
+        }
+
+    def _select_with_context(self, text: str) -> dict[str, Any]:
+        estimated = self._estimate_tokens(text)
+        selection = self.select_model_for_task()
+        limit = int(selection.get("max_context_tokens") or 0)
+        if limit and estimated <= limit:
+            selection["estimated_tokens"] = estimated
+            selection["context_limit"] = limit
+            return selection
+        wider = []
+        for spec in self.catalog.values():
+            if self._model_ready(spec) and spec.max_context_tokens >= estimated:
+                wider.append(spec)
+        if wider:
+            chosen = self._serialize_model(wider[0], include_admin=False)
+            chosen["estimated_tokens"] = estimated
+            chosen["context_limit"] = wider[0].max_context_tokens
+            chosen["reason"] = "selected_model_with_larger_context"
+            return chosen
+        return {
+            "selected": None,
+            "error": "context_limit_exceeded",
+            "estimated_tokens": estimated,
+            "context_limit": limit,
+            "chunks_required": (estimated + max(limit, 1) - 1) // max(limit, 1),
+            "message": "Input exceeds the ready model context. The text was not truncated.",
+        }
 
     def probe_models(self, model_ids: list[str], *, max_probes: int) -> dict[str, Any]:
         requested = list(dict.fromkeys(model_ids))
