@@ -8,6 +8,7 @@ Evidence checkpoint: `a74f61f5039d3b6e990331e6983497ba8fec66ab`.
 Product checkpoint: `3314e9275e96209d822607d19d51a76de98aab99`.
 Evidence checkpoint: `bbc3eb2fb1502ae15f202a4f545b80511fa277b3`.
 Product checkpoint: `d3dd413ba2d15cb96a5ba8768037e96b1ffd4a8a`.
+Product checkpoint: `998f40e38d493026df4b2a6991c2c7593400911f`.
 
 ## Done on this pass
 
@@ -35,15 +36,16 @@ Product checkpoint: `d3dd413ba2d15cb96a5ba8768037e96b1ffd4a8a`.
 | Example commands | R07.01 | IMPLEMENTED_NOT_VERIFIED from session-state |
 | Settings escape | R06.07, R06.08 | IMPLEMENTED_NOT_VERIFIED from session-state |
 | Mobile navigation | R06.09 | IMPLEMENTED_NOT_VERIFIED from session-state |
+| Labeled icons | R06.06 | IMPLEMENTED_NOT_VERIFIED from session-state |
+| Draft storage | R07.09 | IMPLEMENTED_NOT_VERIFIED from session-state |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Labeled icons | R06.06 | Unfamiliar actions should keep a text label beside the icon. | Browser session-state |
-| 2 | Multiline input | R07.02 | The composer should keep multiline text, with voice and attachments checked only where evidence exists. | Browser session-state |
-| 3 | Draft storage | R07.09 | Unsubmitted sensitive drafts should not be stored beyond the explicit preference. | Browser session-state |
-| 4 | Correction send guard | R07.04 | A recognized correction should not send while it is being edited. | Browser session-state |
+| 1 | Authorized attachments | R07.02 | Multiline text is already checked. Voice and authorized attachments still need a composer path. | Browser session-state |
+| 2 | Correction send guard | R07.04 | A recognized correction should not send while it is being edited. | Browser session-state |
+| 3 | Streamed scroll | R08.02 | Streamed output should not jump the conversation scroll. | Browser session-state |
 
 ## Blocked
 

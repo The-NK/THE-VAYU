@@ -84,4 +84,10 @@ Product `d3dd413ba2d15cb96a5ba8768037e96b1ffd4a8a` adds a settings path and Back
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are labeled icons, multiline input, and draft storage.
+## Labeled actions and draft preference
+
+Product `998f40e38d493026df4b2a6991c2c7593400911f` labels header actions and clears a failed draft when Keep drafts on error is off. Session-state first run failed the first case on the existing 5000 ms timeout; the immediate rerun passed 51. The timeout was not raised. Security-native passed 5. R06.06 and R07.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R07.02 stays `NOT_RUN`. Agent A: 1316 `NOT_RUN`, 62 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are authorized attachments, the correction send guard, and streamed scroll.

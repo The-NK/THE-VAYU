@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `998f40e38d493026df4b2a6991c2c7593400911f`. Header actions now show visible labels. Turning off Keep drafts on error clears a failed draft, and the draft text is not stored. Session-state rerun passed 51 after one first-case timeout. The timeout was not raised. Security-native passed 5. R06.06 and R07.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1316 `NOT_RUN`, 62 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R07.02 stays `NOT_RUN` until attachments are checked. Next: authorized attachments, correction send guard, and streamed scroll.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `d3dd413ba2d15cb96a5ba8768037e96b1ffd4a8a`. Settings now show a path and Back controls. An incomplete owner-vault read and a non-list installed-app read stay visible instead of blanking the page. Session-state passed 50. Security-client passed 45. Security-native passed 5. R06.01, R06.02, R06.03, R06.07, R06.08, R06.09, and R07.01 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1318 `NOT_RUN`, 60 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: labeled icons, multiline input, and draft storage.
 
 The previous checkpoint remains below.
