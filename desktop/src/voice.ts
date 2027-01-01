@@ -272,6 +272,7 @@ export function useVoice(
   const end = useRef(() => {});
   const ttsGen = useRef(0);
   const listenSeq = useRef(0);
+  const shownLocale = useRef(displayLocale());
   // App re-renders this hook when the display locale changes, then prints SPEECH_LANGUAGES.
   applySpeechLanguageLabels();
 
@@ -311,6 +312,14 @@ export function useVoice(
       window.speechSynthesis?.removeEventListener?.("voiceschanged", loadVoices);
     };
   }, []);
+
+  useEffect(() => {
+    const next = displayLocale();
+    if (shownLocale.current === next) return;
+    shownLocale.current = next;
+    // Unnamed inputs keep the fallback chosen at the last device scan.
+    void refreshDevices();
+  });
 
   function stop() {
     ttsGen.current += 1;

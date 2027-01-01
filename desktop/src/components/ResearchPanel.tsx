@@ -309,9 +309,10 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   }
 
   function cancelActive() {
-    // The engine stores a research record only after the provider returns, and
-    // this wait has no in-flight id. Abort the desktop request and ignore a late
-    // result. Server-side cancel during the provider wait is still Agent B.
+    // Agent B stores a running research record before provider work, but
+    // /research/query still returns the id only when the request finishes.
+    // This wait has no in-flight id. Abort the desktop request and ignore a late
+    // result. Do not post /research/{id}/cancel without that id.
     const stoppedSearch = !!searchAbort.current;
     const stoppedFetch = !!fetchAbort.current;
     const stoppedSynth = !!synthAbort.current;

@@ -1468,6 +1468,37 @@ try {
     page.setDefaultTimeout(15000);
     page.on("dialog", (d) => d.accept());
     await stubEngine(page);
+    await installSpeech(page, {
+      devices: [
+        { deviceId: "mic-a", kind: "audioinput", label: "" },
+        { deviceId: "spk-a", kind: "audiooutput", label: "" },
+      ],
+    });
+    await pair(page);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Voice", exact: true }).click();
+    const englishMic = await page.getByLabel("Microphone device").locator("option").allTextContents();
+    assert.ok(englishMic.includes("Microphone 1"));
+    await page.getByRole("button", { name: "General", exact: true }).click();
+    await page.getByLabel("Display language").selectOption("en-XA");
+    await page.getByRole("button", { name: "[Vöîcè sèttîngs]", exact: true }).click();
+    const pseudoMic = await page.getByLabel("[Mîcröphönè dèvîcè chöîcè]").locator("option").allTextContents();
+    assert.ok(pseudoMic.includes("[Mîcröphönè 1]"));
+    assert.equal(pseudoMic.includes("Microphone 1"), false);
+    await page.getByRole("button", { name: "[Gènèràl sèttîngs]", exact: true }).click();
+    await page.getByLabel("[Dîsplày làngüàgè]").selectOption("en");
+    await page.getByRole("button", { name: "Voice", exact: true }).click();
+    const restoredMic = await page.getByLabel("Microphone device").locator("option").allTextContents();
+    assert.ok(restoredMic.includes("Microphone 1"));
+    passed.push("display locale refreshes unnamed microphone labels");
+    await page.close();
+  }
+
+  {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page);
     await installSpeech(page, { handsFree: true });
     await pair(page);
     await page.waitForTimeout(400);
