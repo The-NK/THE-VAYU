@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `638576822a2df23b9a9ff23580a44d994eefc4c4`. Agent shows Policy-gated actions and waits for Approve plan. An Ask request whose result came back as Agent kept the composer on Ask and did not approve. A confirmation step without a proposal stays visible. Session-state passed 58. Security-client passed 45. R12.03 and R12.06 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1311 `NOT_RUN`, 67 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: a streamed partial, then remaining task-step and status rows.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `450156cfb3936ae7bc0972db11c8ba36ef63a1c3`. Ask shows Read-only answers and sends mode ask. Plan shows Proposal only and sends mode plan, with Run in Agent mode and no execute call. A planned step without a decision stays visible. Session-state passed 57. R12.01 and R12.02 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1313 `NOT_RUN`, 65 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: Agent mode confirmation, remaining mode controls, and a streamed partial.
 
 The previous checkpoint remains below.
