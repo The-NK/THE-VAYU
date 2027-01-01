@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c`. Changing the microphone stops the previous capture. Spoken replies stay on the system output because this playback path cannot choose a device. Session-state passed 87. Security-client passed 45. R17.01, R17.02, R17.03, and R17.06 stay `NOT_RUN`. Agent A now has 1152 `NOT_RUN`, 226 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773`. Dictation can pause and resume, and Stop or page hide releases the microphone. Session-state passed 88. Security-client passed 45. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 

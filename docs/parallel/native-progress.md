@@ -319,6 +319,10 @@ Product head `fa217ab497477a09c0e7c9b6c8c3bc18f80cce04` says which device will r
 
 Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops the previous microphone stream when the input changes and says spoken replies use the system output. Session-state passed 87. Security-client passed 45. R17.04, R17.05, R17.07, R17.08, and R17.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R17.01 and R17.02 stay `NOT_RUN` because the device list and input switch used a stand-in device list, and output switching is unavailable on this playback path. R17.03 stays `NOT_RUN` because a real recording signal was not measured. R17.06 stays `NOT_RUN` because the processing label was not checked against an installed speech model. Agent A now has 1152 `NOT_RUN`, 226 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
 
+## Audio capture
+
+Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resumes it, and releases the microphone on Stop and page hide. Session-state passed 88. Security-client passed 45. R25.01, R25.02, R25.03, and R25.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The stand-in stream is not a physical microphone.
+
 ## Speech, revoke, and Android requirements
 
 Product head `1ef8db7a3d26bd4150abcdcfef7e71ea47cba99f` queues speech by sentence, stops playback, keeps text readable when muted or when no local voice exists, shows device last-seen state, and asks before revoke. The quick start records minSdk 26 and targetSdk 35. Session-state passed 86. Security-client passed 45. Android unit tests: 168/0/1. R27.01, R27.02, R27.03, R27.05, R27.06, R27.07, R32.09, R35.06, and R35.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R27.04, R27.08, and R27.09 stay `NOT_RUN`. Agent A now has 1167 `NOT_RUN`, 211 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Audible playback and a phone install were not observed.

@@ -110,12 +110,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Orb states | R11.02, R11.03, R11.06, R11.07, R11.08, R11.09 | IMPLEMENTED_NOT_VERIFIED from session-state. R11.01 and R11.05 stay NOT_RUN. Native orb window was not observed. |
 | Native IPC | R31.01, R31.03, R31.05, R31.08 | IMPLEMENTED_NOT_VERIFIED. R31.02, R31.04, R31.06, R31.07, and R31.09 stay NOT_RUN. |
 | Voice devices | R17.04, R17.05, R17.07, R17.08, R17.09 | IMPLEMENTED_NOT_VERIFIED. R17.01, R17.02, R17.03, and R17.06 stay NOT_RUN. |
+| Audio capture | R25.01, R25.02, R25.03, R25.07 | IMPLEMENTED_NOT_VERIFIED. R25.04, R25.05, R25.06, R25.08, and R25.09 stay NOT_RUN. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | Next Agent A lead family that does not need hardware | Voice mute, voices, and noise explanation are checked. Device lists, output switching, and a real recording stay open. | Browser or unit |
+| 1 | Remaining executable rows | R26 recognition rows that can be checked without a physical microphone | Capture pause and release are checked. Format, silence, buffers, and device-loss rows stay open. | Browser or unit |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
