@@ -54,4 +54,10 @@ Agent A: 1334 `NOT_RUN`, 44 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are model and tool tags, step sequence, and stop-and-edit.
+## Model tags, step sequence, and stop-and-edit
+
+Evidence head `a74f61f5039d3b6e990331e6983497ba8fec66ab` checked R74.04, R13.01, and R08.07 in session-state. Session-state passed 42. Those three rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1331 `NOT_RUN`, 47 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are Android retry and edit, draft recovery, and remaining empty or error states.

@@ -4,6 +4,7 @@ Release stays **NOT READY**. Environment blocker: the rebuilt VM still lacks usa
 
 Head at queue start: `cb17ecec60a1659fb274b2ffabbc1b3ff8f0eafe`.
 Product checkpoint: `783e2d4b721365878083e1803acd69398bc5d179`.
+Evidence checkpoint: `a74f61f5039d3b6e990331e6983497ba8fec66ab`.
 
 ## Done on this pass
 
@@ -18,14 +19,17 @@ Product checkpoint: `783e2d4b721365878083e1803acd69398bc5d179`.
 | Capability suggestions | R07.06, R07.07 | IMPLEMENTED_NOT_VERIFIED from session-state |
 | Task result distinction | R08.01, R08.05 | IMPLEMENTED_NOT_VERIFIED from session-state |
 | Android confirmation | R14.01 | Android unit test parsed target, payload, and consequence and dropped the secret. Device observation stays open. |
+| Model and tool tags | R74.04 | IMPLEMENTED_NOT_VERIFIED from session-state |
+| Step sequence | R13.01 | IMPLEMENTED_NOT_VERIFIED from session-state |
+| Stop and edit | R08.07 | IMPLEMENTED_NOT_VERIFIED from session-state |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Model and tool tags | R74.04 | Composer now shows the model. Tool selection and capability tags still need a dedicated check. | Browser session-state |
-| 2 | Step sequence | R13.01 | Planned, confirmed, and executed steps are shown in pieces. A single coherent sequence still needs a dedicated check. | Browser session-state |
-| 3 | Stop and edit | R08.07 | Stop exists while a task runs. Edit-before-new-task still needs a dedicated check. | Browser session-state |
+| 1 | Android retry and edit | R08.03, R08.04 | Desktop retry and edit exist. Android task cards still need the same safe retry and edit path. | Android unit tests |
+| 2 | Draft recovery | R07.08 | A failed or disconnected request should keep the drafted text. | Browser session-state |
+| 3 | Empty and error states | R08.06 | Empty, loading, and error states exist in places. Remaining blank failures still need inspection. | Browser session-state |
 
 ## Blocked
 
