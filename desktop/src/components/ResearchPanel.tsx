@@ -77,6 +77,12 @@ type ResearchCopy = {
   resynthesizeFailed: string;
   urlFailed: string;
   revisionNotice: string;
+  sensitiveInput: string;
+  originDenied: string;
+  sessionLimit: string;
+  pairAgain: string;
+  updateEngine: string;
+  httpsRequired: string;
 };
 
 const RESEARCH_EN: ResearchCopy = {
@@ -135,6 +141,12 @@ const RESEARCH_EN: ResearchCopy = {
   resynthesizeFailed: "Could not re-synthesize.",
   urlFailed: "URL fetch blocked or failed.",
   revisionNotice: "Re-synthesized answer (revision {revision}).",
+  sensitiveInput: "That looks like a password, code or other secret, so Vayu didn’t use or save it.",
+  originDenied: "This Vayu window is not an allowed engine origin.",
+  sessionLimit: "This engine already has the maximum number of signed-in sessions. Disconnect another session, then pair again.",
+  pairAgain: "Pair again with your engine key.",
+  updateEngine: "Update Vayu to match this engine, then pair again.",
+  httpsRequired: "HTTPS required for remote pairing.",
 };
 
 const RESEARCH_COPY: Record<string, ResearchCopy> = {
@@ -195,6 +207,12 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     resynthesizeFailed: "[Cöüld nöt rè-sýnthèsîzè.]",
     urlFailed: "[URL fètch blöckèd ör fàîlèd.]",
     revisionNotice: "[Rè-sýnthèsîzèd ànswèr (rèvîsîön {revision}).]",
+    sensitiveInput: "[Thàt lööks lîkè à pàsswörd, cödè ör öthèr sècrèt, sö Vàÿü dîdn’t üsè ör sàvè ìt.]",
+    originDenied: "[Thîs Vàÿü wîndöw îs nöt àn àllöwèd èngînè örîgîn.]",
+    sessionLimit: "[Thîs èngînè àlrèàdý hàs thè màxîmüm nümbèr öf sîgnèd-în sèssîöns. Dîscönnèct ànöthèr sèssîön, thèn pàîr àgàîn.]",
+    pairAgain: "[Pàîr àgàîn wîth ýöür èngînè kèý.]",
+    updateEngine: "[Üpdàtè Vàÿü tö màtch thîs èngînè, thèn pàîr àgàîn.]",
+    httpsRequired: "[HTTPS rèqüîrèd för rèmötè pàîrîng.]",
   },
   // Layout-test catalog text, not a verified translation.
   "ar-XA": {
@@ -253,6 +271,12 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     resynthesizeFailed: "تعذرت إعادة الصياغة.",
     urlFailed: "تم حظر جلب الرابط أو فشل.",
     revisionNotice: "أُعيدت صياغة الإجابة (مراجعة {revision}).",
+    sensitiveInput: "يبدو هذا كلمة مرور أو رمزاً أو سراً آخر، لذلك لم يستخدمه Vayu ولم يحفظه.",
+    originDenied: "نافذة Vayu هذه ليست أصل محرك مسموحاً.",
+    sessionLimit: "هذا المحرك لديه بالفعل الحد الأقصى من الجلسات المسجّلة. افصل جلسة أخرى ثم اربط مرة أخرى.",
+    pairAgain: "اربط مرة أخرى بمفتاح المحرك.",
+    updateEngine: "حدّث Vayu ليطابق هذا المحرك، ثم اربط مرة أخرى.",
+    httpsRequired: "HTTPS مطلوب للربط البعيد.",
   },
 };
 
@@ -290,12 +314,13 @@ function redactResearchError(message: string, secret: string) {
 
 function explainResearchError(code: string, secret: string) {
   const safe = redactResearchError(code, secret);
+  const copy = researchCopy();
   return safe === "sensitive_input"
-    ? "That looks like a password, code or other secret, so Vayu didn’t use or save it."
+    ? copy.sensitiveInput
     : safe === "origin_denied"
-      ? "This Vayu window is not an allowed engine origin."
+      ? copy.originDenied
       : safe === "session_limit"
-        ? "This engine already has the maximum number of signed-in sessions. Disconnect another session, then pair again."
+        ? copy.sessionLimit
         : safe.replaceAll("_", " ");
 }
 
@@ -314,7 +339,7 @@ async function enginePost<T>(
     url.protocol !== "https:" &&
     !["localhost", "127.0.0.1"].includes(url.hostname)
   )
-    throw new Error("HTTPS required for remote pairing.");
+    throw new Error(researchCopy().httpsRequired);
   const response = await fetch(ENGINE + path, {
     method: "POST",
     redirect: "error",
@@ -333,9 +358,9 @@ async function enginePost<T>(
     keepSession(epoch);
     throw new Error(
       response.status === 401
-        ? "Pair again with your engine key."
+        ? researchCopy().pairAgain
         : response.status === 426
-          ? "Update Vayu to match this engine, then pair again."
+          ? researchCopy().updateEngine
           : explainResearchError(
               String(detail.detail || "Engine unavailable"),
               credential,

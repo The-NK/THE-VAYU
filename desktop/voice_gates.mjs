@@ -1636,6 +1636,50 @@ try {
   }
 
   {
+    const extra = { failResearch: 401, failResearchDetail: "unauthorized", cancelPosts: 0 };
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("dialog", (d) => d.accept());
+    await stubEngine(page, extra);
+    await installSpeech(page);
+    await pair(page);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByLabel("Display language").selectOption("en-XA");
+    await page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
+    await page.getByRole("button", { name: "[Rèsèàrch (wèb)]", exact: true }).click();
+    const notices = [
+      [401, "unauthorized", "[Pàîr àgàîn wîth ýöür èngînè kèý.]"],
+      [426, "upgrade", "[Üpdàtè Vàÿü tö màtch thîs èngînè, thèn pàîr àgàîn.]"],
+      [400, "sensitive_input", "[Thàt lööks lîkè à pàsswörd, cödè ör öthèr sècrèt, sö Vàÿü dîdn’t üsè ör sàvè ìt.]"],
+      [403, "origin_denied", "[Thîs Vàÿü wîndöw îs nöt àn àllöwèd èngînè örîgîn.]"],
+      [409, "session_limit", "[Thîs èngînè àlrèàdý hàs thè màxîmüm nümbèr öf sîgnèd-în sèssîöns. Dîscönnèct ànöthèr sèssîön, thèn pàîr àgàîn.]"],
+    ];
+    for (const [status, detail, text] of notices) {
+      extra.failResearch = status;
+      extra.failResearchDetail = detail;
+      await page.getByLabel("[Rèsèàrch qüèrý]").fill("helper " + detail);
+      await page.getByRole("button", { name: "[Sèàrch nöw]", exact: true }).click();
+      await page.getByRole("alert").filter({ hasText: text }).waitFor();
+      assert.equal(
+        await page.getByRole("alert").filter({ hasText: text }).innerText(),
+        text,
+      );
+    }
+    await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+    await page.getByLabel("[Dîsplày làngüàgè]").selectOption("en");
+    await page.getByRole("button", { name: "Assistant", exact: true }).click();
+    await page.getByRole("button", { name: "Research", exact: true }).click();
+    extra.failResearch = 401;
+    extra.failResearchDetail = "unauthorized";
+    await page.getByLabel("Research query").fill("english pair again");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "Pair again with your engine key." }).waitFor();
+    assert.equal(extra.cancelPosts, 0);
+    passed.push("display locale changes research helper errors");
+    await page.close();
+  }
+
+  {
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on("dialog", (d) => d.accept());
