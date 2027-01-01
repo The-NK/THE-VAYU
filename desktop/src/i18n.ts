@@ -445,6 +445,13 @@ export interface Copy {
   postponeReminder: string;
   cancelReminder: string;
   removeReminder: string;
+  completedReminders: string;
+  failedReminders: string;
+  editReminderTime: string;
+  saveReminderTime: string;
+  reminderSaved: string;
+  reminderMuted: string;
+  reminderDelivery: string;
   latestPlan: string;
   allowedResearchHosts: string;
   noTaskActive: string;
@@ -1084,6 +1091,13 @@ const en: Copy = {
   postponeReminder: "Postpone 10 min",
   cancelReminder: "Cancel reminder",
   removeReminder: "Remove",
+  completedReminders: "Completed reminders",
+  failedReminders: "Failed reminder delivery",
+  editReminderTime: "New reminder time",
+  saveReminderTime: "Save reminder time",
+  reminderSaved: "Saved by the engine. This window does not keep a cloud timer if the engine stops.",
+  reminderMuted: "Reminder sound is muted.",
+  reminderDelivery: "Delivery",
   latestPlan: "Latest plan",
   allowedResearchHosts: "Allowed research hosts:",
   noTaskActive: "No task active.",
@@ -1725,6 +1739,13 @@ const enXA: Copy = {
   postponeReminder: "[Pöstpönè 10 mîn]",
   cancelReminder: "[Càncèl rèmîndèr]",
   removeReminder: "[Rèmövè]",
+  completedReminders: "[Cömplètèd rèmîndèrs]",
+  failedReminders: "[Fàîlèd rèmîndèr dèlîvèrý]",
+  editReminderTime: "[Nèw rèmîndèr tîmè]",
+  saveReminderTime: "[Sàvè rèmîndèr tîmè]",
+  reminderSaved: "[Sàvèd bý thè èngînè. Thîs wîndöw döès nöt kèèp à clöüd tîmèr îf thè èngînè stöps.]",
+  reminderMuted: "[Rèmîndèr söünd îs mütèd.]",
+  reminderDelivery: "[Dèlîvèrý]",
   latestPlan: "[Làtèst plàn]",
   allowedResearchHosts: "[Àllöwèd rèsèàrch hösts:]",
   noTaskActive: "[Nö tàsk àctîvè.]",
@@ -2362,6 +2383,13 @@ const arXA: Copy = {
   postponeReminder: "تأجيل 10 دقائق",
   cancelReminder: "إلغاء التذكير",
   removeReminder: "إزالة",
+  completedReminders: "التذكيرات المكتملة",
+  failedReminders: "فشل تسليم التذكير",
+  editReminderTime: "وقت التذكير الجديد",
+  saveReminderTime: "حفظ وقت التذكير",
+  reminderSaved: "حفظه المحرك. لا تحتفظ هذه النافذة بمؤقت سحابي إذا توقف المحرك.",
+  reminderMuted: "صوت التذكير مكتوم.",
+  reminderDelivery: "التسليم",
   latestPlan: "آخر خطة",
   allowedResearchHosts: "مواقع البحث المسموحة:",
   noTaskActive: "لا توجد مهمة نشطة.",

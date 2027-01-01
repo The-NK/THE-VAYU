@@ -783,6 +783,7 @@ export function App() {
         pendingReminder.current = null;
         setReminders((prev) => [...prev.filter((r) => r.reminder_id !== item.reminder_id), item]);
         setInput((old) => old.trim() === text ? "" : old);
+        notice(copy.reminderSaved);
       });
       return;
     }
@@ -1160,7 +1161,7 @@ export function App() {
 
         {reminders.filter((r) => r.status === "scheduled" && now >= Date.parse(r.due_at_utc)).map((r) => (
           <article role="status" key={r.reminder_id}>
-            <Bell aria-hidden="true" /> {copy.dueNow} · {r.private || settings.privateNotifications ? copy.privateReminderAlert : r.title}
+            <Bell aria-hidden="true" /> {copy.dueNow} · {r.private || settings.privateNotifications ? copy.privateReminderAlert : r.title}{settings.micMuted ? ` · ${copy.reminderMuted}` : ""}
             <button disabled={busy} onClick={() => change(async () => {
               const mine = signIn.current;
               const updated = await vayuApi.updateReminder(r.reminder_id, {status: "completed"});
@@ -1490,33 +1491,77 @@ export function App() {
               </small>
             )}
 
-            {reminders.length > 0 && (
+            {reminders.some((r) => r.status === "scheduled" && r.delivery !== "failed") && (
               <section className="vayu-card reminders-card">
                 <h2>{copy.scheduledReminders}</h2>
-                {reminders.map((r) => (
+                {reminders.filter((r) => r.status === "scheduled" && r.delivery !== "failed").map((r) => (
                   <div className="setting-row" key={r.reminder_id}>
                     <div>
                       <strong>{r.title}</strong>
                       <div className="vayu-muted">
-                        {reminderTime(r)} · {r.status}
+                        {reminderTime(r)} · {r.status} · {copy.reminderDelivery} {r.delivery || "pending"}
+                      </div>
+                      <label>
+                        {copy.editReminderTime}
+                        <input
+                          type="datetime-local"
+                          aria-label={`${copy.editReminderTime} ${r.title}`}
+                          defaultValue={new Date(r.due_at_utc).toISOString().slice(0, 16)}
+                        />
+                      </label>
+                    </div>
+                    <div className="row">
+                      <button type="button" disabled={busy} onClick={(event) => {
+                        const field = event.currentTarget.parentElement?.parentElement?.querySelector("input");
+                        const next = field instanceof HTMLInputElement ? field.value : "";
+                        if (!next) return;
+                        change(() => vayuApi.updateReminder(r.reminder_id, { due_at: new Date(next).toISOString() }));
+                      }}>{copy.saveReminderTime}</button>
+                      <button type="button" disabled={busy} onClick={() => change(() =>
+                        vayuApi.updateReminder(r.reminder_id, {
+                          due_at: new Date(Math.max(Date.now(), Date.parse(r.due_at_utc)) + 600000).toISOString(),
+                        })
+                      )}>{copy.postponeReminder}</button>
+                      <button type="button" disabled={busy} onClick={() => change(() =>
+                        vayuApi.updateReminder(r.reminder_id, {status: "cancelled"})
+                      )}>{copy.cancelReminder}</button>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )}
+            {reminders.some((r) => r.status === "completed") && (
+              <section className="vayu-card reminders-card">
+                <h2>{copy.completedReminders}</h2>
+                {reminders.filter((r) => r.status === "completed").map((r) => (
+                  <div className="setting-row" key={r.reminder_id}>
+                    <div>
+                      <strong>{r.title}</strong>
+                      <div className="vayu-muted">
+                        {reminderTime(r)} · {r.status} · {copy.reminderDelivery} {r.delivery || "delivered"}
                       </div>
                     </div>
-                    {r.status === "scheduled" ? (
-                      <div className="row">
-                        <button type="button" disabled={busy} onClick={() => change(() =>
-                          vayuApi.updateReminder(r.reminder_id, {
-                            due_at: new Date(Math.max(Date.now(), Date.parse(r.due_at_utc)) + 600000).toISOString(),
-                          })
-                        )}>{copy.postponeReminder}</button>
-                        <button type="button" disabled={busy} onClick={() => change(() =>
-                          vayuApi.updateReminder(r.reminder_id, {status: "cancelled"})
-                        )}>{copy.cancelReminder}</button>
+                    <button type="button" disabled={busy} onClick={() => change(() =>
+                      vayuApi.deleteReminder(r.reminder_id)
+                    )}>{copy.removeReminder}</button>
+                  </div>
+                ))}
+              </section>
+            )}
+            {reminders.some((r) => r.delivery === "failed" && r.status !== "completed") && (
+              <section className="vayu-card reminders-card">
+                <h2>{copy.failedReminders}</h2>
+                {reminders.filter((r) => r.delivery === "failed" && r.status !== "completed").map((r) => (
+                  <div className="setting-row" key={r.reminder_id}>
+                    <div>
+                      <strong>{r.title}</strong>
+                      <div className="vayu-muted">
+                        {reminderTime(r)} · {r.status} · {copy.reminderDelivery} {r.delivery}
                       </div>
-                    ) : (
-                      <button type="button" disabled={busy} onClick={() => change(() =>
-                        vayuApi.deleteReminder(r.reminder_id)
-                      )}>{copy.removeReminder}</button>
-                    )}
+                    </div>
+                    <button type="button" disabled={busy} onClick={() => change(() =>
+                      vayuApi.deleteReminder(r.reminder_id)
+                    )}>{copy.removeReminder}</button>
                   </div>
                 ))}
               </section>

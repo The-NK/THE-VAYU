@@ -160,7 +160,44 @@ function fakeEngine(state) {
       if (state.diagnosticsFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = state.diagnostics ?? { version: "test", environment: "stand-in", request_id: "r1", checkpoint_ok: true, memory_enabled: true, task_count: 0, reminder_count: 0, calendar_event_count: 0, paired_device_count: 0, secrets_exposed: false, provider: {} };
     }
-    else if (path === "/reminders") body = [];
+    else if (path === "/reminders" && method === "GET") body = state.reminders ?? [];
+    else if (path === "/reminders" && method === "POST") {
+      const sent = request.postData() ? request.postDataJSON() : {};
+      state.sent.push(["reminder", sent]);
+      if (state.reminderFail) {
+        state.reminderFail = false;
+        return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      }
+      const existing = (state.reminders ?? []).find((item) => item.idempotency_key && item.idempotency_key === sent.idempotency_key);
+      if (existing) body = existing;
+      else {
+        const item = {
+          reminder_id: `rem_${(state.reminders ?? []).length + 1}`,
+          title: sent.title,
+          due_at_input: sent.due_at,
+          due_at_utc: sent.due_at,
+          timezone: sent.timezone || "UTC",
+          private: sent.private === true,
+          status: "scheduled",
+          delivery: "pending",
+          idempotency_key: sent.idempotency_key,
+        };
+        state.reminders = [...(state.reminders ?? []), item];
+        body = item;
+      }
+    }
+    else if (method === "PATCH" && path.startsWith("/reminders/")) {
+      const id = decodeURIComponent(path.split("/")[2]);
+      const sent = request.postData() ? request.postDataJSON() : {};
+      state.sent.push(["reminder-patch", id, sent]);
+      state.reminders = (state.reminders ?? []).map((item) => item.reminder_id === id ? { ...item, ...sent, due_at_utc: sent.due_at || item.due_at_utc } : item);
+      body = (state.reminders ?? []).find((item) => item.reminder_id === id) ?? {};
+    }
+    else if (method === "DELETE" && path.startsWith("/reminders/")) {
+      const id = decodeURIComponent(path.split("/")[2]);
+      state.reminders = (state.reminders ?? []).filter((item) => item.reminder_id !== id);
+      body = { deleted: true };
+    }
     else if (path === "/audit") body = state.audit ?? [];
     else if (path === "/session/me") body = { account_id: state.account, role: "owner", scopes: [] };
     else if (path.endsWith("/cancel")) body = task(path.split("/")[2], "cancelled");
@@ -2521,6 +2558,63 @@ const cases = {
     for (let i = 0; i < 4; i++) await revisited.getByRole("button", { name: "Next", exact: true }).click();
     await revisited.getByRole("button", { name: "Finish", exact: true }).click();
     await revisited.waitFor({ state: "hidden" });
+    await t.context.close();
+  },
+
+  async "reminders show schedule, edit, mute, and delivery state"() {
+    const t = await open({ a: [] });
+    const due = new Date(Date.now() - 60000).toISOString();
+    t.state.reminders = [
+      { reminder_id: "rem_done", title: "Filed taxes", due_at_input: due, due_at_utc: due, timezone: "UTC", private: true, status: "completed", delivery: "delivered" },
+      { reminder_id: "rem_fail", title: "Call bank", due_at_input: due, due_at_utc: due, timezone: "UTC", private: true, status: "scheduled", delivery: "failed" },
+    ];
+    await t.signIn("a");
+    await t.page.getByRole("heading", { name: "Completed reminders", exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "Failed reminder delivery", exact: true }).waitFor();
+    await t.page.getByText("Filed taxes", { exact: true }).waitFor();
+    await t.page.getByText("Call bank", { exact: true }).waitFor();
+    await t.page.getByText("Delivery failed", { exact: false }).waitFor();
+
+    t.state.reminderFail = true;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("remind me in 2 minutes to stretch");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    for (let i = 0; i < 40 && t.state.sent.filter((row) => row[0] === "reminder").length < 1; i++) await t.page.waitForTimeout(50);
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("remind me in 2 minutes to stretch");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    for (let i = 0; i < 40 && t.state.sent.filter((row) => row[0] === "reminder").length < 2; i++) await t.page.waitForTimeout(50);
+    const creates = t.state.sent.filter((row) => row[0] === "reminder");
+    assert.equal(creates.length, 2);
+    assert.equal(creates[0][1].idempotency_key, creates[1][1].idempotency_key);
+    assert.equal((t.state.reminders ?? []).filter((item) => item.title === "stretch").length, 1);
+    await t.page.getByText("Saved by the engine. This window does not keep a cloud timer if the engine stops.", { exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "Scheduled reminders", exact: true }).waitFor();
+    const scheduled = t.page.locator("section.reminders-card").filter({ hasText: "Scheduled reminders" });
+    await scheduled.getByText("stretch", { exact: true }).waitFor();
+    const when = await scheduled.getByText("stretch", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").innerText();
+    assert.match(when, /\(.+\)/);
+    assert.match(when, /scheduled/);
+
+    const nextLocal = new Date(Date.now() + 3600000);
+    const localValue = `${nextLocal.getFullYear()}-${String(nextLocal.getMonth() + 1).padStart(2, "0")}-${String(nextLocal.getDate()).padStart(2, "0")}T${String(nextLocal.getHours()).padStart(2, "0")}:${String(nextLocal.getMinutes()).padStart(2, "0")}`;
+    await scheduled.getByLabel("New reminder time stretch", { exact: true }).fill(localValue);
+    await scheduled.getByRole("button", { name: "Save reminder time", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "reminder-patch"); i++) await t.page.waitForTimeout(50);
+    assert.equal(t.state.sent.find((row) => row[0] === "reminder-patch")[2].due_at != null, true);
+    await scheduled.getByRole("button", { name: "Cancel reminder", exact: true }).click();
+    for (let i = 0; i < 40 && !(t.state.reminders ?? []).some((item) => item.title === "stretch" && item.status === "cancelled"); i++) await t.page.waitForTimeout(50);
+    assert.equal((t.state.reminders ?? []).find((item) => item.title === "stretch").status, "cancelled");
+
+    t.state.reminders = [
+      { reminder_id: "rem_due", title: "Secret title", due_at_input: due, due_at_utc: due, timezone: "UTC", private: false, status: "scheduled", delivery: "pending" },
+    ];
+    await t.page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByText("Private reminder alert", { exact: false }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("Mute voice", { exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByText("Reminder sound is muted.", { exact: false }).waitFor();
+    await t.page.getByRole("status").filter({ hasText: "Private reminder alert" }).waitFor();
     await t.context.close();
   },
 
