@@ -2,7 +2,7 @@
 
 Work on `cursor/intelligence-backend-3fc5` is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
-Pause commit: `834cf3f062e6a5193793ac6130c34a7161b48586`. Last pushed checkpoint before this pause record: `1ac528fb67dbf3e038b01f1d223e265f7ca6bcc8`. Last closed wave is wave 197. Product SHA `002f5cbb711324010a57546b7fc10c9150c6c31f`. Pytest **1013 passed**, 0 skipped on that wave. Digest `358557fefef8f32bfe52cb0d9303d2dab72a931b1fcea8429ee5e0eb54f4fed8`.
+Resume from the current branch head and confirm it with `git rev-parse HEAD`. Unfinished AX-24.4 files landed in `834cf3f062e6a5193793ac6130c34a7161b48586`. Last closed docs checkpoint: `1ac528fb67dbf3e038b01f1d223e265f7ca6bcc8`. Last closed wave is wave 197. Product SHA `002f5cbb711324010a57546b7fc10c9150c6c31f`. Pytest **1013 passed**, 0 skipped on that wave. Digest `358557fefef8f32bfe52cb0d9303d2dab72a931b1fcea8429ee5e0eb54f4fed8`.
 
 Working ledger at pause, before any AX-24.4 status change: NOT_RUN 947, IMPLEMENTED_NOT_VERIFIED 1400, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
 

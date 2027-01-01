@@ -1695,7 +1695,7 @@ BLOCKED stay R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. CE-136, CE-
 
 Remain paused until continuation is requested. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `834cf3f062e6a5193793ac6130c34a7161b48586`.
+1. Stay on `cursor/intelligence-backend-3fc5` and confirm the pause head with `git rev-parse HEAD`. The unfinished AX-24.4 files landed in `834cf3f062e6a5193793ac6130c34a7161b48586`.
 2. Keep the unfinished AX-24.4 files. Do not mark AX-24.4 from the paused regression, because that run skipped 1 test.
 3. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 4. Keep AT-140 and AT-141 open. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
