@@ -49,7 +49,7 @@ def test_exec037_retry_waits_for_the_server_interval(tmp_path, monkeypatch):
     assert cooled["attempts"] == 0
     client.post("/providers/backoff/cancel")
     for _ in range(4):
-        client.post("/providers/backoff", json={"delay_ms": 50})
+        client.post("/providers/backoff", json={"delay_ms": 2000})
         client.post("/providers/backoff/cancel")
     capped = client.get("/providers/backoff").json()
     assert capped["attempts"] <= 3
