@@ -898,7 +898,7 @@ Tested source SHA: f86836ec197682311a4256eb65f1d896411861e1. Verification: ruff 
 
 Personal temporary calendar writes again complete on `Schedule` and `Create event`, matching the existing browser smoke path `Schedule Design review at 14:00` then `List events`. Shared or external calendar actions still require confirmation. Messaging still stays a draft until approval. Desktop UI and smoke tests were not edited. AT-150 returned to NOT_RUN because a personal calendar write still happens without a confirmation click. AT-150 was not marked VERIFIED.
 
-Tested source SHA: pending this commit. Relevant backend tests passed: policy engine, orchestrator calendar flow, account isolation, document acceptance, and supreme acceptance. Release stays **NOT READY**.
+Tested source SHA: 8e6160a88ca1faf073b27beb78567bd00d0ba984. Relevant backend tests passed: policy engine, orchestrator calendar flow, account isolation, document acceptance, and supreme acceptance. Ledger after this repair: NOT_RUN 1481, IMPLEMENTED_NOT_VERIFIED 867, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Resume instructions
 
