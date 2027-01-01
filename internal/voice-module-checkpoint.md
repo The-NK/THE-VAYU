@@ -3,42 +3,35 @@
 Release stays **NOT READY**. This file is the Agent A voice, speech, and cancellation backlog for `cursor/voice-speech-cancel-be14`. It does not change historical ledgers, `docs/ax-current.csv`, or `docs/parallel/native-ledger.csv`. No ledger row is marked verified.
 
 - Worktree: `C:\agent\worktrees\a-voice-be14`
-- Inspected head: `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`
-- Agent B head read: `e1517e1`. This continuation did not edit Agent B or backend research code.
+- Inspected head: `96935c53b78ef74c109ba0f08666436acff491aa`
+- Agent B head read: `d2507e2`. This continuation did not edit Agent B or backend research code.
 - Wake stays off
 - Microphone evidence: none on this VM. Stand-in Edge recognition and stubbed engine uploads are not microphone evidence. File transcription is not microphone evidence. This continuation did not re-probe the microphone.
 
-## Inspection on `ef347ad`
+## Inspection on `96935c5`
 
-Package V9 inspected `desktop/src/components/ResearchPanel.tsx` for a user-visible string that stays English after the display locale changes and does not go through `researchCopy()`.
+Package V10 inspected `desktop/src/local.ts` and `desktop/src/engineSpeech.ts` for a user-visible error that stays English after the display locale changes.
 
-Panel labels, placeholders, badges, and notices already read from the research copy tables. English text stays the same, including `Research query` and `Stopped waiting. A late result will be ignored.`
+`local.ts` throws `Cancelled`, `Model load failed`, and `Model unavailable`. `engineSpeech.ts` throws `Cancelled`. Those throws are not posted as notices. `useVoice` catches a failed `prepare` or `capture` setup and posts the localized `voiceUnavailable` notice, except a microphone denial, which posts the localized `micDenied` notice. A cancel after Stop is ignored because the listen generation is no longer live.
 
-`Session ended.` is an `AbortError` message. Abort paths return without posting that text as a notice.
+A local recognizer error calls `fail` with no reason. `useVoice` then posts the localized `localFailed` notice. An engine transcription failure that is not an `ApiError` also posts that localized notice.
 
-These visible values are engine-supplied and may stay as returned:
+`engineSpeech.ts` forwards an `ApiError` message into `speechFailed`. The `Speech failed` wrapper already follows the display locale. An engine detail inside that message may stay as returned. The existing crash gate still matches the English engine detail on the English display locale.
 
-- `caps.active_scope`, with underscores replaced by spaces
-- `caps.limitation_notice`
-- fetched URL title, retrieval status, error, and preview text
-- research status, answer, outline, and uncertainty note
-- evidence title, domain, snippet, and URL
-- other engine error details after redaction and underscore replacement
+`client.ts` can place its own English sentences into that `ApiError` message, including `Pair again with your engine key.`, `Update Vayu to match this engine, then pair again.`, and `Engine unavailable`. Those sentences are not authored in `local.ts` or `engineSpeech.ts`. This continuation did not edit `client.ts`.
 
-Date formatting uses the browser locale. It is not a panel-authored English string.
-
-Inspection found no remaining panel-authored user-visible string that stays English and skips `researchCopy()`. No voice product code changed.
+Inspection found no user-visible error string authored in `local.ts` or `engineSpeech.ts` that stays English after a display-locale change. No voice product code changed.
 
 ## Product change
 
 - No voice product change.
-- No new voice gate was added. Existing gates still query the English research strings.
+- No new voice gate was added.
 - Client abort and late-result ignore stay in place. The panel does not post `/research/{id}/cancel`. Server-side cancel is not claimed.
 - The old fake-voice gate was not restored. Wake stayed off.
 
 ## Agent B dependency
 
-Source read of Agent B `e1517e1`, not a live cancel observation:
+Source read of Agent B `d2507e2`, not a live cancel observation:
 
 - A live query stores a `running` record before provider work.
 - `/research/query` still returns the research id only when the request finishes.
@@ -46,7 +39,7 @@ Source read of Agent B `e1517e1`, not a live cancel observation:
 
 ## Tests
 
-Runner: Windows Server 2022 VM, Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. The gate command ran from `C:\agent\worktrees\a-voice-be14\desktop`. Port 5196 was free before the gate run. The 5173 suites were not run. No physical microphone. Wake stayed off. `session_state` and `security_native` were not run.
+Runner: Windows Server 2022 VM, Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. The gate command ran from `C:\agent\worktrees\a-voice-be14\desktop`. Port 5196 was not listening before the gate run. The 5173 suites were not run. No physical microphone. Wake stayed off. `session_state` and `security_native` were not run.
 
 | Check | Result |
 | --- | --- |
