@@ -1631,7 +1631,9 @@ class ResearchEngine:
                 "text": display_answer,
                 "grounded": bool(clean_evidence) and not claim_check["unverified_numbers"] and not invented_quote,
                 "claim_verification": claim_check,
-                "definitive": review["definitive"] and not conflict_detected,
+                "definitive": review["definitive"]
+                and not conflict_detected
+                and not claim_support["snippet_only"],
                 "fact_stability": review["fact_stability"],
                 "freshness": _answer_freshness(review, evidence),
                 **{
