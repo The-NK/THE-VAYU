@@ -178,6 +178,10 @@ Product `424a2fc00c09d80a5366c99eb80f8a626bf38793` shows Connected or Disconnect
 
 Product `50ef7774b2696baa610db2ac4e54c4d35deb8445` shows the capture status on every destination, refuses a secret-looking command before send, and explains privacy scope. Session-state passed 74. Security-client passed 45. R20.01, R20.02, R20.03, R20.05, R20.06, R20.07, and R20.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R20.04 and R20.09 stay `NOT_RUN`. Stand-in listening and the mic test are not physical microphone evidence. Agent A: 1260 `NOT_RUN`, 118 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Onboarding
+
+Product `1727acff9499c07900e4c0895014babfee2fde61` shows the onboarding workflow, speech explanation, provider status without a secret field, and a sample command that is not sent. Session-state passed 75. Security-client passed 45. R05.01, R05.02, R05.03, R05.04, R05.05, R05.07, R05.08, and R05.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R05.06 stays `NOT_RUN`. Agent A: 1252 `NOT_RUN`, 126 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible module is onboarding. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
+Continue from the latest pushed head. Next eligible module is reminders. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

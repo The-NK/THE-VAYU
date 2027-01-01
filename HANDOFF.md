@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `1727acff9499c07900e4c0895014babfee2fde61`. Onboarding shows the workflow, speech explanation, provider status without a secret field, and a sample command that is not sent. Text commands still work while the welcome card is open. Skip, Back, Finish, revisit, and local preference reset were checked. Session-state passed 75. Security-client passed 45. R05.01, R05.02, R05.03, R05.04, R05.05, R05.07, R05.08, and R05.09 are `IMPLEMENTED_NOT_VERIFIED`. R05.06 stays `NOT_RUN`. Agent A now has 1252 `NOT_RUN`, 126 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: reminders and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `50ef7774b2696baa610db2ac4e54c4d35deb8445`. Privacy explains what is sent and what local deletion does not erase. Capture status stays visible on every destination while stand-in listening or a mic test is active. A secret-looking command is refused before send. Export, history clear, memory wipe, and microphone revoke were checked in the browser stand-in. Session-state passed 74. Security-client passed 45. R20.01, R20.02, R20.03, R20.05, R20.06, R20.07, and R20.08 are `IMPLEMENTED_NOT_VERIFIED`. R20.04 and R20.09 stay `NOT_RUN`. Agent A now has 1260 `NOT_RUN`, 118 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: onboarding and the other hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
