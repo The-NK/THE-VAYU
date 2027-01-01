@@ -1055,11 +1055,26 @@ Tested source SHA: 8dad861d89a89bc7014bb00e5b0f9ba344d30bd4. Verification: ruff 
 
 Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 136
+
+`GET /conversations/{id}/export` returned only the selected transcript. The sibling marker was absent and another account received 404. A one-time Kolkata reminder fired once at the due instant and the later tick fired zero. A daily schedule fired three slots through its end date and then expired. Viewing that Kolkata instant in America/New_York showed `2032-02-09T22:30:00-05:00` while UTC stayed `2032-02-10T03:30:00+00:00`. An ambiguous New York local time returned 422 until an explicit offset was supplied. Two concurrent ticks fired one slot. A cancelled schedule emitted no later delivery. A completed calculate task wrote a notification whose status matched the stored task. A planned calculate wrote no completion notification.
+
+Interface notes for Agent A:
+
+- `POST /conversations/{id}/turns` stores one authorized turn.
+- `GET /conversations/{id}/export` returns only that conversation.
+- `GET /schedules?view_timezone=` adds the same instant in the viewer timezone.
+- A finished task writes an account-scoped notification whose message includes the task status.
+
+Tested source SHA: 8f025ae6fd5f4e2259a9c56eb88a2547c37cca08. Verification: ruff clean; pytest **701 passed**; contract check 1125/1125 and 280/280. Pytest digest `b6ffae61ac1ea049a09cb2bc741d2a30cc66da9d767c4346bfda8a441d808b5d`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1273, IMPLEMENTED_NOT_VERIFIED 1074, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-094 stays NOT_RUN because Docker is not installed. AT-140 and AT-141 stay open for UI evidence. EXEC-226 stays open for compatible spreadsheet recalculation. EXEC-234 stays open for the Agent A UI response. EXEC-236 stays NOT_RUN while no isolated runner exists. Live Tavily or Brave checks, paid usage, native UI, Android device revoke, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `8dad861d89a89bc7014bb00e5b0f9ba344d30bd4`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `8f025ae6fd5f4e2259a9c56eb88a2547c37cca08`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
