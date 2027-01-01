@@ -1279,8 +1279,21 @@ fn background(app: AppHandle) {
     }
 }
 
+struct LocalNavigation;
+
+impl tauri::plugin::Plugin<tauri::Wry> for LocalNavigation {
+    fn name(&self) -> &'static str {
+        "vayu-local-navigation"
+    }
+
+    fn on_navigation(&mut self, _webview: &tauri::Webview<tauri::Wry>, url: &tauri::Url) -> bool {
+        crate::safety::navigation_allowed(url.as_str())
+    }
+}
+
 pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
     builder
+        .plugin(LocalNavigation)
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             show_main(app)
         }))

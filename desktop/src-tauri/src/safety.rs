@@ -153,6 +153,29 @@ pub fn orb_nudge_step_allowed(dx: i32, dy: i32) -> bool {
     axis(dx) && axis(dy) && (dx == 0) != (dy == 0)
 }
 
+/// Native webviews may stay on the app origin. Any other page is refused.
+pub fn navigation_allowed(raw: &str) -> bool {
+    if raw == "about:blank" {
+        return true;
+    }
+    let Some((scheme, rest)) = raw.split_once("://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let hostport = authority.rsplit('@').next().unwrap_or("");
+    let host = hostport.split(':').next().unwrap_or("");
+    if scheme == "tauri" {
+        return host == "localhost";
+    }
+    if scheme != "http" && scheme != "https" {
+        return false;
+    }
+    matches!(
+        host,
+        "tauri.localhost" | "localhost" | "127.0.0.1" | "asset.localhost" | "ipc.localhost"
+    )
+}
+
 /// Allowlist gate for local app launch requests.
 pub fn validate_app_target(app_id: &str) -> Result<&'static str, &'static str> {
     let lower = app_id.trim().to_lowercase();
@@ -258,5 +281,20 @@ mod tests {
         assert!(!orb_nudge_step_allowed(8, 0));
         assert!(!orb_nudge_step_allowed(16, 16));
         assert!(!orb_nudge_step_allowed(0, 0));
+    }
+
+    #[test]
+    fn native_navigation_stays_on_the_app_origin() {
+        assert!(navigation_allowed("http://tauri.localhost/"));
+        assert!(navigation_allowed("https://tauri.localhost/index.html"));
+        assert!(navigation_allowed("http://localhost:1420/"));
+        assert!(navigation_allowed("http://127.0.0.1:1420/orb.html"));
+        assert!(navigation_allowed("tauri://localhost"));
+        assert!(navigation_allowed("http://asset.localhost/icons/32x32.png"));
+        assert!(!navigation_allowed("https://example.com/"));
+        assert!(!navigation_allowed("http://example.com/"));
+        assert!(!navigation_allowed("http://localhost.example.com/"));
+        assert!(!navigation_allowed("javascript:alert(1)"));
+        assert!(!navigation_allowed("file:///C:/Windows/notepad.exe"));
     }
 }

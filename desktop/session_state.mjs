@@ -3692,6 +3692,84 @@ const cases = {
     await t.context.close();
   },
 
+  async "muting releases an active microphone stream"() {
+    const t = await open({ a: [] }, { browser: true });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      window.__tracks = [];
+      navigator.mediaDevices.getUserMedia = async () => {
+        const stream = dest.stream.clone();
+        stream.getTracks().forEach((track) => {
+          const stop = track.stop.bind(track);
+          const row = { stopped: false };
+          track.stop = () => { row.stopped = true; stop(); };
+          window.__tracks.push(row);
+        });
+        return stream;
+      };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: /Vayu floating orb/ }).click();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).getByRole("button", { name: "Mute microphone", exact: true }).click();
+    await t.page.getByText("Microphone and playback are muted.", { exact: true }).waitFor();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor({ state: "hidden" });
+    assert.equal(await t.page.evaluate(() => window.__tracks.length > 0 && window.__tracks.every((row) => row.stopped)), true);
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("alert").filter({ hasText: "Microphone is muted in Voice settings." }).waitFor();
+    assert.equal(await t.page.evaluate(() => window.__tracks.every((row) => row.stopped)), true);
+    await t.context.close();
+  },
+
+  async "browser page cannot call the native bridge"() {
+    const t = await open({ a: [] }, { browser: true });
+    assert.equal(await t.page.evaluate(() => Boolean(window.isTauri || window.__TAURI__ || window.__TAURI_INTERNALS__)), false);
+    const called = await t.page.evaluate(async () => {
+      try {
+        await window.__TAURI_INTERNALS__.invoke("pc_status");
+        return "called";
+      } catch {
+        return "blocked";
+      }
+    });
+    assert.equal(called, "blocked");
+    await t.context.close();
+  },
+
+  async "pairing refuses a remote plain HTTP engine"() {
+    const previous = process.env.VITE_VAYU_ENGINE_URL;
+    process.env.VITE_VAYU_ENGINE_URL = "http://example.invalid";
+    const remote = await createServer({ server: { host: "127.0.0.1", port: 0, strictPort: false }, logLevel: "error" });
+    await remote.listen();
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    const leaked = [];
+    page.on("request", (request) => {
+      if (request.url().includes("example.invalid")) leaked.push(request.url());
+    });
+    try {
+      await page.goto(remote.resolvedUrls.local[0]);
+      await page.getByLabel("Pairing key").fill("key-a");
+      await page.getByRole("button", { name: "Connect" }).click();
+      await page.getByRole("alert").filter({ hasText: "HTTPS required for remote pairing." }).waitFor();
+      assert.deepEqual(leaked, []);
+      assert.equal(await page.getByLabel("Pairing key").isVisible(), true);
+    } finally {
+      await context.close();
+      await remote.close();
+      if (previous === undefined) delete process.env.VITE_VAYU_ENGINE_URL;
+      else process.env.VITE_VAYU_ENGINE_URL = previous;
+    }
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
