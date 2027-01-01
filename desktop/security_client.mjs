@@ -237,6 +237,81 @@ const cases = {
     }
   },
 
+  async "export, diagnostics, provider, routine, security, and owner-credential reads after sign-out fail closed and do not call the engine"() {
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json([]);
+    };
+    client.adoptSession("token-a");
+    client.endSession();
+    await assert.rejects(client.vayuApi.exportMemory(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.getDiagnostics(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.getProviders(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.listRoutines(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.getSecurityStatus(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.ownerListCredentials(), (err) => err.code === 401);
+    assert.equal(called, 0);
+  },
+
+  async "export, diagnostics, provider, routine, security, and owner-credential bodies that arrive after a newer sign-in are discarded"() {
+    const late = {
+      "/memory/export": { preferences: [{ key: "from-a" }] },
+      "/diagnostics": { status: "from-a" },
+      "/providers/status": { provider: "from-a" },
+      "/routines": [{ routine_id: "routine-a" }],
+      "/security/status": { status: "from-a" },
+      "/owner/credentials": { items: [{ credential_id: "cred-a" }] },
+    };
+    const current = {
+      "/memory/export": { preferences: [{ key: "from-b" }] },
+      "/diagnostics": { status: "from-b" },
+      "/providers/status": { provider: "from-b" },
+      "/routines": [{ routine_id: "routine-b" }],
+      "/security/status": { status: "from-b" },
+      "/owner/credentials": { items: [{ credential_id: "cred-b" }] },
+    };
+    const reads = [
+      [() => client.vayuApi.exportMemory(), "/memory/export"],
+      [() => client.vayuApi.getDiagnostics(), "/diagnostics"],
+      [() => client.vayuApi.getProviders(), "/providers/status"],
+      [() => client.vayuApi.listRoutines(), "/routines"],
+      [() => client.vayuApi.getSecurityStatus(), "/security/status"],
+      [() => client.vayuApi.ownerListCredentials(), "/owner/credentials"],
+    ];
+    for (const [start, path] of reads) {
+      const wait = deferred();
+      globalThis.fetch = async (url, init) => {
+        if (String(init.headers.Authorization).includes("token-a"))
+          return { ok: true, status: 200, json: () => wait.promise };
+        return json(current[path]);
+      };
+      client.adoptSession("token-a");
+      const pending = start();
+      await Promise.resolve();
+      client.adoptSession("token-b");
+      wait.resolve(late[path]);
+      await assert.rejects(pending, (err) => err.name === "AbortError");
+      assert.equal(client.sessionToken(), "token-b");
+      assert.deepEqual(await start(), current[path]);
+    }
+  },
+
+  async "an owner-credential engine error does not expose a secret"() {
+    const token = "session-token-owner";
+    const shaped = "b".repeat(64);
+    globalThis.fetch = async () =>
+      json({ detail: `vault leak Bearer ${token} and ${shaped}` }, 500);
+    client.adoptSession(token);
+    await assert.rejects(client.vayuApi.ownerListCredentials(), (err) => {
+      assert.equal(err.code, 500);
+      assert.doesNotMatch(err.message, new RegExp(token));
+      assert.doesNotMatch(err.message, new RegExp(shaped));
+      assert.match(err.message, /\[redacted\]/);
+      return true;
+    });
+  },
+
   async "a GET retry after the session changes does not use the next sign-in"() {
     const seen = [];
     globalThis.fetch = async (_url, init) => {

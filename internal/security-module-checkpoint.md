@@ -4,35 +4,28 @@ Release stays **NOT READY**. This file is the Agent A security worker record. Hi
 
 - Branch: `cursor/native-security-permissions-be14`
 - Worktree: `C:\agent\worktrees\a-security-be14`
-- Inspected head: `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`
-- Product change: none. Inspection found no remaining hardware-independent defect on the memory, audit, reminder, or capability paths. The shared request path already fails closed after sign-out, discards a late body after a newer sign-in, and redacts the session token from those engine errors. New `security_client.mjs` cases passed without a product edit.
+- Recovery head: `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11`
+- Product change: none. The shared request path already fails closed after sign-out and discards a late body after a newer sign-in for `exportMemory()`, `getDiagnostics()`, `getProviders()`, `listRoutines()`, `getSecurityStatus()`, and `ownerListCredentials()`. An owner-credential engine error already redacts the session token and a 64-hex secret. The new `security_client.mjs` cases passed without a product edit.
 - Ownership: `desktop/src/api/**`, `desktop/src/native.ts`, `desktop/src/session.ts`, desktop security test scripts, and this checkpoint
-- Untouched this turn: `desktop/src-tauri`, android, backend, `App.tsx`, `SettingsCenter.tsx`, `ResearchPanel.tsx`, `voice.ts`, `desktop/src/api/**`, `desktop/src/native.ts`, `desktop/src/session.ts`, `docs/ax-current.csv`, historical ledgers, Agent B
+- Untouched this turn: `desktop/src-tauri`, android, backend, `App.tsx`, `SettingsCenter.tsx`, `voice.ts`, `desktop/src/api/**`, `desktop/src/native.ts`, `desktop/src/session.ts`, ledgers, Agent B
 - Coordinator checkout `C:\agent\repos\THE-VAYU` was not edited
 - Permission policy unchanged: routine allowed window positioning may proceed within an enabled policy; typing, clicking, and closing still ask first
 - No push, merge, or deploy
 
-## Inspection
-
-Package S4 rechecked owned-file paths that S3 did not cover: `getMemory()`, `listAudit()`, `listReminders()`, and `getCapabilities()`.
-
-- After sign-out, those reads fail closed with 401 and do not call the engine.
-- A memory, audit, reminder, or capability body that arrives after a newer sign-in is discarded as `AbortError`. The newer sign-in still reads its own data.
-- Engine errors on those reads redact the current session token.
-- Current `security_client.mjs` cases did not already lock those four reads, so coverage was added.
-
 ## Coverage added
 
-- Memory, audit, reminder, and capability reads after sign-out fail closed and do not call the engine.
-- Late memory, audit, reminder, and capability bodies after a newer sign-in are discarded.
-- Engine errors on those reads redact the session token.
+Package S5 added client coverage for the remaining listed reads.
+
+- After sign-out, `exportMemory()`, `getDiagnostics()`, `getProviders()`, `listRoutines()`, `getSecurityStatus()`, and `ownerListCredentials()` fail closed with 401 and do not call the engine.
+- A late body from those reads after a newer sign-in is discarded as `AbortError`. The newer sign-in still reads its own data.
+- An owner-credential engine error does not expose the session token or a 64-hex secret.
 
 ## Completed repairs not redone
 
 - Pairing links with extra fields are rejected.
 - DPAPI session resume does not save the pairing key. Disconnect clears the saved session.
 - Engine origin allowlist includes `https://tauri.localhost`.
-- Stale `/pair` replies, late API bodies, GET retries, empty Authorization, secret redaction, PC poll/run/report epoch checks, late logout, mixed-account `listed()`, native session-store serialization, `sessionAuthorization()`, later foreign-account lists, empty-history account binding, request-secret redaction, and S3 device-list and permission coverage.
+- Stale `/pair` replies, late API bodies, GET retries, empty Authorization, secret redaction, PC poll/run/report epoch checks, late logout, mixed-account `listed()`, native session-store serialization, `sessionAuthorization()`, later foreign-account lists, empty-history account binding, request-secret redaction, S3 device-list and permission coverage, and S4 memory, audit, reminder, and capability coverage.
 
 ## Tests
 
@@ -41,8 +34,8 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | Passed |
-| `node desktop/security_client.mjs` | 22 passed, including the three new memory, audit, reminder, and capability cases |
-| `desktop/security_native.mjs` | Not run. Port 5173 became busy. The other process was not killed. |
+| `node desktop/security_client.mjs` | 25 passed, including the three new S5 cases |
+| `desktop/security_native.mjs` | Not run. Product code did not change. |
 | `desktop/pairing_lifecycle.mjs` | Not run. `VAYU_TESTER_KEY` is unset. |
 | `desktop/boundaries.mjs` | Not run. `VAYU_PAIRING_KEY` is unset. |
 
@@ -56,9 +49,9 @@ Runner: Windows. `VAYU_TESTER_KEY` was unset. Keys were not printed.
 
 ## Commits
 
-- Inspected head `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`.
-- `84bd51743975ae17165ca3ab756e47c634d53c38` — Cover memory, audit, reminder, and capability reads after sign-out and a newer sign-in.
+- Recovery head `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11`.
+- This turn adds `security_client.mjs` coverage only. No product files changed.
 
 ## Resume action
 
-Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at coverage commit `84bd51743975ae17165ca3ab756e47c634d53c38`, inspected from `cd96abed03911d93b91b2c1cb1fcd06f89fa831e`. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Re-run `node desktop/security_native.mjs` with `CHROME` set to Edge only when port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
+Stay on `cursor/native-security-permissions-be14` in `C:\agent\worktrees\a-security-be14` at recovery head `72b8ee6f56f95fcc1e308eef3b8bc832e36b2b11` plus this coverage commit. Re-run `npm run typecheck` and `node desktop/security_client.mjs`. Run `node desktop/security_native.mjs` with Edge only if product code changes and port 5173 is free. If `VAYU_TESTER_KEY` and `VAYU_PAIRING_KEY` are later provided, run the live pairing and boundary scripts against a worktree client. Do not push, merge, or deploy.
