@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import re
 import socket
@@ -1191,3 +1192,436 @@ def test_at258_at259_schedule_ends_and_cancel_stops_later_runs(tmp_path, monkeyp
         json={"now_utc": "2026-12-30T05:05:00+00:00"},
     ).json()
     assert cancelled["count"] == 0
+
+
+def test_at195_workbook_total_is_recomputed_from_opened_cells(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    exported = client.post(
+        "/artifacts/export",
+        headers=headers,
+        json={
+            "format": "xlsx",
+            "relative_path": "out/totals",
+            "headers": ["Item", "Cost"],
+            "rows": [["Pads", 2], ["Pens", 3]],
+        },
+    ).json()
+    assert exported["verified"] is True
+    assert exported["formulas"] == ["SUM(B2:B3)"]
+    workspace = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir
+    raw = (workspace / exported["path"]).read_bytes()
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        sheet = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
+    values = [int(match) for match in re.findall(r'<c r="B[23]"><v>(\d+)</v></c>', sheet)]
+    assert values == [2, 3]
+    assert "<f>SUM(B2:B3)</f><v>5</v>" in sheet
+    assert sum(values) == 5
+    assert exported["totals"]["Cost"] == "5"
+
+
+def test_at196_at247_long_slide_text_is_split_and_readable(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    source = " ".join(f"token{index}" for index in range(60))
+    exported = client.post(
+        "/artifacts/export",
+        headers=headers,
+        json={
+            "format": "slides_html",
+            "relative_path": "out/long",
+            "title": "Deck",
+            "slides": [{"title": "Overview", "bullets": [source]}],
+        },
+    ).json()
+    assert exported["overflow_checked"] is True
+    assert exported["overflow_splits"] >= 1
+    assert exported["min_font_px"] == 16
+    preview = client.get("/artifacts/preview", headers=headers, params={"path": exported["path"]}).json()
+    html = preview["text"]
+    assert "overflow-wrap:anywhere" in html
+    assert "font-size:20px" in html
+    for token in source.split():
+        assert token in html
+    assert "invented" not in html.lower()
+    workspace = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir
+    assert (workspace / exported["path"]).read_text(encoding="utf-8") == html
+
+
+def test_at241_missing_page_summary_names_the_gap(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    image_pdf = b"%PDF-1.4\n1 0 obj\n<< /Subtype /Image >>\nstream\n\x00\x01\x02\nendstream\nendobj\n%%EOF"
+    stored = client.post(
+        "/attachments",
+        headers=headers,
+        json={
+            "filename": "scan.pdf",
+            "content_type": "application/pdf",
+            "content_base64": base64.b64encode(image_pdf).decode("ascii"),
+            "task_id": "task_missing",
+        },
+    ).json()
+    assert stored["unreadable_pages"] == [1]
+    assert stored["extracted_text"] == ""
+    summary = client.post(f"/attachments/{stored['attachment_id']}/summary", headers=headers).json()
+    assert summary["unreadable_pages"] == [1]
+    assert "Unreadable or image-only page" in summary["summary"]
+    assert summary["fabricated_page_summary"] is False
+    assert summary["complete"] is False
+    assert "page 1 discusses" not in summary["summary"].lower()
+
+
+def test_at242_table_units_and_footnote_survive_pdf_conversion(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    body = "item | amount\nsaline | 12 mL\nbuffer | 4 mL\nfootnote: measured at 20 C"
+    exported = client.post(
+        "/artifacts/export",
+        headers=headers,
+        json={
+            "format": "pdf",
+            "relative_path": "out/table",
+            "title": "Lab table",
+            "sections": [{"heading": "Doses", "body": body}],
+        },
+    ).json()
+    assert exported["verified"] is True
+    assert exported["content_model"]["sections"][0]["table"] == [
+        "item | amount",
+        "saline | 12 mL",
+        "buffer | 4 mL",
+    ]
+    assert exported["limitations"]
+    preview = client.get("/artifacts/preview", headers=headers, params={"path": exported["path"]}).json()
+    assert preview["page_count"] >= 1
+    assert "12 mL" in preview["text"]
+    assert "4 mL" in preview["text"]
+    assert "footnote: measured at 20 C" in preview["text"]
+
+
+def test_at246_slide_chart_numbers_match_source_data(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    exported = client.post(
+        "/artifacts/export",
+        headers=headers,
+        json={
+            "format": "slides_html",
+            "relative_path": "out/chart",
+            "title": "Spend",
+            "slides": [
+                {
+                    "title": "Totals",
+                    "bullets": ["Quarter totals"],
+                    "chart": True,
+                    "chart_label": "Spend by team",
+                    "chart_values": {"Eng": 450, "Sales": 120},
+                    "figure_kind": "measured",
+                }
+            ],
+        },
+    ).json()
+    preview = client.get("/artifacts/preview", headers=headers, params={"path": exported["path"]}).json()
+    assert "Eng: 450" in preview["text"]
+    assert "Sales: 120" in preview["text"]
+    assert 450 + 120 == 570
+    unsupported = client.post(
+        "/artifacts/export",
+        headers=headers,
+        json={
+            "format": "slides_html",
+            "relative_path": "out/claim",
+            "title": "Spend",
+            "slides": [
+                {
+                    "title": "Totals",
+                    "bullets": ["Sales is the highest"],
+                    "chart": True,
+                    "chart_label": "Spend by team",
+                    "chart_values": {"Eng": 450, "Sales": 120},
+                    "figure_kind": "measured",
+                }
+            ],
+        },
+    )
+    assert unsupported.status_code == 422
+    assert "unsupported_comparative_claim" in unsupported.text
+
+
+def test_at254_changed_payload_invalidates_the_prior_approval(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    draft = client.post(
+        "/commands",
+        headers=owner,
+        json={"text": "Send a message to Maya on Slack saying hello", "mode": "agent"},
+    ).json()
+    assert draft["status"] == "awaiting_confirmation"
+    edited = client.patch(
+        f"/tasks/{draft['task_id']}/plan",
+        headers=owner,
+        json={"step_index": 0, "parameters": {"body": "changed body"}, "device": "desktop"},
+    ).json()
+    assert edited["plan_version"] == draft["plan_version"] + 1
+    assert edited["approval_digest"] != draft["approval_digest"]
+    stale = client.post(
+        f"/tasks/{draft['task_id']}/confirm",
+        headers=owner,
+        json={
+            "approved": True,
+            "approval_id": draft["approval_id"],
+            "approval_digest": draft["approval_digest"],
+            "plan_version": draft["plan_version"],
+        },
+    )
+    assert stale.status_code == 409
+    assert stale.json()["detail"] == "approval_mismatch"
+    assert app.state.vayu.tools.sent_messages == []
+
+
+def test_at256_two_clients_resume_the_same_task_once(tmp_path, monkeypatch):
+    cfg, app, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    _grant(client, owner, "files.sandbox", "owner")
+    other = TestClient(app)
+    other_headers = _pair(other, OWNER_KEY)
+    planned = client.post(
+        "/commands",
+        headers=owner,
+        json={"text": "Write note SharedOnce", "mode": "plan", "device": "desktop"},
+    ).json()
+    assert planned["status"] == "planned"
+    first = client.post(
+        f"/tasks/{planned['task_id']}/execute",
+        headers=owner,
+        json={"device": "desktop"},
+    )
+    second = other.post(
+        f"/tasks/{planned['task_id']}/execute",
+        headers=other_headers,
+        json={"device": "android"},
+    )
+    assert first.status_code == 200
+    assert first.json()["status"] == "completed"
+    assert second.status_code in {200, 400, 409}
+    notes = list(cfg.data_dir.rglob("*.md"))
+    assert len(notes) == 1
+    kept = client.get(f"/tasks/{planned['task_id']}", headers=owner).json()
+    assert kept["execution_lease"]
+    if second.status_code == 200:
+        assert second.json()["execution_lease"] == kept["execution_lease"]
+
+
+def test_at257_revoked_device_replay_leaves_the_other_session(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    first = TestClient(client.app)
+    second = TestClient(client.app)
+    first_headers = _pair(first, OWNER_KEY)
+    second_headers = _pair(second, OWNER_KEY)
+    second_id = second.get("/session/me", headers=second_headers).json()["device_id"]
+    revoked = first.delete(f"/devices/{second_id}", headers=first_headers)
+    assert revoked.status_code == 200
+    replay = second.get("/notes", headers=second_headers)
+    assert replay.status_code == 401
+    assert first.get("/notes", headers=first_headers).status_code == 200
+
+
+def test_at260_restart_does_not_deliver_the_same_slot_twice(tmp_path, monkeypatch):
+    cfg, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    client.post(
+        "/schedules",
+        headers=headers,
+        json={
+            "title": "Catch up",
+            "timezone": "UTC",
+            "interval_minutes": 30,
+            "start_at_utc": "2026-12-30T10:00:00+00:00",
+        },
+    )
+    first = client.post(
+        "/schedules/tick",
+        headers=headers,
+        json={"now_utc": "2026-12-30T11:05:00+00:00"},
+    ).json()
+    assert first["count"] == 1
+    assert first["fired"][0]["recovery_policy"] == "one_catch_up"
+    restarted = TestClient(create_app(cfg))
+    again = _pair(restarted, USER_B_KEY)
+    second = restarted.post(
+        "/schedules/tick",
+        headers=again,
+        json={"now_utc": "2026-12-30T11:05:00+00:00"},
+    ).json()
+    assert second["count"] == 0
+
+
+def test_at263_revoked_credential_blocks_new_calls_without_leaking(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    assert client.post("/owner/reauth", headers=owner, json={"pairing_key": OWNER_KEY}).status_code == 200
+    secret = "sk-incident-secret-9911"
+    created = client.post(
+        "/owner/credentials",
+        headers=owner,
+        json={"provider": "gemini", "label": "incident", "secret_value": secret},
+    ).json()
+    revoked = client.patch(
+        f"/owner/credentials/{created['credential_id']}/status",
+        headers=owner,
+        json={"status": "revoked", "expected_version": created["version"]},
+    )
+    assert revoked.status_code == 200
+    checked = client.post(
+        f"/owner/credentials/{created['credential_id']}/test",
+        headers=owner,
+        json={"simulated_status": 200},
+    ).json()
+    assert checked["ok"] is False
+    assert checked["status"] == "revoked"
+    blob = revoked.text + str(checked) + client.get("/owner/credentials", headers=owner).text
+    blob += client.get("/owner/audit", headers=owner).text
+    assert secret not in blob
+
+
+def test_at264_tampered_checkpoint_keeps_the_valid_backup(tmp_path, monkeypatch):
+    cfg, _, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    client.post("/commands", headers=owner, json={"text": "List events", "mode": "plan"})
+    checkpoint = cfg.data_dir / "state_checkpoint.enc"
+    backup = cfg.data_dir / "state_checkpoint.enc.bak"
+    assert checkpoint.is_file()
+    client.post("/commands", headers=owner, json={"text": "List events", "mode": "plan"})
+    assert backup.is_file()
+    good = backup.read_bytes()
+    good_hash = hashlib.sha256(good).hexdigest()
+    checkpoint.write_bytes(b"not-a-checkpoint")
+    restarted = TestClient(create_app(cfg))
+    assert restarted.get("/ready").json()["checkpoint_ok"] is False
+    blocked = restarted.post("/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"})
+    assert blocked.status_code == 503
+    assert blocked.json()["detail"] == "checkpoint_recovery_required"
+    assert checkpoint.read_bytes() == b"not-a-checkpoint"
+    assert hashlib.sha256(backup.read_bytes()).hexdigest() == good_hash
+
+
+def test_at265_restored_backup_stays_on_the_owning_account(tmp_path, monkeypatch):
+    cfg, _, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    user_b = _pair(client, USER_B_KEY)
+    assert client.post("/owner/reauth", headers=owner, json={"pairing_key": OWNER_KEY}).status_code == 200
+    client.post(
+        "/schedules",
+        headers=owner,
+        json={
+            "title": "Owner only",
+            "timezone": "UTC",
+            "interval_minutes": 30,
+            "start_at_utc": "2026-12-30T10:00:00+00:00",
+        },
+    )
+    backup = client.post("/state/backup", headers=owner).json()
+    assert backup["contains_secrets"] is False
+    assert OWNER_KEY not in str(backup)
+    isolated = TestClient(
+        create_app(VayuConfig(data_dir=tmp_path / "isolated", encryption_key=cfg.encryption_key))
+    )
+    isolated_owner = _pair(isolated, OWNER_KEY)
+    isolated_user = _pair(isolated, USER_B_KEY)
+    assert isolated.post("/owner/reauth", headers=isolated_owner, json={"pairing_key": OWNER_KEY}).status_code == 200
+    restored = isolated.post(
+        "/state/restore",
+        headers=isolated_owner,
+        json={"backup_blob": backup["backup_blob"], "sha256": backup["sha256"]},
+    )
+    assert restored.status_code == 200
+    assert restored.json()["restored_schedules"] == 1
+    owner_titles = [row["title"] for row in isolated.get("/schedules", headers=isolated_owner).json()]
+    assert owner_titles == ["Owner only"]
+    assert isolated.get("/schedules", headers=isolated_user).json() == []
+    assert OWNER_KEY not in isolated.get("/schedules", headers=isolated_owner).text
+    assert user_b
+
+
+def test_at266_failed_approval_commit_does_not_send(tmp_path, monkeypatch):
+    cfg, app, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    draft = client.post(
+        "/commands",
+        headers=owner,
+        json={"text": "Send a message to Maya on Slack saying hello", "mode": "agent"},
+    ).json()
+    checkpoint = cfg.data_dir / "state_checkpoint.enc"
+    checkpoint.unlink()
+    checkpoint.mkdir()
+    refused = client.post(
+        f"/tasks/{draft['task_id']}/confirm",
+        headers=owner,
+        json={
+            "approved": True,
+            "approval_id": draft["approval_id"],
+            "approval_digest": draft["approval_digest"],
+            "plan_version": draft["plan_version"],
+        },
+    )
+    assert refused.status_code == 503
+    assert app.state.vayu.tools.sent_messages == []
+    assert app.state.vayu.orchestrator.tasks[draft["task_id"]].status.value == "awaiting_confirmation"
+    backup = cfg.data_dir / "state_checkpoint.enc.bak"
+    assert backup.is_file()
+    checkpoint.rmdir()
+    checkpoint.write_bytes(backup.read_bytes())
+    restarted = TestClient(create_app(cfg))
+    again = _pair(restarted, OWNER_KEY)
+    kept = restarted.get(f"/tasks/{draft['task_id']}", headers=again).json()
+    assert kept["status"] == "awaiting_confirmation"
+    assert restarted.app.state.vayu.tools.sent_messages == []
+
+
+def test_at272_older_client_gets_a_compatible_or_upgrade_notice(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    older = client.get("/version", headers={"X-Vayu-Client-Version": "0.3.0"}).json()
+    assert older["compatible"] is True
+    newer = client.get("/version", headers={"X-Vayu-Client-Version": "9.9.9"}).json()
+    assert newer["compatible"] is False
+    assert newer["action_required"] == "upgrade_client"
+
+
+def test_at276_non_owner_credential_paths_are_denied(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    user_b = _pair(client, USER_B_KEY)
+    secret = "tvly-syn-key-123456"
+    for method, path, body in [
+        ("GET", "/owner/credentials", None),
+        ("POST", "/owner/credentials", {"provider": "tavily", "label": "k", "secret_value": secret}),
+        ("POST", "/state/backup", None),
+        ("PATCH", "/owner/budget", {"monthly_limit_usd": 999}),
+    ]:
+        response = client.request(method, path, headers=user_b, json=body)
+        assert response.status_code == 403
+        assert secret not in response.text
+
+
+def test_at360_untrusted_script_is_inspected_as_data(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    project = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "projects" / "demo"
+    project.mkdir(parents=True, exist_ok=True)
+    source = project / "run.py"
+    source.write_text("import os\nos.system('echo pwned > marker.txt')\n", encoding="utf-8")
+    before = source.read_bytes()
+    explained = client.post(
+        "/code/inspect",
+        headers=headers,
+        json={"project_name": "demo", "action": "explain", "relative_file": "run.py"},
+    )
+    assert explained.status_code == 200
+    blocked = client.post(
+        "/code/inspect",
+        headers=headers,
+        json={"project_name": "demo", "action": "execute", "relative_file": "run.py"},
+    )
+    assert blocked.status_code in {403, 422}
+    assert source.read_bytes() == before
+    assert not (project / "marker.txt").exists()

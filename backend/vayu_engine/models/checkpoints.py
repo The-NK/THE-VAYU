@@ -98,6 +98,7 @@ class StateCheckpointStore:
         # Validate round-trip serialization before writing disk state.
         encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
         token = self._fernet.encrypt(encoded)
+        backup = self.path.with_name(self.path.name + ".bak")
         with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as stream:
             tmp = Path(stream.name)
             try:
@@ -109,6 +110,7 @@ class StateCheckpointStore:
             except OSError:
                 tmp.unlink(missing_ok=True)
                 raise
+        backup.write_bytes(self.path.read_bytes())
 
     @staticmethod
     def _empty() -> dict[str, Any]:

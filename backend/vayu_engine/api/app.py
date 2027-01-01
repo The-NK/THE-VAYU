@@ -61,6 +61,7 @@ from vayu_engine.tools.attachments import (
     decode_attachment,
     parse_attachment,
     safe_filename,
+    summarize_attachment,
 )
 from vayu_engine.tools.boundaries import BoundaryError, calculate
 from vayu_engine.tools.calculator import CalculatorError, convert_units, safe_calculate
@@ -2593,6 +2594,15 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(404, "attachment_not_found")
         return _attachment_view(item)
 
+    @app.post("/attachments/{attachment_id}/summary")
+    def api_summarize_attachment(attachment_id: str, request: Request) -> dict[str, Any]:
+        item = attachments.get(attachment_id)
+        if item is None or item["account_id"] != req_account(request) or item.get("status") == "removed":
+            raise HTTPException(404, "attachment_not_found")
+        if item.get("status") == "cancelled":
+            raise HTTPException(409, "attachment_cancelled")
+        return summarize_attachment(item)
+
     @app.post("/attachments/{attachment_id}/cancel")
     def api_cancel_attachment(attachment_id: str, request: Request) -> dict[str, Any]:
         item = attachments.get(attachment_id)
@@ -3644,6 +3654,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         existing = runtime.orchestrator.tasks.get(task_id)
         if existing is None or existing.account_id != acct:
             raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found.")
+        persist_state()
         try:
             task = runtime.orchestrator.resolve_confirmation(
                 task_id=task_id,

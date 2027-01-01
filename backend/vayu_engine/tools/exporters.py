@@ -193,7 +193,46 @@ def export_pdf(
         "clipped": False,
         "overflow": False,
         "unsupported_unicode": False,
+        "limitations": [
+            "PDF text uses the Courier WinAnsi font.",
+            "Pipe-delimited rows stay text lines rather than a drawn table grid.",
+            "Footnotes remain in the extracted page text.",
+        ],
     }
+
+
+def _comparative_claim_supported(claim: str, values: Any) -> bool:
+    pairs = _chart_labels_and_values(values)
+    numeric: list[tuple[str, Decimal]] = []
+    for label, raw in pairs:
+        try:
+            numeric.append((label.lower(), Decimal(str(raw))))
+        except (InvalidOperation, ValueError):
+            return False
+    if len(numeric) < 2:
+        return False
+    named = [item for item in numeric if item[0] in claim]
+    if not named:
+        return False
+    highest = max(value for _label, value in numeric)
+    lowest = min(value for _label, value in numeric)
+    if any(word in claim for word in ("highest", "best", "leading")):
+        return all(value == highest for _label, value in named) and sum(
+            1 for _label, value in numeric if value == highest
+        ) == 1
+    if any(word in claim for word in ("lowest", "worst")):
+        return all(value == lowest for _label, value in named) and sum(
+            1 for _label, value in numeric if value == lowest
+        ) == 1
+    return False
+
+
+def _chart_labels_and_values(values: Any) -> list[tuple[str, Any]]:
+    if isinstance(values, dict):
+        return [(str(label), values[label]) for label in values]
+    if isinstance(values, list):
+        return [(str(index + 1), value) for index, value in enumerate(values)]
+    return []
 
 
 def _col_letter(idx: int) -> str:
@@ -406,6 +445,14 @@ def export_slides_html(
             raise ValueError("slide_chart_label_required")
         if sl.get("chart") and not sl.get("chart_values"):
             raise ValueError("slide_chart_values_required")
+        chart_values = sl.get("chart_values") if sl.get("chart") else None
+        claim_blob = " ".join([stitle, notes, *bullets]).lower()
+        comparative = any(
+            word in claim_blob
+            for word in ("highest", "lowest", "best", "worst", "leading", "better than", "worse than")
+        )
+        if comparative and not _comparative_claim_supported(claim_blob, chart_values):
+            raise ValueError("unsupported_comparative_claim")
         # Split oversized bullet lists or paragraphs into continuation slides to prevent clipping
         chunks: list[list[str]] = []
         for b in bullets:
@@ -430,6 +477,7 @@ def export_slides_html(
                     "notes": notes if ci == 0 else "",
                     "chart_label": chart_label if ci == 0 else "",
                     "figure_kind": figure_kind if ci == 0 else "",
+                    "chart_values": chart_values if ci == 0 else None,
                 }
             )
 
@@ -440,8 +488,13 @@ def export_slides_html(
         chart_block = ""
         if sl.get("chart_label"):
             kind = html.escape(sl.get("figure_kind") or "illustrative")
+            value_items = "".join(
+                f"<li>{html.escape(label)}: {html.escape(str(value))}</li>"
+                for label, value in _chart_labels_and_values(sl.get("chart_values"))
+            )
             chart_block = (
                 f'<p class="chart-label">{html.escape(sl["chart_label"])} ({kind})</p>'
+                f'<ul class="chart-values">{value_items}</ul>'
             )
         slide_html.append(
             f'<section class="slide" aria-label="Slide {idx}"><h2>{html.escape(sl["title"])}</h2><ul>{items}</ul>{chart_block}{note_block}</section>'

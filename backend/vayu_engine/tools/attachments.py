@@ -152,3 +152,32 @@ def parse_attachment(
         "source_kind": "extracted_document_text",
         "untrusted": True,
     }
+
+
+def summarize_attachment(item: dict[str, Any]) -> dict[str, Any]:
+    """Summarize parsed attachment text and name every unreadable page."""
+    missing = [int(page) for page in (item.get("unreadable_pages") or [])]
+    text = str(item.get("extracted_text") or "").strip()
+    if missing and not text:
+        summary = (
+            "No readable page text was extracted. "
+            f"Unreadable or image-only page(s): {missing}. "
+            "No page summary was invented."
+        )
+    elif missing:
+        summary = f"{text}\nMissing content: unreadable or image-only page(s) {missing}."
+    elif text:
+        summary = text
+    else:
+        summary = "The document contained no extractable text. No page summary was invented."
+    return {
+        "attachment_id": item.get("attachment_id"),
+        "filename": item.get("filename"),
+        "summary": summary,
+        "extracted_text": text,
+        "unreadable_pages": missing,
+        "missing_content": item.get("missing_content"),
+        "fabricated_page_summary": False,
+        "provider_sent": False,
+        "complete": not missing and bool(text),
+    }
