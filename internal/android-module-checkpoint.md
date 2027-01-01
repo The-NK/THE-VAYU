@@ -147,3 +147,5 @@ Coordinator continuation: A12 `e062b12467c924285d939447ffdaaa8f0ca7a27e` refuses
 Accelerator A14 `e566dc823bc2f648a99d701b1283d70a18440a93`: user-facing Compose controls follow `UiCopy` for `en`, `en-XA`, and `ar-XA`, and Safety can change display language. ViewModel assertions stay English. Android unit tests: 162 tests, 0 failures, 1 skipped. APK was not installed. Device observation remains blocked.
 
 Accelerator A15 `fde08a88d9c006ff2741a6a89ad338ec3a598b93`: status banners, voice errors, overlay prompts, and floating-orb notification chrome follow the display locale at the UI boundary. ViewModel assertions stay English. Android unit tests: 163 tests, 0 failures, 1 skipped. APK was not installed. After the later environment reset the Android SDK was not present, so that count was not rerun.
+
+A16 `375fd4e4a3bb1e15f9f843106c0503bb23882402`: a failed `fetchSecurityStatus()` returns null instead of an empty dashboard. Android unit tests: 164 tests, 0 failures, 1 skipped. The debug APK was rebuilt and not installed. Device observation remains blocked. AT-306 finding kept.

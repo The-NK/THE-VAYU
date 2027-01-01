@@ -8,6 +8,7 @@ Release stays **NOT READY**. This record covers the resume from pause head `88a1
 - Pause head confirmed before edits: `88a1f9615c83a2f95c0ad2a8e259c0745faeb4a2`
 - Previous product head: `c854c26bc2d1d5d8ddd2b382269887bd9fd5a0d4`
 - Product head after empty states: `963a84c044083b937b761b5a2a9ba888f8193673`
+- Product head after tray, drag-cancel, and security-fetch repairs: `375fd4e4a3bb1e15f9f843106c0503bb23882402`
 - Diamond 11 kit and master files were still absent. Contract text, the native ledger, and Agent A checkpoints were used.
 
 ## Host capabilities observed
@@ -89,6 +90,30 @@ Agent A now leads 1346 `NOT_RUN`, 32 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`
 - Microphone, second display, NVDA, TalkBack, real lock screen, real presentation mode
 - `VAYU_TESTER_KEY` unset
 - Research cancel still needs Agent B. `/research/query` still returns the research id only when the request finishes.
+
+## Recheck after empty states
+
+Host virtualization stayed unavailable. Firmware virtualization, VMX, and SLAT remained false. `emulator -accel-check` still reported that the virtualization extension is not supported. `adb devices` listed no device. Docker `info` timed out again. WSL printed no usable status. The APK was not installed.
+
+## Product repairs on `375fd4e`
+
+- Tray labels follow `en`, `en-XA`, and `ar-XA`. English labels stay `Open Vayu`, `Show or hide floating control`, `Stop and turn off PC control`, and `Quit Vayu`. The main window sends the display locale through `tray_locale`. The native tray was not observed.
+- The PC-permission notice uses the display catalog. English text stays `Grant PC control in Permissions first.`
+- A failed drag cancel keeps the start place so a later cancel can try again. The native orb window was not observed.
+- A failed Android `fetchSecurityStatus()` returns null instead of an empty dashboard.
+
+Checks on `375fd4e`:
+
+- typecheck passed
+- session-state passed 32
+- security-client passed 45
+- security-native passed 5
+- voice gates passed 58; wake stayed off
+- cargo GNU: 61 passed, 38 ignored
+- Android unit tests: 164 tests, 0 failures, 1 skip
+- debug APK SHA-256 `8CF9B6CF994CA36CBCA4CDBC8B732A24F8C767EDBA5176B38E92F13282E202B4`, 17806569 bytes; not installed
+
+The ledger was not updated. Agent A remains 1346 `NOT_RUN`, 32 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is `VERIFIED`.
 
 ## Next
 

@@ -146,7 +146,11 @@ Completed after `e566dc8`:
 
 ## Virtualization recovery
 
-Pause head `88a1f96` was confirmed. Emulator acceleration is still unavailable. Product head `963a84c` shows the R74.02 empty states. Ledger counts are now Agent A 1346 `NOT_RUN`, 32 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. Continue A16, U20, and W17. Do not install the APK while no emulator is running.
+Pause head `88a1f96` was confirmed. Emulator acceleration is still unavailable. Product head `963a84c` shows the R74.02 empty states. Ledger counts are now Agent A 1346 `NOT_RUN`, 32 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. Do not install the APK while no emulator is running.
+
+- U20 `375fd4e`: tray labels and the PC-permission notice follow the display locale. English labels stay the same. Typecheck passed. Session-state passed 32. Security-native passed 5. The native tray was not observed.
+- A16 `375fd4e`: a failed security-status fetch returns null instead of an empty dashboard. Android unit tests: 164 tests, 0 failures, 1 skipped. APK was rebuilt and not installed.
+- W17 `375fd4e`: a failed drag cancel keeps the start place retryable. Cargo GNU: 61 passed, 0 failed, 38 ignored. Live suite not rerun. `live_9` stays 100 ms. The native orb window was not observed.
 
 ## Nested virtualization rebuild pause
 
