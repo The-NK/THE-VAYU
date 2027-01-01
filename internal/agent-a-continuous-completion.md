@@ -118,6 +118,10 @@ Product `450156cfb3936ae7bc0972db11c8ba36ef63a1c3` keeps a planned step visible 
 
 Product `638576822a2df23b9a9ff23580a44d994eefc4c4` shows Policy-gated actions, leaves an Agent task behind Approve plan, and keeps the composer on Ask when a stand-in result returns Agent. Session-state passed 58. Security-client passed 45. R12.03 and R12.06 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1311 `NOT_RUN`, 67 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Streamed phase
+
+Evidence `87749c8b70cbf8c8d183fbfd309b83c369d40f61` showed the stand-in phase Executing before the final answer and kept scroll in place. Session-state passed 59. R08.02 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1310 `NOT_RUN`, 68 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are a streamed partial and task-step states.
+Continue from the latest pushed head. Next eligible module is task step ids, step states, and queued actions.
