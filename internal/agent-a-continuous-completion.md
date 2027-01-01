@@ -334,6 +334,10 @@ Product `1db3f09686f4ec6e452f84117ed9072cae3a03a8` offers speech languages and k
 
 R92.04 moved to `IMPLEMENTED_NOT_VERIFIED` on product `1db3f09686f4ec6e452f84117ed9072cae3a03a8`. Session-state passed 114. Agent A: 1066 `NOT_RUN`, 312 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Task correction
+
+Product `2c6aec29d5f6a3c67e5f066a5de6733f33900821` restores a request for correction and keeps the earlier task. Session-state passed 115. Security-client passed 45. R92.05 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1065 `NOT_RUN`, 313 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

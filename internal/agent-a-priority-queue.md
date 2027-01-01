@@ -132,12 +132,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Research session sources | R103.01, R103.02, R103.03, R103.04, R103.05, R103.06, R103.07, R103.08, R103.09 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 113. Live retrieval was not observed. |
 | Speech languages and mixed text | R105.01, R105.04, R105.08 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 114. R105.09 stays NOT_RUN. |
 | Concise task details | R92.04 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 114. |
+| Task correction | R92.05 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 115. Engine follow-up handling was not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | R34.05, R92.01, R92.05, R99.04, R101.07, R105.02, then other Agent A lead rows that do not need a device | Concise detail checks are recorded. R34.05 stays open until a simulated product action is labeled. R101.07 stays open until a rendering failure is observed. R105.02 stays open until translation behavior is observed. R64.07 still needs an in-flight research id from Agent B. R102 is Agent B lead and stays untouched. | Browser, unit, or build |
+| 1 | Remaining executable rows | R34.05, R92.01, R92.02, R92.07, R99.04, R101.07, R105.02, then other Agent A lead rows that do not need a device | Task correction is recorded. R34.05 stays open until a simulated product action is labeled. R101.07 stays open until a rendering failure is observed. R105.02 stays open until translation behavior is observed. R64.07 still needs an in-flight research id from Agent B. R102 is Agent B lead and stays untouched. | Browser, unit, or build |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
