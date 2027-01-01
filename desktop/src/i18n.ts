@@ -450,6 +450,9 @@ export interface Copy {
   pcRefusedChange: string;
   pairingQr: string;
   phonesCantReach: string;
+  phoneStatusUnavailable: string;
+  pcStatusUnavailable: string;
+  noPairedDevices: string;
   pairAPhone: string;
   phoneStepNetwork: string;
   phoneStepScan: string;
@@ -1003,6 +1006,9 @@ const en: Copy = {
   pcRefusedChange: "This PC refused the change.",
   pairingQr: "Pairing QR code for your phone",
   phonesCantReach: "Phones can’t reach this engine yet. Restart it with the --lan option to pair one.",
+  phoneStatusUnavailable: "Phone pairing status is unavailable.",
+  pcStatusUnavailable: "PC control status is unavailable.",
+  noPairedDevices: "No phone or other device is paired.",
   pairAPhone: "Pair a phone",
   phoneStepNetwork: "Connect the phone to the same network as this PC.",
   phoneStepScan: "Scan the QR code, or paste the copied link into Vayu on the phone.",
@@ -1558,6 +1564,9 @@ const enXA: Copy = {
   pcRefusedChange: "[Thîs PC rèfüsèd thè chàngè.]",
   pairingQr: "[Pàîrîng QR cödè för ýöür phönè]",
   phonesCantReach: "[Phönès càn’ṫ rèàch thîs èngînè ýèt. Rèstàrt ît wîth thè --làn öptîön tö pàîr önè.]",
+  phoneStatusUnavailable: "[Phönè pàîrîng stàtüs îs ünàvàîlàblè.]",
+  pcStatusUnavailable: "[PC cöntröl stàtüs îs ünàvàîlàblè.]",
+  noPairedDevices: "[Nö phönè ör öthèr dèvîcè îs pàîrèd.]",
   pairAPhone: "[Pàîr à phönè]",
   phoneStepNetwork: "[Cönnèct thè phönè tö thè sàme nètwörk às thîs PC.]",
   phoneStepScan: "[Scàn thè QR cödè, ör pàstè thè cöpîèd lînk întö Vàÿü ön thè phönè.]",
@@ -2109,6 +2118,9 @@ const arXA: Copy = {
   pcRefusedChange: "رفض هذا الحاسوب التغيير.",
   pairingQr: "رمز QR لربط هاتفك",
   phonesCantReach: "لا تستطيع الهواتف الوصول إلى هذا المحرك بعد. أعد تشغيله بخيار --lan لربط هاتف.",
+  phoneStatusUnavailable: "حالة ربط الهاتف غير متاحة.",
+  pcStatusUnavailable: "حالة التحكم بالحاسوب غير متاحة.",
+  noPairedDevices: "لا يوجد هاتف أو جهاز آخر مرتبط.",
   pairAPhone: "اربط هاتفاً",
   phoneStepNetwork: "وصّل الهاتف بالشبكة نفسها لهذا الحاسوب.",
   phoneStepScan: "امسح رمز QR أو الصق الرابط المنسوخ في Vayu على الهاتف.",

@@ -53,6 +53,10 @@ function fakeEngine(state) {
       body = { task: state.next(), engine: 1 };
     }
     else if (path === "/capabilities") body = state.capabilities ?? { modes: [], tools: [], speech_languages: [] };
+    else if (path === "/research/providers") {
+      if (!state.researchProviders) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      body = state.researchProviders;
+    }
     else if (path === "/desktop/poll") {
       const sent = request.postDataJSON();
       if (sent.enabled) assert.equal(sent.pc_id, "a".repeat(32));
@@ -800,6 +804,22 @@ const cases = {
     assert.equal(await t.page.getByRole("button", { name: "Research", exact: true }).isDisabled(), true);
     await t.page.getByRole("button", { name: "Ask", exact: true }).click();
     assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Ask");
+    await t.context.close();
+  },
+
+  async "missing provider, device, and search states stay visible"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    await t.page.getByText("Search provider status is unavailable.", { exact: true }).waitFor();
+    t.state.researchProviders = { general_web_search_enabled: false, active_scope: "allowlisted_sources", limitation_notice: "General web search is not configured." };
+    await t.page.getByRole("button", { name: "Agent", exact: true }).click();
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    await t.page.getByText("General web search: not configured", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Phones can’t reach this engine yet. Restart it with the --lan option to pair one.", { exact: true }).waitFor();
+    await t.page.getByText("No phone or other device is paired.", { exact: true }).waitFor();
     await t.context.close();
   },
 

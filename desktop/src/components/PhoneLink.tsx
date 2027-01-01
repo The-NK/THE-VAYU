@@ -34,23 +34,29 @@ function QrCode({ value, label }: { value: string; label: string }) {
 /** Shows a phone where this engine is. The one-time code is never in the QR code. */
 export function PhoneLink({ copy, onNotice }: { copy: Copy; onNotice: (text: string) => void }) {
   const [info, setInfo] = useState<{ address: string | null; link: string | null } | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
     vayuApi
       .getPairingLink()
-      .then((next) => live && setInfo(next))
-      .catch(() => {});
+      .then((next) => {
+        if (!live) return;
+        setInfo(next);
+        setFailed(false);
+      })
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
   }, []);
-  if (!info) return null;
-  if (!info.link)
+  if (!info && !failed) return null;
+  if (failed || !info?.link)
     return (
-      <p className="vayu-muted">
-        {copy.phonesCantReach}
+      <p className="vayu-muted" role="status">
+        {failed ? copy.phoneStatusUnavailable : copy.phonesCantReach}
       </p>
     );
+  if (!info?.link) return null;
   const link = info.link;
   return (
     <div className="pair-phone">

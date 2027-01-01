@@ -84,6 +84,7 @@ type ResearchCopy = {
   updateEngine: string;
   httpsRequired: string;
   engineUnavailable: string;
+  providerStatusUnavailable: string;
 };
 
 const RESEARCH_EN: ResearchCopy = {
@@ -149,6 +150,7 @@ const RESEARCH_EN: ResearchCopy = {
   updateEngine: "Update Vayu to match this engine, then pair again.",
   httpsRequired: "HTTPS required for remote pairing.",
   engineUnavailable: "Engine unavailable",
+  providerStatusUnavailable: "Search provider status is unavailable.",
 };
 
 const RESEARCH_COPY: Record<string, ResearchCopy> = {
@@ -216,6 +218,7 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     updateEngine: "[Üpdàtè Vàÿü tö màtch thîs èngînè, thèn pàîr àgàîn.]",
     httpsRequired: "[HTTPS rèqüîrèd för rèmötè pàîrîng.]",
     engineUnavailable: "[Èngînè ünàvàîlàblè]",
+    providerStatusUnavailable: "[Sèàrch prövîdèr stàtüs îs ünàvàîlàblè.]",
   },
   // Layout-test catalog text, not a verified translation.
   "ar-XA": {
@@ -281,6 +284,7 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     updateEngine: "حدّث Vayu ليطابق هذا المحرك، ثم اربط مرة أخرى.",
     httpsRequired: "HTTPS مطلوب للربط البعيد.",
     engineUnavailable: "المحرك غير متاح",
+    providerStatusUnavailable: "حالة مزود البحث غير متاحة.",
   },
 };
 
@@ -439,6 +443,7 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   });
   const [loading, setLoading] = useState(false);
   const [caps, setCaps] = useState<ResearchProviderCapabilities | null>(null);
+  const [capsFailed, setCapsFailed] = useState(false);
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
@@ -475,7 +480,18 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   }, [initialQuery]);
 
   useEffect(() => {
-    vayuApi.researchProviders().then(setCaps).catch(() => {});
+    vayuApi
+      .researchProviders()
+      .then((next) => {
+        if (!next || typeof next.general_web_search_enabled !== "boolean") {
+          setCaps(null);
+          setCapsFailed(true);
+          return;
+        }
+        setCaps(next);
+        setCapsFailed(false);
+      })
+      .catch(() => setCapsFailed(true));
   }, []);
 
   useEffect(() => {
@@ -619,6 +635,12 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
         <span className="grow" />
         <span className="badge">{copy.ssrfBadge}</span>
       </div>
+
+      {capsFailed && !caps && (
+        <div className="review-box" role="status" aria-label={copy.providerAvailability}>
+          <strong>{copy.providerStatusUnavailable}</strong>
+        </div>
+      )}
 
       {caps && (
         <div className="review-box" role="status" aria-label={copy.providerAvailability}>

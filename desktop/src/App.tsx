@@ -1712,6 +1712,9 @@ export function App() {
           </section>
         )}
 
+        {tab === "security" && native && !pcControl.status && (
+          <p className="vayu-muted" role="status">{copy.pcStatusUnavailable}</p>
+        )}
         {tab === "security" && native && pcControl.status && (
           <PcControlCard
             copy={copy}

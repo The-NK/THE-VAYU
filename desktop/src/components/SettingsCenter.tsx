@@ -792,10 +792,13 @@ export function SettingsCenter({
                   <code className="mono">{challenge.code}</code>
                   <button type="button" onClick={() => setChallenge(null)}>{copy.hideCode}</button>
                 </p>
-                <PhoneLink copy={copy} onNotice={onNotice} />
               </div>
             )}
+            <PhoneLink copy={copy} onNotice={onNotice} />
             <h3>{copy.pairedDevices}</h3>
+            {pairedDevices.length === 0 && (
+              <p className="vayu-muted" role="status">{copy.noPairedDevices}</p>
+            )}
             {pairedDevices.map((d) => (
               <div className="setting-row" key={d.device_id}>
                 <div>
