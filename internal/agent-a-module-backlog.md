@@ -64,3 +64,9 @@ Recorded once. Do not re-probe on this VM.
 ## Resume
 
 Continue from `0d4115d` on `cursor/native-product-agent-a-be14`. Dispatch W1, A1, V1, U1, and S1. Integrate a worker commit only after an independent rerun. Then select the next executable package. Release stays **NOT READY**.
+
+## Package status
+
+- W1: inspection on `7a67943` found no new hardware-independent native defect. Coordinator rerun of `cargo test --bin vayu-desktop`: 44 passed, 0 failed, 38 ignored. Checkpoint integrated. Live suite not rerun. `live_9` stays 100 ms.
+- A1, V1, U1, and S1 are in progress on their worktrees. Do not integrate them until an independent rerun.
+- Next after those packages: remaining settings field copy, then any genuine defect those inspections leave open. Hardware blockers stay recorded and are not re-probed.
