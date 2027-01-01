@@ -4,22 +4,22 @@ Release stays **NOT READY**. This file is the Agent A Windows-module checkpoint 
 
 - Worktree: `C:\agent\worktrees\a-windows-be14`
 - Branch: `cursor/windows-native-recovery-be14`
-- Inspected head: `7a679434b4cb24ef3bbb0f069ca65c0641757ad5`
-- Package: W1
+- Inspected head: `f528890f9aa6300d76b549207272767ee9751e77`
+- Package: W2
 - Coordinator checkout left untouched by this worker: `C:\agent\repos\THE-VAYU`
 - Ownership: `desktop/src-tauri/**` plus this checkpoint
 - Push: not requested and not done
 
 ## Worktree
 
-The worktree was already clean on `cursor/windows-native-recovery-be14` at `7a679434b4cb24ef3bbb0f069ca65c0641757ad5`. No reset was required. Native sources under `desktop/src-tauri/**` have not changed since `6e973c8`.
+The worktree was reset to `cursor/windows-native-recovery-be14` at `f528890f9aa6300d76b549207272767ee9751e77` and was clean before this inspection. Native sources under `desktop/src-tauri/**` have not changed since `6e973c8`.
 
 ## Environment blockers recorded, not re-probed
 
 - One display only. No second monitor.
 - No microphone. No real lock screen. No real presentation mode.
 - Firmware virtualization false. No nested virtualization.
-- Did not install over the existing Vayu install, enable wake, merge, deploy, force-push, or trigger a real lock screen.
+- Did not install over the existing Vayu install, enable wake, merge, deploy, force-push, or trigger a real lock screen or presentation mode.
 - Permission policy was not changed. Routine positioning may proceed. Typing, clicking, and closing still ask first.
 
 ## Already integrated, left alone
@@ -34,14 +34,12 @@ The worktree was already clean on `cursor/windows-native-recovery-be14` at `7a67
 
 No genuine hardware-independent defect was found. No native source change was made.
 
-Inspected `desktop/src-tauri/src/{main.rs,host.rs,session_store.rs,window.rs,control/layout.rs}` and the client resume and shortcut-error surfaces for session resume, leftover native and session writes, shortcut registration failure, tray recovery, crash recovery, and saved overlay visibility.
+Inspected `desktop/src-tauri/src/{main.rs,host.rs,window.rs,control/{mod.rs,win.rs}}`, `desktop/src-tauri/capabilities/orb.json`, and the read-only client command surfaces in `desktop/src/orb.tsx` and `desktop/src/App.tsx` for the native orb Stop, keyboard placement, drag cancel, and saved overlay visibility path.
 
-- **Session resume.** `session_load` reads the DPAPI token from `app_data_dir`. A successful committed load drops a leftover `session.dpapi.tmp`. A missing committed file finishes a complete temp write. An unreadable committed file is removed so restart does not keep failing. A later save replaces the previous token. Disconnect clears both files. The desktop client calls `sessionLoad` on native start and clears the store if resume fails. The pairing key is not saved.
-- **Leftover native and session writes.** Settings leftover `native.tmp` recovery and stale-temp drop are already integrated. Session leftover-temp recovery is already integrated. Undo still treats a leftover `moves.tmp` as an incomplete save: a missing move stays unknown.
-- **Shortcut registration failure.** `register_keys` unregisters the current shortcuts, registers the saved open and stop keys, and records `"<key> is used by another app. Choose a different shortcut."` in `key_errors`. `pc_status` returns those errors, and the PC control card shows them. Invalid saved keys are replaced with the defaults before registration.
-- **Tray recovery.** `setup` builds the tray on every process start. The menu can open the main window, toggle the overlay, stop PC control, or quit. A second launch uses the single-instance plugin to show the main window. Tray rebuild after Explorer restarts the notification area was not observed, and that observation needs a running native window.
-- **Crash recovery.** After `keep_in` writes `moves.json`, a later save crash leaves that committed file in place. A missing `moves.json` beside a leftover temp write is not that committed-save crash path. Settings and session crash paths recover a complete leftover temp write when the committed file is missing.
-- **Saved overlay visibility.** `native.json` stores `orb_visible`. `read_saved_file` loads a saved hidden overlay, including older files without a display identity. `build_orb` shows the overlay only when the saved value is visible. Native-window confirmation of that restart path needs an authorized install. The native orb window was not observed.
+- **Native orb Stop.** `orb.json` grants the orb window `allow-pc-stop`. `pc_stop` calls `STOP.stop()`. `control::run` checks that stop line before acting, and typing, clicking, and scrolling check it again while they run. The expanded executing Stop invokes `pc_stop`. The collapsed listening Stop sends an orb `stop` action; that client path is not a native command. Stop-line coverage is `a_stop_request_ends_the_step`. The native orb window was not observed.
+- **Keyboard placement.** `orb_nudge` refuses an expanded panel and a locked desktop, moves by the requested step, clamps without snapping, and stores `orb_free`. Restore and settle keep a saved keyboard place off the docked edge. Unit tests cover clamp, restore, and a saved free placement. The native orb window was not observed.
+- **Drag cancel.** `orb_drag` records the start place and keeps a saved keyboard place until a finished drag snaps. `orb_drag_cancel` restores that start place and restores `free_place` from saved `orb_free`. A missing origin keeps the current place. The unit test `cancelled_drag_restores_the_position_from_the_start` covers the geometry helper. The native orb window was not observed.
+- **Saved overlay visibility.** `native.json` stores `orb_visible`. `read_saved_file` loads a saved hidden overlay, including older files and a recovered leftover temp write. `build_orb` shows the overlay only when the saved value is visible and the user desktop is available. Hide and show persist through `set_orb_visible`. Native-window confirmation of the restart path needs an authorized install. The native orb window was not observed.
 
 ## Tests
 
@@ -56,9 +54,9 @@ Inspected `desktop/src-tauri/src/{main.rs,host.rs,session_store.rs,window.rs,con
 | Priority | Item | Next action |
 | --- | --- | --- |
 | Blocked | AT-155 hardware multi-monitor | Second display required. Do not re-probe this VM. |
-| Blocked | AT-306 physical microphone | Needs a microphone. |
+| Blocked | AT-306 physical microphone | Needs a microphone. Do not re-probe. |
 | Blocked | Real lock screen and real presentation mode | Do not trigger on this VM. |
-| Blocked | Installed observation of session resume, tray, shortcut registration, and overlay visibility after restart | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
+| Blocked | Installed observation of native orb Stop, keyboard placement, drag cancel, and overlay visibility after restart | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
 | Note | `OrbState` is unused | Warning existed before this work. |
 
 ## Resume
