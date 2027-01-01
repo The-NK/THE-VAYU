@@ -694,8 +694,10 @@ fn restore_saved_overlay_window(app: &AppHandle) {
         return;
     };
     let previous_window_visible = orb.is_visible().unwrap_or(visible);
-    let _ = orb.set_always_on_top(on_top);
-    let restored = if visible {
+    let on_top_restored = orb.set_always_on_top(on_top).is_ok();
+    let restored = if !on_top_restored {
+        Err("always_on_top_restore_failed".into())
+    } else if visible {
         if overlay_allowed(control::on_user_desktop()) {
             if !orb.is_visible().unwrap_or(false) && !host.expanded.load(Ordering::SeqCst) {
                 if !may_show_after_place_restore(restore_place(app, &orb).is_ok()) {
@@ -712,7 +714,7 @@ fn restore_saved_overlay_window(app: &AppHandle) {
     } else {
         orb.hide().map_err(|e| e.to_string())
     };
-    if restored.is_err() {
+    if !overlay_restore_succeeded(on_top_restored, restored.is_ok()) {
         let back = window_visibility_after_failed_restore(previous_window_visible);
         if back {
             let _ = orb.show();
@@ -1859,10 +1861,22 @@ mod tests {
         assert!(!may_show_after_place_restore(false));
         assert!(may_show_after_place_restore(true));
     }
+
+    #[test]
+    fn a_failed_always_on_top_restore_is_not_treated_as_success() {
+        assert!(!overlay_restore_succeeded(false, true));
+        assert!(!overlay_restore_succeeded(true, false));
+        assert!(overlay_restore_succeeded(true, true));
+    }
 }
 
 /// A show that follows a hidden restore waits for that place restore.
 fn may_show_after_place_restore(place_restored: bool) -> bool {
     place_restored
+}
+
+/// Overlay restore succeeds only when always-on-top and the window change both succeed.
+fn overlay_restore_succeeded(on_top_restored: bool, window_change_ok: bool) -> bool {
+    on_top_restored && window_change_ok
 }
 
