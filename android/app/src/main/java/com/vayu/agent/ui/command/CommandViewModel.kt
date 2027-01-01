@@ -395,9 +395,13 @@ class CommandViewModel(
                 return@launch
             }
             // A correction comes back as the task it changed, which may be in the list already.
+            // Drop the local unverified stub for this command; the engine result is now known.
             pendingCommandText = null
             pendingCommandKey = null
-            val others = _uiState.value.recentTasks.filter { it.taskId != result.taskId }
+            val others = _uiState.value.recentTasks.filter {
+                it.taskId != result.taskId &&
+                    !(ClientRecovery.isUnverified(it) && it.userInput == text)
+            }
             val updatedFeed = (listOf(result) + others).take(25)
             _uiState.value = _uiState.value.copy(
                 isThinking = false,

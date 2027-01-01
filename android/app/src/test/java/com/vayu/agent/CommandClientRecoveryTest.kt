@@ -302,4 +302,89 @@ class CommandClientRecoveryTest {
         assertEquals("Session expired. Pair again.", model.uiState.value.statusBanner)
         assertFalse(model.uiState.value.paired)
     }
+
+    @Test
+    fun lostCommandReplyKeepsPreviouslyShownWorkAndDoesNotInventCompletion() = runBlocking {
+        var commands = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return when (request.path) {
+                    "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    "/commands" -> {
+                        commands += 1
+                        if (commands == 1) {
+                            MockResponse().setBody(
+                                """{"task_id":"t1","status":"completed","summary":"Opened Notepad.","normalized_input":"open notepad"}"""
+                            )
+                        } else {
+                            MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        }
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.dispatchCommand("open notepad")
+        withTimeout(10_000) {
+            while (model.uiState.value.recentTasks.none { it.taskId == "t1" && it.status == TaskStage.COMPLETED }) delay(20)
+        }
+        model.updateCommandInput("list events")
+        model.submitTextCommand()
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking || model.uiState.value.recentTasks.none { it.taskId.startsWith("offline_") }) delay(20)
+        }
+        val shown = model.uiState.value.recentTasks
+        assertTrue(shown.any { it.taskId == "t1" && it.status == TaskStage.COMPLETED && it.summary == "Opened Notepad." })
+        val unverified = shown.single { it.taskId.startsWith("offline_") }
+        assertEquals(TaskStage.UNCERTAIN, unverified.status)
+        assertEquals("list events", unverified.userInput)
+        assertTrue(unverified.summary.contains("Check activity before retrying"))
+        assertEquals("list events", model.uiState.value.commandInput)
+        assertTrue(shown.none { it.taskId.startsWith("offline_") && it.status == TaskStage.COMPLETED })
+        assertEquals(2, commands)
+    }
+
+    @Test
+    fun successfulRetryAfterALostReplyDoesNotLeaveTheUnverifiedStub() = runBlocking {
+        var commands = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return when (request.path) {
+                    "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    "/commands" -> {
+                        commands += 1
+                        if (commands == 1) {
+                            MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        } else {
+                            MockResponse().setBody(
+                                """{"task_id":"t1","status":"completed","summary":"Opened Notepad.","normalized_input":"open notepad"}"""
+                            )
+                        }
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) { while (!model.uiState.value.paired) delay(20) }
+        model.updateCommandInput("open notepad")
+        model.submitTextCommand()
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking || model.uiState.value.recentTasks.none { it.taskId.startsWith("offline_") }) delay(20)
+        }
+        model.submitTextCommand()
+        withTimeout(10_000) {
+            while (model.uiState.value.isThinking || commands < 2) delay(20)
+        }
+        assertEquals(2, commands)
+        assertEquals("t1", model.uiState.value.recentTasks.single().taskId)
+        assertEquals(TaskStage.COMPLETED, model.uiState.value.recentTasks.single().status)
+        assertTrue(model.uiState.value.recentTasks.none { it.taskId.startsWith("offline_") })
+    }
 }
