@@ -71,6 +71,7 @@ export interface TaskSession {
   undoable?: boolean;
   /** The PC was asked about a move with no reply and hasn't answered yet. */
   checking?: boolean;
+  citations?: Array<string | { title?: string; url?: string; domain?: string }>;
 }
 
 export interface WindowChoice {

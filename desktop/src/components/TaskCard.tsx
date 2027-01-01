@@ -59,6 +59,42 @@ function safeText(value: string | null | undefined, hidden: string) {
   return value.replace(/\b(password|secret|token|credential|api[_-]?key)\s*[:=]\s*\S+/gi, `$1=${hidden}`);
 }
 
+function safeCitationHref(url: string | undefined) {
+  if (!url) return "";
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return "";
+    return parsed.href;
+  } catch {
+    return "";
+  }
+}
+
+export function readableTaskCitations(
+  task: TaskSession,
+  blocked = "Link blocked",
+): string[] {
+  return (task.citations ?? []).flatMap((item) => {
+    if (typeof item === "string") {
+      const text = safeText(item, "[hidden]").trim();
+      if (!text) return [];
+      if (/^[a-z][a-z0-9+.-]*:/i.test(text) && !safeCitationHref(text)) return [`${text} · ${blocked}`];
+      return [text];
+    }
+    const title = safeText(item.title, "[hidden]").trim();
+    const domain = safeText(item.domain, "[hidden]").trim();
+    const href = safeCitationHref(item.url);
+    const parts = [title, domain, href || (item.url ? blocked : "")].filter(Boolean);
+    return parts.length ? [parts.join(" · ")] : [];
+  });
+}
+
+export function spokenTaskText(task: TaskSession, blocked = "Link blocked") {
+  const summary = safeText(task.summary, "[hidden]");
+  const citations = readableTaskCitations(task, blocked);
+  return citations.length ? `${summary} Citations: ${citations.join(". ")}` : summary;
+}
+
 export function TaskCard({
   task,
   isLatest,
@@ -91,6 +127,8 @@ export function TaskCard({
     task.steps[0]?.proposal?.recipient || "",
   );
   const [copied, setCopied] = useState(false);
+  const [transcript, setTranscript] = useState("");
+  const citations = readableTaskCitations(task, copy.taskLinkBlocked);
 
   const isMessage = task.steps.some(
     (s) => s.proposal?.action_type === "send_message",
@@ -179,6 +217,19 @@ export function TaskCard({
       <section aria-label={copy.taskAssistantOutput}>
         <small>{copy.taskAssistantOutput}</small>
         <p>{safeText(task.summary, copy.taskSecretHidden)}</p>
+        {citations.length > 0 && (
+          <section aria-label={copy.taskCitations}>
+            <small>{copy.taskCitations}</small>
+            <ol>
+              {citations.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ol>
+          </section>
+        )}
+        {transcript && (
+          <p role="status" aria-label={copy.taskVoiceTranscript}>{transcript}</p>
+        )}
       </section>
       {task.steps.length > 0 && (
         <section aria-label={copy.taskToolResults}>
@@ -429,7 +480,11 @@ export function TaskCard({
         <button
           type="button"
           aria-label={copy.taskReadAloud}
-          onClick={() => onSpeak(safeText(task.summary, copy.taskSecretHidden))}
+          onClick={() => {
+            const spoken = spokenTaskText(task, copy.taskLinkBlocked);
+            setTranscript(spoken);
+            onSpeak(spoken);
+          }}
         >
           <Volume2 aria-hidden="true" />
         </button>
@@ -437,7 +492,7 @@ export function TaskCard({
           type="button"
           aria-label={copy.taskCopySummary}
           onClick={() => {
-            navigator.clipboard?.writeText(safeText(task.summary, copy.taskSecretHidden)).catch(() => {});
+            navigator.clipboard?.writeText(spokenTaskText(task, copy.taskLinkBlocked)).catch(() => {});
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}

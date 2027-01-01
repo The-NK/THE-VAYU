@@ -370,6 +370,9 @@ export interface Copy {
   taskVerifyState: string;
   taskReadAloud: string;
   taskCopySummary: string;
+  taskCitations: string;
+  taskLinkBlocked: string;
+  taskVoiceTranscript: string;
   taskCopied: string;
   taskEdit: string;
   taskSteps: string;
@@ -1069,6 +1072,9 @@ const en: Copy = {
   taskVerifyState: "Verify current state",
   taskReadAloud: "Read aloud",
   taskCopySummary: "Copy summary",
+  taskCitations: "Citations",
+  taskLinkBlocked: "Link blocked",
+  taskVoiceTranscript: "Voice transcript",
   taskCopied: "Copied",
   taskEdit: "Edit",
   taskSteps: "Steps ({count})",
@@ -1770,6 +1776,9 @@ const enXA: Copy = {
   taskVerifyState: "[Vèrîfý cürrènt stàtè]",
   taskReadAloud: "[Rèàd àlöüd]",
   taskCopySummary: "[Cöpý sümmàrý]",
+  taskCitations: "[Cîtàtîöns]",
+  taskLinkBlocked: "[Lînk blöckèd]",
+  taskVoiceTranscript: "[Vöîcè trànscript]",
   taskCopied: "[Cöpîèd]",
   taskEdit: "[Èdît]",
   taskSteps: "[Stèps ({count})]",
@@ -2467,6 +2476,9 @@ const arXA: Copy = {
   taskVerifyState: "تحقق من الحالة الحالية",
   taskReadAloud: "اقرأ بصوت عالٍ",
   taskCopySummary: "نسخ الملخص",
+  taskCitations: "الاستشهادات",
+  taskLinkBlocked: "الرابط محظور",
+  taskVoiceTranscript: "نص الصوت",
   taskCopied: "تم النسخ",
   taskEdit: "تعديل",
   taskSteps: "الخطوات ({count})",

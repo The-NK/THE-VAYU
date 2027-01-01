@@ -28,6 +28,7 @@ import { FloatingOrb, type OrbState } from "./components/FloatingOrb";
 import { PcControlCard } from "./components/PcControlCard";
 import { OnboardingCard } from "./components/OnboardingCard";
 import { ResearchPanel, clearResearchFilters } from "./components/ResearchPanel";
+import { spokenTaskText } from "./components/TaskCard";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
 import { VayuMark } from "./components/VayuMark";
@@ -913,7 +914,7 @@ export function App() {
             " ms transport & browser",
         );
         if (settings.autoSpeak && result.task.summary && !settings.micMuted) {
-          voice.speak(result.task.summary);
+          voice.speak(spokenTaskText(result.task));
         }
         setInput("");
       } catch (e) {
@@ -1513,7 +1514,7 @@ export function App() {
               </div>
             </section>
 
-            {mode === "research" && <ResearchPanel onNotice={notice} />}
+            {mode === "research" && <ResearchPanel onNotice={notice} onSpeak={voice.speak} />}
 
             {link && (
               <article>

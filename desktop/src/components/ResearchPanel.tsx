@@ -98,6 +98,12 @@ type ResearchCopy = {
   searchProviders: string;
   providerConfigured: string;
   providerMissing: string;
+  citations: string;
+  readAnswer: string;
+  copyAnswer: string;
+  saveBrief: string;
+  voiceTranscript: string;
+  copied: string;
 };
 
 const RESEARCH_EN: ResearchCopy = {
@@ -176,6 +182,12 @@ const RESEARCH_EN: ResearchCopy = {
   searchProviders: "Search providers",
   providerConfigured: "configured",
   providerMissing: "not configured",
+  citations: "Citations",
+  readAnswer: "Read answer",
+  copyAnswer: "Copy answer",
+  saveBrief: "Save research brief",
+  voiceTranscript: "Voice transcript",
+  copied: "Copied",
 };
 
 const RESEARCH_COPY: Record<string, ResearchCopy> = {
@@ -256,6 +268,12 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     searchProviders: "[Sèàrch prövîdèrs]",
     providerConfigured: "[cönfîgürèd]",
     providerMissing: "[nöt cönfîgürèd]",
+    citations: "[Cîtàtîöns]",
+    readAnswer: "[Rèàd ànswèr]",
+    copyAnswer: "[Cöpý ànswèr]",
+    saveBrief: "[Sàvè rèsèàrch brîèf]",
+    voiceTranscript: "[Vöîcè trànscript]",
+    copied: "[Cöpîèd]",
   },
   // Layout-test catalog text, not a verified translation.
   "ar-XA": {
@@ -334,6 +352,12 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     searchProviders: "مزودو البحث",
     providerConfigured: "مضبوط",
     providerMissing: "غير مضبوط",
+    citations: "الاستشهادات",
+    readAnswer: "اقرأ الإجابة",
+    copyAnswer: "انسخ الإجابة",
+    saveBrief: "احفظ ملخص البحث",
+    voiceTranscript: "نص الصوت",
+    copied: "تم النسخ",
   },
 };
 
@@ -373,6 +397,25 @@ export function safeResearchHref(url: string) {
   } catch {
     return null;
   }
+}
+
+function citationLine(
+  item: { title: string; url: string; domain: string },
+  copy: ResearchCopy,
+) {
+  const href = safeResearchHref(item.url);
+  return `${item.title} · ${copy.sourceHost} ${item.domain} · ${href || copy.linkBlocked}`;
+}
+
+function researchBrief(
+  result: ResearchResult,
+  copy: ResearchCopy,
+  excludedIds: string[],
+) {
+  const lines = result.evidence
+    .filter((item, index) => !excludedIds.includes(item.source_id || String(index)))
+    .map((item) => citationLine(item, copy));
+  return `${result.answer.text}\n\n${copy.citations}\n${lines.length ? lines.join("\n") : copy.noCitations}`;
 }
 
 function formatResearchDate(value: string) {
@@ -503,9 +546,10 @@ async function updateResearchSources(
 interface Props {
   initialQuery?: string;
   onNotice: (msg: string) => void;
+  onSpeak: (text: string) => void;
 }
 
-export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
+export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
   const copy = researchCopy();
   const [query, setQuery] = useState(initialQuery);
   const queryRef = useRef<HTMLInputElement>(null);
@@ -533,6 +577,8 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
   const [excludedIds, setExcludedIds] = useState<string[]>([]);
   const [directUrl, setDirectUrl] = useState("");
   const [fetchedDoc, setFetchedDoc] = useState<FetchedUrlResult | null>(null);
+  const [transcript, setTranscript] = useState("");
+  const [copied, setCopied] = useState(false);
   const [fetchingUrl, setFetchingUrl] = useState(false);
   const searchGen = useRef(0);
   const searchAbort = useRef<AbortController | null>(null);
@@ -864,6 +910,62 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
               {result.conflict_detected && <span className="badge">{copy.conflict}</span>}
             </div>
             <p>{result.answer.text}</p>
+            <section aria-label={copy.citations}>
+              <strong>{copy.citations}</strong>
+              {result.evidence.filter((item, index) => !excludedIds.includes(item.source_id || String(index))).length === 0 ? (
+                <p className="vayu-muted">{copy.noCitations}</p>
+              ) : (
+                <ol>
+                  {result.evidence.map((item, index) => {
+                    const sid = item.source_id || String(index);
+                    if (excludedIds.includes(sid)) return null;
+                    const href = safeResearchHref(item.url);
+                    return (
+                      <li key={`${sid}-${index}`}>
+                        {item.title} · {copy.sourceHost} {item.domain} · {href || copy.linkBlocked}
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </section>
+            <div className="row">
+              <button
+                type="button"
+                onClick={() => {
+                  const spoken = researchBrief(result, copy, excludedIds);
+                  setTranscript(spoken);
+                  onSpeak(spoken);
+                }}
+              >
+                {copy.readAnswer}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(researchBrief(result, copy, excludedIds)).then(() => setCopied(true));
+                }}
+              >
+                {copy.copyAnswer}{copied ? ` · ${copy.copied}` : ""}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const blob = new Blob([researchBrief(result, copy, excludedIds)], { type: "text/plain" });
+                  const href = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = href;
+                  link.download = "vayu-research-brief.txt";
+                  link.click();
+                  URL.revokeObjectURL(href);
+                }}
+              >
+                {copy.saveBrief}
+              </button>
+            </div>
+            {transcript && (
+              <p role="status" aria-label={copy.voiceTranscript}>{transcript}</p>
+            )}
             {result.outline && result.outline.length > 0 && (
               <div className="vayu-muted" style={{ fontSize: 12 }}>
                 <strong>{copy.outline}</strong> {result.outline.join(" · ")}

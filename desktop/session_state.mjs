@@ -3366,7 +3366,7 @@ const cases = {
     await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
     await t.page.getByRole("alert").filter({ hasText: "Audio output is muted." }).waitFor();
     assert.equal(await t.page.evaluate(() => window.__spoken.length), beforeMute);
-    await t.page.getByText("First sentence. Second sentence.", { exact: true }).waitFor();
+    await t.page.locator("section[aria-label='Assistant result'] > p:not([role='status'])").getByText("First sentence. Second sentence.", { exact: true }).waitFor();
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
     await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
     await t.page.getByLabel("Mute voice", { exact: true }).click();
@@ -3377,7 +3377,7 @@ const cases = {
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
     await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
     await t.page.getByRole("alert").filter({ hasText: "No local playback voice for this language." }).waitFor();
-    await t.page.getByText("First sentence. Second sentence.", { exact: true }).waitFor();
+    await t.page.locator("section[aria-label='Assistant result'] > p:not([role='status'])").getByText("First sentence. Second sentence.", { exact: true }).waitFor();
     await t.context.close();
   },
 
@@ -4068,7 +4068,7 @@ const cases = {
     await t.page.getByRole("button", { name: "Search", exact: true }).click();
     await t.page.getByRole("alert").getByText("Search provider unavailable. No fabricated answer generated.", { exact: true }).waitFor();
     await t.page.getByText("unavailable", { exact: true }).waitFor();
-    await t.page.getByText("No verified citations returned.", { exact: true }).waitFor();
+    await t.page.getByLabel("Citations", { exact: true }).getByText("No verified citations returned.", { exact: true }).waitFor();
     assert.equal(await t.page.getByText("Python 3 is the current series.", { exact: true }).count(), 0);
     await t.page.getByLabel("Public HTTPS URL", { exact: true }).fill("javascript:alert(1)");
     await t.page.getByRole("button", { name: "Read URL", exact: true }).click();
@@ -4294,6 +4294,81 @@ const cases = {
     assert.equal((t.state.streams ?? []).length, 0);
     assert.equal(t.state.sent.some((item) => item[0] === "execute"), false);
     await t.context.setOffline(false);
+    await t.context.close();
+  },
+
+  async "research citations stay readable in the answer, voice transcript, chat, and brief"() {
+    const t = await open({ a: [] });
+    t.state.researchProviders = { general_web_search_enabled: true, active_scope: "allowlisted_sources", limitation_notice: "Allowlisted sources only.", providers: [], presets: {} };
+    t.state.researchResult = {
+      research_id: "res-cite",
+      query: "python release",
+      source_mode: "allowlisted",
+      status: "completed",
+      filters: { domain: "", freshness_days: null },
+      answer: { text: "Python 3 is the current series.", grounded: true, claim_verification: { verified_numbers: ["3"], unverified_numbers: [] } },
+      evidence: [
+        { title: "Python docs", url: "https://docs.python.org/3/", domain: "docs.python.org", snippet: "The current series is documented here.", published_at: "2026-12-01T00:00:00Z", source_id: "src-1", trust_tier: "allowlisted", quarantined: false, injection_flags: [] },
+        { title: "Unsafe note", url: "javascript:alert(1)", domain: "example.invalid", snippet: "This source must not become a link.", published_at: "2026-11-01T00:00:00Z", source_id: "src-2", trust_tier: "unknown", quarantined: true, injection_flags: ["javascript"] },
+      ],
+      conflict_detected: false,
+      injection_quarantined_count: 1,
+      uncertainty_note: null,
+      retrieved_at: "2027-01-01T00:00:00Z",
+      cached: false,
+      revision_id: 1,
+    };
+    await t.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Research", exact: true }).click();
+    await t.page.getByLabel("Research query", { exact: true }).fill("python release");
+    await t.page.getByRole("button", { name: "Search", exact: true }).click();
+    await t.page.getByText("Python 3 is the current series.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Hide evidence drawer", exact: true }).click();
+    const citations = t.page.getByLabel("Citations", { exact: true });
+    await citations.getByText("Python docs · Host: docs.python.org · https://docs.python.org/3/", { exact: true }).waitFor();
+    await citations.getByText("Unsafe note · Host: example.invalid · Link blocked", { exact: true }).waitFor();
+    assert.equal(await citations.locator('a[href^="javascript:"]').count(), 0);
+    await t.page.getByRole("button", { name: "Read answer", exact: true }).click();
+    const spoken = await t.page.getByLabel("Voice transcript", { exact: true }).innerText();
+    assert.match(spoken, /Python 3 is the current series/);
+    assert.match(spoken, /Python docs · Host: docs.python.org · https:\/\/docs.python.org\/3\//);
+    assert.match(spoken, /Link blocked/);
+    assert.equal(spoken.includes("javascript:"), false);
+    await t.page.getByRole("button", { name: "Copy answer", exact: true }).click();
+    const copied = await t.page.evaluate(() => navigator.clipboard.readText());
+    assert.match(copied, /Python docs · Host: docs.python.org · https:\/\/docs.python.org\/3\//);
+    assert.equal(copied.includes("javascript:"), false);
+    const downloadPromise = t.page.waitForEvent("download");
+    await t.page.getByRole("button", { name: "Save research brief", exact: true }).click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), "vayu-research-brief.txt");
+    const brief = await download.createReadStream();
+    const chunks = [];
+    for await (const chunk of brief) chunks.push(chunk);
+    const saved = Buffer.concat(chunks).toString("utf8");
+    assert.match(saved, /Python docs · Host: docs.python.org · https:\/\/docs.python.org\/3\//);
+    assert.equal(saved.includes("javascript:"), false);
+    t.state.next = () => task("chat-cite", "completed", {
+      mode: "research",
+      normalized_input: "what is the current python series",
+      summary: "Python 3 is the current series.",
+      citations: [
+        { title: "Python docs", url: "https://docs.python.org/3/", domain: "docs.python.org" },
+        { title: "Unsafe note", url: "javascript:alert(1)", domain: "example.invalid" },
+      ],
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("what is the current python series");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const card = t.page.locator("article.task-card").filter({ hasText: "what is the current python series" });
+    await card.getByLabel("Citations", { exact: true }).getByText("Python docs · docs.python.org · https://docs.python.org/3/", { exact: true }).waitFor();
+    await card.getByText("Unsafe note · example.invalid · Link blocked", { exact: true }).waitFor();
+    await card.getByRole("button", { name: "Read aloud", exact: true }).click();
+    const chatSpoken = await card.getByLabel("Voice transcript", { exact: true }).innerText();
+    assert.match(chatSpoken, /Python docs · docs.python.org · https:\/\/docs.python.org\/3\//);
+    assert.equal(chatSpoken.includes("javascript:"), false);
     await t.context.close();
   },
 
