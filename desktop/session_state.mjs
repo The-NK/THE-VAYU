@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import { createServer as createHttpServer } from "node:http";
+import { readFile } from "node:fs/promises";
 
 const ENGINE = "http://127.0.0.1:8420";
 const CORS = {
@@ -48,6 +49,10 @@ function fakeEngine(state) {
     if (path === "/pair") {
       state.account = request.headers().authorization.replace("Bearer key-", "");
       body = { token: `token-${state.account}` };
+    } else if (path === "/tasks" && method === "DELETE") {
+      state.sent.push(["clear", true]);
+      state.tasks[state.account] = [];
+      body = { cleared: true };
     } else if (path === "/tasks") body = state.tasks[state.account] ?? [];
     else if (path === "/commands/stream") {
       (state.streams ??= []).push(request.postData() ? request.postDataJSON() : {});
@@ -104,6 +109,13 @@ function fakeEngine(state) {
       body = state.permissions ?? [];
     else if (path === "/security/status")
       body = state.security ?? { hard_blocks_enforced: ["payments"], allowed_research_hosts: [] };
+    else if (path === "/memory/export")
+      body = state.memoryExport ?? { preferences: [{ key: "theme", value: "dark" }], contacts: [], projects: [], routines: [], memory_enabled: true };
+    else if (path === "/memory" && method === "DELETE") {
+      state.sent.push(["wipe", true]);
+      state.memoryEnabled = false;
+      body = { status: "wiped" };
+    }
     else if (path === "/memory")
       body = { preferences: [], contacts: [], projects: [], routines: [], memory_enabled: state.memoryEnabled ?? true };
     else if (method === "PATCH" && path === "/memory/settings") {
@@ -2366,6 +2378,67 @@ const cases = {
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
     await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
     await t.page.getByText("Listening", { exact: true }).first().waitFor();
+    await t.context.close();
+  },
+
+  async "privacy controls explain retention and honor consent withdrawal"() {
+    const t = await open({ a: [task("keep-me", "completed")] });
+    t.state.permissions = [
+      { permission_id: "voice.microphone", title: "Microphone", description: "Voice capture", scope: "account", granted: true },
+    ];
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Finish dictation", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor({ state: "hidden" });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByRole("button", { name: "Test mic", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor({ state: "hidden" });
+    const stored = await t.page.evaluate(() => JSON.stringify({ ...localStorage }));
+    assert.doesNotMatch(stored, /audio|recording/i);
+
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("password=hunter2");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("That looks like a password, code or other secret, so Vayu didn’t use or save it.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "");
+    assert.equal((t.state.streams ?? []).length, 0);
+    const afterSecret = await t.page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
+    assert.doesNotMatch(afterSecret, /hunter2/);
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByText("Only submitted text is sent to your configured engine.", { exact: false }).waitFor();
+    await t.page.getByText("Raw audio is never sent to FastAPI.", { exact: false }).waitFor();
+    await t.page.getByText("Deleting local history does not erase notes, trash, or audit records.", { exact: false }).waitFor();
+    await t.page.getByText("Durable memory is an account setting. It is not stored only on this device.", { exact: true }).waitFor();
+    await t.page.getByRole("checkbox", { name: "Enable durable memory", exact: true }).waitFor();
+    const downloadPending = t.page.waitForEvent("download");
+    await t.page.getByRole("button", { name: "Export personal data", exact: true }).click();
+    const download = await downloadPending;
+    assert.equal(download.suggestedFilename(), "vayu-personal-export.json");
+    const exported = await readFile(await download.path(), "utf8");
+    assert.match(exported, /"theme"/);
+    assert.doesNotMatch(exported, /hunter2/);
+    await t.page.getByText("Exported personal data JSON.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Clear session history", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "clear"); i++) await t.page.waitForTimeout(50);
+    assert.deepEqual(t.state.sent.find((row) => row[0] === "clear"), ["clear", true]);
+    await t.page.getByRole("button", { name: "Wipe memory", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "wipe"); i++) await t.page.waitForTimeout(50);
+    assert.deepEqual(t.state.sent.find((row) => row[0] === "wipe"), ["wipe", true], t.state.calls.join("|"));
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    assert.equal(await t.page.getByRole("heading", { name: "keep-me", exact: true }).count(), 0);
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Permissions", exact: true }).click();
+    await t.page.getByText("Microphone", { exact: true }).locator("xpath=ancestor::div[./button]").getByRole("button", { name: "Granted", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "permission" && row[1] === "voice.microphone"); i++) await t.page.waitForTimeout(50);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Enable Microphone & Voice in Permissions first.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Microphone capture is active.", { exact: true }).count(), 0);
     await t.context.close();
   },
 

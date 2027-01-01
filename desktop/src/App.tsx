@@ -704,6 +704,12 @@ export function App() {
   }, [heldMode, modeBusy]);
 
   function submit(command?: string, requestMode = mode) {
+    const pending = (command ?? input).trim();
+    if (/\b(password|passcode|pin|otp|secret|seed phrase)\b\s*[:=]?\s*\S+/i.test(pending)) {
+      notice(copy.secretNotSaved);
+      setInput("");
+      return;
+    }
     const text = (command ?? input).trim();
     if (
       !text ||
@@ -1132,6 +1138,10 @@ export function App() {
         </header>
 
         {alert}
+
+        {(voice.phase === "Listening" || voice.micActive) && (
+          <p className="vayu-muted" role="status">{copy.micCaptureActive}</p>
+        )}
 
         {reminders.filter((r) => r.status === "scheduled" && now >= Date.parse(r.due_at_utc)).map((r) => (
           <article role="status" key={r.reminder_id}>

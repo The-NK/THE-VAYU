@@ -271,6 +271,7 @@ export interface Copy {
   disconnect: string;
   agentModeGroup: string;
   liveMicActivity: string;
+  micCaptureActive: string;
   commandLabel: string;
   newTopic: string;
   hidePrivatePreviews: string;
@@ -412,6 +413,7 @@ export interface Copy {
   requestInterruptedNotice: string;
   requestFailedNotice: string;
   enableMicNotice: string;
+  secretNotSaved: string;
   replaceDraftConfirm: string;
   disconnectConfirm: string;
   signedOutUnconfirmed: string;
@@ -895,6 +897,7 @@ const en: Copy = {
   disconnect: "Disconnect",
   agentModeGroup: "Agent mode",
   liveMicActivity: "Live microphone activity",
+  micCaptureActive: "Microphone capture is active.",
   commandLabel: "Command",
   newTopic: "New topic",
   hidePrivatePreviews: "Hide private previews",
@@ -1045,6 +1048,7 @@ const en: Copy = {
   requestInterruptedNotice: "Request interrupted. Check history before retrying.",
   requestFailedNotice: "Request failed",
   enableMicNotice: "Enable Microphone & Voice in Permissions first.",
+  secretNotSaved: "That looks like a password, code or other secret, so Vayu didn’t use or save it.",
   replaceDraftConfirm: "Replace the current draft with dictation?",
   disconnectConfirm: "Disconnect and dismiss tab reminders?",
   signedOutUnconfirmed: "Signed out here. The engine didn’t confirm, so its session ends within the hour.",
@@ -1529,6 +1533,7 @@ const enXA: Copy = {
   disconnect: "[Dîscönnèct]",
   agentModeGroup: "[Àgènt mödè]",
   liveMicActivity: "[Lîvè mîcröphönè àctîvîtý]",
+  micCaptureActive: "[Mîcröphönè càptürè îs àctîvè.]",
   commandLabel: "[Cömmànd]",
   newTopic: "[Nèw töpîc]",
   hidePrivatePreviews: "[Hîdè prîvàtè prèvîèws]",
@@ -1680,6 +1685,7 @@ const enXA: Copy = {
   requestInterruptedNotice: "[Rèqüèst întèrrüptèd. Chèck hîstòrý bèförè rètrýîng.]",
   requestFailedNotice: "[Rèqüèst fàîlèd]",
   enableMicNotice: "[Ènàblè Mîcröphönè & Vöîcè în Pèrmîssîöns fîrst.]",
+  secretNotSaved: "[Thàt lööks lîkè à pàsswörd, cödè ör öthèr sècrèt, sö Vàýü dîdn’t üsè ör sàvè ìt.]",
   replaceDraftConfirm: "[Rèplàcè thè cürrènt dràft wîth dîctàtîön?]",
   disconnectConfirm: "[Dîscönnèct ànd dîsmîss tàb rèmîndèrs?]",
   signedOutUnconfirmed: "[Sîgnèd öüt hèrè. Thè èngînè dîdn’t cönfîrm, sö îts sèssîön ènds wîthîn thè höür.]",
@@ -2164,6 +2170,7 @@ const arXA: Copy = {
   disconnect: "قطع الاتصال",
   agentModeGroup: "وضع الوكيل",
   liveMicActivity: "نشاط الميكروفون المباشر",
+  micCaptureActive: "التقاط الميكروفون نشط.",
   commandLabel: "الأمر",
   newTopic: "موضوع جديد",
   hidePrivatePreviews: "إخفاء المعاينات الخاصة",
@@ -2311,6 +2318,7 @@ const arXA: Copy = {
   requestInterruptedNotice: "انقطع الطلب. راجع السجل قبل إعادة المحاولة.",
   requestFailedNotice: "فشل الطلب",
   enableMicNotice: "فعّل الميكروفون والصوت في الأذونات أولاً.",
+  secretNotSaved: "يبدو هذا كلمة مرور أو رمزاً أو سراً آخر، لذلك لم يستخدمه Vayu ولم يحفظه.",
   replaceDraftConfirm: "استبدال المسودة الحالية بالإملاء؟",
   disconnectConfirm: "قطع الاتصال وإغلاق تذكيرات التبويب؟",
   signedOutUnconfirmed: "تم تسجيل الخروج هنا. لم يؤكد المحرك ذلك، لذا تنتهي جلسته خلال ساعة.",
