@@ -36,4 +36,12 @@ Research cancel still needs Agent B. `/research/query` returns the research id o
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are confirmation detail, capability-based suggestions, and task-result distinction.
+## Confirmation and suggestions
+
+Product head `6673d9ec7b45c642ef277442162e0950f6c8cedf` shows confirmation action, target, payload, and consequence, hides secret-looking payload keys, offers Edit request and Cancel, and disables unavailable suggestions with a reason. Session-state passed 38. Security-native passed 5. Voice gates passed 58 with wake off.
+
+R07.06, R07.07, R14.01, R14.05, and R14.07 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1336 `NOT_RUN`, 42 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are task-result distinction, model and tool tags, and Android confirmation detail.

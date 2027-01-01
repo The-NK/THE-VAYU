@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Latest product head `6673d9ec7b45c642ef277442162e0950f6c8cedf` adds confirmation action, target, payload, and consequence, Edit request and Cancel at the confirmation point, and capability-based suggestions that explain why a command is unavailable. Session-state passed 38. Security-native passed 5. Voice gates passed 58 with wake off. R07.06, R07.07, R14.01, R14.05, and R14.07 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1336 `NOT_RUN`, 42 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: task-result distinction, model and tool tags, and Android confirmation detail.
+
+The earlier checkpoint on `63afa8c` remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 The owner asked to continue Agent A product completion from `cb17ecec60a1659fb274b2ffabbc1b3ff8f0eafe`. Work stayed on the recovery branch. Nothing was merged and nothing was deployed. Release stays **NOT READY**.
 
 - Branch: `cursor/native-product-agent-a-be14`
