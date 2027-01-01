@@ -886,7 +886,15 @@ pub fn orb_expand(app: AppHandle, expanded: bool, passive: Option<bool>) -> Resu
     };
     let (w, h) = if expanded { PANEL } else { (ORB, ORB) };
     let (w, h) = ((w * scale).round() as i32, (h * scale).round() as i32);
-    if expanded && lock(&host.saved).orb != Some(anchor) {
+    let previous_expanded = host.expanded.load(Ordering::SeqCst);
+    let previous_saved_orb = lock(&host.saved).orb;
+    let previous_size = orb.inner_size().ok();
+    let previous_place = orb
+        .outer_position()
+        .ok()
+        .map(|p| OrbPosition { x: p.x, y: p.y });
+    let wrote_anchor = expanded && previous_saved_orb != Some(anchor);
+    if wrote_anchor {
         host.update(|s| s.orb = Some(anchor))?;
     }
     host.expanded.store(expanded, Ordering::SeqCst);
@@ -895,14 +903,59 @@ pub fn orb_expand(app: AppHandle, expanded: bool, passive: Option<bool>) -> Resu
     } else {
         anchor
     };
-    orb.set_size(tauri::PhysicalSize::new(w as u32, h as u32))
-        .map_err(|e| e.to_string())?;
-    orb.set_position(tauri::PhysicalPosition::new(origin.x, origin.y))
-        .map_err(|e| e.to_string())?;
+    let window_change = orb
+        .set_size(tauri::PhysicalSize::new(w as u32, h as u32))
+        .map_err(|e| e.to_string())
+        .and_then(|_| {
+            orb.set_position(tauri::PhysicalPosition::new(origin.x, origin.y))
+                .map_err(|e| e.to_string())
+        });
+    if let Err(err) = window_change {
+        restore_expand_after_failed_window(
+            &host,
+            previous_expanded,
+            previous_saved_orb,
+            wrote_anchor,
+        );
+        if let Some(size) = previous_size {
+            let _ = orb.set_size(size);
+        }
+        if let Some(place) = previous_place {
+            let _ = orb.set_position(tauri::PhysicalPosition::new(place.x, place.y));
+        }
+        return Err(err);
+    }
     if expand_takes_focus(expanded, passive.unwrap_or(false)) {
         let _ = orb.set_focus();
     }
     Ok(growth)
+}
+
+/// After a failed expand resize or move, put the previous expanded flag and saved
+/// anchor back. The previous saved anchor is restored only when this call wrote one.
+fn restore_expand_after_failed_window(
+    host: &Host,
+    previous_expanded: bool,
+    previous_saved_orb: Option<OrbPosition>,
+    wrote_anchor: bool,
+) {
+    host.expanded.store(previous_expanded, Ordering::SeqCst);
+    if wrote_anchor {
+        if host
+            .update(|s| s.orb = previous_saved_orb)
+            .is_err()
+        {
+            lock(&host.saved).orb = previous_saved_orb;
+        }
+    }
+}
+
+/// Size and place to put the window back after a failed expand.
+fn window_after_failed_expand(
+    previous_size: (u32, u32),
+    previous_place: OrbPosition,
+) -> ((u32, u32), OrbPosition) {
+    (previous_size, previous_place)
 }
 
 fn build_orb(app: &AppHandle) -> tauri::Result<()> {
@@ -1527,6 +1580,66 @@ mod tests {
             window_place_after_failed_save(before, true, restored),
             before
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_expand_window_restores_the_previous_flag_and_anchor() {
+        let dir =
+            std::env::temp_dir().join(format!("vayu-native-expand-fail-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("native.json");
+        let previous = OrbPosition { x: 16, y: 120 };
+        let host = test_host(
+            file,
+            Saved {
+                orb: Some(previous),
+                orb_display: Some("primary".into()),
+                orb_free: false,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        let next = OrbPosition { x: 200, y: 120 };
+        host.update(|s| s.orb = Some(next)).unwrap();
+        host.expanded.store(true, Ordering::SeqCst);
+        restore_expand_after_failed_window(&host, false, Some(previous), true);
+        assert!(!host.expanded.load(Ordering::SeqCst));
+        let saved = lock(&host.saved);
+        assert_eq!(saved.orb, Some(previous));
+        drop(saved);
+        let loaded = read_saved_file(&dir.join("native.json"));
+        assert_eq!(loaded.orb, Some(previous));
+
+        host.update(|s| s.orb = Some(next)).unwrap();
+        host.expanded.store(true, Ordering::SeqCst);
+        restore_expand_after_failed_window(&host, true, Some(next), false);
+        assert!(host.expanded.load(Ordering::SeqCst));
+        let saved = lock(&host.saved);
+        assert_eq!(saved.orb, Some(next));
+        drop(saved);
+
+        let previous_size = (72, 72);
+        let previous_place = previous;
+        assert_eq!(
+            window_after_failed_expand(previous_size, previous_place),
+            (previous_size, previous_place)
+        );
+
+        let blocker = dir.join("not-a-dir");
+        std::fs::write(&blocker, b"x").unwrap();
+        let mut host = host;
+        host.file = blocker.join("native.json");
+        host.update(|s| s.orb = Some(next)).unwrap_err();
+        lock(&host.saved).orb = Some(next);
+        host.expanded.store(true, Ordering::SeqCst);
+        restore_expand_after_failed_window(&host, false, Some(previous), true);
+        assert!(!host.expanded.load(Ordering::SeqCst));
+        let saved = lock(&host.saved);
+        assert_eq!(saved.orb, Some(previous));
+        drop(saved);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
