@@ -20,7 +20,7 @@ Transport and host checks stay open: TLS, encryption in transit, dependency scan
 
 Client display stays open for Agent A: browser credential form, frontend visibility, reminder UI, and actual client streaming.
 
-Pause and resume stay open: owner pause of background work, and the restart checks in module 136.
+Owner pause of new background work already returns 409 for a later command and schedule tick. AT-054 restart resume, AT-345 delayed-write verify, and R136.06 upgrade rebuild now have backend checks. Agent C retest stays open.
 
 Final review stays open: module 125 cannot close while lead rows remain `NOT_RUN`.
 

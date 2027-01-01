@@ -966,21 +966,34 @@ A lost desktop acknowledgement left the task uncertain. Cancel did not hide that
 
 Tested source SHA: b58925642cc6becea9297ba5184ba8c59700a504. Focused lost-reply and uncertain-cancel tests passed. The preceding full suite on that source was pytest **637 passed, 1 skipped** digest 01dfcda2f0fefb0dd84bc1c12020e622505997c5c00a9258570fc07611b0a45e. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1337, IMPLEMENTED_NOT_VERIFIED 1011, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
-## Pause checkpoint
+## Repair wave 129
 
-Work is paused on request. The last pushed ledger commit before the unfinished files is `b3b8679007fbc000a176e3f897cf52101db5199e`. The last full suite remains on tested source `b58925642cc6becea9297ba5184ba8c59700a504`: ruff clean, pytest **637 passed, 1 skipped**, digest `01dfcda2f0fefb0dd84bc1c12020e622505997c5c00a9258570fc07611b0a45e`. The skip is the missing calculation fixture and is not a pass for AX-19.1. Ledger counts stay NOT_RUN 1337, IMPLEMENTED_NOT_VERIFIED 1011, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+The unfinished AT-345 and AT-054 pause files were finished and retested. A delayed note write that completed before the timeout stayed at one file after resume. A delay before the write retried once and still left one note. Another account could not resume that task. Restart after pause resumed only the unfinished stage and kept counters 1 and 1.
 
-Unfinished work is saved and is not ledgered. The interrupted files are `backend/vayu_engine/agent/orchestrator.py`, `backend/vayu_engine/api/app.py`, `backend/vayu_engine/models/sqlite_store.py`, and `backend/tests/test_universal_acceptance.py`. The unfinished tests are `test_at345_delayed_response_verifies_the_note_before_retry` and `test_at054_restart_resumes_only_the_unfinished_stage`. No full suite was run on those unfinished files. AT-345 and AT-054 stay NOT_RUN until that regression finishes. Root `HANDOFF.md` was left unchanged because it is the native desktop pause record.
+Stop, pause, sign-out and session reads no longer wait behind a slow research fetch. During a 3-second delayed fetch, `GET /session/me`, `POST /owner/pause` and task cancel each returned in under 1 second. Calculate and note writes now keep `engine_version` and `stage_rebuild` on the task snapshot. An upgrade from `0.0.0-old` recorded the rebuild reason and then completed both stages.
 
-Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. Live Tavily or Brave checks, paid usage, native UI, Android, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+A custom credential endpoint is now accepted on `POST /owner/credentials`. `https://127.0.0.1/v1` and `https://169.254.169.254/latest` returned 422 `private_endpoint_blocked` and stored nothing. A later private endpoint on a saved credential returned `private_endpoint_blocked` and did not transmit the secret. Concurrent identical `/commands` with one idempotency key wrote one note. Two confirmed deletes of `notes/shared.txt` completed once. Two owner sessions executing one planned note wrote one file. Two concurrent ticks of one due schedule fired once. An interrupted artifact replace kept the prior hash. A simulated `ENOSPC` checkpoint write returned 503 and restart restored the prior task. An `open notepad` task stayed `executing` with a `pc_id` receipt until the desktop result arrived.
+
+The 350-row calculation fixture is now `backend/tests/fixtures/calculations.json` with SHA-256 `3ad3579f42ec61359d4c1845845c5bab4a98855d1387f5d5cf80e6d3172d89db`. The product adapter matched 350 of 350. The remaining skip is the unbuilt desktop bundle and is not a pass.
+
+Interface notes for Agent A:
+
+- `POST /owner/credentials` accepts optional `endpoint`. A private or loopback HTTPS URL returns 422 `private_endpoint_blocked`.
+- Credential metadata may include `endpoint`.
+- `POST /tasks/{id}/pause` and `POST /tasks/{id}/resume` remain the restart controls used by AT-054 and AT-345.
+- GET, HEAD, cancel, pause, owner pause/resume and `DELETE /pairing` stay available while a slow POST holds the request lock.
+
+Tested source SHA: 6566a6a782391c1b812f1f09480f06b690d8a601. Verification: ruff clean; pytest **653 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest `9ee1ba66b9ccae5457fbb39efdfd52ec9931fe50406d485a12d2dfbc2b733b09`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1323, IMPLEMENTED_NOT_VERIFIED 1025, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+Blocked rows stay BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. AT-150 stays NOT_RUN while personal calendar writes complete without approval. AT-140 and AT-141 stay open for UI evidence. Live Tavily or Brave checks, paid usage, native UI, Android, and Agent C retest stay open. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Root `HANDOFF.md` was left unchanged because it is the native desktop pause record.
 
 ## Resume instructions
 
-Wait for an explicit resume instruction. Do not merge, deploy, publish, or modify Agent A's branch.
+Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` and confirm the pause commit is the branch tip.
-2. Finish or discard the unfinished AT-345 and AT-054 changes. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-3. Ledger AT-345 and AT-054 only if that regression passes. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
-4. Continue remaining offline Agent B rows. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `6566a6a782391c1b812f1f09480f06b690d8a601`.
+2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
+3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
+4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
