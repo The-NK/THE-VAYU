@@ -587,6 +587,15 @@ export interface Copy {
   taskAssistantOutput: string;
   taskToolResults: string;
   taskNoToolResult: string;
+  taskNotComplete: string;
+  stepPending: string;
+  stepInProgress: string;
+  stepSucceeded: string;
+  stepFailed: string;
+  stepCanceled: string;
+  stepSkipped: string;
+  stepUncertain: string;
+  stepStopping: string;
   deviceListUnavailable: string;
   diagnosticsUnavailable: string;
 }
@@ -1187,6 +1196,15 @@ const en: Copy = {
   taskAssistantOutput: "Assistant result",
   taskToolResults: "Tool results",
   taskNoToolResult: "No tool result yet.",
+  taskNotComplete: "This result is not complete. A step is still pending, in progress, or uncertain.",
+  stepPending: "Pending",
+  stepInProgress: "In progress",
+  stepSucceeded: "Succeeded",
+  stepFailed: "Failed",
+  stepCanceled: "Canceled",
+  stepSkipped: "Skipped",
+  stepUncertain: "Uncertain",
+  stepStopping: "Stopping",
   deviceListUnavailable: "Paired device list is unavailable.",
   diagnosticsUnavailable: "Diagnostics are unavailable.",
 };
@@ -1789,6 +1807,15 @@ const enXA: Copy = {
   taskAssistantOutput: "[Àssîstànt rèsült]",
   taskToolResults: "[Tööl rèsülts]",
   taskNoToolResult: "[Nö tööl rèsült ýèt.]",
+  taskNotComplete: "[Thîs rèsült îs nöt cömplètè. À stèp îs stîll pèndîng, în prögrèss, ör üncèrtàîn.]",
+  stepPending: "[Pèndîng]",
+  stepInProgress: "[În prögrèss]",
+  stepSucceeded: "[Süccèèdèd]",
+  stepFailed: "[Fàîlèd]",
+  stepCanceled: "[Càncèlèd]",
+  stepSkipped: "[Skîppèd]",
+  stepUncertain: "[Üncèrtàîn]",
+  stepStopping: "[Stöppîng]",
   deviceListUnavailable: "[Pàîrèd dèvîcè lîst îs ünàvàîlàblè.]",
   diagnosticsUnavailable: "[Dîàgnöstîcs àrè ünàvàîlàblè.]",
 };
@@ -2387,6 +2414,15 @@ const arXA: Copy = {
   taskAssistantOutput: "نتيجة المساعد",
   taskToolResults: "نتائج الأدوات",
   taskNoToolResult: "لا توجد نتيجة أداة بعد.",
+  taskNotComplete: "هذه النتيجة غير مكتملة. ما زالت خطوة معلّقة أو قيد التنفيذ أو غير مؤكدة.",
+  stepPending: "معلّق",
+  stepInProgress: "قيد التنفيذ",
+  stepSucceeded: "نجح",
+  stepFailed: "فشل",
+  stepCanceled: "أُلغي",
+  stepSkipped: "تُخطّي",
+  stepUncertain: "غير مؤكد",
+  stepStopping: "يتوقف",
   deviceListUnavailable: "قائمة الأجهزة المرتبطة غير متاحة.",
   diagnosticsUnavailable: "التشخيص غير متاح.",
 };
@@ -2455,6 +2491,32 @@ export function taskStatusLabel(copy: Copy, status: string) {
       return copy.taskStatusBlocked;
     case "uncertain":
       return copy.taskStatusUncertain;
+    default:
+      return status.replaceAll("_", " ");
+  }
+}
+
+export function stepStatusLabel(copy: Copy, status: string) {
+  switch (status) {
+    case "pending":
+      return copy.stepPending;
+    case "running":
+    case "in_progress":
+      return copy.stepInProgress;
+    case "completed":
+    case "succeeded":
+      return copy.stepSucceeded;
+    case "failed":
+      return copy.stepFailed;
+    case "cancelled":
+    case "canceled":
+      return copy.stepCanceled;
+    case "skipped":
+      return copy.stepSkipped;
+    case "uncertain":
+      return copy.stepUncertain;
+    case "stopping":
+      return copy.stepStopping;
     default:
       return status.replaceAll("_", " ");
   }

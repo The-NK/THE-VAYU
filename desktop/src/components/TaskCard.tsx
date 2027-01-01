@@ -16,6 +16,7 @@ import {
   LOCALES,
   fillCopy,
   formatLocalTime,
+  stepStatusLabel,
   taskStatusLabel,
   type DisplayLocale,
 } from "../i18n";
@@ -91,6 +92,10 @@ export function TaskCard({
     Boolean(s.proposal?.parameters?.ambiguous_contacts),
   );
   const openChoice = task.layout?.targets.find((t) => !t.chosen);
+  const unfinished = task.steps.some((s) =>
+    ["pending", "running", "stopping", "uncertain", "in_progress"].includes(s.status),
+  );
+  const shownStatus = task.status === "completed" && unfinished ? "uncertain" : task.status;
   const mode = task.mode || "agent";
   const modeLabel =
     mode === "ask"
@@ -105,13 +110,21 @@ export function TaskCard({
     <article className={`task-card status-${task.status}`}>
       <div className="row task-meta">
         <span className={`badge mode-${mode}`}>{modeLabel}</span>
-        <small>{formatLocalTime(task.created_at, locale)}</small>
+        <small className="mono">{task.task_id}</small>
+        <time dateTime={task.created_at}>{formatLocalTime(task.created_at, locale)}</time>
+        {task.updated_at && (
+          <time dateTime={task.updated_at}>{formatLocalTime(task.updated_at, locale)}</time>
+        )}
         {typeof task.elapsed_ms === "number" && (
           <small>{task.elapsed_ms.toFixed(1)} ms</small>
         )}
         <span className="grow" />
-        <small className="status-label">{taskStatusLabel(copy, task.status)}</small>
+        <small className="status-label">{taskStatusLabel(copy, shownStatus)}</small>
       </div>
+
+      {task.status === "completed" && unfinished && (
+        <p role="status">{copy.taskNotComplete}</p>
+      )}
 
       <section aria-label={copy.taskUserText}>
         <small>{copy.taskUserText}</small>
@@ -127,7 +140,12 @@ export function TaskCard({
           <ol>
             {task.steps.map((s) => (
               <li key={s.step_id}>
-                <strong>{s.proposal?.action_type || copy.taskNoToolResult}</strong> · {s.status} · {s.result_summary || copy.taskNoToolResult}
+                <strong>{s.proposal?.action_type || copy.taskNoToolResult}</strong>
+                {" · "}
+                <span>{stepStatusLabel(copy, s.status)}</span>
+                {" · "}
+                {s.result_summary || copy.taskNoToolResult}
+                <small className="mono">{s.step_id}</small>
               </li>
             ))}
           </ol>
@@ -322,7 +340,7 @@ export function TaskCard({
           <ol className="step-timeline">
             {task.steps.map((s) => (
               <li key={s.step_id}>
-                <span className="step-status">{s.status}</span>{" "}
+                <span className="step-status">{stepStatusLabel(copy, s.status)}</span>{" "}
                 <strong>{s.proposal?.action_type || copy.taskNoToolResult}</strong> —{" "}
                 {s.result_summary || s.proposal?.summary || copy.taskNoToolResult}
                 <div className="vayu-muted">

@@ -1567,6 +1567,61 @@ const cases = {
     await t.context.close();
   },
 
+  async "task steps keep backend ids, states, and an unfinished result"() {
+    const t = await open({
+      a: [
+        task("tsk_live", "executing", {
+          normalized_input: "open notes",
+          summary: "Opening Notes.",
+          created_at: "2026-12-30T10:00:00Z",
+          updated_at: "2026-12-30T10:00:04Z",
+          steps: [
+            { step_id: "stp_wait", status: "pending", proposal: { action_type: "open_app", summary: "Open Notes" }, decision: { verdict: "allow", risk_level: "low", reason: "Queued.", rule_id: "r1" } },
+            { step_id: "stp_run", status: "running", proposal: { action_type: "open_app", summary: "Open Notes" }, decision: { verdict: "allow", risk_level: "low", reason: "Running.", rule_id: "r1" } },
+          ],
+        }),
+        task("tsk_states", "failed", {
+          normalized_input: "save the note",
+          summary: "The note did not finish.",
+          steps: [
+            { step_id: "stp_ok", status: "completed", proposal: { action_type: "create_note", summary: "Save" }, decision: { verdict: "allow", risk_level: "low", reason: "Saved.", rule_id: "r1" }, result_summary: "Saved." },
+            { step_id: "stp_fail", status: "failed", proposal: { action_type: "create_note", summary: "Save" }, decision: { verdict: "allow", risk_level: "low", reason: "Failed.", rule_id: "r1" } },
+            { step_id: "stp_cancel", status: "cancelled", proposal: { action_type: "create_note", summary: "Save" }, decision: { verdict: "allow", risk_level: "low", reason: "Stopped.", rule_id: "r1" } },
+            { step_id: "stp_skip", status: "skipped", proposal: { action_type: "create_note", summary: "Save" }, decision: { verdict: "allow", risk_level: "low", reason: "Skipped.", rule_id: "r1" } },
+            { step_id: "stp_unsure", status: "uncertain", proposal: { action_type: "create_note", summary: "Save" }, decision: { verdict: "allow", risk_level: "low", reason: "Unknown.", rule_id: "r1" } },
+          ],
+        }),
+        task("tsk_early", "completed", {
+          normalized_input: "queue the visit",
+          summary: "The visit looks done.",
+          steps: [
+            { step_id: "stp_queued", status: "pending", proposal: { action_type: "calendar", summary: "Queue visit" }, decision: { verdict: "allow", risk_level: "low", reason: "Queued.", rule_id: "r1" } },
+          ],
+        }),
+      ],
+    });
+    await t.signIn("a");
+    const live = t.page.locator("article.task-card").filter({ hasText: "open notes" });
+    await live.getByText("tsk_live", { exact: true }).waitFor();
+    await live.locator('time[datetime="2026-12-30T10:00:00Z"]').waitFor();
+    await live.locator('time[datetime="2026-12-30T10:00:04Z"]').waitFor();
+    await live.getByText("stp_wait", { exact: true }).waitFor();
+    await live.getByText("stp_run", { exact: true }).waitFor();
+    await live.getByText("Pending", { exact: true }).waitFor();
+    await live.getByText("In progress", { exact: true }).waitFor();
+    assert.equal(await live.locator(".status-label").innerText(), "executing");
+    assert.equal(await live.getByText("completed", { exact: true }).count(), 0);
+    const states = t.page.locator("article.task-card").filter({ hasText: "save the note" });
+    for (const label of ["Succeeded", "Failed", "Canceled", "Skipped", "Uncertain"]) {
+      await states.getByText(label, { exact: true }).first().waitFor();
+    }
+    const early = t.page.locator("article.task-card").filter({ hasText: "queue the visit" });
+    await early.getByText("This result is not complete. A step is still pending, in progress, or uncertain.", { exact: true }).waitFor();
+    assert.equal(await early.locator(".status-label").innerText(), "uncertain");
+    assert.equal(await early.getByText("completed", { exact: true }).count(), 0);
+    await t.context.close();
+  },
+
   async "a planned step without a decision stays visible"() {
     const t = await open({
       a: [task("plan-gap", "planned", {
