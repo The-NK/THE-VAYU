@@ -184,7 +184,7 @@ try {
   await page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
   await scan(page, "assistant-en-XA");
   await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
-  await page.getByLabel("Display language").selectOption("en");
+  await page.getByLabel("[Dîsplày làngüàgè]").selectOption("en");
 
   // 7. AT-014: 320px narrow mobile viewport
   await page.setViewportSize({ width: 320, height: 640 });

@@ -871,14 +871,14 @@ export function App() {
           ))}
         </nav>
         <footer>
-          <ShieldCheck aria-hidden="true" /> Single-owner session
+          <ShieldCheck aria-hidden="true" /> {copy.singleOwnerSession}
         </footer>
       </aside>
       <main>
         <header>
           <b>{navLabel(copy, tab)}</b>
           <span className="grow" />
-          <small>{offline ? "Offline" : busy ? "Working…" : "Paired"}</small>
+          <small>{offline ? copy.statusOffline : busy ? copy.statusWorking : copy.statusPaired}</small>
           <button
             aria-label="Open command palette"
             title="Command palette (Ctrl+Shift+P)"
@@ -1669,7 +1669,7 @@ export function App() {
             { id: "mode-plan", label: "Switch to Plan mode (proposals)", category: "Mode", run: () => { setTab("command"); setMode("plan"); } },
             { id: "mode-agent", label: "Switch to Agent mode (policy-gated)", category: "Mode", run: () => { setTab("command"); setMode("agent"); } },
             { id: "mode-research", label: "Switch to Research mode (live search)", category: "Mode", run: () => { setTab("command"); setMode("research"); } },
-            { id: "nav-command", label: "Go to Assistant", category: "Tab", shortcut: "Ctrl+K", run: () => navigate("command") },
+            { id: "nav-command", label: copy.paletteGoAssistant, category: "Tab", shortcut: "Ctrl+K", run: () => navigate("command") },
             { id: "nav-live", label: "Go to Inspector", category: "Tab", run: () => navigate("live") },
             { id: "nav-audit", label: "Go to Activity", category: "Tab", run: () => navigate("audit") },
             { id: "nav-memory", label: "Go to Memory", category: "Tab", run: () => navigate("memory") },

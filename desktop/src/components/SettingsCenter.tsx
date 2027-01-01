@@ -238,8 +238,8 @@ export function SettingsCenter({
         <input
           type="search"
           className="settings-search"
-          aria-label="Search settings"
-          placeholder="Search settings…"
+          aria-label={copy.searchSettings}
+          placeholder={copy.searchSettingsPlaceholder}
           value={navSearch}
           onChange={(e) => setNavSearch(e.target.value)}
         />
@@ -266,13 +266,13 @@ export function SettingsCenter({
             <h2>{copy.settingsGeneral}</h2>
             <div className="setting-row">
               <div>
-                <strong>Display language</strong>
+                <strong>{copy.displayLanguage}</strong>
                 <div className="vayu-muted">
                   Independent of speech language. Pseudo-locales test wrapping &amp; RTL.
                 </div>
               </div>
               <select
-                aria-label="Display language"
+                aria-label={copy.displayLanguage}
                 value={settings.displayLocale}
                 onChange={(e) => {
                   const loc = e.target.value as DisplayLocale;
@@ -348,12 +348,12 @@ export function SettingsCenter({
             </p>
             <div className="setting-row">
               <div>
-                <strong>Microphone input</strong>
+                <strong>{copy.microphoneInput}</strong>
                 <div className="vayu-muted">Switch input cleanly without stale streams.</div>
               </div>
               <div className="row">
                 <select
-                  aria-label="Microphone device"
+                  aria-label={copy.microphoneDevice}
                   value={settings.inputDeviceId}
                   onChange={(e) => set("inputDeviceId", e.target.value)}
                 >
@@ -364,7 +364,7 @@ export function SettingsCenter({
                     </option>
                   ))}
                 </select>
-                <button type="button" aria-label="Refresh audio devices" onClick={onRefreshDevices}>
+                <button type="button" aria-label={copy.refreshAudioDevices} onClick={onRefreshDevices}>
                   <RefreshCw aria-hidden="true" />
                 </button>
               </div>
@@ -419,11 +419,11 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Speech recognition language</strong>
+                <strong>{copy.speechRecognitionLanguage}</strong>
                 <div className="vayu-muted">Independent of display language.</div>
               </div>
               <select
-                aria-label="Voice language setting"
+                aria-label={copy.voiceLanguageSetting}
                 value={speechLang}
                 onChange={(e) => onSpeechLangChange(e.target.value)}
               >
@@ -436,26 +436,26 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Mute microphone &amp; playback</strong>
+                <strong>{copy.muteMicrophonePlayback}</strong>
                 <div className="vayu-muted">Prevents listening and spoken output immediately.</div>
               </div>
               <input
                 type="checkbox"
-                aria-label="Mute voice"
+                aria-label={copy.muteVoice}
                 checked={settings.micMuted}
                 onChange={(e) => set("micMuted", e.target.checked)}
               />
             </div>
             <div className="setting-row">
               <div>
-                <strong>Hands-free mode (opt-in)</strong>
+                <strong>{copy.handsFreeMode}</strong>
                 <div className="vayu-muted">
                   Push-to-talk is default. Hands-free shows a persistent mic indicator when active.
                 </div>
               </div>
               <input
                 type="checkbox"
-                aria-label="Hands-free opt-in"
+                aria-label={copy.handsFreeOptIn}
                 checked={settings.voiceMode === "hands_free"}
                 onChange={(e) => {
                   if (e.target.checked) {
@@ -478,14 +478,14 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Noise suppression request</strong>
+                <strong>{copy.noiseSuppressionRequest}</strong>
                 <div className="vayu-muted">
                   Requested from OS/browser audio driver (no synthetic fake filter).
                 </div>
               </div>
               <input
                 type="checkbox"
-                aria-label="Noise suppression"
+                aria-label={copy.noiseSuppression}
                 checked={settings.noiseSuppression}
                 onChange={(e) => set("noiseSuppression", e.target.checked)}
               />
@@ -553,11 +553,11 @@ export function SettingsCenter({
             <h2>{copy.settingsAppearance}</h2>
             <div className="setting-row">
               <div>
-                <strong>Theme</strong>
+                <strong>{copy.theme}</strong>
                 <div className="vayu-muted">Persists per device. System follows OS changes live.</div>
               </div>
               <select
-                aria-label="Theme mode"
+                aria-label={copy.themeMode}
                 value={settings.theme}
                 onChange={(e) => set("theme", e.target.value as ThemeChoice)}
               >
@@ -568,11 +568,11 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Layout density</strong>
+                <strong>{copy.layoutDensity}</strong>
                 <div className="vayu-muted">Switch between comfortable and compact spacing.</div>
               </div>
               <select
-                aria-label="Density"
+                aria-label={copy.density}
                 value={settings.density}
                 onChange={(e) => set("density", e.target.value as DensityChoice)}
               >
@@ -582,11 +582,11 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Text scale</strong>
+                <strong>{copy.textScale}</strong>
                 <div className="vayu-muted">Enlarge UI text without clipping actions.</div>
               </div>
               <select
-                aria-label="Text scale"
+                aria-label={copy.textScale}
                 value={String(settings.textScale)}
                 onChange={(e) => set("textScale", Number(e.target.value) as TextScaleChoice)}
               >
@@ -609,12 +609,12 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Reduced motion</strong>
+                <strong>{copy.reducedMotion}</strong>
                 <div className="vayu-muted">Disables continuous orb rings and transitions.</div>
               </div>
               <input
                 type="checkbox"
-                aria-label="Reduced motion"
+                aria-label={copy.reducedMotion}
                 checked={settings.reducedMotion}
                 onChange={(e) => set("reducedMotion", e.target.checked)}
               />
@@ -849,14 +849,14 @@ export function SettingsCenter({
             </p>
             <div className="setting-row">
               <div>
-                <strong>Enable durable memory</strong>
+                <strong>{copy.enableDurableMemory}</strong>
                 <div className="vayu-muted">
                   When off, Vayu refuses to save new preferences, contacts, or projects.
                 </div>
               </div>
               <input
                 type="checkbox"
-                aria-label="Enable durable memory"
+                aria-label={copy.enableDurableMemory}
                 checked={memoryEnabled}
                 onChange={(e) => onToggleMemoryEnabled(e.target.checked)}
               />
@@ -924,7 +924,7 @@ export function SettingsCenter({
             </ul>
             <div className="setting-row">
               <div>
-                <strong>Theme</strong>
+                <strong>{copy.theme}</strong>
                 <div className="vayu-muted">Light, dark, or follow the system.</div>
               </div>
               <select
@@ -939,7 +939,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Layout density</strong>
+                <strong>{copy.layoutDensity}</strong>
                 <div className="vayu-muted">Comfortable spacing or a tighter compact layout.</div>
               </div>
               <select
@@ -953,7 +953,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Text scale</strong>
+                <strong>{copy.textScale}</strong>
                 <div className="vayu-muted">Enlarge text on every screen, including settings and the orb.</div>
               </div>
               <select
@@ -980,7 +980,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>Reduced motion</strong>
+                <strong>{copy.reducedMotion}</strong>
                 <div className="vayu-muted">Suppress decorative motion across all surfaces.</div>
               </div>
               <input

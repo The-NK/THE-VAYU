@@ -50,6 +50,32 @@ export interface Copy {
   settingsToolsHeading: string;
   settingsPrivacyHeading: string;
   settingsAboutHeading: string;
+  statusOffline: string;
+  statusWorking: string;
+  statusPaired: string;
+  singleOwnerSession: string;
+  paletteGoAssistant: string;
+  searchSettings: string;
+  searchSettingsPlaceholder: string;
+  displayLanguage: string;
+  microphoneInput: string;
+  microphoneDevice: string;
+  refreshAudioDevices: string;
+  speechRecognitionLanguage: string;
+  voiceLanguageSetting: string;
+  muteMicrophonePlayback: string;
+  muteVoice: string;
+  handsFreeMode: string;
+  handsFreeOptIn: string;
+  noiseSuppressionRequest: string;
+  noiseSuppression: string;
+  theme: string;
+  themeMode: string;
+  layoutDensity: string;
+  density: string;
+  textScale: string;
+  reducedMotion: string;
+  enableDurableMemory: string;
 }
 
 const en: Copy = {
@@ -102,6 +128,32 @@ const en: Copy = {
   settingsToolsHeading: "Tools & paired devices",
   settingsPrivacyHeading: "Privacy center",
   settingsAboutHeading: "About & Diagnostics",
+  statusOffline: "Offline",
+  statusWorking: "Working…",
+  statusPaired: "Paired",
+  singleOwnerSession: "Single-owner session",
+  paletteGoAssistant: "Go to Assistant",
+  searchSettings: "Search settings",
+  searchSettingsPlaceholder: "Search settings…",
+  displayLanguage: "Display language",
+  microphoneInput: "Microphone input",
+  microphoneDevice: "Microphone device",
+  refreshAudioDevices: "Refresh audio devices",
+  speechRecognitionLanguage: "Speech recognition language",
+  voiceLanguageSetting: "Voice language setting",
+  muteMicrophonePlayback: "Mute microphone & playback",
+  muteVoice: "Mute voice",
+  handsFreeMode: "Hands-free mode (opt-in)",
+  handsFreeOptIn: "Hands-free opt-in",
+  noiseSuppressionRequest: "Noise suppression request",
+  noiseSuppression: "Noise suppression",
+  theme: "Theme",
+  themeMode: "Theme mode",
+  layoutDensity: "Layout density",
+  density: "Density",
+  textScale: "Text scale",
+  reducedMotion: "Reduced motion",
+  enableDurableMemory: "Enable durable memory",
 };
 
 // Synthetic long-string pseudo-locale for AT-015 overflow verification
@@ -155,6 +207,32 @@ const enXA: Copy = {
   settingsToolsHeading: "[Tööls ànd pàîrèd dèvîcès]",
   settingsPrivacyHeading: "[Prîvàcý cèntrè sèttîngs]",
   settingsAboutHeading: "[Àböüt ànd dîàgnöstîcs pàgè]",
+  statusOffline: "[Öfflînè stàtüs]",
+  statusWorking: "[Wörkîng nöw…]",
+  statusPaired: "[Pàîrèd ànd rèàdý]",
+  singleOwnerSession: "[Sînglè-öwnèr sèssîön]",
+  paletteGoAssistant: "[Gö tö thè Àssîstànt wörkspàcè]",
+  searchSettings: "[Sèàrch sèttîngs fîèlds]",
+  searchSettingsPlaceholder: "[Sèàrch sèttîngs fîèlds…]",
+  displayLanguage: "[Dîsplày làngüàgè]",
+  microphoneInput: "[Mîcröphönè înpüt dèvîcè]",
+  microphoneDevice: "[Mîcröphönè dèvîcè chöîcè]",
+  refreshAudioDevices: "[Rèfrèsh àüdîö dèvîcès]",
+  speechRecognitionLanguage: "[Spèèch rècögnîtîön làngüàgè]",
+  voiceLanguageSetting: "[Vöîcè làngüàgè sèttîng]",
+  muteMicrophonePlayback: "[Mütè mîcröphönè ànd plàybàck]",
+  muteVoice: "[Mütè vöîcè oütpüt]",
+  handsFreeMode: "[Hànds-frèè mödè öpt-în]",
+  handsFreeOptIn: "[Hànds-frèè öpt-în]",
+  noiseSuppressionRequest: "[Nöîsè süpprèssîön rèqüèst]",
+  noiseSuppression: "[Nöîsè süpprèssîön]",
+  theme: "[Thèmè chöîcè]",
+  themeMode: "[Thèmè mödè sèlèctîön]",
+  layoutDensity: "[Làyöüt dènsîtý]",
+  density: "[Dènsîtý sèlèctîön]",
+  textScale: "[Tèxt scàlè sèttîng]",
+  reducedMotion: "[Rèdücèd mötîön]",
+  enableDurableMemory: "[Ènàblè düràblè mèmörý]",
 };
 
 // RTL layout-test catalog. These strings are layout-test catalog text, not verified translations.
@@ -208,6 +286,32 @@ const arXA: Copy = {
   settingsToolsHeading: "الأدوات والأجهزة المقترنة",
   settingsPrivacyHeading: "مركز الخصوصية",
   settingsAboutHeading: "حول والتشخيص",
+  statusOffline: "غير متصل",
+  statusWorking: "جارٍ العمل…",
+  statusPaired: "مقترن",
+  singleOwnerSession: "جلسة المالك الواحد",
+  paletteGoAssistant: "الانتقال إلى المساعد",
+  searchSettings: "البحث في الإعدادات",
+  searchSettingsPlaceholder: "البحث في الإعدادات…",
+  displayLanguage: "لغة العرض",
+  microphoneInput: "دخل الميكروفون",
+  microphoneDevice: "جهاز الميكروفون",
+  refreshAudioDevices: "تحديث أجهزة الصوت",
+  speechRecognitionLanguage: "لغة التعرف على الكلام",
+  voiceLanguageSetting: "إعداد لغة الصوت",
+  muteMicrophonePlayback: "كتم الميكروفون والتشغيل",
+  muteVoice: "كتم الصوت",
+  handsFreeMode: "وضع اليدين الحرتين (اختياري)",
+  handsFreeOptIn: "تفعيل وضع اليدين الحرتين",
+  noiseSuppressionRequest: "طلب كتم الضوضاء",
+  noiseSuppression: "كتم الضوضاء",
+  theme: "السمة",
+  themeMode: "وضع السمة",
+  layoutDensity: "كثافة التخطيط",
+  density: "الكثافة",
+  textScale: "مقياس النص",
+  reducedMotion: "تقليل الحركة",
+  enableDurableMemory: "تفعيل الذاكرة الدائمة",
 };
 
 /** Display text for a voice phase. The internal phase name stays unchanged. */
