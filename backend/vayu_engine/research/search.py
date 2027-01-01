@@ -1296,6 +1296,15 @@ class ResearchEngine:
             "conflict_detected": conflict_detected,
             "injection_quarantined_count": injection_count,
             "uncertainty_note": uncertainty_note,
+            "offline_actions": (
+                [
+                    "calculate locally",
+                    "read authorized notes",
+                    "inspect a local document",
+                ]
+                if status == "unavailable"
+                else []
+            ),
             "retrieved_at": now_iso,
             "cached": False,
             "stale_cache": stale_refresh,

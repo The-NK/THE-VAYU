@@ -32,7 +32,7 @@ from vayu_engine.agent.orchestrator import (
     TaskSession,
 )
 from vayu_engine.api.access import compatible_client, protect
-from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
+from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome, redact_text
 from vayu_engine.config import VayuConfig
 from vayu_engine.desktop.broker import DesktopJob
 from vayu_engine.desktop.layout import CHECK, LOOK, UNPLACE, Seen
@@ -2949,7 +2949,24 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 "writes_performed": 0,
             }
         if req.task == "troubleshoot":
-            err = (req.error_text or req.prompt).lower()
+            raw_error = req.error_text or req.prompt
+            redacted_error = redact_text(raw_error)
+            app.state.last_provider_error = redacted_error[:240]
+            runtime.audit.record(
+                session_id="provider",
+                device=getattr(request.state, "device_id", "owner"),
+                account_id=req_account(request),
+                action_type="provider.error",
+                summary="Provider error recorded with credential-like values removed",
+                verdict=PolicyVerdict.ALLOW,
+                risk_level=RiskLevel.LOW,
+                rule_id="provider.error_redacted",
+                outcome=AuditOutcome.FAILED,
+                reason="provider_error_redacted",
+                metadata={"error": redacted_error[:240]},
+                persist_metadata=True,
+            )
+            err = raw_error.lower()
             if "permission" in err or "access denied" in err or "not granted" in err:
                 cause = "permission_boundary"
                 step = "Keep the denied permission off. Grant it only in Settings if that access is intended."
@@ -3148,6 +3165,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 1 for d in app.state.devices.values() if d["account_id"] == acct and not d["revoked"]
             ),
             "secrets_exposed": False,
+            "last_provider_error": getattr(app.state, "last_provider_error", ""),
         }
 
     @app.get("/providers/status")
