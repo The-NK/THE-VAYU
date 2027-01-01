@@ -438,7 +438,10 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         runCatching {
             val req = Request.Builder().url("${active.url}/memory").get().build()
             active.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw RejectedException(resp.code)
                 val root = json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject
+                val named = listOf("preferences", "contacts", "projects").any { root[it] is JsonArray }
+                if (!named) throw java.io.IOException("Unreadable memory reply")
                 buildList {
                     root["preferences"]?.jsonArray?.forEach {
                         val obj = it.jsonObject
@@ -499,12 +502,20 @@ class VayuRepository(private val builtInUrl: String = BuildConfig.VAYU_ENGINE_BA
         runCatching {
             val req = Request.Builder().url("${active.url}/security/status").get().build()
             active.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw RejectedException(resp.code)
                 val obj = json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject
+                val sandbox = obj["sandbox_active"]?.jsonPrimitive?.booleanOrNull
+                val encrypted = obj["memory_encrypted_at_rest"]?.jsonPrimitive?.booleanOrNull
+                val blocks = obj["hard_blocks_enforced"] as? JsonArray
+                val blocked = obj["blocked_attempts_logged"]?.jsonPrimitive?.content?.toIntOrNull()
+                if (sandbox == null || encrypted == null || blocks == null || blocked == null) {
+                    throw java.io.IOException("Unreadable security status")
+                }
                 SecurityDashboardUi(
-                    sandboxActive = obj["sandbox_active"]?.jsonPrimitive?.booleanOrNull ?: false,
-                    memoryEncrypted = obj["memory_encrypted_at_rest"]?.jsonPrimitive?.booleanOrNull ?: false,
-                    hardBlocksActive = (obj["hard_blocks_enforced"] as? JsonArray)?.size ?: 0,
-                    blockedAttemptsLogged = obj["blocked_attempts_logged"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+                    sandboxActive = sandbox,
+                    memoryEncrypted = encrypted,
+                    hardBlocksActive = blocks.size,
+                    blockedAttemptsLogged = blocked
                 )
             }
         }.getOrNull()?.takeIf { live(started, active) }

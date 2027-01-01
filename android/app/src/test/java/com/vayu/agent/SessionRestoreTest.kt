@@ -881,6 +881,141 @@ class SessionRestoreTest {
     }
 
     @Test
+    fun unreadableMemoryBodyKeepsThePreviouslyShownMemory() = runBlocking {
+        var memoryReads = 0
+        val memory = """{"preferences":[{"pref_id":"p1","key":"tone","value":"calm"}]}"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/memory" -> {
+                        memoryReads += 1
+                        if (memoryReads == 1) MockResponse().setBody(memory)
+                        else MockResponse().setBody("{}")
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (model.uiState.value.memoryItems.none { it.id == "p1" }) delay(20)
+        }
+        model.refreshDashboard()
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertEquals("p1", model.uiState.value.memoryItems.single().id)
+        assertEquals("tone", model.uiState.value.memoryItems.single().title)
+        assertEquals("calm", model.uiState.value.memoryItems.single().detail)
+        assertTrue(memoryReads > 1)
+    }
+
+    @Test
+    fun successfulEmptyMemoryArraysMayClearThePreviouslyShownMemory() = runBlocking {
+        var memoryReads = 0
+        val memory = """{"preferences":[{"pref_id":"p1","key":"tone","value":"calm"}]}"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/memory" -> {
+                        memoryReads += 1
+                        if (memoryReads == 1) MockResponse().setBody(memory)
+                        else MockResponse().setBody("""{"preferences":[],"contacts":[],"projects":[]}""")
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (model.uiState.value.memoryItems.none { it.id == "p1" }) delay(20)
+        }
+        model.refreshDashboard()
+        withTimeout(10_000) {
+            while (model.uiState.value.memoryItems.isNotEmpty() || memoryReads < 2) delay(20)
+        }
+        assertTrue(model.uiState.value.paired)
+        assertTrue(model.uiState.value.memoryItems.isEmpty())
+        assertTrue(memoryReads > 1)
+    }
+
+    @Test
+    fun unreadableSecurityStatusKeepsThePreviouslyShownDashboard() = runBlocking {
+        var securityReads = 0
+        val security =
+            """{"sandbox_active":true,"memory_encrypted_at_rest":true,"hard_blocks_enforced":["bank"],"blocked_attempts_logged":2}"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/security/status" -> {
+                        securityReads += 1
+                        if (securityReads == 1) MockResponse().setBody(security)
+                        else MockResponse().setBody("{}")
+                    }
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (!model.uiState.value.securityStatus.sandboxActive) delay(20)
+        }
+        model.refreshDashboard()
+        delay(400)
+        assertTrue(model.uiState.value.paired)
+        assertTrue(model.uiState.value.securityStatus.sandboxActive)
+        assertTrue(model.uiState.value.securityStatus.memoryEncrypted)
+        assertEquals(1, model.uiState.value.securityStatus.hardBlocksActive)
+        assertEquals(2, model.uiState.value.securityStatus.blockedAttemptsLogged)
+        assertTrue(securityReads > 1)
+    }
+
+    @Test
+    fun unauthorizedMemoryAndSecurityReadsStillSignOut() = runBlocking {
+        var memoryReads = 0
+        val memory = """{"preferences":[{"pref_id":"p1","key":"tone","value":"calm"}]}"""
+        val security =
+            """{"sandbox_active":true,"memory_encrypted_at_rest":true,"hard_blocks_enforced":["bank"],"blocked_attempts_logged":2}"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path == "/pairing/redeem" -> MockResponse().setBody("""{"token":"t"}""")
+                    path == "/memory" -> {
+                        memoryReads += 1
+                        if (memoryReads == 1) MockResponse().setBody(memory)
+                        else MockResponse().setResponseCode(401).setBody("{}")
+                    }
+                    path == "/security/status" -> MockResponse().setBody(security)
+                    else -> MockResponse().setBody("[]")
+                }
+            }
+        }
+        serve()
+        val model = CommandViewModel(VayuRepository().apply { use(endpoint()) })
+        model.pair("code", "owner")
+        withTimeout(10_000) {
+            while (model.uiState.value.memoryItems.none { it.id == "p1" }) delay(20)
+        }
+        model.refreshDashboard()
+        withTimeout(10_000) { while (model.uiState.value.paired) delay(20) }
+        assertEquals("Session expired. Pair again.", model.uiState.value.statusBanner)
+        assertFalse(model.uiState.value.paired)
+        assertTrue(model.uiState.value.recentTasks.none { it.status == com.vayu.agent.domain.model.TaskStage.COMPLETED })
+    }
+
+    @Test
     fun failedCancelKeepsThePreviouslyShownExecutingCard() = runBlocking {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
