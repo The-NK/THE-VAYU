@@ -52,6 +52,19 @@ function fakeEngine(state) {
       (state.streams ??= []).push(request.postData() ? request.postDataJSON() : {});
       if (state.streamFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
       body = { task: state.next(), engine: 1 };
+      if (state.streamPhase) {
+        const gate = state.hold[path];
+        if (gate) {
+          delete state.hold[path];
+          await gate;
+        }
+        return route.fulfill({
+          status: 200,
+          headers: CORS,
+          contentType: "application/x-ndjson",
+          body: `${JSON.stringify({ phase: state.streamPhase })}\n${JSON.stringify(body)}\n`,
+        });
+      }
     }
     else if (path === "/capabilities") {
       if (state.capabilitiesFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
@@ -1362,6 +1375,53 @@ const cases = {
     await t.page.getByRole("button", { name: "Send", exact: true }).click();
     await t.page.getByRole("heading", { name: "list calendar notes" }).waitFor();
     assert.equal(t.state.streams?.at(-1)?.text, "list calendar notes");
+    await t.context.close();
+  },
+
+  async "streamed progress stays visible without jumping a scrolled conversation"() {
+    const rows = Array.from({ length: 12 }, (_, i) =>
+      task(`stream-hist-${i}`, "completed", { normalized_input: `saved note ${i}`, summary: `Note ${i} is saved.` }),
+    );
+    const t = await open({ a: rows });
+    await t.page.setViewportSize({ width: 900, height: 560 });
+    await t.signIn("a");
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    await t.page.evaluate(() => window.scrollTo(0, 420));
+    const before = await t.page.evaluate(() => window.scrollY);
+    assert.ok(before > 200, `conversation did not scroll: ${before}`);
+    const slow = gate();
+    t.state.hold["/commands/stream"] = slow.wait;
+    t.state.streamPhase = "Thinking";
+    t.state.next = () => task("stream-done", "completed", { normalized_input: "list notes", summary: "Two notes are saved." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Thinking", exact: true }).waitFor();
+    const during = await t.page.evaluate(() => window.scrollY);
+    assert.ok(Math.abs(during - before) < 48, `scroll moved during stream from ${before} to ${during}`);
+    slow.open();
+    await t.page.getByRole("heading", { name: "list notes" }).waitFor();
+    await t.page.getByText("Two notes are saved.", { exact: true }).waitFor();
+    const after = await t.page.evaluate(() => window.scrollY);
+    assert.ok(Math.abs(after - before) < 80, `scroll moved after stream from ${before} to ${after}`);
+    await t.context.close();
+  },
+
+  async "task output text can be selected"() {
+    const t = await open({
+      a: [task("select-1", "completed", { normalized_input: "list notes", summary: "Two notes are saved." })],
+    });
+    await t.signIn("a");
+    const selected = await t.page.evaluate(() => {
+      const node = [...document.querySelectorAll("article.task-card p")].find((item) => item.textContent === "Two notes are saved.");
+      if (!node) return "";
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return selection.toString();
+    });
+    assert.equal(selected, "Two notes are saved.");
     await t.context.close();
   },
 
