@@ -11,6 +11,7 @@ Product checkpoint: `d3dd413ba2d15cb96a5ba8768037e96b1ffd4a8a`.
 Product checkpoint: `998f40e38d493026df4b2a6991c2c7593400911f`.
 Product checkpoint: `64dba4018cc3ae357cb77095a0fbfd1c03aada58`.
 Product checkpoint: `7bcdeac0cf3ecd82e7e8d177dedb82429a3568bf`.
+Evidence checkpoint: `16bb44f8d0fce21ad7de493f27d71ab094e82dbe`.
 
 ## Done on this pass
 
@@ -47,8 +48,8 @@ Product checkpoint: `7bcdeac0cf3ecd82e7e8d177dedb82429a3568bf`.
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Streamed scroll | R08.02 | Streamed output should not jump the conversation scroll. | Browser session-state |
-| 2 | Readable task output | R08.09 | Task text should stay selectable. Screen-reader observation stays blocked. | Browser session-state |
+| 1 | Streamed partial | R08.02 | Local Thinking stayed visible and scroll stayed put. A streamed partial still needs to be observed separately from that local status. | Browser session-state |
+| 2 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
 
 ## Blocked
 

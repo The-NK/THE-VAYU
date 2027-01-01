@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Evidence head `16bb44f8d0fce21ad7de493f27d71ab094e82dbe`. Session-state passed 55. A scrolled conversation stayed in place while an Ask request showed Thinking and then the answer. The task summary could be selected. R08.02 stays `NOT_RUN` because a streamed partial was not observed separately from the local Thinking status. R08.09 stays `NOT_RUN` because screen-reader observation is blocked. Agent A remains 1315 `NOT_RUN`, 63 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Resume from the latest pushed head. Next: a streamed partial that is separate from the local status, and the remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `7bcdeac0cf3ecd82e7e8d177dedb82429a3568bf`. A stand-in recognition result stays in the composer and is not sent until the user sends it. Editing that text keeps the edit when a later stand-in result arrives, and Send posts only the edited text. Session-state passed 53. Voice gates passed 58 with wake off. R07.04 is `IMPLEMENTED_NOT_VERIFIED`. This is not microphone evidence. Agent A now has 1315 `NOT_RUN`, 63 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: streamed scroll and selectable task text.
 
 The previous checkpoint remains below.

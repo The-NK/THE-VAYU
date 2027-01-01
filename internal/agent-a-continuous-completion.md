@@ -104,4 +104,10 @@ Product `7bcdeac0cf3ecd82e7e8d177dedb82429a3568bf` keeps a recognized draft unse
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are streamed scroll and selectable task text.
+## Scroll during an in-flight Ask, and text selection
+
+Evidence `16bb44f8d0fce21ad7de493f27d71ab094e82dbe` kept conversation scroll in place while an Ask request showed Thinking and then the answer. The task summary could be selected. Session-state passed 55. R08.02 stays `NOT_RUN` because a streamed partial was not observed separately from the local status. R08.09 stays `NOT_RUN` because screen-reader observation is blocked. Agent A: 1315 `NOT_RUN`, 63 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head on `cursor/native-product-agent-a-be14`. Next: observe a streamed partial separately from the local Thinking status, then continue the remaining hardware-independent Agent A rows. Do not re-probe virtualization.
