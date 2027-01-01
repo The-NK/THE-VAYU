@@ -391,6 +391,213 @@ const cases = {
     }
   },
 
+  async "routine, reminder, desktop, memory, clear, device, and provider mutations after sign-out fail closed and do not call the engine"() {
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json({});
+    };
+    client.adoptSession("token-a");
+    client.endSession();
+    await assert.rejects(client.vayuApi.toggleRoutine("routine-a", "paused"), (err) => err.code === 401);
+    await assert.rejects(
+      client.vayuApi.updateReminder("rem-a", { status: "cancelled" }),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(client.vayuApi.deleteReminder("rem-a"), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.desktopPoll(true), (err) => err.code === 401);
+    await assert.rejects(
+      client.vayuApi.desktopResult("job-a", { outcome: "done", detail: "ok" }),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(client.vayuApi.setMemoryEnabled(false), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.clear(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.revokeDevice("dev-a"), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.checkProvider("openai"), (err) => err.code === 401);
+    assert.equal(called, 0);
+  },
+
+  async "routine, reminder, desktop, memory, clear, device, and provider bodies that arrive after a newer sign-in are discarded"() {
+    const late = {
+      "/routines/routine-a": { routine_id: "routine-a", status: "from-a" },
+      "/reminders/rem-a": { reminder_id: "rem-a", title: "from-a" },
+      "/desktop/poll": { job: null, stop: false, permitted: true, note: "from-a" },
+      "/desktop/jobs/job-a/result": { recorded: true, note: "from-a" },
+      "/memory/settings": { memory_enabled: false, note: "from-a" },
+      "/tasks": { cleared: true, note: "from-a" },
+      "/devices/dev-a": { revoked: true, device_id: "dev-a", note: "from-a" },
+      "/providers/check": { ok: true, note: "from-a" },
+    };
+    const current = {
+      "/routines/routine-a": { routine_id: "routine-a", status: "from-b" },
+      "/reminders/rem-a": { reminder_id: "rem-b", title: "from-b" },
+      "/desktop/poll": { job: null, stop: false, permitted: false, note: "from-b" },
+      "/desktop/jobs/job-a/result": { recorded: true, note: "from-b" },
+      "/memory/settings": { memory_enabled: true, note: "from-b" },
+      "/tasks": { cleared: true, note: "from-b" },
+      "/devices/dev-a": { revoked: true, device_id: "dev-b", note: "from-b" },
+      "/providers/check": { ok: true, note: "from-b" },
+    };
+    const writes = [
+      [() => client.vayuApi.toggleRoutine("routine-a", "paused"), "/routines/routine-a"],
+      [() => client.vayuApi.updateReminder("rem-a", { status: "completed" }), "/reminders/rem-a"],
+      [() => client.vayuApi.deleteReminder("rem-a"), "/reminders/rem-a"],
+      [() => client.vayuApi.desktopPoll(false), "/desktop/poll"],
+      [
+        () => client.vayuApi.desktopResult("job-a", { outcome: "done", detail: "from-b" }),
+        "/desktop/jobs/job-a/result",
+      ],
+      [() => client.vayuApi.setMemoryEnabled(true), "/memory/settings"],
+      [() => client.vayuApi.clear(), "/tasks"],
+      [() => client.vayuApi.revokeDevice("dev-a"), "/devices/dev-a"],
+      [() => client.vayuApi.checkProvider("openai"), "/providers/check"],
+    ];
+    for (const [start, path] of writes) {
+      const wait = deferred();
+      globalThis.fetch = async (url, init) => {
+        if (String(init.headers.Authorization).includes("token-a"))
+          return { ok: true, status: 200, json: () => wait.promise };
+        assert.equal(new URL(url).pathname, path);
+        return json(current[path]);
+      };
+      client.adoptSession("token-a");
+      const pending = start();
+      await Promise.resolve();
+      client.adoptSession("token-b");
+      wait.resolve(late[path]);
+      await assert.rejects(pending, (err) => err.name === "AbortError");
+      assert.equal(client.sessionToken(), "token-b");
+      assert.deepEqual(await start(), current[path]);
+    }
+  },
+
+  async "owner credential, catalog, budget, and audit calls after sign-out fail closed and do not call the engine"() {
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json({});
+    };
+    client.adoptSession("token-a");
+    client.endSession();
+    await assert.rejects(
+      client.vayuApi.ownerSetCredentialStatus("cred-a", "disabled"),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(client.vayuApi.ownerDeleteCredential("cred-a"), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.ownerToggleModel("model-a", false), (err) => err.code === 401);
+    await assert.rejects(
+      client.vayuApi.ownerUpdateBudget({ monthly_limit_usd: 10 }),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(client.vayuApi.ownerGetCatalog(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.ownerGetUsage(), (err) => err.code === 401);
+    await assert.rejects(client.vayuApi.ownerGetAudit(), (err) => err.code === 401);
+    assert.equal(called, 0);
+  },
+
+  async "owner credential, catalog, budget, and audit bodies that arrive after a newer sign-in are discarded"() {
+    const late = {
+      "/owner/credentials/cred-a/status": { credential_id: "cred-a", status: "from-a" },
+      "/owner/credentials/cred-a": { deleted: true, credential_id: "cred-a", note: "from-a" },
+      "/owner/catalog/model-a": { model_id: "model-a", enabled: true, note: "from-a" },
+      "/owner/budget": { monthly_limit_usd: 1, note: "from-a" },
+      "/owner/catalog": [{ model_id: "from-a" }],
+      "/owner/usage": { monthly_limit_usd: 1, note: "from-a" },
+      "/owner/audit": { vault_events: [{ audit_id: "from-a" }], auth_failures: [] },
+    };
+    const current = {
+      "/owner/credentials/cred-a/status": { credential_id: "cred-a", status: "from-b" },
+      "/owner/credentials/cred-a": { deleted: true, credential_id: "cred-b", note: "from-b" },
+      "/owner/catalog/model-a": { model_id: "model-a", enabled: false, note: "from-b" },
+      "/owner/budget": { monthly_limit_usd: 20, note: "from-b" },
+      "/owner/catalog": [{ model_id: "from-b" }],
+      "/owner/usage": { monthly_limit_usd: 20, note: "from-b" },
+      "/owner/audit": { vault_events: [{ audit_id: "from-b" }], auth_failures: [] },
+    };
+    const calls = [
+      [() => client.vayuApi.ownerSetCredentialStatus("cred-a", "disabled"), "/owner/credentials/cred-a/status"],
+      [() => client.vayuApi.ownerDeleteCredential("cred-a"), "/owner/credentials/cred-a"],
+      [() => client.vayuApi.ownerToggleModel("model-a", false), "/owner/catalog/model-a"],
+      [() => client.vayuApi.ownerUpdateBudget({ monthly_limit_usd: 20 }), "/owner/budget"],
+      [() => client.vayuApi.ownerGetCatalog(), "/owner/catalog"],
+      [() => client.vayuApi.ownerGetUsage(), "/owner/usage"],
+      [() => client.vayuApi.ownerGetAudit(), "/owner/audit"],
+    ];
+    for (const [start, path] of calls) {
+      const wait = deferred();
+      globalThis.fetch = async (url, init) => {
+        if (String(init.headers.Authorization).includes("token-a"))
+          return { ok: true, status: 200, json: () => wait.promise };
+        assert.equal(new URL(url).pathname, path);
+        return json(current[path]);
+      };
+      client.adoptSession("token-a");
+      const pending = start();
+      await Promise.resolve();
+      client.adoptSession("token-b");
+      wait.resolve(late[path]);
+      await assert.rejects(pending, (err) => err.name === "AbortError");
+      assert.equal(client.sessionToken(), "token-b");
+      assert.deepEqual(await start(), current[path]);
+    }
+  },
+
+  async "an owner mutation error does not expose a secret just sent"() {
+    const token = "session-token-owner-mut";
+    const added = "sk-live-not-hex-secret-value";
+    const rotated = "sk-rotate-not-hex-secret-value";
+    client.adoptSession(token);
+    globalThis.fetch = async (url, init) => {
+      const path = new URL(url).pathname;
+      const body = String(init.body || "");
+      if (path === "/owner/credentials" && init.method === "POST")
+        return json({ detail: `vault rejected ${added} Bearer ${token}` }, 422);
+      if (path === "/owner/credentials/cred-1" && init.method === "PUT")
+        return json({ detail: `rotate rejected ${rotated} Bearer ${token}` }, 422);
+      return json({ detail: `owner mutation rejected Bearer ${token} ${body}` }, 422);
+    };
+    await assert.rejects(
+      client.vayuApi.ownerAddCredential({
+        provider: "openai",
+        label: "probe",
+        secret_value: added,
+      }),
+      (err) => {
+        assert.equal(err.code, 422);
+        assert.doesNotMatch(err.message, new RegExp(added));
+        assert.doesNotMatch(err.message, new RegExp(token));
+        assert.match(err.message, /\[redacted\]/);
+        return true;
+      },
+    );
+    await assert.rejects(
+      client.vayuApi.ownerRotateCredential("cred-1", {
+        new_secret_value: rotated,
+        expected_version: 1,
+      }),
+      (err) => {
+        assert.equal(err.code, 422);
+        assert.doesNotMatch(err.message, new RegExp(rotated));
+        assert.doesNotMatch(err.message, new RegExp(token));
+        assert.match(err.message, /\[redacted\]/);
+        return true;
+      },
+    );
+    for (const start of [
+      () => client.vayuApi.ownerSetCredentialStatus("cred-1", "disabled"),
+      () => client.vayuApi.ownerDeleteCredential("cred-1"),
+      () => client.vayuApi.ownerToggleModel("model-1", false),
+      () => client.vayuApi.ownerUpdateBudget({ monthly_limit_usd: 10 }),
+    ]) {
+      await assert.rejects(start(), (err) => {
+        assert.equal(err.code, 422);
+        assert.doesNotMatch(err.message, new RegExp(token));
+        assert.match(err.message, /\[redacted\]/);
+        return true;
+      });
+    }
+  },
+
   async "a GET retry after the session changes does not use the next sign-in"() {
     const seen = [];
     globalThis.fetch = async (_url, init) => {
