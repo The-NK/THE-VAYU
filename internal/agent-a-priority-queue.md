@@ -10,6 +10,7 @@ Evidence checkpoint: `bbc3eb2fb1502ae15f202a4f545b80511fa277b3`.
 Product checkpoint: `d3dd413ba2d15cb96a5ba8768037e96b1ffd4a8a`.
 Product checkpoint: `998f40e38d493026df4b2a6991c2c7593400911f`.
 Product checkpoint: `64dba4018cc3ae357cb77095a0fbfd1c03aada58`.
+Product checkpoint: `7bcdeac0cf3ecd82e7e8d177dedb82429a3568bf`.
 
 ## Done on this pass
 
@@ -40,14 +41,14 @@ Product checkpoint: `64dba4018cc3ae357cb77095a0fbfd1c03aada58`.
 | Labeled icons | R06.06 | IMPLEMENTED_NOT_VERIFIED from session-state |
 | Draft storage | R07.09 | IMPLEMENTED_NOT_VERIFIED from session-state |
 | Attachment inspect | R07.02 | Still NOT_RUN. The composer inspects metadata and can remove the file. The command stream has no attachment field, and the microphone was not observed. |
+| Correction send guard | R07.04 | IMPLEMENTED_NOT_VERIFIED from stand-in recognition. Not microphone evidence. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Correction send guard | R07.04 | A recognized correction should not send while it is being edited. | Browser session-state |
-| 2 | Streamed scroll | R08.02 | Streamed output should not jump the conversation scroll. | Browser session-state |
-| 3 | Readable task output | R08.09 | Task text should stay selectable. Screen-reader observation stays blocked. | Browser session-state |
+| 1 | Streamed scroll | R08.02 | Streamed output should not jump the conversation scroll. | Browser session-state |
+| 2 | Readable task output | R08.09 | Task text should stay selectable. Screen-reader observation stays blocked. | Browser session-state |
 
 ## Blocked
 

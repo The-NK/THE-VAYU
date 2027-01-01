@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `7bcdeac0cf3ecd82e7e8d177dedb82429a3568bf`. A stand-in recognition result stays in the composer and is not sent until the user sends it. Editing that text keeps the edit when a later stand-in result arrives, and Send posts only the edited text. Session-state passed 53. Voice gates passed 58 with wake off. R07.04 is `IMPLEMENTED_NOT_VERIFIED`. This is not microphone evidence. Agent A now has 1315 `NOT_RUN`, 63 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: streamed scroll and selectable task text.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `64dba4018cc3ae357cb77095a0fbfd1c03aada58`. The composer can choose a file, inspect only its name, type, and size, and remove it. File contents were not sent or stored. A file larger than 5 MB was refused before inspect. Session-state passed 52. Security-client passed 45. R07.02 stays `NOT_RUN` because `/commands/stream` accepts text, voice hint, session, device, and mode only, and the microphone was not observed. Agent A remains 1316 `NOT_RUN`, 62 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: correction send guard and streamed scroll. Agent B still owns an in-flight research id, and a command attachment field if attachments must travel with a request.
 
 The previous checkpoint remains below.

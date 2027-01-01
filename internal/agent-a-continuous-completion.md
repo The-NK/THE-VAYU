@@ -98,4 +98,10 @@ Shared contract for Agent B: `/commands/stream` accepts `text`, `voice_transcrip
 
 ## Resume
 
-Continue from the latest pushed head. Next eligible modules are the correction send guard and streamed scroll.
+## Correction send guard
+
+Product `7bcdeac0cf3ecd82e7e8d177dedb82429a3568bf` keeps a recognized draft unsent, preserves an edit against a later stand-in result, and sends only the edited text. Session-state passed 53. Voice gates passed 58 with wake off. R07.04 moved to `IMPLEMENTED_NOT_VERIFIED`. This is not microphone evidence. Agent A: 1315 `NOT_RUN`, 63 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
+## Resume
+
+Continue from the latest pushed head. Next eligible modules are streamed scroll and selectable task text.
