@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `8865539fe5ef8cd4981d6740204a69f53dca5202`
+- Tested source SHA: `2490a32811edfa0d0790808022a34dcc09b61265`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -907,6 +907,12 @@ Search then message now finishes the read-only search and still waits for confir
 Live Python documentation opened with a locator, but AT-166 stays NOT_RUN because the check did not answer a versioned API question. AT-164 and AT-167 through AT-169 stay NOT_RUN because live general search was not authorized. AT-191 stays NOT_RUN because the education reply is an outline rather than a checked answer. AT-195 and AT-196 stay NOT_RUN because workbook results and rendered slides were not independently checked. AT-204 stays NOT_RUN because no approved vision model was available. AT-163 and AT-214 stay NOT_RUN as release reviews.
 
 Tested source SHA: 8865539fe5ef8cd4981d6740204a69f53dca5202. Verification: ruff clean; pytest **565 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 8f292346afd29853302961fb9e98eef53141649aa0d63358b7006eae1ac11c79. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1446, IMPLEMENTED_NOT_VERIFIED 902, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 120
+
+Ordinary users still cannot create or list owner credentials. A new topic dropped the prior note marker. A later message required a new approval and the earlier approval was refused. Research source exclusion kept the earlier revision answer. Price comparison kept missing prices and mixed regions conditional. A beginner arithmetic lesson returned 42. An arithmetic quiz returned three checked answers. A same-time plan reported a conflict and wrote nothing. Spreadsheet nulls stayed missing. A formula-like cell was stored as text. A chart kept the outlier at full scale. AT-150 stays NOT_RUN. AT-191 stays NOT_RUN for non-arithmetic education outlines.
+
+Tested source SHA: 2490a32811edfa0d0790808022a34dcc09b61265. Verification: ruff clean; pytest **573 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 7440fc449368b3fbc72b0ad1fb6143796db738b026b98596a915185480e6edb9. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1434, IMPLEMENTED_NOT_VERIFIED 914, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Resume instructions
 
