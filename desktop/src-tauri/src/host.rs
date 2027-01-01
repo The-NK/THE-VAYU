@@ -616,23 +616,46 @@ fn hide_for_lock(app: &AppHandle) {
         return;
     }
     if let Some(orb) = app.get_webview_window("orb") {
-        let _ = orb.hide();
+        if orb.hide().is_err() {
+            return;
+        }
     }
-    host.lock_hidden.store(true, Ordering::SeqCst);
+    host.lock_hidden.store(lock_hidden_after_lock_hide(true), Ordering::SeqCst);
 }
 
 fn reveal_after_lock(app: &AppHandle) {
     let host = app.state::<Host>();
-    if !host.lock_hidden.swap(false, Ordering::SeqCst) {
+    if !host.lock_hidden.load(Ordering::SeqCst) {
         return;
     }
     if !lock(&host.saved).orb_visible || !overlay_allowed(control::on_user_desktop()) {
+        host.lock_hidden.store(false, Ordering::SeqCst);
         return;
     }
     if let Some(orb) = app.get_webview_window("orb") {
         let _ = restore_place(app, &orb);
-        let _ = orb.show();
+        if orb.show().is_err() {
+            host.lock_hidden
+                .store(lock_hidden_after_failed_reveal_show(), Ordering::SeqCst);
+            return;
+        }
     }
+    host.lock_hidden.store(false, Ordering::SeqCst);
+}
+
+/// After a failed hide for lock, leave lock_hidden as it was.
+fn lock_hidden_after_failed_lock_hide(previous: bool) -> bool {
+    previous
+}
+
+/// After a successful hide for lock, mark the orb lock-hidden.
+fn lock_hidden_after_lock_hide(hidden: bool) -> bool {
+    hidden
+}
+
+/// After a failed show after lock, keep lock_hidden so a later reveal can try again.
+fn lock_hidden_after_failed_reveal_show() -> bool {
+    true
 }
 
 fn saved_overlay_flags(host: &Host) -> (bool, bool) {
@@ -1698,6 +1721,38 @@ mod tests {
         restore_visibility_after_failed_show_or_hide(&host, false);
         assert!(!host.lock_hidden.load(Ordering::SeqCst));
         assert!(!lock(&host.saved).orb_visible);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_lock_hide_or_reveal_keeps_lock_hidden_retryable() {
+        let dir = std::env::temp_dir().join(format!(
+            "vayu-native-lock-hidden-fail-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let host = test_host(
+            dir.join("native.json"),
+            Saved {
+                orb_visible: true,
+                open_key: OPEN_KEYS[0].into(),
+                stop_key: STOP_KEYS[0].into(),
+                ..Saved::default()
+            },
+        );
+        assert!(!lock_hidden_after_failed_lock_hide(false));
+        assert!(lock_hidden_after_failed_lock_hide(true));
+        assert!(lock_hidden_after_lock_hide(true));
+        host.lock_hidden
+            .store(lock_hidden_after_failed_lock_hide(false), Ordering::SeqCst);
+        assert!(!host.lock_hidden.load(Ordering::SeqCst));
+        host.lock_hidden
+            .store(lock_hidden_after_lock_hide(true), Ordering::SeqCst);
+        assert!(host.lock_hidden.load(Ordering::SeqCst));
+        host.lock_hidden
+            .store(lock_hidden_after_failed_reveal_show(), Ordering::SeqCst);
+        assert!(host.lock_hidden.load(Ordering::SeqCst));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -4,15 +4,15 @@ Release stays **NOT READY**. This file is the Agent A Windows-module checkpoint 
 
 - Worktree: `C:\agent\worktrees\a-windows-be14`
 - Branch: `cursor/windows-native-recovery-be14`
-- Inspected head: `ef347ad1dc82a3535f8d880bc0db718e24c7ceae`
-- Package: W11
+- Inspected head: `96935c53b78ef74c109ba0f08666436acff491aa`
+- Package: W12
 - Coordinator checkout left untouched by this worker: `C:\agent\repos\THE-VAYU`
 - Ownership: `desktop/src-tauri/**` plus this checkpoint
 - Push: not requested and not done
 
 ## Worktree
 
-The worktree was reset to `cursor/windows-native-recovery-be14` at `ef347ad1dc82a3535f8d880bc0db718e24c7ceae` and was clean before this inspection. The W10 failed expand rollback is already on this head.
+The worktree was reset to `cursor/windows-native-recovery-be14` at `96935c53b78ef74c109ba0f08666436acff491aa` and was clean before this inspection. The W11 failed show or hide rollback is already on this head.
 
 ## Environment blockers recorded, not re-probed
 
@@ -36,25 +36,27 @@ The worktree was reset to `cursor/windows-native-recovery-be14` at `ef347ad1dc82
 - Failed keyboard-nudge save that puts the window back to the position it had before that nudge
 - Failed reset restore that restores the previous saved place, display, and free flag
 - Failed expand resize or move that restores the previous expanded flag, saved anchor, and window size and place
+- Failed show or hide that keeps the previous saved visibility and `lock_hidden` flag
 
 ## Inspection finding
 
-A genuine hardware-independent defect was found and fixed in the orb visibility path.
+A genuine hardware-independent defect was found and fixed in the lock hide and reveal path.
 
-Inspected `set_orb_visible` in `desktop/src-tauri/src/host.rs`, including the ignored `orb.show()` and `orb.hide()` results, the later `orb_visible` save, and the lock-screen path.
+Inspected `hide_for_lock` and `reveal_after_lock` in `desktop/src-tauri/src/host.rs`, including the ignored `orb.hide()` and `orb.show()` results and the `lock_hidden` flag.
 
-- **Defect.** Source ignored a failed `orb.show()` or `orb.hide()` with `let _`, then still saved the new `orb_visible` flag. If show or hide failed, the saved visibility could disagree with the window. The lock-screen path that stores `lock_hidden` without showing the window stayed in place.
-- **Fix.** If show or hide fails, that error is returned, the previous saved visibility is kept, the previous `lock_hidden` flag is restored, and the window is put back to the previous visibility. The native orb window was not observed.
-- **Unit coverage.** A failed show or hide without a live window keeps the previous saved visibility and restores `lock_hidden`. The helper that keeps the previous window visibility is covered without a live window. Window restore itself needs a live orb window and was not observed.
+- **Defect.** Source ignored a failed `orb.hide()` and still set `lock_hidden` true. `reveal_after_lock` cleared `lock_hidden` before `orb.show()` and ignored a failed show, so a failed reveal could not be retried by a later reveal.
+- **Fix.** If hide for lock fails, the orb is not marked lock-hidden. If show after lock fails, `lock_hidden` stays set so a later reveal can try again. A real lock screen was not triggered. The native orb window was not observed.
+- **Unit coverage.** A failed lock hide without a live window leaves `lock_hidden` as it was. A failed reveal show without a live window keeps `lock_hidden` set. Window hide and show themselves need a live orb window and were not observed.
 
 ## Tests
 
 | Check | Result |
 | --- | --- |
-| `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop` | **54 passed, 0 failed, 38 ignored** |
+| `cargo test --manifest-path desktop/src-tauri/Cargo.toml --bin vayu-desktop` | **55 passed, 0 failed, 38 ignored** |
 | Live suite | Not run. Typing, click, Undo, and Stop behavior were not changed. |
 | `live_9` gate | Still `assert!(fence[94] <= 100)`. Not weakened. |
 | Native window | Not observed. |
+| Real lock screen | Not triggered. |
 
 ## Prioritized backlog
 
@@ -63,7 +65,7 @@ Inspected `set_orb_visible` in `desktop/src-tauri/src/host.rs`, including the ig
 | Blocked | AT-155 hardware multi-monitor | Second display required. Do not re-probe this VM. |
 | Blocked | AT-306 physical microphone | Needs a microphone. Do not re-probe. |
 | Blocked | Real lock screen and real presentation mode | Do not trigger on this VM. |
-| Blocked | Installed observation of orb visibility after a failed show or hide | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
+| Blocked | Installed observation of lock hide and reveal after a failed hide or show | Only when an install is authorized. Native orb window was not observed. Do not replace the installed app. |
 | Note | `OrbState` is unused | Warning existed before this work. |
 
 ## Resume
