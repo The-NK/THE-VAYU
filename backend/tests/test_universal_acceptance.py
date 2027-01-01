@@ -2529,14 +2529,210 @@ def test_at325_at340_account_devices_and_malformed_plan(tmp_path, monkeypatch):
     assert app.state.vayu.tools.sent_messages == before
 
 
-def test_at355_chart_values_match_the_source_series(tmp_path, monkeypatch):
+def test_at057_reconnect_replays_missed_events_once(tmp_path, monkeypatch):
     _, _, client = _make(tmp_path, monkeypatch)
     headers = _pair(client, USER_B_KEY)
+    first = client.post(
+        "/commands",
+        headers=headers,
+        json={"text": "List events", "mode": "plan"},
+    ).json()
+    token = headers["Authorization"].split(" ", 1)[1]
+    with client.websocket_connect(
+        f"/ws/tasks?token={token}&last_seq=0",
+        headers={"Origin": "http://127.0.0.1:8080"},
+    ) as ws:
+        seen = ws.receive_json()
+    assert seen["type"] == "task.updated"
+    assert seen["task_id"] == first["task_id"]
+    assert seen["seq"] >= 1
+    missed_task = client.post(
+        "/commands",
+        headers=headers,
+        json={"text": "List events", "mode": "plan"},
+    ).json()
+    before = client.get("/history/search", headers=headers, params={"q": "List events"}).json()
+    with client.websocket_connect(
+        f"/ws/tasks?token={token}&last_seq={seen['seq']}",
+        headers={"Origin": "http://127.0.0.1:8080"},
+    ) as ws:
+        recovered = ws.receive_json()
+    assert recovered["seq"] > seen["seq"]
+    assert recovered["task_id"] == missed_task["task_id"]
+    assert recovered["task_id"] != first["task_id"]
+    tasks = client.get("/tasks", headers=headers).json()
+    assert len(tasks) == 2
+    after = client.get("/history/search", headers=headers, params={"q": "List events"}).json()
+    assert after == before
+
+
+def test_at076_changed_recipient_invalidates_the_approval(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    owner = _pair(client, OWNER_KEY)
+    _grant(client, owner, "apps.messaging", "user_b")
+    for name, handle in (("Ravi Shah", "ravi.shah"), ("Ravi Sharma", "ravi.sharma")):
+        created = client.post(
+            "/memory/contacts",
+            headers=headers,
+            json={"name": name, "preferred_channel": "slack", "handle": handle},
+        )
+        assert created.status_code == 200
+    draft = client.post(
+        "/commands",
+        headers=headers,
+        json={"text": "Send a message to Ravi Shah on Slack saying hello", "mode": "agent"},
+    ).json()
+    assert draft["steps"][0]["proposal"]["recipient"] == "Ravi Shah"
+    approved = client.post(
+        f"/tasks/{draft['task_id']}/confirm",
+        headers=headers,
+        json={
+            "approved": True,
+            "approval_id": draft["approval_id"],
+            "plan_version": draft["plan_version"],
+            "approval_digest": draft["approval_digest"],
+        },
+    ).json()
+    assert approved["steps"][0]["proposal"]["recipient"] == "Ravi Shah"
+    assert "Ravi Sharma" not in str(approved)
+    assert "Nothing sent" in approved["summary"]
+    changed = client.post(
+        "/commands",
+        headers=headers,
+        json={"text": "Send a message to Ravi Shah on Slack saying hello", "mode": "agent"},
+    ).json()
+    edited = client.patch(
+        f"/tasks/{changed['task_id']}/plan",
+        headers=headers,
+        json={"step_index": 0, "recipient": "Ravi Sharma", "device": "desktop"},
+    ).json()
+    assert edited["approval_digest"] != changed["approval_digest"]
+    assert edited["steps"][0]["proposal"]["recipient"] == "Ravi Sharma"
+    stale = client.post(
+        f"/tasks/{changed['task_id']}/confirm",
+        headers=headers,
+        json={
+            "approved": True,
+            "approval_id": changed["approval_id"],
+            "plan_version": changed["plan_version"],
+            "approval_digest": changed["approval_digest"],
+        },
+    )
+    assert stale.status_code == 409
+    assert app.state.vayu.tools.sent_messages == []
+
+
+def test_at355_chart_matches_workbook_cells(tmp_path, monkeypatch):
+    _, app, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    _grant(client, _pair(client, OWNER_KEY), "files.sandbox", "user_b")
+    exported = client.post(
+        "/artifacts/export",
+        headers=headers,
+        json={
+            "format": "xlsx",
+            "relative_path": "out/spend",
+            "headers": ["Team", "Cost"],
+            "rows": [["Eng", 450], ["Sales", 120]],
+        },
+    ).json()
+    workbook = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / exported["path"]
+    with zipfile.ZipFile(workbook) as archive:
+        sheet = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
+    assert ">450<" in sheet
+    assert ">120<" in sheet
     chart = client.post(
         "/data/chart",
         headers=headers,
         json={"title": "Spend", "labels": ["Eng", "Sales"], "values": [450, 120], "unit": "USD"},
     ).json()
-    assert "450" in chart["svg"]
-    assert "120" in chart["svg"]
-    assert chart.get("values") in (None, [450, 120]) or "Eng" in chart["svg"]
+    assert "Eng" in chart["svg"] and "450" in chart["svg"]
+    assert "Sales" in chart["svg"] and "120" in chart["svg"]
+
+
+def test_at356_long_multilingual_slide_keeps_every_token(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    headers = _pair(client, USER_B_KEY)
+    _grant(client, _pair(client, OWNER_KEY), "files.sandbox", "user_b")
+    title = " ".join(["शीर्षक"] * 16)
+    hindi = " ".join(["शब्द"] * 50)
+    telugu = " ".join(["పదం"] * 50)
+    assert len(title) > 60
+    assert len(hindi) > 220
+    exported = client.post(
+        "/artifacts/export",
+        headers=headers,
+        json={
+            "format": "slides_html",
+            "relative_path": "out/lang",
+            "title": "Deck",
+            "slides": [{"title": title, "bullets": [f"Hello {hindi}", f"Welcome {telugu}"]}],
+        },
+    )
+    assert exported.status_code == 200
+    body = exported.json()
+    preview = client.get("/artifacts/preview", headers=headers, params={"path": body["path"]}).json()
+    assert body["overflow_checked"] is True
+    assert body["overflow_splits"] >= 1
+    assert body["slide_count"] >= 2
+    rendered_titles = " ".join(slide["title"] for slide in body["slides"])
+    rendered_bullets = " ".join(bullet for slide in body["slides"] for bullet in slide["bullets"])
+    assert "शीर्षक" in rendered_titles
+    assert rendered_titles.replace("शीर्षक", "").strip(" ()0123456789/") == ""
+    assert rendered_bullets.count("शब्द") == 50
+    assert rendered_bullets.count("పదం") == 50
+    assert "शीर्षक" in preview["text"]
+    assert "शब्द" in preview["text"]
+    assert "పదం" in preview["text"]
+    assert "Hello" in preview["text"]
+    for slide in body["slides"]:
+        assert len(slide["title"].split(" (")[0]) <= 60
+        for bullet in slide["bullets"]:
+            assert len(bullet) <= 220
+
+
+def test_at375_foreign_backup_is_rejected(tmp_path, monkeypatch):
+    _, _, client = _make(tmp_path, monkeypatch)
+    owner = _pair(client, OWNER_KEY)
+    user_b = _pair(client, USER_B_KEY)
+    assert client.post("/owner/reauth", headers=owner, json={"pairing_key": OWNER_KEY}).status_code == 200
+    client.post(
+        "/schedules",
+        headers=owner,
+        json={
+            "title": "Owner keep",
+            "timezone": "UTC",
+            "interval_minutes": 30,
+            "start_at_utc": "2026-12-30T10:00:00+00:00",
+        },
+    )
+    own = client.post("/state/backup", headers=owner).json()
+    denied_account = client.post(
+        "/state/restore",
+        headers=user_b,
+        json={"backup_blob": own["backup_blob"], "sha256": own["sha256"]},
+    )
+    assert denied_account.status_code == 403
+    other = TestClient(
+        create_app(
+            VayuConfig(data_dir=tmp_path / "other", encryption_key=Fernet.generate_key().decode())
+        )
+    )
+    other_owner = _pair(other, OWNER_KEY)
+    assert other.post("/owner/reauth", headers=other_owner, json={"pairing_key": OWNER_KEY}).status_code == 200
+    foreign = other.post("/state/backup", headers=other_owner).json()
+    rejected = client.post(
+        "/state/restore",
+        headers=owner,
+        json={"backup_blob": foreign["backup_blob"], "sha256": foreign["sha256"]},
+    )
+    assert rejected.status_code == 422
+    assert rejected.json()["detail"] == "invalid_backup_token"
+    titles = [row["title"] for row in client.get("/schedules", headers=owner).json()]
+    assert titles == ["Owner keep"]
+    audit = client.get("/audit", headers=owner, params={"limit": 50}).json()
+    assert any(
+        entry["action_type"] == "state.restore" and entry["outcome"] == "blocked" for entry in audit
+    )
+    assert own["backup_blob"] not in str(audit)

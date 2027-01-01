@@ -2972,6 +2972,18 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         try:
             return runtime.sqlite.restore_encrypted_backup(req.backup_blob, req.sha256)
         except SQLiteIntegrityError as exc:
+            runtime.audit.record(
+                session_id="state",
+                device=getattr(request.state, "device_id", "owner"),
+                account_id=req_account(request),
+                action_type="state.restore",
+                summary="Restore rejected",
+                verdict=PolicyVerdict.HARD_BLOCK,
+                risk_level=RiskLevel.HIGH,
+                rule_id="state.restore.account",
+                outcome=AuditOutcome.BLOCKED,
+                reason=str(exc),
+            )
             raise HTTPException(422, str(exc)) from exc
 
     @app.get("/diagnostics")

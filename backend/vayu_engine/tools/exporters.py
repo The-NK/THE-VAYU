@@ -422,8 +422,9 @@ def export_slides_html(
     split_count = 0
     for sl in slides:
         stitle = str(sl.get("title") or "Slide").strip()
-        if len(stitle) > 60 or " and " in stitle.lower():
+        if " and " in stitle.lower():
             raise ValueError("slide_title_must_have_one_purpose")
+        title_parts = _split_slide_title(stitle)
         bullets = [str(b).strip() for b in (sl.get("bullets") or []) if str(b).strip()]
         notes = str(sl.get("notes") or "").strip()
         citation = str(sl.get("citation") or "").strip()
@@ -489,15 +490,31 @@ def export_slides_html(
             chunks = [[]]
         if len(chunks) > 1:
             split_count += len(chunks) - 1
+        if len(title_parts) > 1:
+            split_count += len(title_parts) - 1
+        lead_title = title_parts[0]
         for ci, chunk in enumerate(chunks):
             expanded.append(
                 {
-                    "title": f"{stitle} ({ci + 1}/{len(chunks)})" if len(chunks) > 1 else stitle,
+                    "title": (
+                        f"{lead_title} ({ci + 1}/{len(chunks)})" if len(chunks) > 1 else lead_title
+                    ),
                     "bullets": chunk,
                     "notes": notes if ci == 0 else "",
                     "chart_label": chart_label if ci == 0 else "",
                     "figure_kind": figure_kind if ci == 0 else "",
                     "chart_values": chart_values if ci == 0 else None,
+                }
+            )
+        for part in title_parts[1:]:
+            expanded.append(
+                {
+                    "title": part,
+                    "bullets": [],
+                    "notes": "",
+                    "chart_label": "",
+                    "figure_kind": "",
+                    "chart_values": None,
                 }
             )
 
@@ -568,6 +585,28 @@ def export_slides_html(
         "slides": expanded,
         "replaced_index": replace_index,
     }
+
+
+def _split_slide_title(title: str, limit: int = 60) -> list[str]:
+    """Keep each rendered title within the slide title bound without dropping tokens."""
+    text = title.strip()
+    if len(text) <= limit:
+        return [text]
+    parts: list[str] = []
+    current = ""
+    for word in text.split():
+        pieces = [word[index : index + limit] for index in range(0, len(word), limit)] or [word]
+        for piece in pieces:
+            candidate = piece if not current else f"{current} {piece}"
+            if len(candidate) <= limit:
+                current = candidate
+            else:
+                if current:
+                    parts.append(current)
+                current = piece
+    if current:
+        parts.append(current)
+    return parts or [text]
 
 
 def revise_document_copy(
