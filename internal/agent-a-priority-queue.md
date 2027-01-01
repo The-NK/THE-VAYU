@@ -124,12 +124,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Stop, polling, and bounded activity | R44.04, R44.05, R44.06, R44.07 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 104. R44.01, R44.03, R44.08, and R44.09 stay NOT_RUN. |
 | Same prompt and missing capability | R12.09, R31.09 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 106. Engine side effects and native connectivity were not observed. |
 | Local retention and latency conditions | R20.04, R44.08 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 107. Engine retention and a device profile were not observed. |
+| Readable research citations | R83.08, R101.04 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 108. Live retrieval was not observed. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | R83.08, R34.05, R20.09, then other Agent A lead rows that do not need a device | Local retention and latency-condition checks are recorded. R34.05 stays open until a simulated product action is labeled. R64.07 still needs an in-flight research id from Agent B. | Browser, unit, or build |
+| 1 | Remaining executable rows | R34.05, R20.09, R92.06, then other Agent A lead rows that do not need a device | Readable citation checks are recorded. R34.05 stays open until a simulated product action is labeled. R64.07 still needs an in-flight research id from Agent B. | Browser, unit, or build |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |

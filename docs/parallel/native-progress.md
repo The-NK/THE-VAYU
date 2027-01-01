@@ -323,6 +323,10 @@ Product head `2f7281e43b17a55e6f7f71b3ed1c4459ce41790c` stops the previous micro
 
 Product head `b875dee1210c680e3e19ba3cbbc6833e4c7db773` pauses dictation, resumes it, and releases the microphone on Stop and page hide. Session-state passed 88. Security-client passed 45. R25.01, R25.02, R25.03, and R25.07 moved to `IMPLEMENTED_NOT_VERIFIED`. R25.04, R25.05, R25.06, R25.08, and R25.09 stay `NOT_RUN`. Agent A now has 1148 `NOT_RUN`, 230 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The stand-in stream is not a physical microphone.
 
+## Readable research citations
+
+Product head `3cae919717bc0bc4e3708133f159e36cf2eb4f44` shows citations under a research answer, in the voice transcript, on a chat task, and in a saved brief. A javascript source stayed blocked. Session-state passed 108. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-DgLDoWmb.js` is 188.66 kB. R83.08 and R101.04 moved to `IMPLEMENTED_NOT_VERIFIED`. R92.06 stays `NOT_RUN`. Agent A now has 1105 `NOT_RUN`, 273 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Live retrieval and audible playback were not observed.
+
 ## Local retention and latency conditions
 
 Product head `1260c07f24ac697cfdc56501fa7830d46a500391` says provider latency figures are provider-check latency reported by this engine. Session-state passed 107. Security-client passed 45. After stand-in dictation, a listed note, and a stand-in contact, browser storage kept only settings. Reload did not restore the transcript, and disconnect removed the contact and tool result from the page. R20.04 and R44.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R20.09 stays `NOT_RUN`. Agent A now has 1107 `NOT_RUN`, 271 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine retention and physical microphone capture were not observed. The latency figures came from the stand-in.
