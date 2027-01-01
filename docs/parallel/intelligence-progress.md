@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `2490a32811edfa0d0790808022a34dcc09b61265`
+- Tested source SHA: `4d52c7903881bac2fe326fdd22cc0b783feec5e7`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -913,6 +913,12 @@ Tested source SHA: 8865539fe5ef8cd4981d6740204a69f53dca5202. Verification: ruff 
 Ordinary users still cannot create or list owner credentials. A new topic dropped the prior note marker. A later message required a new approval and the earlier approval was refused. Research source exclusion kept the earlier revision answer. Price comparison kept missing prices and mixed regions conditional. A beginner arithmetic lesson returned 42. An arithmetic quiz returned three checked answers. A same-time plan reported a conflict and wrote nothing. Spreadsheet nulls stayed missing. A formula-like cell was stored as text. A chart kept the outlier at full scale. AT-150 stays NOT_RUN. AT-191 stays NOT_RUN for non-arithmetic education outlines.
 
 Tested source SHA: 2490a32811edfa0d0790808022a34dcc09b61265. Verification: ruff clean; pytest **573 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest 7440fc449368b3fbc72b0ad1fb6143796db738b026b98596a915185480e6edb9. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1434, IMPLEMENTED_NOT_VERIFIED 914, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
+
+## Repair wave 121
+
+A plan task with no supplied duration now stays unmeasured and no minute total is invented. An inaccessible academic source returned no citations. A revised copy left the original bytes unchanged. Creative image requests stayed blocked and wrote no file. Dependency and permission troubleshooting kept the existing boundary. A schedule fired inside its window and stopped after the end time and after cancel. AT-150 stays NOT_RUN. Native file rows AT-237 through AT-239 stay NOT_RUN.
+
+Tested source SHA: 4d52c7903881bac2fe326fdd22cc0b783feec5e7. Verification: ruff clean; pytest **579 passed, 1 skipped**; contract check 1125/1125 and 280/280. Pytest digest cdaefc58b74c86ead185d2991dc92928c15ba8d2062a88c1c8378a9b686d6a7b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1425, IMPLEMENTED_NOT_VERIFIED 923, VERIFIED 26, BLOCKED 6. Release stays **NOT READY**.
 
 ## Resume instructions
 
