@@ -39,6 +39,20 @@ const json = (body, status = 200) => ({
   json: async () => body,
 });
 
+function ndjson(lines) {
+  const encoder = new TextEncoder();
+  return {
+    ok: true,
+    status: 200,
+    body: new ReadableStream({
+      start(controller) {
+        for (const line of lines) controller.enqueue(encoder.encode(JSON.stringify(line) + "\n"));
+        controller.close();
+      },
+    }),
+  };
+}
+
 function deferred() {
   let resolve;
   const promise = new Promise((done) => {
@@ -819,6 +833,126 @@ const cases = {
     const me = await client.vayuApi.getSessionMe();
     assert.equal(me.account_id, "beta");
     assert.equal(client.sessionAccount(), "beta");
+  },
+
+  async "owner add, rotate, reauth, and stream calls after sign-out fail closed and do not call the engine"() {
+    let called = 0;
+    globalThis.fetch = async () => {
+      called += 1;
+      return json({});
+    };
+    client.adoptSession("token-a");
+    client.endSession();
+    await assert.rejects(
+      client.vayuApi.ownerAddCredential({
+        provider: "openai",
+        label: "probe",
+        secret_value: "sk-add-not-hex-secret-value",
+      }),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(
+      client.vayuApi.ownerRotateCredential("cred-a", {
+        new_secret_value: "sk-rotate-not-hex-secret-value",
+        expected_version: 1,
+      }),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(
+      client.vayuApi.ownerReauth("owner-reauth-not-hex-value"),
+      (err) => err.code === 401,
+    );
+    await assert.rejects(
+      client.stream("from-a", "idemp-a", new AbortController().signal, () => {}),
+      (err) => err.code === 401,
+    );
+    assert.equal(called, 0);
+  },
+
+  async "owner add, rotate, and reauth bodies that arrive after a newer sign-in are discarded"() {
+    const late = {
+      "/owner/credentials": { credential_id: "cred-a", label: "from-a" },
+      "/owner/credentials/cred-a": { credential_id: "cred-a", version: 1, label: "from-a" },
+      "/owner/reauth": { reauth_fresh: true, reauth_expires_in: 1, note: "from-a" },
+    };
+    const current = {
+      "/owner/credentials": { credential_id: "cred-b", label: "from-b" },
+      "/owner/credentials/cred-a": { credential_id: "cred-b", version: 2, label: "from-b" },
+      "/owner/reauth": { reauth_fresh: true, reauth_expires_in: 60, note: "from-b" },
+    };
+    const calls = [
+      [
+        () =>
+          client.vayuApi.ownerAddCredential({
+            provider: "openai",
+            label: "from-b",
+            secret_value: "sk-add-b-not-hex-secret-value",
+          }),
+        "/owner/credentials",
+      ],
+      [
+        () =>
+          client.vayuApi.ownerRotateCredential("cred-a", {
+            new_secret_value: "sk-rotate-b-not-hex-secret-value",
+            expected_version: 2,
+          }),
+        "/owner/credentials/cred-a",
+      ],
+      [() => client.vayuApi.ownerReauth("owner-reauth-b-not-hex-value"), "/owner/reauth"],
+    ];
+    for (const [start, path] of calls) {
+      const wait = deferred();
+      globalThis.fetch = async (url, init) => {
+        if (String(init.headers.Authorization).includes("token-a"))
+          return { ok: true, status: 200, json: () => wait.promise };
+        assert.equal(new URL(url).pathname, path);
+        return json(current[path]);
+      };
+      client.adoptSession("token-a");
+      const pending = start();
+      await Promise.resolve();
+      client.adoptSession("token-b");
+      wait.resolve(late[path]);
+      await assert.rejects(pending, (err) => err.name === "AbortError");
+      assert.equal(client.sessionToken(), "token-b");
+      assert.deepEqual(await start(), current[path]);
+    }
+  },
+
+  async "a late stream result does not become the next sign-in's task"() {
+    const wait = deferred();
+    const phases = [];
+    globalThis.fetch = async (url, init) => {
+      assert.equal(new URL(url).pathname, "/commands/stream");
+      if (String(init.headers.Authorization).includes("token-a")) {
+        const encoder = new TextEncoder();
+        return {
+          ok: true,
+          status: 200,
+          body: new ReadableStream({
+            async start(controller) {
+              const lines = await wait.promise;
+              for (const line of lines) controller.enqueue(encoder.encode(JSON.stringify(line) + "\n"));
+              controller.close();
+            },
+          }),
+        };
+      }
+      return ndjson([{ task: task("b1", "beta") }]);
+    };
+    client.adoptSession("token-a");
+    const pending = client.stream("from-a", "idemp-a", new AbortController().signal, (phase) => {
+      phases.push(phase);
+    });
+    await Promise.resolve();
+    client.adoptSession("token-b");
+    wait.resolve([{ phase: "from-a" }, { task: task("a1", "alpha") }]);
+    await assert.rejects(pending, (err) => err.name === "AbortError");
+    assert.equal(client.sessionToken(), "token-b");
+    assert.deepEqual(phases, []);
+    const current = await client.stream("from-b", "idemp-b", new AbortController().signal, () => {});
+    assert.equal(current.task.task_id, "b1");
+    assert.equal(current.task.account_id, "beta");
   },
 
   async "a GET retry after the session changes does not use the next sign-in"() {
