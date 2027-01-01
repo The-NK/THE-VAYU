@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import struct
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -16,6 +17,7 @@ from vayu_engine.research.retrieval import (
 from vayu_engine.tools.documents import analyze_document
 
 MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_DIMENSION = 4096
 TEXT_TYPES = {
     "text/plain": ".txt",
     "text/csv": ".csv",
@@ -77,6 +79,9 @@ def parse_attachment(
         "model_inferred_details": None,
     }
     if kind.startswith(IMAGE_PREFIX):
+        dimensions = _image_dimensions(raw)
+        if dimensions and (dimensions[0] > MAX_IMAGE_DIMENSION or dimensions[1] > MAX_IMAGE_DIMENSION):
+            raise AttachmentError("image_dimension_limit_exceeded", 413)
         return {
             **base,
             "supported": True,
@@ -162,6 +167,26 @@ def parse_attachment(
         "source_kind": "extracted_document_text",
         "untrusted": True,
     }
+
+
+def _image_dimensions(raw: bytes) -> tuple[int, int] | None:
+    if raw.startswith(b"\x89PNG\r\n\x1a\n") and len(raw) >= 24 and raw[12:16] == b"IHDR":
+        width, height = struct.unpack(">II", raw[16:24])
+        return int(width), int(height)
+    if raw.startswith(b"\xff\xd8"):
+        index = 2
+        while index + 9 < len(raw):
+            if raw[index] != 0xFF:
+                return None
+            marker = raw[index + 1]
+            if marker in {0xC0, 0xC1, 0xC2}:
+                height, width = struct.unpack(">HH", raw[index + 5 : index + 9])
+                return int(width), int(height)
+            if index + 3 >= len(raw):
+                return None
+            length = struct.unpack(">H", raw[index + 2 : index + 4])[0]
+            index += 2 + length
+    return None
 
 
 def _reject_zip_bomb(raw: bytes) -> None:
