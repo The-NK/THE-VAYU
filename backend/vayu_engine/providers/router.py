@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import random
+import threading
 import time
 import uuid
 from collections import deque
@@ -225,6 +226,7 @@ class ProviderRouter:
         self._daily_spend_usd: float = 0.0
         self._reserved_usd: float = 0.0
         self._reservations: dict[str, dict[str, Any]] = {}
+        self._budget_lock = threading.RLock()
         self._usage_breakdown: dict[str, int | None] = {
             "input_tokens": None,
             "output_tokens": None,
@@ -1566,27 +1568,48 @@ class ProviderRouter:
         return dict(record)
 
     def reserve_spend(self, *, model_id: str, tokens: int) -> dict[str, Any]:
-        preview = self.preview_spend(model_id=model_id, tokens=tokens)
-        if not preview["within_budget"] or not preview["cost_known"]:
-            preview["reserved"] = False
-            preview["started"] = False
-            return preview
-        reservation_id = f"rsv_{uuid.uuid4().hex[:12]}"
-        amount = float(preview["estimated_cost_usd"] or 0.0)
-        self._reserved_usd += amount
-        record = {
-            "reservation_id": reservation_id,
-            "model_id": model_id,
-            "tokens": tokens,
-            "reserved_usd": amount,
-            "started": False,
-            "paid_called": False,
-            "status": "reserved",
-        }
-        self._reservations[reservation_id] = record
-        return dict(record)
+        with self._budget_lock:
+            preview = self.preview_spend(model_id=model_id, tokens=tokens)
+            if not preview["within_budget"] or not preview["cost_known"]:
+                preview["reserved"] = False
+                preview["started"] = False
+                return preview
+            reservation_id = f"rsv_{uuid.uuid4().hex[:12]}"
+            amount = float(preview["estimated_cost_usd"] or 0.0)
+            self._reserved_usd += amount
+            record = {
+                "reservation_id": reservation_id,
+                "model_id": model_id,
+                "tokens": tokens,
+                "reserved_usd": amount,
+                "started": False,
+                "paid_called": False,
+                "status": "reserved",
+            }
+            self._reservations[reservation_id] = record
+            return dict(record)
 
     def complete_reservation(
+        self,
+        reservation_id: str,
+        *,
+        actual_tokens: int | None = None,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+        cache_tokens: int | None = None,
+        tool_tokens: int | None = None,
+    ) -> dict[str, Any]:
+        with self._budget_lock:
+            return self._complete_reservation_locked(
+                reservation_id,
+                actual_tokens=actual_tokens,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                cache_tokens=cache_tokens,
+                tool_tokens=tool_tokens,
+            )
+
+    def _complete_reservation_locked(
         self,
         reservation_id: str,
         *,
@@ -1599,6 +1622,10 @@ class ProviderRouter:
         record = self._reservations.get(reservation_id)
         if record is None:
             raise KeyError("reservation_not_found")
+        if record["status"] == "completed":
+            replay = dict(record)
+            replay["duplicate_settlement"] = False
+            return replay
         self._reserved_usd = max(0.0, self._reserved_usd - float(record["reserved_usd"]))
         actual = record["reserved_usd"]
         if actual_tokens is not None:
@@ -1620,6 +1647,27 @@ class ProviderRouter:
         record["reconciled"] = actual_tokens is not None
         record["paid_called"] = False
         return dict(record)
+
+    def dispatch_paid(self, model_id: str) -> dict[str, Any]:
+        spec = self.catalog.get(model_id)
+        if spec is None:
+            raise KeyError("model_not_found")
+        approved = self.budget.paid_fallback_authorized or self.active_model == model_id
+        if spec.provider != "deterministic_local" and not approved:
+            return {
+                "model_id": model_id,
+                "denied": True,
+                "reason": "paid_not_approved",
+                "paid_called": False,
+                "started": False,
+            }
+        return {
+            "model_id": model_id,
+            "denied": False,
+            "paid_called": False,
+            "started": False,
+            "reason": "offline_dispatch_not_executed",
+        }
 
     def paid_fallback_allowed(self) -> dict[str, Any]:
         return {

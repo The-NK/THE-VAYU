@@ -1636,6 +1636,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(404, "reservation_not_found") from exc
 
+    @app.post("/providers/paid-dispatch")
+    def providers_paid_dispatch(req: SpendPreviewRequest) -> dict[str, Any]:
+        try:
+            return runtime.providers.dispatch_paid(req.model_id)
+        except KeyError as exc:
+            raise HTTPException(404, "model_not_found") from exc
+
     @app.get("/owner/spend/fallback")
     def owner_paid_fallback(request: Request) -> dict[str, Any]:
         app.state.require_owner(request, require_fresh_reauth=False)
