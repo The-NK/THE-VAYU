@@ -19,6 +19,7 @@ import json
 import re
 import socket
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -550,6 +551,21 @@ class ResearchEngine:
         self._cancel_flags: dict[str, threading.Event] = {}
         self._search_calls_used = 0
         self._search_call_limit: int | None = None
+        self._search_cooldown_until = 0.0
+
+    def _search_cooldown_remaining(self) -> int:
+        remaining = self._search_cooldown_until - time.monotonic()
+        if remaining <= 0:
+            return 0
+        return max(1, int(remaining + 0.999))
+
+    def _arm_search_cooldown(self, seconds: int = 60) -> None:
+        self._search_cooldown_until = time.monotonic() + max(1, seconds)
+
+    def _general_search_configured(self) -> bool:
+        if self.vault is None or not hasattr(self.vault, "get_enabled_secret"):
+            return False
+        return bool(self.vault.get_enabled_secret("tavily") or self.vault.get_enabled_secret("brave"))
 
     def set_search_call_limit(self, limit: int | None) -> None:
         if limit is not None and (limit < 0 or limit > 100000):
@@ -696,6 +712,35 @@ class ResearchEngine:
             self._records[rid] = record
             return record
 
+        cooldown_left = self._search_cooldown_remaining()
+        general_attempt = bool(
+            test_fixture == "quota_429" or require_general_search or self._general_search_configured()
+        )
+        if cooldown_left and general_attempt and not target_url:
+            blocked_status = "blocked" if test_fixture == "quota_429" else "rate_limited"
+            record = {
+                "research_id": rid,
+                "account_id": account_id,
+                "query": clean_query,
+                "status": blocked_status,
+                "evidence": [],
+                "citations": [],
+                "answer": {
+                    "text": "Search is cooling down after a rate limit. No provider request was sent.",
+                    "grounded": False,
+                },
+                "uncertainty_note": (
+                    "Search provider returned HTTP 429. Cooldown is in effect and no retry storm was started."
+                ),
+                "retry_after_seconds": cooldown_left,
+                "calls_suppressed": True,
+                "general_web_search_used": False,
+                "provider_used": "none",
+                "cached": False,
+            }
+            self._records[rid] = record
+            return record
+
         raw_items: list[dict[str, Any]] = []
         status = "completed"
         uncertainty_note: str | None = None
@@ -707,6 +752,8 @@ class ResearchEngine:
         provider_used = source_mode
         fallback_used = False
         fallback_reason: str | None = None
+        retry_after_seconds: int | None = None
+        pref = (preferred_provider or "").strip().lower()
         executed_queries: list[str] = []
         planned_queries = plan_research_query(clean_query, freshness_days=freshness_days)[
             "independent_queries"
@@ -742,6 +789,8 @@ class ResearchEngine:
                 uncertainty_note = (
                     "Search provider returned HTTP 429. Cooldown is in effect and no retry storm was started."
                 )
+                retry_after_seconds = 60
+                self._arm_search_cooldown(60)
             elif test_fixture == "blocked_403":
                 status = "blocked"
                 uncertainty_note = "Upstream source denied access (HTTP 403 / robots or paywall). No fabricated content returned."
@@ -943,6 +992,8 @@ class ResearchEngine:
                         uncertainty_note = (
                             "General web search returned a rate limit. No fabricated citations returned."
                         )
+                        retry_after_seconds = 60
+                        self._arm_search_cooldown(60)
                     elif require_general_search:
                         status = "unavailable"
                         source_mode = "general_search_unavailable"
@@ -1217,6 +1268,9 @@ class ResearchEngine:
             "general_web_search_used": general_web_search_used,
             "fallback_used": fallback_used,
             "fallback_reason": fallback_reason,
+            "preferred_provider": pref or None,
+            "provider_selection": provider_used,
+            "retry_after_seconds": retry_after_seconds,
             "scope": "general_web" if source_mode in {"tavily", "brave"} else "encyclopedia_only",
             "budget": {
                 "max_calls": call_budget,
