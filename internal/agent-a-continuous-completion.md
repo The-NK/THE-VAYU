@@ -3,15 +3,16 @@
 Release stays **NOT READY**. Paused for quota recovery. Resume only when explicitly instructed.
 
 - Branch: `cursor/native-product-agent-a-be14`
+- Pause commit: `8dcbe11579399e605799a2f330f53f57ec174f2c`
 - Previous evidence head: `57d98d9b3d5391815edcbd107c25f0da6866bc46`
 - Previous product head: `872b88a2636f20d6538020bab00ab17c4cdfa689`
 - Ledger: 878 `NOT_RUN`, 500 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`, 0 `VERIFIED`
 - Unfinished files: `desktop/src/App.tsx`, `desktop/src/speechPack.ts`, `desktop/src/components/SettingsCenter.tsx`, `desktop/src/i18n.ts`, `desktop/session_state.mjs`
-- Focused follow-up cases passed 20. Full session-state, security-client, lint, and build were not completed for this package. No row was promoted.
+- Focused follow-up cases passed 20. The already-started full session-state run finished with 207 passed and 0 failed. Security-client, lint, and the production build were not rerun. No row was promoted.
 - AT-033 remains `NOT_RUN`. Real playback returned `synthesis-failed` in 52 ms.
 - The keyboard case remains and had passed in the last completed full suite on `872b88a`.
 
-Resume queue: finish regression on the saved package, promote only fully observed rows, then continue the remaining hardware-independent Agent A rows. Do not re-probe unavailable hardware. Agent B research cancel and attachment dependencies stay open.
+Resume queue: rerun security-client, lint, and the production build, promote only fully observed rows, then continue the remaining hardware-independent Agent A rows. Do not re-probe unavailable hardware. Agent B research cancel and attachment dependencies stay open.
 
 The previous record remains below.
 
