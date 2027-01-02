@@ -176,6 +176,7 @@ The exported list contains path names only.
 - backend/tests/test_wq_approval_exec.py
 - backend/tests/test_wq_backup_exec.py
 - backend/tests/test_wq_chart_exec.py
+- backend/tests/test_wq_external_form_exec.py
 - backend/tests/test_wq_checkpoint_exec.py
 - backend/tests/test_wq_hygiene_exec.py
 - backend/tests/test_wq_isolation_exec.py
@@ -232,6 +233,7 @@ The exported list contains path names only.
 - backend/vayu_engine/tools/data_analysis.py
 - backend/vayu_engine/tools/documents.py
 - backend/vayu_engine/tools/exporters.py
+- backend/vayu_engine/tools/external_form.py
 - backend/vayu_engine/tools/file_ops.py
 - backend/vayu_engine/tools/notes_intent.py
 - backend/vayu_engine/tools/notes_store.py
