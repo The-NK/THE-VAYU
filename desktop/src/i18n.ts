@@ -544,6 +544,28 @@ export interface Copy {
   securityPermissionsTitle: string;
   accountPermissionsHelp: string;
   localPermissionsHelp: string;
+  permissionInventoryHelp: string;
+  permissionDataSources: string;
+  permissionIntegrations: string;
+  permissionTools: string;
+  permissionDevices: string;
+  permissionScope: string;
+  permissionWrites: string;
+  permissionNoWrites: string;
+  permissionExternal: string;
+  permissionNoExternal: string;
+  permissionReview: string;
+  permissionReviewing: string;
+  grantOs: string;
+  grantBackend: string;
+  grantIntegration: string;
+  grantDevice: string;
+  grantTaskContext: string;
+  allowMic: string;
+  allowCalendar: string;
+  allowResearch: string;
+  allowPc: string;
+  allowUnknown: string;
   hardBlockedCategories: string;
   browserLinks: string;
   browserLinksHelp: string;
@@ -1329,6 +1351,28 @@ const en: Copy = {
   securityPermissionsTitle: "Security & Granular Permissions",
   accountPermissionsHelp: "These account permissions are stored by the engine.",
   localPermissionsHelp: "Local PC control is a device permission. It is separate from account permissions.",
+  permissionInventoryHelp: "Each permission is listed on its own. Review shows the scope without changing the grant.",
+  permissionDataSources: "Data sources",
+  permissionIntegrations: "Integrations",
+  permissionTools: "Tools",
+  permissionDevices: "Device permissions",
+  permissionScope: "Scope: {scope}",
+  permissionWrites: "Includes writes",
+  permissionNoWrites: "Does not include writes",
+  permissionExternal: "Includes external communication",
+  permissionNoExternal: "Does not include external communication",
+  permissionReview: "Review {title}",
+  permissionReviewing: "Reviewing {title}. Scope: {scope}.",
+  grantOs: "Granted by the operating system or this device",
+  grantBackend: "Granted by the backend",
+  grantIntegration: "Granted by an integration",
+  grantDevice: "Granted for this device",
+  grantTaskContext: "Current task context: {context}",
+  allowMic: "Captures microphone audio on this device.",
+  allowCalendar: "Reads and writes Vayu calendar events and reminders.",
+  allowResearch: "Sends a research query to an external search provider.",
+  allowPc: "Allows approved actions on this PC.",
+  allowUnknown: "The engine did not list what this scope allows.",
   hardBlockedCategories: "Hard-blocked categories:",
   browserLinks: "Browser links",
   browserLinksHelp: "Review search, Maps, Calendar or YouTube links before opening.",
@@ -2116,6 +2160,28 @@ const enXA: Copy = {
   securityPermissionsTitle: "[Sècürîtý & Grànülàr Pèrmîssîöns]",
   accountPermissionsHelp: "[Thèsè àccöünt pèrmîssîöns àrè störèd bý thè èngînè.]",
   localPermissionsHelp: "[Löcàl PC cöntröl îs à dèvîcè pèrmîssîön. Ît îs sèpàràtè fröm àccöünt pèrmîssîöns.]",
+  permissionInventoryHelp: "[Èàch pèrmîssîön îs lîstèd ön îts öwn. Rèvîèw shöws thè scöpè wîthöüt chàngîng thè grànt.]",
+  permissionDataSources: "[Dàtà söürcès]",
+  permissionIntegrations: "[Întègràtîöns]",
+  permissionTools: "[Tööls]",
+  permissionDevices: "[Dèvîcè pèrmîssîöns]",
+  permissionScope: "[Scöpè: {scope}]",
+  permissionWrites: "[Înclüdès wrîtès]",
+  permissionNoWrites: "[Döès nöt înclüdè wrîtès]",
+  permissionExternal: "[Înclüdès èxtèrnàl cömmünîcàtîön]",
+  permissionNoExternal: "[Döès nöt înclüdè èxtèrnàl cömmünîcàtîön]",
+  permissionReview: "[Rèvîèw {title}]",
+  permissionReviewing: "[Rèvîèwîng {title}. Scöpè: {scope}.]",
+  grantOs: "[Gràntèd bý thè öpèràtîng sýstèm ör thîs dèvîcè]",
+  grantBackend: "[Gràntèd bý thè bàckènd]",
+  grantIntegration: "[Gràntèd bý àn întègràtîön]",
+  grantDevice: "[Gràntèd för thîs dèvîcè]",
+  grantTaskContext: "[Cürrènt tàsk cöntèxt: {context}]",
+  allowMic: "[Càptürès mîcröphönè àüdîö ön thîs dèvîcè.]",
+  allowCalendar: "[Rèàds ànd wrîtès Vàýü càlèndàr èvènts ànd rèmîndèrs.]",
+  allowResearch: "[Sènds à rèsèàrch qüèrý tö àn èxtèrnàl sèàrch prövîdèr.]",
+  allowPc: "[Àllöws àpprövèd àctîöns ön thîs PC.]",
+  allowUnknown: "[Thè èngînè dîd nöt lîst whàt thîs scöpè àllöws.]",
   hardBlockedCategories: "[Hàrd-blöckèd càtègörîès:]",
   browserLinks: "Browser links",
   browserLinksHelp: "[Rèvîèw sèàrch, Màps, Càlèndàr ör ÝöüTübè lînks bèförè öpènîng.]",
@@ -2899,6 +2965,28 @@ const arXA: Copy = {
   securityPermissionsTitle: "الأمان والأذونات التفصيلية",
   accountPermissionsHelp: "أذونات الحساب هذه يحفظها المحرك.",
   localPermissionsHelp: "التحكم المحلي بالحاسوب إذن للجهاز. وهو منفصل عن أذونات الحساب.",
+  permissionInventoryHelp: "يُدرج كل إذن وحده. المراجعة تعرض النطاق دون تغيير المنح.",
+  permissionDataSources: "مصادر البيانات",
+  permissionIntegrations: "عمليات التكامل",
+  permissionTools: "الأدوات",
+  permissionDevices: "أذونات الجهاز",
+  permissionScope: "النطاق: {scope}",
+  permissionWrites: "يتضمن الكتابة",
+  permissionNoWrites: "لا يتضمن الكتابة",
+  permissionExternal: "يتضمن اتصالًا خارجيًا",
+  permissionNoExternal: "لا يتضمن اتصالًا خارجيًا",
+  permissionReview: "مراجعة {title}",
+  permissionReviewing: "مراجعة {title}. النطاق: {scope}.",
+  grantOs: "ممنوح من نظام التشغيل أو هذا الجهاز",
+  grantBackend: "ممنوح من المحرك",
+  grantIntegration: "ممنوح من تكامل",
+  grantDevice: "ممنوح لهذا الجهاز",
+  grantTaskContext: "سياق المهمة الحالية: {context}",
+  allowMic: "يلتقط صوت الميكروفون على هذا الجهاز.",
+  allowCalendar: "يقرأ ويكتب أحداث تقويم Vayu والتذكيرات.",
+  allowResearch: "يرسل استعلام بحث إلى مزود بحث خارجي.",
+  allowPc: "يسمح بإجراءات معتمدة على هذا الحاسوب.",
+  allowUnknown: "لم يذكر المحرك ما يسمح به هذا النطاق.",
   hardBlockedCategories: "الفئات المحظورة قطعاً:",
   browserLinks: "روابط المتصفح",
   browserLinksHelp: "راجع روابط البحث والخرائط والتقويم ويوتيوب قبل فتحها.",

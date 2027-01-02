@@ -171,6 +171,7 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pcUnavailable, setPcUnavailable] = useState("");
   const [hidePrivate, setHidePrivate] = useState(false);
+  const [permissionReview, setPermissionReview] = useState("");
   const [taskFilter, setTaskFilter] = useState<"all" | "active" | "completed">("all");
   const [dateFilter, setDateFilter] = useState<"all" | "today">("all");
   const [deviceFilter, setDeviceFilter] = useState("all");
@@ -586,6 +587,13 @@ export function App() {
       const security = await vayuApi.getSecurityStatus();
       if (mine !== signIn.current) return;
       setSecurity(security);
+      try {
+        const devices = await vayuApi.listDevices();
+        if (mine !== signIn.current) return;
+        setPairedDevices(devices);
+      } catch {
+        if (mine !== signIn.current) return;
+      }
     }
     if (page === "command" || page === "security") {
       const permissions = await vayuApi.listPermissions();
@@ -2320,6 +2328,29 @@ export function App() {
             <h1 className="page-title" style={{ marginTop: 0 }}>{copy.securityPermissionsTitle}</h1>
             <p className="vayu-muted">{copy.accountPermissionsHelp}</p>
             <p className="vayu-muted">{copy.localPermissionsHelp}</p>
+            <p className="vayu-muted">{copy.permissionInventoryHelp}</p>
+            <p className="vayu-muted">{fillCopy(copy.grantTaskContext, { context: tasks[0] ? `${tasks[0].normalized_input} · ${tasks[0].status}` : copy.noCommandsYet })}</p>
+            <h2>{copy.permissionDataSources}</h2>
+            <p className="vayu-muted">{memory.memory_enabled ? copy.enableDurableMemory : copy.memoryHelp}</p>
+            <h2>{copy.permissionIntegrations}</h2>
+            <ul>
+              {permissions.filter((perm) => perm.permission_id === "calendar.events" || perm.permission_id === "browser.research").map((perm) => (
+                <li key={perm.permission_id}>{perm.permission_id === "browser.research" ? copy.browserLinks : perm.title} · {perm.granted ? copy.granted : copy.revoked}</li>
+              ))}
+            </ul>
+            <h2>{copy.permissionTools}</h2>
+            <ul>
+              {(engineTools ?? []).map((tool) => (
+                <li key={tool.id}>{tool.label} · {tool.status.replaceAll("_", " ")}</li>
+              ))}
+            </ul>
+            <h2>{copy.permissionDevices}</h2>
+            <ul>
+              {(pairedDevices ?? []).map((device) => (
+                <li key={device.device_id}>{device.device_name} ({device.platform}) · {device.revoked ? copy.deviceRevoked : copy.deviceActive}</li>
+              ))}
+            </ul>
+            {permissionReview && <p role="status">{permissionReview}</p>}
             <p className="vayu-muted">
               {copy.hardBlockedCategories}{" "}
               {(security?.hard_blocks_enforced ?? []).join(", ")}
@@ -2364,6 +2395,41 @@ export function App() {
                             ? copy.calendarEventsHelp
                             : perm.description}
                       </div>
+                      <div className="vayu-muted">
+                        {perm.permission_id === "voice.microphone"
+                          ? copy.grantOs
+                          : perm.permission_id === "desktop.control"
+                            ? copy.grantDevice
+                            : perm.permission_id === "calendar.events" || perm.permission_id === "browser.research"
+                              ? copy.grantIntegration
+                              : copy.grantBackend}
+                      </div>
+                      <div className="vayu-muted">{fillCopy(copy.permissionScope, { scope: perm.scope || "account" })}</div>
+                      <div className="vayu-muted">
+                        {perm.permission_id === "voice.microphone"
+                          ? copy.allowMic
+                          : perm.permission_id === "calendar.events"
+                            ? copy.allowCalendar
+                            : perm.permission_id === "browser.research"
+                              ? copy.allowResearch
+                              : perm.permission_id === "desktop.control"
+                                ? copy.allowPc
+                                : perm.description || copy.allowUnknown}
+                      </div>
+                      <div className="vayu-muted">
+                        {perm.permission_id === "calendar.events" || perm.permission_id === "desktop.control" ? copy.permissionWrites : copy.permissionNoWrites}
+                        {" · "}
+                        {perm.permission_id === "browser.research" ? copy.permissionExternal : copy.permissionNoExternal}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPermissionReview(fillCopy(copy.permissionReviewing, {
+                          title: perm.permission_id === "browser.research" ? copy.browserLinks : perm.title,
+                          scope: perm.scope || "account",
+                        }))}
+                      >
+                        {fillCopy(copy.permissionReview, { title: perm.permission_id === "browser.research" ? copy.browserLinks : perm.title })}
+                      </button>
                     </div>
                     <button
                       className={`vayu-btn ${perm.granted ? "safe" : ""}`}

@@ -5217,6 +5217,49 @@ const cases = {
     await t.context.close();
   },
 
+  async "permission inventory separates scope, source, and review"() {
+    const t = await open({ a: [task("note-done", "completed", { normalized_input: "save the note" })] });
+    t.state.permissions = [
+      { permission_id: "voice.microphone", title: "Microphone", description: "Voice capture", scope: "device", granted: true },
+      { permission_id: "calendar.events", title: "Calendar", description: "Calendar events", scope: "account", granted: true },
+      { permission_id: "browser.research", title: "Research", description: "Research", scope: "account", granted: false },
+    ];
+    t.state.capabilities = {
+      modes: [],
+      tools: [{ id: "notes", label: "Notes", status: "available", granted: true }],
+      speech_languages: [],
+    };
+    t.state.devices = [
+      { device_id: "dev_live", device_name: "Desk phone", platform: "android", account_id: "a", paired_at: "2027-01-01T00:00:00Z", last_seen: "2027-01-01T00:00:00Z", revoked: false },
+    ];
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Permissions", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Data sources", exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "Integrations", exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "Tools", exact: true }).waitFor();
+    await t.page.getByText("Notes · available", { exact: true }).waitFor();
+    await t.page.getByRole("heading", { name: "Device permissions", exact: true }).waitFor();
+    await t.page.getByText("Desk phone (android) · Active", { exact: true }).waitFor();
+    await t.page.getByText("Current task context: save the note · completed", { exact: true }).waitFor();
+    const calendar = t.page.getByText("Calendar", { exact: true }).locator("xpath=ancestor::div[./button]");
+    await calendar.getByText("Granted by an integration", { exact: true }).waitFor();
+    await calendar.getByText("Scope: account", { exact: true }).waitFor();
+    await calendar.getByText("Includes writes · Does not include external communication", { exact: true }).waitFor();
+    const research = t.page.getByText("Browser links", { exact: true }).locator("xpath=ancestor::div[./button]");
+    await research.getByText("Does not include writes · Includes external communication", { exact: true }).waitFor();
+    const mic = t.page.getByText("Microphone", { exact: true }).locator("xpath=ancestor::div[./button]");
+    await mic.getByText("Granted by the operating system or this device", { exact: true }).waitFor();
+    await mic.getByText("Scope: device", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Allow all", exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Review Calendar", exact: true }).click();
+    await t.page.getByText("Reviewing Calendar. Scope: account.", { exact: true }).waitFor();
+    assert.equal(t.state.sent.some((row) => row[0] === "permission"), false);
+    await calendar.getByRole("button", { name: "Granted", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "permission"); i++) await t.page.waitForTimeout(50);
+    assert.deepEqual(t.state.sent.find((row) => row[0] === "permission"), ["permission", "calendar.events", false]);
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
