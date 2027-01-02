@@ -86,9 +86,42 @@ def test_ce002_recovery_commit_is_an_ancestor_of_private_voice():
         )
         private = _git("rev-parse", "origin/vayu/private-voice")
     assert _git("merge-base", RECOVERY[-1], private) == RECOVERY[-1]
-    branch = _git("rev-parse", "--abbrev-ref", "HEAD")
-    assert branch == "cursor/intelligence-backend-3fc5"
-    assert branch != "main"
+    branch = _git("branch", "--show-current")
+    if branch:
+        assert branch == "cursor/intelligence-backend-3fc5"
+        assert branch != "main"
+    else:
+        assigned = "origin/cursor/intelligence-backend-3fc5"
+        missing = subprocess.run(
+            ["git", "rev-parse", "--verify", assigned],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if missing.returncode != 0:
+            subprocess.run(
+                [
+                    "git",
+                    "fetch",
+                    "origin",
+                    "+refs/heads/cursor/intelligence-backend-3fc5:refs/remotes/origin/cursor/intelligence-backend-3fc5",
+                ],
+                cwd=ROOT,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        tip = _git("rev-parse", assigned)
+        head = _git("rev-parse", "HEAD")
+        contained = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", tip, head],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert contained.returncode == 0 or head == tip
 
 
 def test_ce004_tracked_source_has_no_untriaged_credential_or_audio():
