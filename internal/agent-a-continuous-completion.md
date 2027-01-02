@@ -354,6 +354,10 @@ Product `141a942a2ad30315c2098a694de9a5b0b88a1213` labels simulated previews, ke
 
 Product `ca399c37de91b894affa4220cf295eadb523ef09` keeps quoted spellings and technical terms, distinguishes proposal, accepted job, and verified completion, shows receipt and uncertainty, and sends the chosen paired device. Session-state passed 123. Security-client passed 45. Eleven rows moved to `IMPLEMENTED_NOT_VERIFIED`. R114.07 and R114.09 stay `NOT_RUN`. Agent A: 1046 `NOT_RUN`, 332 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Approved parameters and device revocation
+
+Product `2ee90010d8d1f83a6d25f4e390a44fe7f870dd6c` keeps approved parameters visible during execution and returns commands to this PC after the selected phone is revoked. Session-state passed 124. Security-client passed 45. R114.07 and R115.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R114.09 stays `NOT_RUN`. Agent A: 1044 `NOT_RUN`, 334 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

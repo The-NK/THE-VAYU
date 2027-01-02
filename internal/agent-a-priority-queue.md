@@ -137,12 +137,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Longer-work progress | R92.08 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 116. |
 | Demo labels, suggestions, device scope, recovery, and translation | R34.05, R92.01, R92.02, R99.04, R101.07, R105.02 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 121. Live model translation and native PC launch were not observed. |
 | Translation terms, approval stages, and device choice | R105.06, R105.07, R114.01, R114.02, R114.03, R114.04, R114.05, R114.06, R114.08, R115.02, R115.05 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 123. R114.07 and R114.09 stay NOT_RUN. |
+| Approved parameters and device revocation | R114.07, R115.08 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 124. R114.09 stays NOT_RUN. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | R114.07, R115.08, R34.03, R34.09, then other Agent A lead rows that do not need a device | Translation terms, approval stages, and device choice are recorded. R114.07 stays open until dispatch preserves the approved parameters. R114.09 stays open until actual resulting state is observed. R105.09 stays open until multilingual voice and mixed-script fixtures are observed together. R99.09 stays open until touch and accessibility clients are observed. R101.09 stays open until long answers are inspected across clients. R64.07 still needs an in-flight research id from Agent B. R102 is Agent B lead and stays untouched. | Browser, unit, or build |
+| 1 | Remaining executable rows | R34.03, R34.09, R117.01, then other Agent A lead rows that do not need a device | Approved parameters and device revocation are recorded. R114.09 stays open until actual resulting state is observed. R105.09 stays open until multilingual voice and mixed-script fixtures are observed together. R99.09 stays open until touch and accessibility clients are observed. R101.09 stays open until long answers are inspected across clients. R64.07 still needs an in-flight research id from Agent B. R102 is Agent B lead and stays untouched. | Browser, unit, or build |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
