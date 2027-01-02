@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `856e9adeaff90d8e0d726d5464620026daf0d02a`. The assistant home shows recent tasks, action examples, and the command field. Reset lists its device-local effects first. Private preview mode keeps a private summary out of speech. Session-state passed 143. Security-client passed 45. Nine more rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 985 `NOT_RUN`, 393 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `791e127a2e57b8d3fe3755c978ee6ae6cfae2d52`. Settings stay versioned and scoped to the signed-in account on this device. Loading reads do not claim empty lists. Home distinguishes running work, pending approval, and suggestions. Locale display keeps canonical task ids and timestamps. Session-state passed 145. Security-client passed 45. Twelve more rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 973 `NOT_RUN`, 405 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 

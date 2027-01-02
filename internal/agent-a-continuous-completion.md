@@ -1,5 +1,26 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `94b90e90d796d16a118e20dbdb01bbc864432324`. Product head `791e127a2e57b8d3fe3755c978ee6ae6cfae2d52`.
+
+## Scoped settings, loading, and locale
+
+- Settings stay in `vayu.settings.v1`, version 1, with a device id, and a second account does not inherit the first account's default mode.
+- Held history, reminder, device, and capability reads show loading and do not claim the list is empty.
+- A failed reminder does not show the saved notice. Home shows running work and pending approval beside suggestions.
+- Suggestions follow saved favorites. A missing voice is shown as unavailable. Local preference export omits the pairing key.
+- Task ids and timestamps stay canonical. en-XA at 390px does not overflow. RTL flips the onboarding direction icon when reduced motion is off.
+- Session-state passed 145. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-DYp0tTUV.js` is 225.88 kB.
+- Promoted: R11.01, R97.02, R97.04, R97.08, R98.03, R98.06, R154.01, R154.07, R154.08, R155.01, R155.06, R155.07.
+- Left `NOT_RUN`: R17.06, R62.04, R73.08, R98.01, R133.07, R141.01, R141.02, R154.05, R155.02, R155.08.
+- Agent A now has 973 `NOT_RUN`, 405 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+- Hardware families R09, R10, R32, R33, R75, R93, R131, R132, R137, R138, and R139 were not re-probed.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `44e11042e425a6ce5c4a474abedf8ad1c51f6a0e`. Product head `856e9adeaff90d8e0d726d5464620026daf0d02a`.
 
 ## Home, reset, and private speech
