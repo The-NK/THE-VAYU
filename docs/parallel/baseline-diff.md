@@ -171,6 +171,7 @@ The exported list contains path names only.
 - backend/tests/test_workbench_exec.py
 - backend/tests/test_workbook_exec.py
 - backend/tests/test_workflow_exec.py
+- backend/tests/test_wq_budget_exec.py
 - backend/tests/test_wq_backup_exec.py
 - backend/tests/test_wq_chart_exec.py
 - backend/tests/test_wq_claim_exec.py
