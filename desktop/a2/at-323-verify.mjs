@@ -1,4 +1,4 @@
-// AT-323 verify. Records the missing prerequisite. Does not claim a product pass.
+// AT-323 verify. Records the local pairing replay API test. Not a handset result.
 import { meta, run } from "./at-323-impl.ts";
 
 const outcome = await run();

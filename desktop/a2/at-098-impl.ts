@@ -13,8 +13,13 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Android package verification",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {
+      apkSha256: "d66ee6c4a71115cf9054ad40a09bd9d8fa9dfc7f0104b9dc7cb41ca039ae965c",
+      versionName: "0.4.0",
+      signer: "CN=Android Debug",
+      installed: false,
+    },
+    prerequisite: "A debug APK was assembled and signed on this VM. It was not installed. No emulator, Test Lab, or device launch was run.",
+    note: "Local assemble evidence is not install or launch acceptance.",
   };
 }

@@ -12,9 +12,15 @@ export const meta = {
 export async function run() {
   return {
     result: "BLOCKED",
-    expected: "Concurrent workload",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    expected: "No unbounded queue or cross-task leakage",
+    observed: {
+      parallelRequests: 8,
+      statuses: [200],
+      eachResponseKeptItsOwnQuery: true,
+      crossQueryLeak: false,
+      configuredResearchConcurrencyLimit: null,
+    },
+    prerequisite: "Eight concurrent local research fixtures returned without cross-query leakage. No configured research concurrency limit was found, so the limit itself was not exercised. Client load was not run.",
+    note: "Local engine fixture only. Not a client or staging load result.",
   };
 }

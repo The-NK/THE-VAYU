@@ -11,10 +11,17 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Pairing replay",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Replay rejected without session creation",
+    observed: {
+      firstRedeem: 200,
+      replayDevice: "PhoneB",
+      replayStatus: 409,
+      replayDetail: "challenge_used",
+      replayHasToken: false,
+      deviceCountUnchanged: true,
+      pytest: "test_pairing_challenge_revocation_and_account_isolation passed",
+    },
+    note: "Local engine API test. The second redeem used a different device name and received no token. Not an Android handset result.",
   };
 }

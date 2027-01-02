@@ -12,9 +12,25 @@ export const meta = {
 export async function run() {
   return {
     result: "BLOCKED",
-    expected: "Telugu long text",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    expected: "No clipped required controls",
+    observed: {
+      platform: "Edge web client",
+      textScale: "130",
+      displayLocales: ["English (en)", "Long strings test (en-XA)", "Arabic RTL test (ar-XA)"],
+      teluguDisplayLocale: false,
+      composerTeluguLength: 377,
+      commandInsideViewport: true,
+      sendInsideViewport: true,
+      dictateInsideViewport: true,
+      settingsInsideViewport: true,
+      overflowX: 0,
+      composerOverflowY: "auto",
+      composerScrollHeight: 310,
+      composerClientHeight: 52,
+      rtlDir: "rtl",
+      rtlOverflowX: 0,
+    },
+    prerequisite: "Web render at 130 percent was observed. Desktop native and Android renders were not run.",
+    note: "The web composer scrolled a long Telugu string instead of clipping it, and Send, Dictate, and Settings stayed inside the viewport. Telugu is not a display locale. This is not a desktop native or Android result.",
   };
 }

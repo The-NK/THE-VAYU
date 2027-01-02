@@ -13,8 +13,14 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "JNI malformed input",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {
+      androidSdkPresent: true,
+      jniSources: 0,
+      externalFun: 0,
+      unitTestCompile: "AnswerFormatTest.kt:33 unresolved reference E",
+      jniTestsRun: 0,
+    },
+    prerequisite: "No JNI bridge or JNI test was found in android/. Unit-test sources also failed to compile. android/ was not edited.",
+    note: "Local source inspection only. No native crash test was executed.",
   };
 }

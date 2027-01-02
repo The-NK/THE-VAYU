@@ -1,4 +1,4 @@
-// AT-068 verify. Records the missing prerequisite. Does not claim a product pass.
+// AT-068 verify. Records the local engine and Edge unavailable PC-control result. Not an installed native result.
 import { meta, run } from "./at-068-impl.ts";
 
 const outcome = await run();

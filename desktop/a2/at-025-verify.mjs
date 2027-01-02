@@ -1,4 +1,4 @@
-// AT-025 verify. Records the missing prerequisite. Does not claim a product pass.
+// AT-025 verify. Records the local STT format test. Not a speech-pack result.
 import { meta, run } from "./at-025-impl.ts";
 
 const outcome = await run();

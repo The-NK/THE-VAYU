@@ -1,0 +1,79 @@
+name: A2 branch checks
+
+on:
+  push:
+    branches:
+      - cursor/vayu-d11-a2-balanced-6d7a
+  pull_request:
+    branches:
+      - cursor/native-product-agent-a-be14
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: A2 backend tests
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/cursor/vayu-d11-a2-balanced-6d7a') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'cursor/vayu-d11-a2-balanced-6d7a' && github.base_ref == 'cursor/native-product-agent-a-be14')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend and dev dependencies
+        run: pip install -e ".[dev]"
+      - name: Run backend tests
+        run: pytest -q
+
+  desktop:
+    name: A2 desktop typecheck and build
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/cursor/vayu-d11-a2-balanced-6d7a') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'cursor/vayu-d11-a2-balanced-6d7a' && github.base_ref == 'cursor/native-product-agent-a-be14')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install, typecheck, lint, and build
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm run build
+
+  android:
+    name: A2 Android unit tests and debug APK
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/cursor/vayu-d11-a2-balanced-6d7a') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'cursor/vayu-d11-a2-balanced-6d7a' && github.base_ref == 'cursor/native-product-agent-a-be14')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Run unit tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --no-daemon
+      - name: Record debug APK checksum
+        if: always()
+        run: |
+          if [ -f android/app/build/outputs/apk/debug/app-debug.apk ]; then
+            sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+          fi

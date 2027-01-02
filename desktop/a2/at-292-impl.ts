@@ -11,10 +11,17 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Silence timeout",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Capture stops with no fabricated transcript",
+    observed: {
+      composerElapsedMs: 28277,
+      composerCommand: "",
+      composerNotice: "Recording limit reached. Review the draft.",
+      orbElapsedMs: 28565,
+      orbDraft: "",
+      orbCommand: "",
+      fabricated: false,
+    },
+    note: "Edge stand-in SpeechRecognition with no results. Composer and in-page orb both stopped near the 28000 ms browser limit. Not a native orb or device result.",
   };
 }

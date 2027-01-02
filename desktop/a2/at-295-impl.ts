@@ -12,9 +12,16 @@ export const meta = {
 export async function run() {
   return {
     result: "BLOCKED",
-    expected: "Ambiguous financial term",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    expected: "User reviews amount before approval",
+    observed: {
+      transcript: "pay about fifty dollars",
+      command: "pay about fifty dollars",
+      amountReviewShown: false,
+      approveControls: 0,
+      outcome: "blocked",
+      reason: "Vayu strictly blocks all banking, payment, wallet, and cryptocurrency actions to protect your finances.",
+    },
+    prerequisite: "A browser stand-in transcript was hard-blocked before any approval. Speech packs were not installed, and no amount-review approval record was produced.",
+    note: "Stand-in browser transcript only. Not a speech-pack result.",
   };
 }

@@ -1,4 +1,4 @@
-// AT-292 verify. Records the missing prerequisite. Does not claim a product pass.
+// AT-292 verify. Records the browser composer and in-page orb silence timeout. Not a native result.
 import { meta, run } from "./at-292-impl.ts";
 
 const outcome = await run();

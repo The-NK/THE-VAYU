@@ -13,8 +13,12 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "License audit",
-    observed: "No installed candidate, MSI/NSIS package, or cargo/tauri toolchain is available. Packaging files stay reserved.",
-    prerequisite: "No installed candidate, MSI/NSIS package, or cargo/tauri toolchain is available. Packaging files stay reserved.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {
+      licenseOrNoticeFiles: [],
+      installerPresent: false,
+      modelPackPresent: false,
+    },
+    prerequisite: "The freeze tree has no LICENSE or NOTICE file. No candidate installer or model pack is present, and the native toolchain is absent.",
+    note: "Source notice search only. Not a completed installer license audit.",
   };
 }

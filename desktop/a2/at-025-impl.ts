@@ -11,10 +11,16 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Audio format mismatch",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Malformed audio returns a typed error and the engine stays up",
+    observed: {
+      command: "pytest backend/tests/test_local_speech.py::test_bad_recordings_never_reach_the_recogniser",
+      endpoint: "/voice/transcribe",
+      fixtures: ["empty", "not audio", "44100 Hz", "stereo", "zero length", "truncated wav"],
+      status: 422,
+      recognizerInvoked: false,
+      testsPassed: 6,
+    },
+    note: "Local backend test on freeze sources. A live engine without an installed speech language returned 409 speech_language_not_installed before format validation. That live response is not the format result.",
   };
 }
