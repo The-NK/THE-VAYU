@@ -46,6 +46,14 @@ Release stays **NOT READY**. Resume head `d3c955cdd5b29a24703cf76061296fbf5ab61a
 - R129.01 and R129.04 are `IMPLEMENTED_NOT_VERIFIED`.
 - Agent A now has 1015 `NOT_RUN`, 363 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
 
+## Dictation end labels
+
+- Listening shows the 1.5 second silence policy.
+- A manual Stop says dictation stopped manually. Finish dictation says dictation finished manually.
+- Session-state passed 137. Security-client passed 45. Production bundle `index-DXq0SBqL.js` is 219.83 kB.
+- R129.05 and R129.06 stay `NOT_RUN` because silence finalization was not observed.
+- Agent A remains at 1015 `NOT_RUN`, 363 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
 The previous record remains below.
 
 ---
