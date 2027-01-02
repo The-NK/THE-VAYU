@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `84c5aa4e1d44bbbe857b360546b6f35b1b7b33bc`. Setting checkboxes are 44 by 44. Mobile checks covered mode, composer, navigation, and header targets, and gap taps between mode buttons did not change the mode. Session-state passed 162. Security-client passed 45. No row moved. Agent A now has 918 `NOT_RUN`, 460 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R98.02 stays `NOT_RUN` because suggestion buttons and every settings control were not gap-checked. R99.09 stays `NOT_RUN`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `0ca1d484e5a148a605b2fd132f790e81a4898643`. The browser orb and the assistant page show the same listening, transcribing, paused, and speaking states. Voice settings record that local speech does not require cross-origin isolation. Session-state passed 162. Security-client passed 45. Two rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 918 `NOT_RUN`, 460 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R98.02 stays `NOT_RUN`. R99.09 stays `NOT_RUN`. R133.02, R133.03, and R133.05 stay `NOT_RUN` because a loaded model, frame transfer, and native headers were not observed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

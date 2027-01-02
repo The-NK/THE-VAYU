@@ -1,5 +1,22 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `fd66068dd824314ab137f240faabafd7121c8394`. Product head `84c5aa4e1d44bbbe857b360546b6f35b1b7b33bc`.
+
+## Mobile targets and adjacent controls
+
+- Mode, Dictate, Send, Attach file, Assistant, Inspector, command palette, Refresh, and Switch theme were at least 44 by 44 at 390px width.
+- Gap taps between Ask and Plan, Plan and Agent, and Agent and Research did not change the mode.
+- Setting checkboxes were 24px and are now 44 by 44. A gap tap between High contrast and Reduced motion changed neither box.
+- Session-state passed 162. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-DeBYjrK_.js` is 235.73 kB.
+- No row moved. R98.02 stays `NOT_RUN` because suggestion buttons and every settings control were not gap-checked.
+- Agent A now has 918 `NOT_RUN`, 460 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `1fb576baa15fd44c928f51799a1434482068d2bb`. Product head `0ca1d484e5a148a605b2fd132f790e81a4898643`.
 
 ## Orb states and speech isolation
