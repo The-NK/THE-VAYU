@@ -18,6 +18,8 @@ export interface Copy {
   attachmentInspectFailed: string;
   reviewRecognizedText: string;
   deleteTranscript: string;
+  textModelConsent: string;
+  textModelDeclined: string;
   recognitionPartial: string;
   recognitionFinal: string;
   recognitionConfidence: string;
@@ -818,6 +820,8 @@ const en: Copy = {
   attachmentInspectFailed: "Attachment could not be checked.",
   reviewRecognizedText: "Review the recognized text before sending.",
   deleteTranscript: "Delete transcript",
+  textModelConsent: "Send this text to the Vayu engine for reasoning? This is separate from microphone audio consent.",
+  textModelDeclined: "The text was not sent. The draft is still here.",
   recognitionPartial: "Partial recognition.",
   recognitionFinal: "Final recognition.",
   recognitionConfidence: "Recognizer confidence {value}.",
@@ -1628,6 +1632,8 @@ const enXA: Copy = {
   attachmentInspectFailed: "[Àttàchmènt còüld nöt bè chèckèd.]",
   reviewRecognizedText: "[Rèvîèw thè rècögnîzèd tèxt bèförè sèndîng.]",
   deleteTranscript: "[Dèlètè trànscript]",
+  textModelConsent: "[Sènd thîs tèxt tö thè Vàýü èngînè för rèàsönîng? Thîs îs sèpàràtè fröm mîcröphönè àüdîö cönsènt.]",
+  textModelDeclined: "[Thè tèxt wàs nöt sènt. Thè dràft îs stîll hèrè.]",
   recognitionPartial: "[Pàrtîàl rècögnîtîön.]",
   recognitionFinal: "[Fînàl rècögnîtîön.]",
   recognitionConfidence: "[Rècögnîzèr cönfîdèncè {value}.]",
@@ -2439,6 +2445,8 @@ const arXA: Copy = {
   attachmentInspectFailed: "تعذر فحص المرفق.",
   reviewRecognizedText: "راجع النص المتعرّف عليه قبل الإرسال.",
   deleteTranscript: "حذف النص المكتوب",
+  textModelConsent: "هل تريد إرسال هذا النص إلى محرك Vayu للاستدلال؟ هذه الموافقة منفصلة عن موافقة صوت الميكروفون.",
+  textModelDeclined: "لم يُرسل النص. المسودة ما زالت هنا.",
   recognitionPartial: "تعرّف جزئي.",
   recognitionFinal: "تعرّف نهائي.",
   recognitionConfidence: "ثقة المتعرّف {value}.",

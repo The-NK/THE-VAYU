@@ -184,6 +184,7 @@ export function App() {
   const [revealTask, setRevealTask] = useState("");
   const lastTaskNotice = useRef("");
   const noticeScroll = useRef<number | null>(null);
+  const textModelConsented = useRef(false);
   const [showArchived, setShowArchived] = useState(false);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
 
@@ -502,6 +503,7 @@ export function App() {
     setRoutines([]);
     setInput("");
     recognized.current = "";
+    textModelConsented.current = false;
     editingCorrection.current = false;
     setReviewingCorrection(false);
     setAttachmentNote("");
@@ -851,6 +853,13 @@ export function App() {
     if (offline) {
       notice(copy.engineUnreachableNotice);
       return;
+    }
+    if (!textModelConsented.current) {
+      if (!confirm(copy.textModelConsent)) {
+        notice(copy.textModelDeclined);
+        return;
+      }
+      textModelConsented.current = true;
     }
     voice.stop();
     notice("");

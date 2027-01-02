@@ -5288,6 +5288,32 @@ const cases = {
     await t.context.close();
   },
 
+  async "text reasoning consent stays separate from microphone consent"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.evaluate(() => {
+      window.__confirm = [];
+      window.confirm = (message) => {
+        window.__confirm.push(message);
+        return window.__allowText === true;
+      };
+      window.__allowText = false;
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("The text was not sent. The draft is still here.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "list notes");
+    assert.equal(t.state.calls.includes("POST /commands/stream"), false);
+    const asked = await t.page.evaluate(() => window.__confirm[0] || "");
+    assert.match(asked, /separate from microphone audio consent/);
+    assert.doesNotMatch(asked, /speech provider/);
+    await t.page.evaluate(() => { window.__allowText = true; });
+    t.state.next = () => task("note-list", "completed", { mode: "ask", normalized_input: "list notes", summary: "Two notes are saved." });
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Two notes are saved.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
