@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `aa335765be231a574bfb6a6a7cf557258d6bdc6c`. Capture state shows Idle, Starting, Decoding, Listening, Finalizing, Paused, and Error as separate labels. Session-state passed 136. Security-client passed 45. R129.01 and R129.04 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1015 `NOT_RUN`, 363 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `ddf8c4952c0c7d8f599d12119848f635a5810b24`. Voice settings keep a local recognition budget and report this session's first-partial and final-transcript p50 and p95. Session-state passed 135. Security-client passed 45. R135.07 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1017 `NOT_RUN`, 361 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
