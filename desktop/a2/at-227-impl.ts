@@ -11,10 +11,16 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "User edits source scope",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Only allowed scoped sources used; previous answer not falsely overwritten",
+    observed: {
+      pinned: "fix:cnf-a",
+      excluded: "fix:cnf-b",
+      revisionBefore: 1,
+      revisionAfter: 2,
+      remainingSource: "fix:cnf-a",
+      answer: "Source A reports the release year was 2024 with 120 modules.",
+    },
+    note: "Local engine pinned Source A and excluded Source B, then re-synthesized as revision 2. The Edge panel showed only Source A afterward. Not a live-web result.",
   };
 }

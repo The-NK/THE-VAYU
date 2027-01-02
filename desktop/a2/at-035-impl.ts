@@ -12,9 +12,16 @@ export const meta = {
 export async function run() {
   return {
     result: "BLOCKED",
-    expected: "Correction after confirmation",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    expected: "Approval invalidated; renewed explicit consent required",
+    observed: {
+      previewOnly: true,
+      approveControl: false,
+      approvalBefore: "apr_msg",
+      approvalAfter: "apr_msg_2",
+      recipientAfter: "Maya",
+      staleNotice: false,
+      executed: false,
+    },
+    prerequisite: "The message stayed a preview. No approve control was shown, so the approved-then-correct path was not reached. Recipient edit created approval apr_msg_2 and did not send.",
   };
 }

@@ -11,10 +11,18 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Wrong flags",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "FAILED",
+    expected: "Skipped mandatory group reported",
+    observed: {
+      manifestFiles: 22,
+      fullCollect: 313,
+      partialFile: "tests/test_access.py",
+      partialCollected: 10,
+      partialExit: 0,
+      wrongMarkerExit: 5,
+      wrongMarkerDeselected: 313,
+      mandatoryGroupReported: false,
+    },
+    note: "Selecting one backend test file collected 10 of 313 tests and exited 0. The run did not report a skipped mandatory group. A nonexistent marker deselected 313 tests and also did not name a mandatory group.",
   };
 }

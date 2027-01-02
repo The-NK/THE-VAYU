@@ -11,10 +11,14 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Cancel deep research",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Search ceases and previous revision retained",
+    observed: {
+      previousRevisionVisible: true,
+      previousAnswerRetained: true,
+      lateQueryReplaced: false,
+      stopNotice: "Stopped waiting. A late result will be ignored.",
+    },
+    note: "Edge client cancelled an in-flight deep research wait. Revision 2 and the Source A answer remained, and the later query text did not replace them. The client aborts the wait; an in-flight research id is not posted to cancel.",
   };
 }

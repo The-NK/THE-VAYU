@@ -11,10 +11,17 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Source drawer navigation",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "FAILED",
+    expected: "Linked evidence visible, conversation scroll retained",
+    observed: {
+      researchId: "res_d5bff0afb0",
+      sourceIds: ["fix:cnf-a", "fix:cnf-b"],
+      drawerHidden: true,
+      drawerShownAgain: true,
+      answerStillVisible: true,
+      scrollBeforeHide: 240,
+      scrollAfterReturn: 1259,
+    },
+    note: "Edge client with a local-engine conflict fixture. The evidence drawer hid and reopened, and the answer stayed visible. Page scroll moved from 240 to 1259. Not a native result.",
   };
 }
