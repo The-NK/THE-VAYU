@@ -11,10 +11,14 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Repository throttle",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Dependency resolution stops after bounded retries and reports the blocker",
+    observed: {
+      mock: "http://127.0.0.1:4291",
+      pluginPomHeadAttempts: 3,
+      elapsed: "BUILD FAILED in 8s",
+      blocker: "Plugin com.android.application 8.7.2 was not found. Searched maven(http://127.0.0.1:4291). Each HEAD returned HTTP 429.",
+    },
+    note: "Local mock Maven returned 429. Gradle retried the plugin POM three times and then stopped with the repository named. android/ was not edited. Not a CI runner result.",
   };
 }

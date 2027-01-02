@@ -1,4 +1,4 @@
-// EXEC-170 verify. Records the missing prerequisite. Does not claim a product pass.
+// EXEC-170 verify. Records the local Maven 429 resolution attempt. Not a CI result.
 import { meta, run } from "./exec-170-impl.ts";
 
 const outcome = await run();
