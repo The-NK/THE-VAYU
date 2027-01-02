@@ -2,13 +2,13 @@
 
 Work on `cursor/intelligence-backend-3fc5` resumed after the pause. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
-Wave 200 tested source `6ebeda1b4eafbd2d03ed5ad0def510603e170a6d`. Pytest **1018 passed**, 0 skipped. Digest `c85981923f1d90f2bc565ba5c801cf9e95c22a24212d3ae1ef6efbba44c20063`.
+Wave 201 tested source `e8d81994751f842eb7617054cce9ea37533d7145`. Pytest **1019 passed**, 0 skipped. Digest `7a09c1a1d7cc34a395a7ddc0b46e38db3dd9391521484b031020b6709031fb55`.
 
-Working ledger after wave 200: NOT_RUN 944, IMPLEMENTED_NOT_VERIFIED 1403, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
+Working ledger after wave 201: NOT_RUN 943, IMPLEMENTED_NOT_VERIFIED 1404, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
 
 ## Latest backend evidence
 
-AX-24.1 recovered separate crash cuts after intent, target change, and receipt without a second note. The row stays open for Agent C joint observation. AX-05.4 and AX-24.4 stay open for Agent C joint observation.
+CE-010 reran the AT-345 fixture on two runners and kept one formal scenario. The row stays open for Agent C joint observation. AX-24.1, AX-05.4, and AX-24.4 stay open for Agent C joint observation.
 
 ## Blockers that stay open
 
@@ -19,7 +19,7 @@ BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, R159.06. Live search, NVIDIA
 1. Stay on `cursor/intelligence-backend-3fc5`. Do not merge, deploy, or modify Agent A's branch.
 2. Read `docs/parallel/intelligence-progress.md` and `docs/parallel/intelligence-ledger.csv`.
 3. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-4. Next offline package is CE-010.
+4. Next offline package is CE-015.
 5. Keep PR #2 title `Agent B: notes, account isolation, reminder commands`. Release stays NOT READY.
 
 ---
