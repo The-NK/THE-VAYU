@@ -187,6 +187,7 @@ The exported list contains path names only.
 - backend/tests/test_wq_bulk_cancel_exec.py
 - backend/tests/test_wq_preview_exec.py
 - backend/tests/test_wq_bulk_rename_exec.py
+- backend/tests/test_wq_memory_delete_exec.py
 - backend/tests/test_wq_memory_routine_exec.py
 - backend/tests/test_wq_reminder_restart_exec.py
 - backend/tests/test_wq_rollback_exec.py

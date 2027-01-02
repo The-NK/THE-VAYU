@@ -326,6 +326,10 @@ class MemoryPreviewRequest(Input):
     value: str | None = Field(default=None, max_length=500)
 
 
+class MemoryDeleteExecuteRequest(Input):
+    preview_id: str = Field(min_length=1, max_length=80)
+
+
 class UpdateRoutineRequest(Input):
     status: RoutineStatus
 
@@ -1040,6 +1044,44 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             attachments[str(item["attachment_id"])] = item
 
     _load_attachments()
+    memory_deletes: dict[str, dict[str, Any]] = {}
+    memory_delete_path = runtime.config.data_dir / "memory_deletes.enc"
+    memory_delete_lock = threading.Lock()
+
+    def _save_memory_deletes() -> None:
+        memory_delete_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"schema_version": 1, "items": list(memory_deletes.values())}
+        encrypted = runtime.memory._fernet.encrypt(json.dumps(payload, sort_keys=True).encode("utf-8"))
+        tmp = memory_delete_path.with_suffix(".tmp")
+        tmp.write_bytes(encrypted)
+        os.replace(tmp, memory_delete_path)
+
+    def _load_memory_deletes() -> None:
+        if not memory_delete_path.exists():
+            return
+        try:
+            raw = runtime.memory._fernet.decrypt(memory_delete_path.read_bytes())
+            payload = json.loads(raw.decode("utf-8"))
+        except (OSError, ValueError, json.JSONDecodeError, InvalidToken) as exc:
+            raise RuntimeError("memory_delete_store_unreadable") from exc
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            raise RuntimeError("memory_delete_store_unreadable")
+        items = payload.get("items") or []
+        if not isinstance(items, list):
+            raise TypeError("memory_delete_store_unreadable")
+        for item in items:
+            if not isinstance(item, dict) or not item.get("preview_id"):
+                raise RuntimeError("memory_delete_store_unreadable")
+            memory_deletes[str(item["preview_id"])] = item
+
+    def _memory_fingerprint(account_id: str, key: str) -> tuple[str | None, str | None, str | None]:
+        pref = runtime.memory.get_preference(key, account_id=account_id)
+        if pref is None:
+            return None, None, None
+        raw = f"{pref.account_id}\n{pref.key}\n{pref.value}\n{pref.updated_at}"
+        return pref.value, pref.updated_at, hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+    _load_memory_deletes()
     runtime.orchestrator.reminders = reminders
     event_log: deque[dict[str, Any]] = deque(maxlen=200)
     event_seq = 0
@@ -5564,7 +5606,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         account_id = req_account(request)
         exported = runtime.memory.export_all(account_id)
         current = next((item for item in exported["preferences"] if item["key"] == req.key), None)
-        return {
+        body: dict[str, Any] = {
             "preview": True,
             "mutated": False,
             "account_id": account_id,
@@ -5574,10 +5616,160 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "proposed_value": req.value if req.action == "correct" else None,
             "memory_enabled": exported.get("memory_enabled"),
             "claims_completed": False,
+            "preview_id": None,
+            "ask_again": False,
             "explanation": (
                 "Preview only. The selected memory entry was not corrected or deleted."
             ),
         }
+        if req.action == "delete" and current is not None:
+            _value, _updated, fingerprint = _memory_fingerprint(account_id, req.key)
+            preview_id = f"mdl_{uuid.uuid4().hex[:10]}"
+            with memory_delete_lock:
+                memory_deletes[preview_id] = {
+                    "preview_id": preview_id,
+                    "account_id": account_id,
+                    "key": req.key,
+                    "fingerprint": fingerprint,
+                    "current_value": body["current_value"],
+                    "status": "previewed",
+                    "completed_atomically": None,
+                    "cancel_requested": False,
+                }
+                _save_memory_deletes()
+            body["preview_id"] = preview_id
+            body["fingerprint"] = fingerprint
+        return body
+
+    def _owned_memory_delete(preview_id: str, account_id: str) -> dict[str, Any]:
+        record = memory_deletes.get(preview_id)
+        if record is None or record.get("account_id") != account_id:
+            raise HTTPException(404, "memory_delete_not_found")
+        return record
+
+    @app.post("/memory/delete/execute")
+    def execute_memory_delete(req: MemoryDeleteExecuteRequest, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        with memory_delete_lock:
+            record = _owned_memory_delete(req.preview_id, account_id)
+            if record["status"] == "completed":
+                raise HTTPException(409, "memory_delete_already_completed")
+            if record["status"] == "cancelled":
+                raise HTTPException(409, "memory_delete_cancelled")
+            value, _updated, fingerprint = _memory_fingerprint(account_id, str(record["key"]))
+            if fingerprint != record.get("fingerprint"):
+                record["status"] = "stale"
+                record["completed_atomically"] = False
+                _save_memory_deletes()
+                raise HTTPException(
+                    409,
+                    {
+                        "error": "consequence_changed",
+                        "ask_again": True,
+                        "current_value": value,
+                        "deleted": False,
+                    },
+                )
+            record["status"] = "prepared"
+            record["cancel_requested"] = False
+            _save_memory_deletes()
+        if os.environ.get("VAYU_PAUSE_AFTER_MEMORY_PREPARE") == "1":
+            marker = runtime.config.data_dir / "memory_delete.pause"
+            marker.write_text("paused", encoding="utf-8")
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                with memory_delete_lock:
+                    current = memory_deletes.get(req.preview_id) or {}
+                    if current.get("cancel_requested") or current.get("status") == "cancelled":
+                        break
+                time.sleep(0.05)
+            marker.unlink(missing_ok=True)
+        with memory_delete_lock:
+            record = _owned_memory_delete(req.preview_id, account_id)
+            if record.get("cancel_requested") or record.get("status") == "cancelled":
+                record["status"] = "cancelled"
+                record["completed_atomically"] = False
+                _save_memory_deletes()
+                return {
+                    "preview_id": req.preview_id,
+                    "status": "cancelled",
+                    "deleted": False,
+                    "completed_atomically": False,
+                    "key": record["key"],
+                }
+            value, _updated, fingerprint = _memory_fingerprint(account_id, str(record["key"]))
+            if fingerprint != record.get("fingerprint"):
+                record["status"] = "stale"
+                record["completed_atomically"] = False
+                _save_memory_deletes()
+                raise HTTPException(
+                    409,
+                    {
+                        "error": "consequence_changed",
+                        "ask_again": True,
+                        "current_value": value,
+                        "deleted": False,
+                    },
+                )
+            deleted = runtime.memory.delete_preference(str(record["key"]), account_id=account_id)
+            record["status"] = "completed" if deleted else "missing"
+            record["completed_atomically"] = bool(deleted)
+            _save_memory_deletes()
+            return {
+                "preview_id": req.preview_id,
+                "status": record["status"],
+                "deleted": bool(deleted),
+                "completed_atomically": bool(deleted),
+                "key": record["key"],
+            }
+
+    @app.post("/memory/delete/{preview_id}/cancel")
+    def cancel_memory_delete(preview_id: str, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        with memory_delete_lock:
+            record = _owned_memory_delete(preview_id, account_id)
+            if record["status"] == "completed":
+                return {
+                    "preview_id": preview_id,
+                    "status": "completed",
+                    "deleted": True,
+                    "completed_atomically": True,
+                    "cancelled": False,
+                }
+            record["cancel_requested"] = True
+            if record["status"] in {"previewed", "prepared", "stale"}:
+                record["status"] = "cancelled"
+                record["completed_atomically"] = False
+            _save_memory_deletes()
+            return {
+                "preview_id": preview_id,
+                "status": record["status"],
+                "deleted": False,
+                "completed_atomically": False,
+                "cancelled": True,
+            }
+
+    @app.post("/memory/delete/{preview_id}/resume")
+    def resume_memory_delete(preview_id: str, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        with memory_delete_lock:
+            record = _owned_memory_delete(preview_id, account_id)
+            present = runtime.memory.get_preference(str(record["key"]), account_id=account_id) is not None
+            if record["status"] == "completed" and not present:
+                completed = True
+            elif present:
+                completed = False
+            else:
+                completed = record["status"] == "completed"
+            return {
+                "preview_id": preview_id,
+                "status": record["status"],
+                "key": record["key"],
+                "present": present,
+                "completed_atomically": completed,
+                "deleted": not present and record["status"] == "completed",
+                "assumed": False,
+            }
 
     @app.post("/memory/preferences")
     def set_preference(req: PreferenceRequest, request: Request) -> dict[str, Any]:
