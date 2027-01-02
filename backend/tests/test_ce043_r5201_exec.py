@@ -72,6 +72,46 @@ def test_ce043_selected_page_opens_and_a_private_redirect_is_refused(tmp_path, m
     assert "127.0.0.1" in detail or "non-public" in detail
 
 
+def test_wikipedia_search_retries_one_transient_error(monkeypatch):
+    calls = {"n": 0}
+
+    class Reply:
+        status = 200
+
+        def __init__(self, body: bytes):
+            self._body = body
+
+        def read(self, _n):
+            return self._body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    class Opener:
+        def open(self, req, timeout=None):
+            del req, timeout
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return Reply(b'{"error":{"code":"internal_api_error_MWException","info":"temporary"}}')
+            return Reply(
+                b'{"query":{"search":[{"title":"Python (programming language)","pageid":1,'
+                b'"snippet":"Python is a programming language.","timestamp":"2026-12-18T00:00:00Z"}]}}'
+            )
+
+    monkeypatch.setattr(
+        "vayu_engine.research.search.urllib.request.build_opener",
+        lambda *_args, **_kwargs: Opener(),
+    )
+    from vayu_engine.research.search import WikipediaLiveSearchProvider
+
+    hits = WikipediaLiveSearchProvider().search("Python programming language", limit=3)
+    assert calls["n"] == 2
+    assert hits[0]["url"].startswith("https://en.wikipedia.org/wiki/")
+
+
 def test_r5201_handoff_names_branch_commit_gates_and_blockers():
     text = (ROOT / "HANDOFF.md").read_text(encoding="utf-8")
     assert "cursor/intelligence-backend-3fc5" in text

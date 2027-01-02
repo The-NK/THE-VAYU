@@ -57,7 +57,7 @@ def test_exec283_health_stays_responsive_during_600ms_delay(tmp_path, monkeypatc
 
     app.state.vayu.research.live_provider.search = slow_search
     try:
-        with httpx.Client(timeout=10.0) as client:
+        with httpx.Client(timeout=10.0) as client, httpx.Client(timeout=10.0) as health_client:
             token = client.post(base + "/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"}).json()[
                 "token"
             ]
@@ -81,7 +81,7 @@ def test_exec283_health_stays_responsive_during_600ms_delay(tmp_path, monkeypatc
             samples = []
             while worker.is_alive():
                 started = time.perf_counter()
-                health = client.get(base + "/health")
+                health = health_client.get(base + "/health")
                 samples.append((health.status_code, time.perf_counter() - started))
                 time.sleep(0.04)
             worker.join()

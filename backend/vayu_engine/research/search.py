@@ -543,17 +543,35 @@ class WikipediaLiveSearchProvider:
         full_url = f"{self.API_URL}?{params}"
         validate_research_url(full_url, resolve_dns=False)
         req = urllib.request.Request(full_url, headers={"User-Agent": self.USER_AGENT})
-        opener = urllib.request.build_opener(_SafeRedirectHandler())
-        with opener.open(req, timeout=timeout_seconds) as resp:
-            if resp.status != 200:
-                raise RuntimeError(f"upstream_http_{resp.status}")
-            payload = json.loads(resp.read(131072).decode("utf-8", errors="replace"))
+        payload: dict[str, Any] | None = None
+        last_error: Exception | None = None
+        # A single Wikipedia error response has returned unavailable while the next request succeeded.
+        for attempt in range(3):
+            try:
+                opener = urllib.request.build_opener(_SafeRedirectHandler())
+                with opener.open(req, timeout=timeout_seconds) as resp:
+                    if resp.status != 200:
+                        raise RuntimeError(f"upstream_http_{resp.status}")
+                    parsed = json.loads(resp.read(131072).decode("utf-8", errors="replace"))
+                found = parsed.get("query") if isinstance(parsed, dict) else None
+                # MediaWiki reports its own failures with HTTP 200, which must not read as "no results".
+                if not isinstance(found, dict) or "error" in parsed or "search" not in found:
+                    raise RuntimeError("upstream_search_error")
+                payload = parsed
+                last_error = None
+                break
+            except (urllib.error.URLError, TimeoutError, OSError, RuntimeError, ValueError) as exc:
+                last_error = exc
+                if attempt == 2:
+                    raise
+                time.sleep(0.15 * (attempt + 1))
+        if payload is None:
+            if last_error is not None:
+                raise last_error
+            raise RuntimeError("upstream_search_error")
 
         results: list[dict[str, Any]] = []
-        # MediaWiki reports its own failures with HTTP 200, which must not read as "no results".
-        found = payload.get("query") if isinstance(payload, dict) else None
-        if not isinstance(found, dict) or "error" in payload or "search" not in found:
-            raise RuntimeError("upstream_search_error")
+        found = payload["query"]
         search_hits = found["search"] or []
         for hit in search_hits:
             title = sanitize_html_text(str(hit.get("title") or ""))
