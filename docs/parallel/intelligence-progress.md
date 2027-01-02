@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `5f5378ffbd21c78f9f27f06af8080bd4e4d98593`
+- Tested source SHA: `929678839d47511747383b7c1d3c91c21ee3d3b6`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -2001,14 +2001,22 @@ WQ-217 through WQ-223 stay open for Agent C joint observation. WQ-224 stays NOT_
 
 The pause is still in force. Wave 235 was pushed after the pause head `6b56fd5a7d402f94563132fa6fc9095e218a3a9c`. Those later commits were left in place. The wave 235 digest was recorded on that wave and was not re-run for this pause. Release stays **NOT READY**.
 
+## Repair wave 236
+
+A software API question selected the official Python documentation page. The safe fetcher opened that page. The answer used the opened documentation and did not keep the search snippet that said the json module does not exist. A later fetch of the same official URL retrieved the page text.
+
+Tested source SHA: 929678839d47511747383b7c1d3c91c21ee3d3b6. Verification: ruff clean; pytest **1144 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `b83081c8df55950c3b912dee7578245a914daaec62904e10c6dffe277b92173e`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 808, IMPLEMENTED_NOT_VERIFIED 1539, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-048 stays open for Agent C retest. A skip is not a pass. CE-139 stays open. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
-Wait for an explicit resume instruction. Do not merge, deploy, publish, or modify Agent A's branch.
+The pause was lifted by an explicit continue instruction. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` and confirm the pause commit is the branch tip.
+1. Stay on `cursor/intelligence-backend-3fc5` and confirm the latest pushed head is the branch tip.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
-4. Continue only after an explicit resume. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
+4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 5. After resume, the next offline package is the next independently executable Agent B row. Do not rewrite the central ledgers. Do not mark CE-015 VERIFIED from the backend manifest alone. Do not mark CE-010 VERIFIED from the recount alone. Do not mark AX-24.1 VERIFIED from the backend crash cuts alone. Do not mark AX-05.4 VERIFIED from the backend fixture alone. Do not mark AX-24.4 VERIFIED from the backend restart alone. Do not mark AX-24.3 VERIFIED from the fake PC fixture alone. Do not mark CE-131 VERIFIED from the backend kill alone. Do not mark CE-138 VERIFIED from the count script alone. Do not mark CE-132 as a live network outage. Do not mark WQ-256 from text extraction alone.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
