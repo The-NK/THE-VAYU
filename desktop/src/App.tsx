@@ -175,6 +175,8 @@ export function App() {
   const [dateFilter, setDateFilter] = useState<"all" | "today">("all");
   const [deviceFilter, setDeviceFilter] = useState("all");
   const [actionDevice, setActionDevice] = useState("desktop");
+  const actionDeviceRef = useRef("desktop");
+  const [approvedParams, setApprovedParams] = useState<Record<string, string>>({});
   const [showArchived, setShowArchived] = useState(false);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
 
@@ -247,12 +249,15 @@ export function App() {
     try {
       const devices = await vayuApi.listDevices();
       if (mine !== signIn.current) return;
-      setPairedDevices(Array.isArray(devices) ? devices : []);
-      setActionDevice((current) => {
-        if (current === "desktop") return current;
-        const live = (Array.isArray(devices) ? devices : []).some((device) => device.device_id === current && !device.revoked);
-        return live ? current : "desktop";
-      });
+      const listed = Array.isArray(devices) ? devices : [];
+      setPairedDevices(listed);
+      const chosen = actionDeviceRef.current;
+      if (chosen !== "desktop" && !listed.some((device) => device.device_id === chosen && !device.revoked)) {
+        const revoked = listed.find((device) => device.device_id === chosen);
+        notice(fillCopy(copy.deviceRevokedNotice, { device: revoked?.device_name || chosen }));
+        actionDeviceRef.current = "desktop";
+        setActionDevice("desktop");
+      }
     } catch {
       if (mine !== signIn.current) return;
       setPairedDevices(null);
@@ -917,7 +922,7 @@ export function App() {
           controller.signal,
           status,
           requestMode,
-          actionDevice,
+          actionDeviceRef.current,
         );
         if (mine !== signIn.current) return;
         retry.current = { text: "", id: "" };
@@ -1587,7 +1592,7 @@ export function App() {
 
             <label>
               {copy.actionDevice}
-              <select aria-label={copy.actionDevice} value={actionDevice} onChange={(e) => setActionDevice(e.target.value)}>
+              <select aria-label={copy.actionDevice} value={actionDevice} onChange={(e) => { actionDeviceRef.current = e.target.value; setActionDevice(e.target.value); }}>
                 <option value="desktop">{copy.actionDeviceDesktop}</option>
                 {(pairedDevices || []).filter((device) => !device.revoked).map((device) => (
                   <option key={device.device_id} value={device.device_id}>{device.device_name}</option>
@@ -1876,6 +1881,7 @@ export function App() {
                   isLatest={t === tasks[0]}
                   busy={busy}
                   approvalStale={staleApprovals[t.task_id] === `${t.plan_version ?? ""}:${t.approval_digest ?? ""}`}
+                  approvedParameters={approvedParams[t.task_id]}
                   locale={settings.displayLocale}
                   onSpeak={voice.speak}
                   onEditDraft={(txt) => {
@@ -1911,6 +1917,17 @@ export function App() {
                       notice(copy.taskApprovalInvalidated);
                       return;
                     }
+                    const snapshot = task.steps
+                      .map((step) => {
+                        const parameters = step.proposal?.parameters || {};
+                        return Object.entries(parameters)
+                          .filter(([key]) => !/(password|secret|token|credential|api[_-]?key)/i.test(key))
+                          .map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`)
+                          .join(", ");
+                      })
+                      .filter(Boolean)
+                      .join(" · ");
+                    setApprovedParams((old) => ({ ...old, [task.task_id]: snapshot }));
                     change(
                       () =>
                         vayuApi.confirmTask(task.task_id, true, {

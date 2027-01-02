@@ -154,6 +154,9 @@ export interface Copy {
   stageUnverified: string;
   uncertainKnown: string;
   uncertainNeedsCheck: string;
+  approvedParameters: string;
+  approvedMismatch: string;
+  deviceRevokedNotice: string;
   hideFloatingOrb: string;
   displayLanguageHelp: string;
   localeEnglish: string;
@@ -908,6 +911,9 @@ const en: Copy = {
   stageUnverified: "Completed without verification evidence",
   uncertainKnown: "Known so far: {summary}",
   uncertainNeedsCheck: "Still needs verification before this action is sent again.",
+  approvedParameters: "Approved parameters: {parameters}",
+  approvedMismatch: "The running task no longer matches the approved parameters.",
+  deviceRevokedNotice: "{device} was revoked. Commands stay on this PC until you choose another device.",
   hideFloatingOrb: "Hide floating orb",
   displayLanguageHelp: "Independent of speech language. Pseudo-locales test wrapping & RTL.",
   localeEnglish: "English (en)",
@@ -1672,6 +1678,9 @@ const enXA: Copy = {
   stageUnverified: "[Cömplètèd wîthöüt vèrîfîcàtîön èvîdèncè]",
   uncertainKnown: "[Knówn sö fàr: {summary}]",
   uncertainNeedsCheck: "[Stîll nèèds vèrîfîcàtîön bèförè thîs àctîön îs sènt àgàîn.]",
+  approvedParameters: "[Àpprövèd pàràmétèrs: {parameters}]",
+  approvedMismatch: "[Thè rünnîng tàsk nö löngèr màtchès thè àpprövèd pàràmétèrs.]",
+  deviceRevokedNotice: "[{device} wàs rèvökèd. Cömmànds stày ön thîs PC üntîl ýöü chöösè ànöthèr dèvîcè.]",
   hideFloatingOrb: "[Hîdè flòàtîng örb]",
   displayLanguageHelp: "[Îndèpèndènt öf spèèch làngüàgè. Psèüdö-löcàlès tèst wràppîng ànd RTL.]",
   localeEnglish: "[Ènglîsh (èn)]",
@@ -2437,6 +2446,9 @@ const arXA: Copy = {
   stageUnverified: "اكتملت دون دليل تحقق",
   uncertainKnown: "المعروف حتى الآن: {summary}",
   uncertainNeedsCheck: "ما زال التحقق مطلوبًا قبل إرسال هذا الإجراء مرة أخرى.",
+  approvedParameters: "المعلمات المعتمدة: {parameters}",
+  approvedMismatch: "المهمة الجارية لم تعد تطابق المعلمات المعتمدة.",
+  deviceRevokedNotice: "أُلغي {device}. تبقى الأوامر على هذا الحاسوب حتى تختار جهازًا آخر.",
   hideFloatingOrb: "إخفاء الكرة العائمة",
   displayLanguageHelp: "مستقلة عن لغة الكلام. اللغات التجريبية تختبر الالتفاف والاتجاه.",
   localeEnglish: "الإنجليزية (en)",

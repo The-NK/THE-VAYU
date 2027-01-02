@@ -4887,6 +4887,7 @@ const cases = {
     await t.page.getByRole("dialog", { name: "Command palette" }).getByRole("searchbox", { name: "Filter commands", exact: true }).fill("Open an app");
     const desk = t.page.getByRole("dialog", { name: "Command palette" }).getByRole("option").filter({ hasText: "Open an app on your PC" });
     await desk.waitFor();
+    for (let i = 0; i < 40 && await desk.isDisabled(); i++) await t.page.waitForTimeout(50);
     assert.equal(await desk.isDisabled(), false);
     await t.page.keyboard.press("Escape");
     await t.page.getByLabel("Filter tasks by device", { exact: true }).selectOption("phone");
@@ -5017,6 +5018,53 @@ const cases = {
     await t.page.getByRole("button", { name: "Send", exact: true }).click();
     await t.page.getByText("Listed.", { exact: true }).waitFor();
     assert.equal(t.state.streams?.at(-1)?.device, "dev_live");
+    await t.context.close();
+  },
+
+  async "approved parameters and a revoked device stay explicit"() {
+    const waiting = review("keep-1", 5);
+    waiting.normalized_input = "move the note";
+    waiting.steps = [{
+      step_id: "s1",
+      proposal: {
+        action_type: "move_file",
+        target_app: "Files",
+        summary: "Move today.txt",
+        parameters: { path: "Notes/today.txt" },
+      },
+      decision: { verdict: "require_confirmation", risk_level: "medium", reason: "This changes a file.", rule_id: "r1" },
+      status: "pending",
+    }];
+    const t = await open({ a: [waiting] });
+    const now = new Date().toISOString();
+    t.state.devices = [
+      { device_id: "dev_live", device_name: "Desk phone", platform: "android", account_id: "a", paired_at: now, last_seen: now, revoked: false },
+    ];
+    await t.signIn("a");
+    await t.page.getByText("Payload path=Notes/today.txt", { exact: true }).waitFor();
+    t.state.next = () => task("keep-1", "executing", {
+      normalized_input: "move the note",
+      summary: "Moving the note.",
+      steps: waiting.steps,
+    });
+    await t.page.getByRole("button", { name: "Approve plan", exact: true }).click();
+    await t.page.getByText("Approved parameters: path=Notes/today.txt", { exact: true }).waitFor();
+    assert.equal(t.state.sent.at(-1)[0], "confirm");
+    assert.equal(t.state.sent.at(-1)[1].approval_digest, "d");
+    assert.equal(t.state.sent.at(-1)[1].plan_version, 1);
+    await t.page.getByLabel("Action device", { exact: true }).selectOption("dev_live");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Desk phone (android)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").getByRole("button", { name: "Revoke", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "revoke"); i++) await t.page.waitForTimeout(50);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByText("Desk phone was revoked. Commands stay on this PC until you choose another device.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("Action device", { exact: true }).inputValue(), "desktop");
+    t.state.next = () => task("after-revoke", "completed", { normalized_input: "list notes", summary: "Listed after revoke." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Listed after revoke.", { exact: true }).waitFor();
+    assert.equal(t.state.streams?.at(-1)?.device, "desktop");
     await t.context.close();
   },
 

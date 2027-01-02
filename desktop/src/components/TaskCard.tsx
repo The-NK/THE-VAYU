@@ -27,6 +27,7 @@ interface Props {
   isLatest: boolean;
   busy: boolean;
   approvalStale?: boolean;
+  approvedParameters?: string;
   locale: DisplayLocale;
   onSpeak: (text: string) => void;
   onEditDraft: (text: string) => void;
@@ -113,6 +114,7 @@ export function TaskCard({
   isLatest,
   busy,
   approvalStale = false,
+  approvedParameters,
   locale,
   onSpeak,
   onEditDraft,
@@ -205,6 +207,17 @@ export function TaskCard({
       )}
       {task.status === "awaiting_confirmation" && <p role="status">{copy.stageProposal}</p>}
       {task.status === "executing" && <p role="status">{copy.stageAccepted}</p>}
+      {approvedParameters && (task.status === "executing" || task.status === "completed" || task.status === "uncertain") && (
+        <p role="status">{fillCopy(copy.approvedParameters, { parameters: approvedParameters })}</p>
+      )}
+      {approvedParameters && task.steps.some((step) => {
+        const parameters = step.proposal?.parameters || {};
+        const current = Object.entries(parameters)
+          .filter(([key]) => !/(password|secret|token|credential|api[_-]?key)/i.test(key))
+          .map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`)
+          .join(", ");
+        return current && !approvedParameters.includes(current);
+      }) && <p role="status">{copy.approvedMismatch}</p>}
       {task.status === "completed" && !unfinished && (
         <p role="status">
           {task.steps.some((step) => step.audit_entry_id) ? copy.stageVerified : copy.stageUnverified}
