@@ -5,7 +5,7 @@ Working checkpoint for the isolated intelligence workstream. Central ledgers `do
 ## Snapshot
 
 - Branch: `cursor/intelligence-backend-3fc5`
-- Tested source SHA: `e74f023910e7b222b7d8049f6a845c7178f09794`
+- Tested source SHA: `232d52642f0cd3f8a8816d7ad7cf14b015b9c422`
 - Common baseline: `caf5fb63cc7f546c77072e76631d86d7ad40d736` on `cursor/native-desktop-control-31a3` (PR #1 head)
 - PR #1 base: `vayu/private-voice` at `6ca196ed583eddee9a299c8ea0ffe3032bd6d433`
 - `main`: `f6cab4813c20f34ce6bf07306d725061415bea0f`
@@ -1967,11 +1967,19 @@ Tested source SHA: ae4b78090ca9a05a7ac2ad3df0962e79d6c7388b. Verification: ruff 
 
 WQ-357 and WQ-358 stay open for Agent C retest. WQ-501 and WQ-502 stay open for Agent C joint observation. WQ-360 and WQ-504 stay NOT_RUN because they need an independent evidence review. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 233
+
+A research query returned a live public page. That selected page was opened through the safe fetcher, and a redirect to a private address was refused. HANDOFF names the branch, the tested source, the completed pytest gate, and the blockers. A first full regression skipped one Wikipedia check. A skip is not a pass. The recorded run is the later skip-free regression.
+
+Tested source SHA: 232d52642f0cd3f8a8816d7ad7cf14b015b9c422. Verification: ruff clean; pytest **1136 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `00ca8d2fe58a7ae01f00b5d5bb2a4a7e878db1cc489dad7b5c94859771745bbb`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 816, IMPLEMENTED_NOT_VERIFIED 1531, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-043 stays open for Agent C retest. R52.01 stays open for Agent C joint observation. Wave 230 remote backend jobs reported 1127 passed and 1 skipped, and the skip was `test_desktop_bundle_omits_server_secrets`. CE-139 stays open. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `ae4b78090ca9a05a7ac2ad3df0962e79d6c7388b`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `232d52642f0cd3f8a8816d7ad7cf14b015b9c422`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
