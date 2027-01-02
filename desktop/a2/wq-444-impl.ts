@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "ACCESSIBILITY WINDOWS NVDA / Policy boundary and unauthorized variant",
-    observed: "The required screen reader or manual accessibility session is not available on this host.",
-    prerequisite: "The required screen reader or manual accessibility session is not available on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Notepad held a private marker while the Edge client was open. NVDA announced the Vayu window and did not announce the Notepad marker. The marker did not appear in the page and was not sent in requests. The only write was POST /pair. The private-window focus attempt did not land, so no denial reason was produced.",
+    prerequisite: "The private window was not focused, so the unauthorized access attempt was not completed.",
+    note: "No marker transfer was observed. That is not a completed private-window access attempt.",
   };
 }

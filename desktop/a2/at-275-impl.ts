@@ -14,7 +14,7 @@ export async function run() {
     result: "BLOCKED",
     expected: "NVDA task approval",
     observed: "The required screen reader or manual accessibility session is not available on this host.",
-    prerequisite: "The required screen reader or manual accessibility session is not available on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    prerequisite: "Native app and NVDA are required to navigate a generated plan and reject it. The installed Windows client is absent. Edge NVDA announcements were recorded separately and are not this native result.",
+    note: "NVDA 2026.3.3 speech logging works on this host. The earlier statement that NVDA was not installed was wrong.",
   };
 }

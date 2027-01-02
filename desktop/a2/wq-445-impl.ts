@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "ACCESSIBILITY WINDOWS NVDA / Stop, cancellation and safe pause",
-    observed: "The required screen reader or manual accessibility session is not available on this host.",
-    prerequisite: "The required screen reader or manual accessibility session is not available on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "NVDA announced the Command palette dialog. Escape closed it and focus returned to the Command edit. No write request followed. No running task was present, so a separate Stop control was not pressed.",
+    prerequisite: "A running task with an observable Stop control was not present during the dialog close.",
+    note: "The dialog close was observed. The stop boundary of a running NVDA workflow was not.",
   };
 }

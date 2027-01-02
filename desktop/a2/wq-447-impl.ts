@@ -14,7 +14,7 @@ export async function run() {
     result: "BLOCKED",
     expected: "ACCESSIBILITY WINDOWS NVDA / Regression and fault interaction",
     observed: "The required screen reader or manual accessibility session is not available on this host.",
-    prerequisite: "The required screen reader or manual accessibility session is not available on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    prerequisite: "Repeat the NVDA workflow after the unannounced setup-step defect is repaired. The defect is still present on this freeze.",
+    note: "NVDA 2026.3.3 speech logging works on this host. The earlier statement that NVDA was not installed was wrong.",
   };
 }

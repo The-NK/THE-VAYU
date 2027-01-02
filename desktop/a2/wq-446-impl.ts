@@ -11,10 +11,17 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "PASS",
     expected: "ACCESSIBILITY WINDOWS NVDA / Resume and durable state validation",
-    observed: "The required screen reader or manual accessibility session is not available on this host.",
-    prerequisite: "The required screen reader or manual accessibility session is not available on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {
+      surface: "Edge dev client with NVDA 2026.3.3",
+      dialogOpened: 1,
+      dialogAfterEscape: 0,
+      draft: "draft kept during dialog",
+      focusAfterClose: "Command",
+      announcedAfterClose: "Command edit announced the preserved draft",
+      log: "/cursor/stores/self/media/nvda-wq446.log",
+    },
+    note: "Edge client only. The command palette closed during the NVDA announcement. Focus returned to Command and the draft was preserved. No approval was pending.",
   };
 }

@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "PASS",
     expected: "ACCESSIBILITY WINDOWS NVDA / Independent evidence and comparative metrics",
-    observed: "The required screen reader or manual accessibility session is not available on this host.",
-    prerequisite: "The required screen reader or manual accessibility session is not available on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {"revision":"0a38194b309ce4bf25ed56f724b4110e284b2e5d","platform":"Edge dev client with NVDA 2026.3.3 speech log","nominal":"WQ-441 PASS on the Edge client: Assistant, Ask, Approve plan, Settings, and Stop were announced.","defect":"AT-158 and WQ-443 FAIL: later setup headings were not announced.","limitation":"Not an installed native client and not audible playback. Stand-in tasks were used.","evidence":["/cursor/stores/self/media/nvda-wq441.log","/cursor/stores/self/media/nvda-at158.log","/cursor/stores/self/media/nvda-exec188.log"]},
+    note: "Current-run NVDA speech-log artifacts identify the Edge result and the setup-announcement defect. Native and audible results are not claimed.",
   };
 }

@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "FAIL",
     expected: "ACCESSIBILITY WINDOWS NVDA / Fault injection and graceful outcome",
-    observed: "The required screen reader or manual accessibility session is not available on this host.",
-    prerequisite: "The required screen reader or manual accessibility session is not available on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "During the NVDA setup audit, Next advanced the onboarding heading, but NVDA did not announce Local vs. cloud speech processing, Optional microphone check, Provider setup, or Try a safe synthetic command. Focus stayed on Next. The first heading had been announced.",
+    note: "Dynamic setup state was unannounced. Edge client only. A1 owns the product repair.",
   };
 }

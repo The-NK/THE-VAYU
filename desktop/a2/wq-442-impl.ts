@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "ACCESSIBILITY WINDOWS NVDA / Plan and preview contract",
-    observed: "The required screen reader or manual accessibility session is not available on this host.",
-    prerequisite: "The required screen reader or manual accessibility session is not available on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {"http":200,"taskStatus":"planned","summary":"Plan ready (1 step(s)). No actions executed yet: 1. Navigate chat, mode control, approval and settings, activate stop. (allow)","steps":[{"status":"planned","summary":"Navigate chat, mode control, approval and settings, activate stop.","action":"assistant_plan","result":"Planned only — not executed."}],"executed":false},
+    prerequisite: "The preview did not list permissions or postconditions.",
+    note: "Local engine plan mode returned the requested navigation text and executed nothing.",
   };
 }

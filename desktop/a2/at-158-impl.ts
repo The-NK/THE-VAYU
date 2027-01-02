@@ -11,10 +11,25 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "FAIL",
     expected: "Manual NVDA audit",
-    observed: "The required screen reader or manual accessibility session is not available on this host.",
-    prerequisite: "The required screen reader or manual accessibility session is not available on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {
+      surface: "Edge dev client with NVDA 2026.3.3",
+      setupHeadingsShown: [
+        "Private, policy-gated action assistance",
+        "Local vs. cloud speech processing",
+        "Optional microphone check",
+        "Provider setup",
+        "Try a safe synthetic command",
+      ],
+      headingsAnnounced: ["Private, policy-gated action assistance"],
+      laterSetupHeadingsAnnounced: false,
+      askPressed: "false",
+      askAnnouncement: "Ask applies after this task finishes.",
+      approvePlanAnnounced: true,
+      log: "/cursor/stores/self/media/nvda-at158.log",
+      screenshot: "/cursor/stores/self/media/at158-nvda.png",
+    },
+    note: "Keyboard completed setup, but NVDA announced only the first setup heading. Later Next activations kept focus on Next and the new headings were not announced. Ask stayed unpressed because a confirmation task was open, and NVDA announced that. Approve plan was announced. Edge client only.",
   };
 }
