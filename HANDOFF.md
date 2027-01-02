@@ -3,6 +3,18 @@
 Do not merge, deploy, enable wake, install the APK, or mark any row verified.
 
 - Branch: `cursor/native-product-agent-a-be14`
+- Product head: `914b4ed684754414d077bc048a60488f242d03ae`
+- Keyboard Stop returns focus to Command. The expanded browser orb no longer traps Tab and stays visible on Settings. Session-state passed 220. Security-client passed 45. AX-11.1, AX-11.2, and R124.03 are `IMPLEMENTED_NOT_VERIFIED`. A1 retains 877 IDs: 348 `NOT_RUN`, 527 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`.
+- The unchanged A2 scripts from A2 head `19d1d5a` passed EXEC-205, EXEC-189, and AX-25.2 on this product head. A2 files were not edited.
+- EXEC-100 and EXEC-102 stay `NOT_RUN`. R51.05 stays `NOT_RUN` because packaged builds were not captured. R155.04 and BX-131 stay open. R99.09, R141.02, and R141.06 stay `NOT_RUN` because native clients and physical devices were not observed.
+
+The previous checkpoint remains below.
+
+# Agent A continuation · NOT READY
+
+Do not merge, deploy, enable wake, install the APK, or mark any row verified.
+
+- Branch: `cursor/native-product-agent-a-be14`
 - Product head: `ed5a513eb56f831f2439c4d152b35bf55486ddea`
 - Session-state passed 218. AX-11.3 is `IMPLEMENTED_NOT_VERIFIED`. A1 retains 877 IDs: 351 `NOT_RUN`, 524 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`.
 - The unchanged A2 scripts passed EXEC-205, EXEC-189, and AX-25.2 on this product head. A2 files were not edited.

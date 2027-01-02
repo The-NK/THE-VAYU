@@ -1,5 +1,23 @@
 # Agent A product evidence · 2 January 2027
 
+Product head `914b4ed684754414d077bc048a60488f242d03ae`. Release stays NOT READY. No row is marked verified.
+
+| Check | Current observation |
+|---|---|
+| Session-state | 220 passed on `914b4ed` |
+| Security-client | 45 passed |
+| Lint | 0 errors, 11 exhaustive-deps warnings |
+| Production build | CSS `index-jM1U9inX.css` 18.18 kB, JS `index-B-NHfapJ.js` 270.61 kB |
+| A2 stand-in scripts | EXEC-205, EXEC-189, and AX-25.2 passed on `914b4ed` using A2 head `19d1d5a` |
+| AX-11.1 | Lowest labeled-text ratio was 6.11 across two light and dark passes. Spin contrast stayed 10.61 |
+| AX-11.2 | Tab reached Stop, Enter returned focus to Command, and the listed essential controls were reached |
+| R124.03 | Expanded orb stayed visible, Tab left the panel, and Settings, Send, Dictate, and Command stayed hittable |
+| Native window | Not observed. R99.09, R141.02, and R141.06 stay NOT_RUN |
+
+The previous record remains below.
+
+# Agent A product evidence · 2 January 2027
+
 Product head `ed5a513eb56f831f2439c4d152b35bf55486ddea`. Release stays NOT READY. No row is marked verified.
 
 | Check | Current observation |

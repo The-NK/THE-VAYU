@@ -1,5 +1,11 @@
 # Agent A · Native product
 
+Product head `914b4ed684754414d077bc048a60488f242d03ae` returns focus to Command after keyboard Stop and lets Tab leave the expanded floating orb. Session-state passed 220. AX-11.1, AX-11.2, and R124.03 are `IMPLEMENTED_NOT_VERIFIED`. Release stays **NOT READY**.
+
+The previous progress record remains below.
+
+# Agent A · Native product
+
 Product head `ed5a513eb56f831f2439c4d152b35bf55486ddea` keeps mode labels whole at 200 percent text on a 390 pixel stand-in. Session-state passed 218. AX-11.3 is `IMPLEMENTED_NOT_VERIFIED`. Release stays **NOT READY**.
 
 The previous progress record remains below.
