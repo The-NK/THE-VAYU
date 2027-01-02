@@ -97,6 +97,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     micDenied: "Microphone access denied. Check browser permissions.",
     micTestFailed: "Microphone test failed. Check device availability.",
     micMuted: "Microphone is muted in Voice settings.",
+    backgroundListen: "Listening did not start because this window is in the background.",
     recognitionMissing: "Speech recognition is unavailable here. Use the keyboard.",
     micTimeout: "Microphone timeout. Try again.",
     quickNeedsEnglish:
@@ -133,6 +134,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     micDenied: "[Mîcröphönè àccèss dènîèd. Chèck bröwsèr pèrmîssîöns.]",
     micTestFailed: "[Mîcröphönè tèst fàîlèd. Chèck dèvîcè àvàîlàbîlîtÿ.]",
     micMuted: "[Mîcröphönè îs mütèd în Vöîcè sèttîngs.]",
+    backgroundListen: "[Lîstènîng dîd nöt stàrt bècàüsè thîs wîndöw îs în thè bàckgröünd.]",
     recognitionMissing: "[Spèèch rècögnîtîön îs ünàvàîlàblè hèrè. Üsè thè kèÿböàrd.]",
     micTimeout: "[Mîcröphönè tîmèöüt. Trÿ àgàîn.]",
     quickNeedsEnglish:
@@ -171,6 +173,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     micDenied: "رُفض الوصول إلى الميكروفون. تحقق من أذونات المتصفح.",
     micTestFailed: "فشل اختبار الميكروفون. تحقق من توفر الجهاز.",
     micMuted: "الميكروفون مكتوم في إعدادات الصوت.",
+    backgroundListen: "لم يبدأ الاستماع لأن هذه النافذة في الخلفية.",
     recognitionMissing: "التعرف على الكلام غير متاح هنا. استخدم لوحة المفاتيح.",
     micTimeout: "انتهت مهلة الميكروفون. حاول مرة أخرى.",
     quickNeedsEnglish: "الأوامر السريعة تحتاج نموذج الإنجليزية المحلي. اختر لغة أخرى أو اكتب.",
@@ -222,12 +225,19 @@ function deviceFallback(kind: "audioinput" | "audiooutput", index: number) {
   return `Speaker ${index}`;
 }
 
+function hideCaptureDetail(error: string) {
+  return error
+    .replace(/[A-Za-z]:\\[^\s]+/g, "[hidden path]")
+    .replace(/\/(?:Users|home|var|tmp)\/[^\s]+/g, "[hidden path]");
+}
+
 function recognitionStopped(error: string) {
+  const detail = hideCaptureDetail(error);
   const locale = displayLocale();
   if (locale === "en-XA")
-    return `[Rècögnîtîön stöppèd · ${error}. Tÿpè ör trÿ àgàîn.]`;
-  if (locale === "ar-XA") return `توقف التعرف · ${error}. اكتب أو حاول مرة أخرى.`;
-  return "Recognition stopped · " + error + ". Type or try again.";
+    return `[Rècögnîtîön stöppèd · ${detail}. Tÿpè ör trÿ àgàîn.]`;
+  if (locale === "ar-XA") return `توقف التعرف · ${detail}. اكتب أو حاول مرة أخرى.`;
+  return "Recognition stopped · " + detail + ". Type or try again.";
 }
 
 function localizeSpeechDetail(detail: string) {
@@ -320,6 +330,10 @@ export function useVoice(
   const end = useRef(() => {});
   const endReason = useRef("");
   const [lastEnd, setLastEnd] = useState("");
+  const [recognitionSession, setRecognitionSession] = useState(0);
+  const [recognitionSeq, setRecognitionSeq] = useState(0);
+  const [recognitionLocale, setRecognitionLocale] = useState("");
+  const recognitionSessionRef = useRef(0);
   const ttsGen = useRef(0);
   const listenSeq = useRef(0);
   const shownLocale = useRef(displayLocale());
@@ -556,7 +570,7 @@ export function useVoice(
     setCaptureFailed(false);
     const seq = listenSeq.current;
     const live = () => seq === listenSeq.current;
-    if (document.hidden) return;
+    if (document.hidden) return notice(voiceText("backgroundListen"));
     if (options.muted) {
       return notice(voiceText("micMuted"));
     }
@@ -599,6 +613,10 @@ export function useVoice(
     set("Checking microphone");
     endReason.current = "";
     setLastEnd("");
+    recognitionSessionRef.current += 1;
+    setRecognitionSession(recognitionSessionRef.current);
+    setRecognitionSeq(0);
+    setRecognitionLocale(recognitionLang(lang));
     time("");
     setPartialMs(null);
     setFinalMs(null);
@@ -715,6 +733,7 @@ export function useVoice(
         if (!active || !live()) return;
         if (text) {
           setDecoding(false);
+          setRecognitionSeq((seq) => seq + 1);
           draft(text, final, confidence);
         }
         if (text && !final && !sawPartial) {
@@ -840,6 +859,9 @@ export function useVoice(
     decoding,
     captureFailed,
     lastEnd,
+    recognitionSession,
+    recognitionSeq,
+    recognitionLocale,
     pause: () => {
       if (phase === "Listening" || phase === "Testing mic" || micActive) {
         capturePaused.current = true;

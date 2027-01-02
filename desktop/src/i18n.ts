@@ -148,10 +148,22 @@ export interface Copy {
   clearSessionHistory: string;
   wipeMemory: string;
   pairingKey: string;
+  pairingKeyRequired: string;
   connecting: string;
   unsavedKeyNote: string;
   speechLanguage: string;
   mixedLanguageNote: string;
+  speechLanguageSelected: string;
+  recognitionLanguage: string;
+  languageIdUnverified: string;
+  recognitionNotPerfect: string;
+  recognitionSessionLabel: string;
+  recognitionSequenceLabel: string;
+  localTranscriptsStay: string;
+  deviceIdsHidden: string;
+  sendNeedsText: string;
+  sendNeedsDictationEnd: string;
+  browserLocalSpeechUnavailable: string;
   demoPreview: string;
   suggestedNext: string;
   paletteDeviceScope: string;
@@ -984,10 +996,22 @@ const en: Copy = {
   clearSessionHistory: "Clear session history",
   wipeMemory: "Wipe memory",
   pairingKey: "Pairing key",
+  pairingKeyRequired: "Enter a pairing key.",
   connecting: "Connecting…",
   unsavedKeyNote: "One-hour session · Key never saved by Vayu in this browser",
   speechLanguage: "Speech language",
   mixedLanguageNote: "Mixed-language text stays as typed. Recognition and translation depend on the selected language and the model.",
+  speechLanguageSelected: "Speech language selected",
+  recognitionLanguage: "Recognition language",
+  languageIdUnverified: "Language identification is not verified.",
+  recognitionNotPerfect: "Recognition is not claimed to be perfect.",
+  recognitionSessionLabel: "Recognition session",
+  recognitionSequenceLabel: "sequence",
+  localTranscriptsStay: "Local transcripts stay on this device unless you choose to synchronize them.",
+  deviceIdsHidden: "Device identifiers are not shown.",
+  sendNeedsText: "Send is unavailable until the command has text.",
+  sendNeedsDictationEnd: "Send is unavailable while dictation is listening.",
+  browserLocalSpeechUnavailable: "Local-only browser transcription is unavailable until it is tested.",
   demoPreview: "Demo preview. Nothing was sent to a device.",
   suggestedNext: "Suggested next actions",
   paletteDeviceScope: "This action is outside the selected device or conversation.",
@@ -1830,10 +1854,22 @@ const enXA: Copy = {
   clearSessionHistory: "[Clèàr sèssîön hîstörý]",
   wipeMemory: "[Wîpè mèmörý]",
   pairingKey: "[Pàîrîng kèý]",
+  pairingKeyRequired: "[Èntèr à pàîrîng kèý.]",
   connecting: "[Cònnèctîng sècürèlý…]",
   unsavedKeyNote: "[Önè-höür sèssîön · Kèý nèvèr sàvèd bý Vàýü în thîs bröwsèr]",
   speechLanguage: "[Spèèch làngüàgè]",
   mixedLanguageNote: "[Mîxèd-làngüàgè tèxt stàýs às týpèd. Rècögnîtîön ànd trànsàtîön dèpènd ön thè sèlèctèd làngüàgè ànd thè mödèl.]",
+  speechLanguageSelected: "[Spèèch làngüàgè sèlèctèd]",
+  recognitionLanguage: "[Rècögnîtîön làngüàgè]",
+  languageIdUnverified: "[Làngüàgè îdèntîfîcàtîön îs nöt vèrîfîèd.]",
+  recognitionNotPerfect: "[Rècögnîtîön îs nöt clàîmèd tö bè pèrfèct.]",
+  recognitionSessionLabel: "[Rècögnîtîön sèssîön]",
+  recognitionSequenceLabel: "[sèqüèncè]",
+  localTranscriptsStay: "[Löcàl trànscripts stày ön thîs dèvîcè ünlèss ýöü chöösè tö sýnchrönîzè thèm.]",
+  deviceIdsHidden: "[Dèvîcè îdèntîfîèrs àrè nöt shöwn.]",
+  sendNeedsText: "[Sènd îs ünàvàîlàblè üntîl thè cömmànd hàs tèxt.]",
+  sendNeedsDictationEnd: "[Sènd îs ünàvàîlàblè whîlè dîctàtîön îs lîstènîng.]",
+  browserLocalSpeechUnavailable: "[Löcàl-önlý bröwsèr trànscriptîön îs ünàvàîlàblè üntîl ìt îs tèstèd.]",
   demoPreview: "[Dèmò prèvîèw. Nöthîng wàs sènt tö à dèvîcè.]",
   suggestedNext: "[Süggèstèd nèxt àctîöns]",
   paletteDeviceScope: "[Thîs àctîön îs öütsîdè thè sèlèctèd dèvîcè ör cönvèrsàtîön.]",
@@ -2677,10 +2713,22 @@ const arXA: Copy = {
   clearSessionHistory: "مسح سجل الجلسة",
   wipeMemory: "مسح الذاكرة",
   pairingKey: "مفتاح الربط",
+  pairingKeyRequired: "أدخل مفتاح الربط.",
   connecting: "جارٍ الاتصال…",
   unsavedKeyNote: "جلسة لمدة ساعة · لا يحفظ Vayu المفتاح في هذا المتصفح",
   speechLanguage: "لغة الكلام",
   mixedLanguageNote: "يبقى النص متعدد اللغات كما كُتب. يعتمد التعرف والترجمة على اللغة المختارة والنموذج.",
+  speechLanguageSelected: "لغة الكلام المحددة",
+  recognitionLanguage: "لغة التعرّف",
+  languageIdUnverified: "تحديد اللغة غير موثّق.",
+  recognitionNotPerfect: "لا يُدّعى أن التعرّف كامل.",
+  recognitionSessionLabel: "جلسة التعرّف",
+  recognitionSequenceLabel: "التسلسل",
+  localTranscriptsStay: "تبقى النصوص المحلية على هذا الجهاز ما لم تختر مزامنتها.",
+  deviceIdsHidden: "معرّفات الأجهزة غير معروضة.",
+  sendNeedsText: "الإرسال غير متاح حتى يحتوي الأمر على نص.",
+  sendNeedsDictationEnd: "الإرسال غير متاح أثناء الاستماع للإملاء.",
+  browserLocalSpeechUnavailable: "النسخ المحلي في المتصفح غير متاح حتى يُختبر.",
   demoPreview: "معاينة تجريبية. لم يُرسل شيء إلى جهاز.",
   suggestedNext: "الإجراءات التالية المقترحة",
   paletteDeviceScope: "هذا الإجراء خارج الجهاز أو المحادثة المحددة.",

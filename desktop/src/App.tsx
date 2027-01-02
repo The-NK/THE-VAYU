@@ -48,7 +48,7 @@ import type {
   SecurityStatus,
   SessionMe,
 } from "./types";
-import { SPEECH_LANGUAGES, useVoice } from "./voice";
+import { SPEECH_LANGUAGES, recognitionLang, useVoice } from "./voice";
 
 const tabs = [
   ["command", "Assistant", AudioLines],
@@ -179,6 +179,7 @@ export function App() {
   const [alarms, remind] = useState<{ due: number; text: string }[]>([]);
   const pendingReminder = useRef<{text: string; due: number; key: string} | null>(null);
   const pairKey = useRef<HTMLInputElement>(null);
+  const [pairError, setPairError] = useState("");
   const [now, clock] = useState(Date.now());
   const [showOnboarding, setShowOnboarding] = useState(() => !settings.onboardingCompleted);
   const [session, setSession] = useState<SessionMe | null>(null);
@@ -271,7 +272,9 @@ export function App() {
     try {
       const devices = await vayuApi.listDevices();
       if (mine !== signIn.current) return;
-      const listed = Array.isArray(devices) ? devices : [];
+      const listed = (Array.isArray(devices) ? devices : []).filter(
+        (device) => !device.account_id || !session?.account_id || device.account_id === session.account_id,
+      );
       setPairedDevices(listed);
       const chosen = actionDeviceRef.current;
       if (chosen !== "desktop" && !listed.some((device) => device.device_id === chosen && !device.revoked)) {
@@ -650,7 +653,9 @@ export function App() {
       try {
         const devices = await vayuApi.listDevices();
         if (mine !== signIn.current) return;
-        setPairedDevices(devices);
+        setPairedDevices((Array.isArray(devices) ? devices : []).filter(
+          (device) => !device.account_id || !session?.account_id || device.account_id === session.account_id,
+        ));
       } catch {
         if (mine !== signIn.current) return;
       }
@@ -1288,7 +1293,13 @@ export function App() {
             onSubmit={(e) => {
               e.preventDefault();
               const f = e.currentTarget;
-              const secret = String(new FormData(f).get("secret"));
+              const secret = String(new FormData(f).get("secret") || "").trim();
+              if (!secret) {
+                setPairError(copy.pairingKeyRequired);
+                pairKey.current?.focus();
+                return;
+              }
+              setPairError("");
               f.reset();
               void run(async () => {
                 await pair(secret);
@@ -1305,9 +1316,10 @@ export function App() {
             <input
               ref={pairKey}
               aria-label={copy.pairingKey}
+              aria-invalid={pairError ? "true" : undefined}
+              aria-describedby={pairError ? "pairing-key-error" : undefined}
               type="password"
               name="secret"
-              required
               autoComplete="off"
               placeholder={copy.pairingKey}
             />
@@ -1315,6 +1327,7 @@ export function App() {
               {busy ? copy.connecting : copy.connect}
             </button>
           </form>
+          {pairError && <p id="pairing-key-error" role="alert">{pairError}</p>}
           {alert}
           <small>
             {copy.unsavedKeyNote}
@@ -1722,6 +1735,11 @@ export function App() {
                   </button>
                 )}
               </form>
+              {!work.current && (busy || !input.trim() || voice.phase === "Listening") && (
+                <p className="vayu-muted" role="status">
+                  {voice.phase === "Listening" ? copy.sendNeedsDictationEnd : copy.sendNeedsText}
+                </p>
+              )}
               {mixedScript(input) && (
                 <p className="vayu-muted" role="status">{copy.mixedLanguageNote}</p>
               )}
@@ -1742,6 +1760,9 @@ export function App() {
                   )}
                   {(voice.partialMs !== null || voice.finalMs !== null) && (
                     <span className="vayu-muted"> {copy.recognitionLatencyNote}</span>
+                  )}
+                  {voice.recognitionSession > 0 && (
+                    <span className="vayu-muted"> {copy.recognitionSessionLabel}: {voice.recognitionSession} · {copy.recognitionSequenceLabel}: {voice.recognitionSeq}</span>
                   )}
                   {" "}
                   <button
@@ -1796,6 +1817,13 @@ export function App() {
                     </option>
                   ))}
                 </select>
+                <small>
+                  {copy.speechLanguageSelected}: {SPEECH_LANGUAGES.find(([value]) => value === voice.lang)?.[1] || voice.lang}
+                  {" · "}
+                  {copy.recognitionLanguage}: {voice.recognitionLocale || recognitionLang(voice.lang)}
+                  {" · "}
+                  {copy.languageIdUnverified} {copy.recognitionNotPerfect}
+                </small>
                 <small>
                   {mode === "ask"
                     ? copy.modeHelpAsk

@@ -96,6 +96,12 @@ function hideProviderText(text: string) {
     .replace(/\bsk-[A-Za-z0-9_-]+/g, "[hidden]");
 }
 
+function ownDevices(devices: PairedDevice[], account?: string) {
+  if (!Array.isArray(devices)) return [];
+  if (!account) return devices;
+  return devices.filter((device) => !device.account_id || device.account_id === account);
+}
+
 function hideDiagnosticText(text: string) {
   return hideProviderText(text)
     .replace(/[A-Za-z]:\\[^\s]+/g, "[hidden path]")
@@ -222,6 +228,15 @@ export function SettingsCenter({
     : q
       ? []
       : allSections;
+  const matchedSection = !q || looksLikeSecret(q)
+    ? ""
+    : (visibleSections.find(([id]) =>
+      SECTION_FIELDS[id].some((field) => String(copy[field]).toLowerCase().includes(q)),
+    ) || visibleSections[0] || ["", "", null, ""])[0];
+  useEffect(() => {
+    if (!matchedSection) return;
+    setSection(matchedSection as Section);
+  }, [matchedSection]);
 
   useEffect(() => {
     if (section === "ai") {
@@ -246,7 +261,7 @@ export function SettingsCenter({
     } else if (section === "tools") {
       setDeviceRead("pending");
       vayuApi.listDevices().then((devices) => {
-        setPairedDevices(devices);
+        setPairedDevices(ownDevices(devices, session?.account_id));
         setDeviceRead("ready");
       }).catch(() => {
         setDeviceRead("failed");
@@ -271,7 +286,7 @@ export function SettingsCenter({
         setDiagnosticsRead("failed");
       });
     }
-  }, [section]);
+  }, [section, session?.account_id]);
 
   const audioInputs = devices.filter((d) => d.kind === "audioinput");
   const audioOutputs = devices.filter((d) => d.kind === "audiooutput");
@@ -348,6 +363,14 @@ export function SettingsCenter({
           placeholder={copy.searchSettingsPlaceholder}
           value={navSearch}
           onChange={(e) => setNavSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || !q || looksLikeSecret(q)) return;
+            const target = (matchedSection || section) as Section;
+            const field = SECTION_FIELDS[target]?.find((item) => String(copy[item]).toLowerCase().includes(q));
+            const label = field ? String(copy[field]) : "";
+            const control = label ? document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`) : null;
+            control?.focus();
+          }}
         />
         {q && visibleSections.length === 0 && (
           <p className="vayu-muted" role="status">{copy.noMatchingSettings}</p>
@@ -475,6 +498,7 @@ export function SettingsCenter({
               </strong>
             </p>
             <p className="vayu-muted">{copy.offlineSpeechLimit}</p>
+            <p className="vayu-muted">{copy.browserLocalSpeechUnavailable}</p>
             <div className="setting-row">
               <div>
                 <strong>{copy.recognitionBudget}</strong>
@@ -1043,6 +1067,7 @@ export function SettingsCenter({
             <PhoneLink copy={copy} onNotice={onNotice} />
             <h3>{copy.pairedDevices}</h3>
             <p className="vayu-muted">{copy.deviceLinkHelp}</p>
+            <p className="vayu-muted">{copy.deviceIdsHidden}</p>
             {deviceRead === "failed" && (
               <p className="vayu-muted" role="status">{copy.deviceListUnavailable}</p>
             )}
@@ -1069,7 +1094,7 @@ export function SettingsCenter({
                     onClick={async () => {
                       if (!confirm(fillCopy(copy.deviceRevokeConfirm, { device: d.device_name }))) return;
                       await vayuApi.revokeDevice(d.device_id);
-                      setPairedDevices(await vayuApi.listDevices());
+                      setPairedDevices(ownDevices(await vayuApi.listDevices(), session?.account_id));
                     }}
                   >
                     {copy.revokeDevice}
@@ -1109,6 +1134,7 @@ export function SettingsCenter({
               {copy.privacyHelp}
             </p>
             <p className="vayu-muted">{copy.recordingUploadHelp}</p>
+            <p className="vayu-muted">{copy.localTranscriptsStay}</p>
             <p className="vayu-muted">{copy.settingsAccountMemory}</p>
             <div className="setting-row">
               <div>

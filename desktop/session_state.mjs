@@ -2711,6 +2711,246 @@ const cases = {
     await t.context.close();
   },
 
+  async "recognition sessions replace partials and ignore late results"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByText("Speech language selected: English (US)", { exact: false }).waitFor();
+    await t.page.getByText("Recognition language: en-US", { exact: false }).waitFor();
+    await t.page.getByText("Language identification is not verified.", { exact: false }).waitFor();
+    await t.page.getByText("Recognition is not claimed to be perfect.", { exact: false }).waitFor();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list cal" }], { isFinal: false })],
+      });
+    });
+    await t.page.getByText("Recognition session: 1 · sequence: 1", { exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list calendar" }], { isFinal: false })],
+      });
+    });
+    await t.page.getByText("Recognition session: 1 · sequence: 2", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "list calendar");
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "Café, 12?" }], { isFinal: true })],
+      });
+    });
+    await t.page.getByText("Final recognition. Review the recognized text before sending.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "Café, 12?");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("Call Maya 13");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "Call Maya 13");
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 0);
+    await t.page.evaluate(() => { window.__rec = null; });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    const late = await t.page.evaluateHandle(() => window.__rec.onresult);
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("newer draft");
+    await t.page.evaluate((handler) => {
+      handler?.({
+        results: [Object.assign([{ transcript: "stale overwrite" }], { isFinal: true })],
+      });
+    }, late);
+    await t.page.waitForTimeout(100);
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "newer draft");
+    await t.context.close();
+  },
+
+  async "capture stays closed without permission and releases on stop"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: false,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Enable Microphone & Voice in Permissions first.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Microphone capture is active.", { exact: true }).count(), 0);
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.evaluate(() => {
+      window.__tracks = [];
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      navigator.mediaDevices.getUserMedia = async () => {
+        const stream = dest.stream.clone();
+        const track = stream.getTracks()[0];
+        const stop = track.stop.bind(track);
+        const row = { stopped: false };
+        track.stop = () => { row.stopped = true; stop(); };
+        window.__tracks.push(row);
+        return stream;
+      };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.until("listening", (view) => view.state === "listening");
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.waitForFunction(() => window.__tracks.length > 0 && window.__tracks.every((row) => row.stopped));
+    await t.context.close();
+  },
+
+  async "speech errors hide driver paths and typing stays available"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => window.__rec.onerror?.({ error: "C:\\Users\\owner\\mic-driver" }));
+    await t.page.getByText("Recognition stopped · [hidden path]. Type or try again.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("mic-driver", { exact: false }).count(), 0);
+    await t.page.evaluate(() => {
+      window.SpeechRecognition = undefined;
+      window.webkitSpeechRecognition = undefined;
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("typed after speech failed");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "typed after speech failed");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByLabel("Display language").selectOption("en-XA");
+    await t.page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
+    assert.equal(await t.page.getByLabel("[Spèèch làngüàgè]", { exact: true }).inputValue(), "en-US");
+    await t.page.getByText("[Spèèch làngüàgè sèlèctèd]", { exact: false }).waitFor();
+    const stored = await t.page.evaluate(() => localStorage.getItem("vayu.settings.v1") || "");
+    assert.match(stored, /"version":1/);
+    assert.doesNotMatch(stored, /key-a/);
+    await t.context.close();
+  },
+
+  async "paired devices hide identifiers and keep transcripts local"() {
+    const t = await open({ a: [] });
+    const now = new Date().toISOString();
+    t.state.devices = [
+      { device_id: "dev_one", device_name: "Phone", platform: "android", account_id: "a", paired_at: now, last_seen: now, revoked: false },
+      { device_id: "dev_two", device_name: "Phone", platform: "windows", account_id: "a", paired_at: now, last_seen: now, revoked: false },
+    ];
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Device identifiers are not shown.", { exact: true }).waitFor();
+    await t.page.getByText("Phone (android)", { exact: true }).waitFor();
+    await t.page.getByText("Phone (windows)", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("dev_one", { exact: false }).count(), 0);
+    assert.equal(await t.page.getByText("dev_two", { exact: false }).count(), 0);
+    const android = await t.page.getByText("Phone (android)", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").innerText();
+    assert.match(android, /Last seen/);
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByText("Local transcripts stay on this device unless you choose to synchronize them.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "composer settings and approvals stay reviewable without extra capture"() {
+    const t = await open({ a: [task("kept", "completed", { summary: "Kept history" })], b: [] });
+    await t.page.getByRole("button", { name: "Connect", exact: true }).click();
+    await t.page.getByText("Enter a pairing key.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("Pairing key").inputValue(), "");
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByText("Send is unavailable until the command has text.", { exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      window.__gum = 0;
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        window.__gum += 1;
+        return original(constraints);
+      };
+    });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    assert.equal(await t.page.evaluate(() => window.__gum), 0);
+    const search = t.page.getByLabel("Search settings", { exact: true });
+    await search.fill("Display language");
+    await search.press("Enter");
+    await t.page.getByLabel("Display language", { exact: true }).waitFor();
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Display language");
+    await search.fill("");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Offline transcription does not mean offline reasoning or offline text-to-speech.", { exact: true }).waitFor();
+    await t.page.getByText("Local-only browser transcription is unavailable until it is tested.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    await t.page.getByLabel("Filter commands", { exact: true }).fill("Settings");
+    await t.page.getByRole("option", { name: /Settings/ }).first().waitFor();
+    await t.page.keyboard.press("Escape");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    const literal = "https://example.test/report?q=Café";
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill(literal);
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), literal);
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Listening did not start because this window is in the background.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Microphone capture is active.", { exact: true }).count(), 0);
+    await t.page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.getByText("Send is unavailable while dictation is listening.", { exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "visible transcript" }], { isFinal: true })],
+      });
+    });
+    await t.page.getByText("Final recognition. Review the recognized text before sending.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Delete transcript", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "");
+    await t.page.getByRole("heading", { name: "kept" }).waitFor();
+    t.state.next = () => task("approve-1", "awaiting_confirmation", {
+      mode: "agent",
+      normalized_input: "open notes",
+      approval_id: "apr_approve-1",
+      approval_digest: "d",
+      approval_expires_at: new Date(Date.now() + 5 * 60000).toISOString(),
+      steps: [{
+        step_id: "s1",
+        status: "pending",
+        proposal: { action_type: "open_app", summary: "Open Notes", target_app: "Notes" },
+        decision: { verdict: "require_confirmation", risk_level: "medium", reason: "Needs a look.", rule_id: "r1" },
+      }],
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const card = t.page.locator("article.task-card").filter({ hasText: "open notes" });
+    await card.getByText("Consequence: Needs a look.", { exact: true }).waitFor();
+    await card.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+    assert.equal(t.state.sent.some((item) => item[0] === "confirm" || item[0] === "execute"), false);
+    await t.context.close();
+
+    const other = await open({ a: [], b: [] });
+    const now = new Date().toISOString();
+    other.state.devices = [
+      { device_id: "dev_a", device_name: "Phone", platform: "android", account_id: "a", paired_at: now, last_seen: now, revoked: false },
+      { device_id: "dev_b", device_name: "Laptop", platform: "windows", account_id: "b", paired_at: now, last_seen: now, revoked: false },
+    ];
+    await other.signIn("b");
+    await other.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await other.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await other.page.getByText("Laptop (windows)", { exact: true }).waitFor();
+    assert.equal(await other.page.getByText("Phone (android)", { exact: true }).count(), 0);
+    assert.equal(await other.page.getByText("dev_a", { exact: false }).count(), 0);
+    await other.context.close();
+  },
+
   async "device and permission settings show link state, pairing, and scope"() {
     const t = await open({ a: [] });
     const now = new Date().toISOString();
