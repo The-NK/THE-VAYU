@@ -430,3 +430,7 @@ Product head `2ee90010d8d1f83a6d25f4e390a44fe7f870dd6c` keeps approved parameter
 ## Browser preview separation
 
 Evidence on product `2ee90010d8d1f83a6d25f4e390a44fe7f870dd6c`: a browser page kept chat, said native tray and PC control were unavailable, and could not invoke `pc_status`. Session-state had already passed 124. R34.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R34.03 stays `NOT_RUN` because the actual backend and scoped CORS were not observed. Agent A now has 1043 `NOT_RUN`, 335 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. No preview deployment host was observed.
+
+## Task update notices
+
+Product head `992a54ba9ed9b05efe38f0e75def630c8d9a7c10` shows an in-app notice for completion, blockers, and required decisions, and Privacy can turn that notice off. Session-state passed 125. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CikTtvwq.js` is 208.10 kB. R117.01 moved to `IMPLEMENTED_NOT_VERIFIED`. R117.02 and R117.03 stay `NOT_RUN`. Agent A now has 1042 `NOT_RUN`, 336 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. OS notifications and a locked screen were not observed.

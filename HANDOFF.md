@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `992a54ba9ed9b05efe38f0e75def630c8d9a7c10`. Task completion, blockers, and required decisions show an in-app notice, and the privacy preference can turn that notice off. Session-state passed 125. Security-client passed 45. R117.01 is `IMPLEMENTED_NOT_VERIFIED`. R117.03 stays `NOT_RUN` because a locked screen was not observed. Agent A now has 1042 `NOT_RUN`, 336 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `2ee90010d8d1f83a6d25f4e390a44fe7f870dd6c`. An approved task keeps its approved parameters visible during execution, and a revoked phone returns commands to this PC with an explicit notice. Session-state passed 124. Security-client passed 45. R114.07 and R115.08 are `IMPLEMENTED_NOT_VERIFIED`. A browser page stayed separate from the native bridge, so R34.09 is `IMPLEMENTED_NOT_VERIFIED`. R114.09 stays `NOT_RUN`. Agent A now has 1043 `NOT_RUN`, 335 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
