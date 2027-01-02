@@ -317,6 +317,8 @@ export async function removeEnglishPack() {
   if (packSession) throw new Error("The English speech pack is in use.");
   const local = await import("./local");
   local.releaseIdle();
+  const packs = await import("./speechPack");
+  await packs.clearSpeechPacks();
   const databases = await indexedDB.databases?.().catch(() => []);
   for (const database of databases || []) {
     if (database.name && /vosk|english/i.test(database.name)) indexedDB.deleteDatabase(database.name);
@@ -717,17 +719,21 @@ export function useVoice(
       90000,
     );
     try {
-      const packHead = !useFallback && usesEnglishModel(lang)
+      const packs = !useFallback && usesEnglishModel(lang) ? await import("./speechPack") : null;
+      const storedBytes = packs ? await packs.storedPackBytes() : 0;
+      const stored = packs ? await packs.hasVerifiedPack() : false;
+      const packHead = !stored && !useFallback && usesEnglishModel(lang)
         ? await fetch("/english.tar.gz", {
             method: "HEAD",
             signal: cancel.signal,
           }).catch(() => null)
         : null;
       const installed =
-        !!packHead &&
-        packHead.ok &&
-        !packHead.headers.get("content-type")?.includes("text/html");
-      const packSize = packHead?.headers.get("content-length") || "unknown";
+        stored ||
+        (!!packHead &&
+          packHead.ok &&
+          !packHead.headers.get("content-type")?.includes("text/html"));
+      const packSize = stored ? String(storedBytes) : packHead?.headers.get("content-length") || "unknown";
       if (!active || !live()) return;
       const runtime = speechRuntime();
       const localReady = installed && runtime.wasm && runtime.simd;

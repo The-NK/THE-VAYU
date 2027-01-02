@@ -25,6 +25,8 @@ import type {
 } from "../types";
 import { pc, type PcStatus } from "../native";
 import { SPEECH_LANGUAGES, engineSpeechCode, englishPackInUse, removeEnglishPack, speechRuntime, type AudioDeviceOption } from "../voice";
+import { speechPackSummary } from "../speechManifest";
+import { downloadOfficialPack, hasVerifiedPack, restorePreviousPack } from "../speechPack";
 import {
   exportLocalPreferences,
   resetAppearanceOnly,
@@ -190,6 +192,7 @@ export function SettingsCenter({
 }: Props) {
   const copy = LOCALES[settings.displayLocale] || LOCALES.en;
   const [section, setSection] = useState<Section>("general");
+  const [speechPackState, setSpeechPackState] = useState<"ready" | "absent" | "failed">("absent");
   const [navSearch, setNavSearch] = useState("");
   const navRef = useRef<HTMLElement>(null);
   const [providers, setProviders] = useState<ProviderStatus | null>(null);
@@ -198,6 +201,10 @@ export function SettingsCenter({
   const [checkResult, setCheckResult] = useState<ProviderCheckResult | null>(null);
   const [pairedDevices, setPairedDevices] = useState<PairedDevice[]>([]);
   const [challenge, setChallenge] = useState<{ code: string; account_id: string; expires_at: string } | null>(null);
+  useEffect(() => {
+    if (section !== "voice") return;
+    void hasVerifiedPack().then((ready) => setSpeechPackState(ready ? "ready" : "absent")).catch(() => setSpeechPackState("failed"));
+  }, [section]);
   useEffect(() => {
     if (!challenge) return;
     if (section !== "tools" || document.hidden) {
@@ -527,6 +534,29 @@ export function SettingsCenter({
             <p className="vayu-muted" role="status">{copy.engineSpeechPacks}: {engineLanguages.length ? engineLanguages.join(", ") : copy.engineSpeechPacksUnknown}</p>
             <p className="vayu-muted" role="status">{copy.speechRuntime}: {speechRuntime().wasm ? copy.speechRuntimeWasm : copy.speechRuntimeNoWasm} · {speechRuntime().simd ? copy.speechRuntimeSimd : copy.speechRuntimeNoSimd}</p>
             <p className="vayu-muted" role="status">{copy.speechIsolation}</p>
+            <p className="vayu-muted" role="status">{copy.speechPackPin}: {speechPackSummary()}</p>
+            <p className="vayu-muted" role="status">{speechPackState === "ready" ? copy.speechPackReady : speechPackState === "failed" ? copy.speechPackFailed : copy.speechPackAbsent}</p>
+            <button
+              type="button"
+              onClick={() => {
+                const cancel = new AbortController();
+                void downloadOfficialPack(cancel.signal)
+                  .then(() => setSpeechPackState("ready"))
+                  .catch(() => setSpeechPackState("failed"));
+              }}
+            >
+              {copy.downloadEnglishPack}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void restorePreviousPack()
+                  .then(() => setSpeechPackState("ready"))
+                  .catch(() => setSpeechPackState("failed"));
+              }}
+            >
+              {copy.restoreEnglishPack}
+            </button>
             <button
               type="button"
               onClick={() => {

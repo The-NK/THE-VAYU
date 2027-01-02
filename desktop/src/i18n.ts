@@ -280,6 +280,12 @@ export interface Copy {
   privateInputHidden: string;
   captureFormat: string;
   speechIsolation: string;
+  speechPackPin: string;
+  downloadEnglishPack: string;
+  restoreEnglishPack: string;
+  speechPackReady: string;
+  speechPackAbsent: string;
+  speechPackFailed: string;
   switchControlsUnavailable: string;
   speechLangHelp: string;
   muteHelp: string;
@@ -1186,6 +1192,12 @@ const en: Copy = {
   privateInputHidden: "Private input hidden",
   captureFormat: "Capture format",
   speechIsolation: "Local speech uses the pinned vosk-browser worker and does not require cross-origin isolation.",
+  speechPackPin: "Pinned speech pack",
+  downloadEnglishPack: "Download English speech pack",
+  restoreEnglishPack: "Restore previous English speech pack",
+  speechPackReady: "Verified English speech pack is ready.",
+  speechPackAbsent: "No verified English speech pack is installed.",
+  speechPackFailed: "English speech pack was rejected.",
   switchControlsUnavailable: "Switch controls are not available in this browser.",
   speechLangHelp: "Independent of display language.",
   muteHelp: "Prevents listening and spoken output immediately.",
@@ -2102,6 +2114,12 @@ const enXA: Copy = {
   privateInputHidden: "[Prîvàtè înpüt hîddèn]",
   captureFormat: "[Càptürè förmàt]",
   speechIsolation: "[Löcàl spèèch üsès thè pînnèd vösk-bröwsèr wörkèr ànd döès nöt rèqüîrè cröss-örîgîn îsölàtîön.]",
+  speechPackPin: "[Pînnèd spèèch pàck]",
+  downloadEnglishPack: "[Döwnlöàd Ènglîsh spèèch pàck]",
+  restoreEnglishPack: "[Rèstörè prèvîöüs Ènglîsh spèèch pàck]",
+  speechPackReady: "[Vèrîfîèd Ènglîsh spèèch pàck îs rèàdý.]",
+  speechPackAbsent: "[Nö vèrîfîèd Ènglîsh spèèch pàck îs înstàllèd.]",
+  speechPackFailed: "[Ènglîsh spèèch pàck wàs rèjèctèd.]",
   switchControlsUnavailable: "[Swîtch cöntröls àrè nöt àvàîlàblè în thîs bröwsèr.]",
   speechLangHelp: "[Îndèpèndènt öf dîsplày làngüàgè.]",
   muteHelp: "[Prèvènts lîstènîng ànd spökèn oütpüt îmmèdîàtèlý.]",
@@ -3019,6 +3037,12 @@ const arXA: Copy = {
   privateInputHidden: "المدخل الخاص مخفي",
   captureFormat: "تنسيق الالتقاط",
   speechIsolation: "الكلام المحلي يستخدم عامل vosk-browser المثبّت ولا يحتاج عزلاً عبر الأصول.",
+  speechPackPin: "حزمة الكلام المثبتة",
+  downloadEnglishPack: "تنزيل حزمة الكلام الإنجليزية",
+  restoreEnglishPack: "استعادة حزمة الكلام الإنجليزية السابقة",
+  speechPackReady: "حزمة الكلام الإنجليزية الموثقة جاهزة.",
+  speechPackAbsent: "لا توجد حزمة كلام إنجليزية موثقة مثبتة.",
+  speechPackFailed: "رُفضت حزمة الكلام الإنجليزية.",
   switchControlsUnavailable: "عناصر التحكم بالمفاتيح غير متاحة في هذا المتصفح.",
   speechLangHelp: "مستقلة عن لغة العرض.",
   muteHelp: "يمنع الاستماع والإخراج المنطوق فوراً.",

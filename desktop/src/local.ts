@@ -1,5 +1,6 @@
 import { Model } from "vosk-browser";
 import { FrameRing, readCaptureFrame } from "./captureFrames";
+import { activateBundledPack, noteSpeechModelLoad } from "./speechPack";
 
 let idle: Model | undefined;
 let expiry = 0;
@@ -16,7 +17,9 @@ async function load(cancel: AbortSignal) {
     clearTimeout(expiry);
     return model;
   }
-  const model = new Model(new URL("/english.tar.gz", location.href).href, -1);
+  const modelUrl = await activateBundledPack(cancel);
+  noteSpeechModelLoad();
+  const model = new Model(modelUrl, -1);
   if (cancel.aborted) {
     model.terminate();
     throw new Error("Cancelled");
