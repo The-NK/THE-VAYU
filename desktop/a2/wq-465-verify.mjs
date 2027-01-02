@@ -13,7 +13,7 @@ const EDGE =
   process.env.CHROME ||
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 
-const state = { account: "", permissions: [], tasks: [], holdStream: null, sent: [] };
+const state = { account: "", permissions: [], tasks: [], holdStream: null, sent: [], calls: [] };
 const server = await createServer({ server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch({ executablePath: EDGE });
@@ -45,6 +45,8 @@ await page.route(`${ENGINE}/**`, async (route) => {
   const method = request.method();
   if (method === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
   let body = {};
+    state.calls = state.calls || [];
+    state.calls.push(method + " " + path);
   if (path === "/pair") {
     state.account = "a";
     body = { token: "token-a" };
@@ -86,7 +88,7 @@ await page.route(`${ENGINE}/**`, async (route) => {
     };
   } else if (path === "/capabilities") {
     body = { modes: ["ask", "plan", "agent", "research"], tools: [], speech_languages: [] };
-  } else if (path === "/providers/status") body = {};
+  } else if (path === "/providers/status") body = { active_provider: "stand-in", active_model: "fixture", checked_at: "2026-12-30T10:00:00Z", in_cooldown: false, cooldown_remaining_seconds: 0, latency: { samples: 1, p50_ms: 1, p95_ms: 1 }, providers: [{ id: "stand-in", label: "Stand-in provider", model: "fixture", configured: true, status: "ready" }] };
   else if (path === "/models") body = [];
   else if (path === "/permissions") body = state.permissions;
   else if (method === "PATCH" && path.startsWith("/permissions/")) {
@@ -106,6 +108,11 @@ await page.route(`${ENGINE}/**`, async (route) => {
   else if (path === "/desktop/poll") body = { job: null, stop: false, permitted: false };
   else if (path.endsWith("/cancel")) {
     body = { ...(state.tasks[0] || {}), status: "cancelled" };
+    state.tasks = [body];
+  } else if (path.endsWith("/confirm")) {
+    const sent = request.postData() ? request.postDataJSON() : {};
+    state.confirms = [...(state.confirms || []), sent];
+    body = { ...(state.tasks[0] || {}), status: sent.approved ? "executing" : "cancelled" };
     state.tasks = [body];
   } else if (method === "GET") body = [];
   await route.fulfill({
