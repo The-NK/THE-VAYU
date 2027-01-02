@@ -1743,11 +1743,19 @@ Tested source SHA: 9091dc6d31041260438fb23e886e66be582bbbd6. Verification: ruff 
 
 CE-007, CE-008, CE-009, and AX-01.4 stay open for Agent C joint observation. CE-005 stays NOT_RUN because this branch must not push `vayu/private-voice`. CE-006 stays NOT_RUN because the supplied 6239-line master was not present. CE-003 stays NOT_RUN. CE-014 stays NOT_RUN because the Rust lockfile was not scanned. AX-01.1 stays open because the native desktop build was not run. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 205
+
+The NVIDIA adapter kept the official HTTPS host and stored no hardcoded key. A zero spend limit refused paid dispatch while a local calculation still finished, and the provider counter stayed at zero. A draft reload left the delivery counter at zero. A changed recipient rejected the original confirmation and sent nothing. The PDF reading order matched the headings, and the missing image alternative stayed an explicit limitation. A video attachment returned a limitation receipt and sent nothing to a provider.
+
+Tested source SHA: a1dc6bd7b93a652f0b48a0e01f53b0378193cf07. Verification: ruff clean; pytest **1034 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `8c5930c9b8851e208626835db067d16c02ec44facff034be5a4ed60d1ef0207e`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 928, IMPLEMENTED_NOT_VERIFIED 1419, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-026, CE-064, CE-075, AX-02.4, AX-03.2, and AX-03.3 stay open for Agent C joint observation. AX-03.1 stays open because the research-and-draft workflow was not rerun in this wave. CE-006 stays NOT_RUN because the supplied 6239-line master was not present. CE-014 stays NOT_RUN because the Rust lockfile was not scanned. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `9091dc6d31041260438fb23e886e66be582bbbd6`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `a1dc6bd7b93a652f0b48a0e01f53b0378193cf07`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
