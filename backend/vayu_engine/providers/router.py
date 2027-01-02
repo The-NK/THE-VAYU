@@ -10,6 +10,7 @@ Guarantees:
 from __future__ import annotations
 
 import json
+import os
 import random
 import threading
 import time
@@ -18,8 +19,10 @@ from collections import deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import Enum
+from pathlib import Path
 from typing import Any
 
+from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel, Field, ValidationError
 
 
@@ -236,12 +239,90 @@ class ProviderRouter:
         self._reserved_usd: float = 0.0
         self._reservations: dict[str, dict[str, Any]] = {}
         self._budget_lock = threading.RLock()
+        self._spend_path: Path | None = None
+        self._spend_fernet: Fernet | None = None
+        self._spend_load_error: str | None = None
         self._usage_breakdown: dict[str, int | None] = {
             "input_tokens": None,
             "output_tokens": None,
             "cache_tokens": None,
             "tool_tokens": None,
         }
+
+    def attach_spend_store(self, path: Path, fernet: Fernet) -> None:
+        self._spend_path = path
+        self._spend_fernet = fernet
+        self._load_spend()
+
+    def _spend_payload(self) -> dict[str, Any]:
+        return {
+            "schema_version": 1,
+            "budget": {
+                "monthly_limit_usd": self.budget.monthly_limit_usd,
+                "per_task_limit_usd": self.budget.per_task_limit_usd,
+                "alert_threshold_pct": self.budget.alert_threshold_pct,
+                "hard_stop": self.budget.hard_stop,
+                "preview_threshold_usd": self.budget.preview_threshold_usd,
+                "daily_limit_usd": self.budget.daily_limit_usd,
+                "paid_fallback_authorized": self.budget.paid_fallback_authorized,
+            },
+            "estimated_spend_usd": self._estimated_spend_usd,
+            "estimated_tokens": self._estimated_tokens,
+            "daily_spend_usd": self._daily_spend_usd,
+            "reserved_usd": self._reserved_usd,
+            "reservations": self._reservations,
+            "usage_breakdown": self._usage_breakdown,
+        }
+
+    def _load_spend(self) -> None:
+        if self._spend_path is None or self._spend_fernet is None or not self._spend_path.exists():
+            return
+        try:
+            raw = self._spend_fernet.decrypt(self._spend_path.read_bytes())
+            payload = json.loads(raw.decode("utf-8"))
+        except (InvalidToken, ValueError, OSError) as exc:
+            self._spend_load_error = "spend_ledger_unreadable"
+            raise RuntimeError("spend_ledger_unreadable") from exc
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            self._spend_load_error = "spend_ledger_unreadable"
+            raise RuntimeError("spend_ledger_unreadable")
+        budget = payload.get("budget") or {}
+        if isinstance(budget, dict):
+            for key in (
+                "monthly_limit_usd",
+                "per_task_limit_usd",
+                "alert_threshold_pct",
+                "hard_stop",
+                "preview_threshold_usd",
+                "daily_limit_usd",
+                "paid_fallback_authorized",
+            ):
+                if key in budget:
+                    setattr(self.budget, key, budget[key])
+        self._estimated_spend_usd = float(payload.get("estimated_spend_usd") or 0.0)
+        self._estimated_tokens = int(payload.get("estimated_tokens") or 0)
+        self._daily_spend_usd = float(payload.get("daily_spend_usd") or 0.0)
+        self._reserved_usd = float(payload.get("reserved_usd") or 0.0)
+        reservations = payload.get("reservations") or {}
+        self._reservations = reservations if isinstance(reservations, dict) else {}
+        breakdown = payload.get("usage_breakdown") or {}
+        if isinstance(breakdown, dict):
+            for key in self._usage_breakdown:
+                if key in breakdown:
+                    self._usage_breakdown[key] = breakdown[key]
+
+    def _save_spend(self) -> None:
+        if self._spend_path is None or self._spend_fernet is None:
+            return
+        if self._spend_load_error:
+            raise RuntimeError(self._spend_load_error)
+        self._spend_path.parent.mkdir(parents=True, exist_ok=True)
+        encrypted = self._spend_fernet.encrypt(
+            json.dumps(self._spend_payload(), sort_keys=True).encode("utf-8")
+        )
+        tmp = self._spend_path.with_suffix(".tmp")
+        tmp.write_bytes(encrypted)
+        os.replace(tmp, self._spend_path)
 
     def _bucket_key(self, provider: str, model: str, project_id: str | None = None) -> str:
         return f"{project_id or self.project_id}:{provider}:{model}"
@@ -1602,6 +1683,7 @@ class ProviderRouter:
     ) -> None:
         self._estimated_tokens += max(0, tokens)
         self._estimated_spend_usd += max(0.0, cost_usd)
+        self._save_spend()
         self._usage_events.append(
             {
                 "model_id": model_id,
@@ -1646,6 +1728,7 @@ class ProviderRouter:
             self.budget.daily_limit_usd = round(daily_limit_usd, 4)
         if paid_fallback_authorized is not None:
             self.budget.paid_fallback_authorized = bool(paid_fallback_authorized)
+        self._save_spend()
         return self.usage_summary()
 
     def preview_spend(self, *, model_id: str, tokens: int) -> dict[str, Any]:
@@ -1710,6 +1793,25 @@ class ProviderRouter:
                 "status": "reserved",
             }
             self._reservations[reservation_id] = record
+            self._save_spend()
+            return dict(record)
+
+    def cancel_reservation(self, reservation_id: str) -> dict[str, Any]:
+        with self._budget_lock:
+            record = self._reservations.get(reservation_id)
+            if record is None:
+                raise KeyError("reservation_not_found")
+            if record["status"] == "completed":
+                raise ValueError("reservation_already_completed")
+            if record["status"] == "cancelled":
+                replay = dict(record)
+                replay["duplicate_release"] = False
+                return replay
+            self._reserved_usd = max(0.0, self._reserved_usd - float(record["reserved_usd"]))
+            record["status"] = "cancelled"
+            record["released_usd"] = record["reserved_usd"]
+            record["paid_called"] = False
+            self._save_spend()
             return dict(record)
 
     def complete_reservation(
@@ -1749,6 +1851,8 @@ class ProviderRouter:
             replay = dict(record)
             replay["duplicate_settlement"] = False
             return replay
+        if record["status"] == "cancelled":
+            raise ValueError("reservation_cancelled")
         self._reserved_usd = max(0.0, self._reserved_usd - float(record["reserved_usd"]))
         actual = record["reserved_usd"]
         if actual_tokens is not None:
@@ -1769,6 +1873,7 @@ class ProviderRouter:
         record["actual_cost_usd"] = actual
         record["reconciled"] = actual_tokens is not None
         record["paid_called"] = False
+        self._save_spend()
         return dict(record)
 
     def dispatch_paid(self, model_id: str) -> dict[str, Any]:

@@ -349,6 +349,11 @@ class RotateCredentialRequest(BaseModel):
     label: str | None = Field(default=None, max_length=80)
 
 
+class CancelRotationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: int = Field(ge=1)
+
+
 class CredentialStatusRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     status: str = Field(pattern="^(enabled|disabled|revoked)$")
@@ -926,6 +931,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         active_model=cfg.llm_model,
         api_key_configured=bool(cfg.llm_api_key),
     )
+    providers.attach_spend_store(cfg.data_dir / "spend_ledger.enc", memory._fernet)
     orchestrator.context_limit_source = providers.documented_context_limit
     vault = OwnerCredentialVault(cfg.data_dir / "owner_credentials.enc", memory._fernet)
     vault.discover_env_credentials(actor_role="owner")
@@ -1612,6 +1618,28 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             code = 503 if str(exc) == "storage_unavailable" else 422
             raise HTTPException(code, str(exc)) from exc
 
+    @app.post("/owner/credentials/{credential_id}/rotation/cancel")
+    def owner_cancel_credential_rotation(
+        credential_id: str, req: CancelRotationRequest, request: Request
+    ) -> dict[str, Any]:
+        info = app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            item = runtime.vault.cancel_pending_rotation(
+                credential_id,
+                actor_role=info["role"],
+                actor_principal=info["principal_id"],
+                expected_version=req.expected_version,
+            )
+            runtime.providers.sync_configured_from_vault(runtime.vault)
+            return item
+        except KeyError as exc:
+            raise HTTPException(404, "credential_not_found") from exc
+        except VaultConflictError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except VaultError as exc:
+            code = 503 if str(exc) == "storage_unavailable" else 422
+            raise HTTPException(code, str(exc)) from exc
+
     @app.patch("/owner/credentials/{credential_id}/status")
     def owner_update_credential_status(
         credential_id: str, req: CredentialStatusRequest, request: Request
@@ -1842,6 +1870,16 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
+    @app.post("/owner/spend/reserve/{reservation_id}/cancel")
+    def owner_cancel_spend_reservation(reservation_id: str, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=True)
+        try:
+            return runtime.providers.cancel_reservation(reservation_id)
+        except KeyError as exc:
+            raise HTTPException(404, "reservation_not_found") from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
     @app.post("/owner/spend/reserve/{reservation_id}/complete")
     def owner_complete_spend(
         reservation_id: str, req: SpendCompleteRequest, request: Request
@@ -1858,6 +1896,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             )
         except KeyError as exc:
             raise HTTPException(404, "reservation_not_found") from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
     @app.post("/providers/paid-dispatch")
     def providers_paid_dispatch(req: SpendPreviewRequest) -> dict[str, Any]:

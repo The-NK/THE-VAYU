@@ -448,6 +448,40 @@ class OwnerCredentialVault:
         self._persist(snapshot)
         return self._public_view(rec)
 
+    def cancel_pending_rotation(
+        self,
+        credential_id: str,
+        *,
+        actor_role: str,
+        actor_principal: str = "prn_owner",
+        expected_version: int,
+    ) -> dict[str, Any]:
+        self._require_owner(actor_role)
+        with self._lock:
+            rec = self._records.get(credential_id)
+            if not rec:
+                raise KeyError("credential_not_found")
+            if rec["version"] != expected_version:
+                raise VaultConflictError("version_conflict")
+            if not rec.get("pending_secret"):
+                raise VaultConflictError("rotation_not_pending")
+            snapshot = self._snapshot()
+            self._clear_pending(rec)
+            rec["overlap_until"] = None
+            rec["version"] = rec["version"] + 1
+            rec["updated_at"] = _now_iso()
+            self._log_admin(
+                actor_principal=actor_principal,
+                action="credential.rotation_cancelled",
+                credential_id=credential_id,
+                provider=rec["provider"],
+                detail=f"Cancelled pending rotation; kept credential v{rec['version']}",
+            )
+            self._persist(snapshot)
+            view = self._public_view(rec)
+            view["cancelled"] = True
+            return view
+
     def _clear_pending(self, rec: dict[str, Any]) -> None:
         rec.pop("pending_secret", None)
         rec.pop("pending_dedup_tag", None)

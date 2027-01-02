@@ -116,6 +116,60 @@ def test_wq337_owner_can_add_mask_disable_rotate_and_revoke(tmp_path, monkeypatc
     assert kept["masked_hint"] == "revoked"
 
 
+def test_wq341_wq342_cancel_pending_rotation_keeps_the_prior_credential(tmp_path, monkeypatch):
+    cfg, _data, client, owner, other = _client(tmp_path, monkeypatch)
+    added = client.post(
+        "/owner/credentials",
+        headers=owner,
+        json={"provider": "openai", "label": "pending", "secret_value": SECRET},
+    ).json()
+    credential_id = added["credential_id"]
+    rotated = client.put(
+        f"/owner/credentials/{credential_id}",
+        headers=owner,
+        json={"new_secret_value": ROTATED, "expected_version": added["version"]},
+    )
+    assert rotated.status_code == 200, rotated.text
+    assert rotated.json()["rotation_pending"] is True
+    denied = client.post(
+        f"/owner/credentials/{credential_id}/rotation/cancel",
+        headers=other,
+        json={"expected_version": rotated.json()["version"]},
+    )
+    assert denied.status_code == 403
+    cancelled = client.post(
+        f"/owner/credentials/{credential_id}/rotation/cancel",
+        headers=owner,
+        json={"expected_version": rotated.json()["version"]},
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["cancelled"] is True
+    assert cancelled.json()["rotation_pending"] is False
+    assert cancelled.json()["masked_hint"] == "****aaaa"
+    assert cancelled.json()["version"] == rotated.json()["version"] + 1
+    assert SECRET not in cancelled.text
+    assert ROTATED not in cancelled.text
+    checked = client.post(
+        f"/owner/credentials/{credential_id}/test",
+        headers=owner,
+        json={"simulated_status": 200},
+    )
+    assert checked.status_code == 200, checked.text
+    detail = client.get(f"/owner/credentials/{credential_id}", headers=owner).json()
+    assert detail["rotation_pending"] is False
+    assert detail["masked_hint"] == "****aaaa"
+    restarted = TestClient(create_app(cfg))
+    token = restarted.post("/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"}).json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    kept = restarted.get(f"/owner/credentials/{credential_id}", headers=headers).json()
+    assert kept["rotation_pending"] is False
+    assert kept["masked_hint"] == "****aaaa"
+    assert kept["version"] == detail["version"]
+    assert SECRET not in str(kept)
+    assert ROTATED not in str(kept)
+    assert kept["status"] == "enabled"
+
+
 def test_wq338_impact_preview_does_not_change_the_credential(tmp_path, monkeypatch):
     _cfg, _data, client, owner, _other = _client(tmp_path, monkeypatch)
     added = client.post(
