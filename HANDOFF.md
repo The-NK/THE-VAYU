@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `46ae4389896db8ac1511f73ead57855cebc46d5b`. Privacy says recordings are not uploaded for telemetry, crash reports, or model improvement by default. Diagnostics hide file paths, raw text, and speaker identifiers. Session-state passed 132. Security-client passed 45. R134.04, R134.06, and R134.07 are `IMPLEMENTED_NOT_VERIFIED`. R134.01 stays `NOT_RUN` because the local model was not a verified engine. R134.08 stays `NOT_RUN` because native install and restart were not observed. Agent A now has 1020 `NOT_RUN`, 358 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `f2af80a4bcff6d00bff6f44fbf9415a4c9e5b261`. AI settings show separate session measurements for UI response, first phase, speech recognition, text-to-speech start, and verified tool completion. The panel says these figures are not production latency and that a small sample is not a speed guarantee. Session-state passed 131. Security-client passed 45. R121.01, R121.03, R121.04, and R121.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1023 `NOT_RUN`, 355 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

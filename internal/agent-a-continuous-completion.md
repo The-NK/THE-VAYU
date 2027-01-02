@@ -10,6 +10,14 @@ Release stays **NOT READY**. Resume head `d3c955cdd5b29a24703cf76061296fbf5ab61a
 - R121.01, R121.03, R121.04, and R121.09 are `IMPLEMENTED_NOT_VERIFIED`. R121.02, R121.05, R121.06, R121.07, and R121.08 stay `NOT_RUN`.
 - Agent A now has 1023 `NOT_RUN`, 355 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
 
+## Speech privacy
+
+- Privacy says recordings are not uploaded for telemetry, crash reports, or model improvement by default.
+- Diagnostics hide file paths, raw text, and speaker identifiers.
+- Session-state passed 132. Security-client passed 45. Production bundle `index-tIDTUCUR.js` is 216.06 kB.
+- R134.04, R134.06, and R134.07 are `IMPLEMENTED_NOT_VERIFIED`. R134.01 and R134.08 stay `NOT_RUN`.
+- Agent A now has 1020 `NOT_RUN`, 358 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
 The previous record remains below.
 
 ---
