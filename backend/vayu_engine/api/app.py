@@ -320,6 +320,12 @@ class CreateRoutineRequest(Input):
     suggested_by_vayu: bool = False
 
 
+class MemoryPreviewRequest(Input):
+    key: str = Field(min_length=1, max_length=80)
+    action: str = Field(min_length=1, max_length=20)
+    value: str | None = Field(default=None, max_length=500)
+
+
 class UpdateRoutineRequest(Input):
     status: RoutineStatus
 
@@ -5551,6 +5557,28 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         enabled = runtime.memory.set_memory_enabled(req.enabled, account_id=req_account(request))
         return {"memory_enabled": enabled}
 
+    @app.post("/memory/preview")
+    def preview_memory(req: MemoryPreviewRequest, request: Request) -> dict[str, Any]:
+        if req.action not in {"review", "correct", "delete"}:
+            raise HTTPException(422, "unsupported_memory_action")
+        account_id = req_account(request)
+        exported = runtime.memory.export_all(account_id)
+        current = next((item for item in exported["preferences"] if item["key"] == req.key), None)
+        return {
+            "preview": True,
+            "mutated": False,
+            "account_id": account_id,
+            "action": req.action,
+            "key": req.key,
+            "current_value": None if current is None else current.get("value"),
+            "proposed_value": req.value if req.action == "correct" else None,
+            "memory_enabled": exported.get("memory_enabled"),
+            "claims_completed": False,
+            "explanation": (
+                "Preview only. The selected memory entry was not corrected or deleted."
+            ),
+        }
+
     @app.post("/memory/preferences")
     def set_preference(req: PreferenceRequest, request: Request) -> dict[str, Any]:
         try:
@@ -5630,6 +5658,24 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def list_routines(request: Request) -> list[Routine]:
         account_id = req_account(request)
         return [routine for routine in runtime.memory.routines.values() if routine.account_id == account_id]
+
+    @app.post("/routines/preview")
+    def preview_routine(req: CreateRoutineRequest, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        return {
+            "preview": True,
+            "mutated": False,
+            "account_id": account_id,
+            "name": req.name,
+            "cadence": req.trigger,
+            "scope": req.command_template,
+            "stop_condition": "pause or cancel before the next run",
+            "enable_after_consent": True,
+            "claims_running": False,
+            "explanation": (
+                "Preview only. The routine was not created and will not run until consent."
+            ),
+        }
 
     @app.post("/routines", response_model=Routine)
     def create_routine(req: CreateRoutineRequest, request: Request) -> Routine:

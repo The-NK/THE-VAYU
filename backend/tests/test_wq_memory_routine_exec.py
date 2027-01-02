@@ -93,6 +93,60 @@ def test_wq292_other_account_cannot_change_or_delete_the_routine(tmp_path, monke
     assert kept[0]["routine_id"] == routine_id
 
 
+def test_wq290_routine_preview_creates_nothing(tmp_path, monkeypatch):
+    client, owner, _other = _client(tmp_path, monkeypatch)
+    preview = client.post(
+        "/routines/preview",
+        headers=owner,
+        json={
+            "name": "Local summary",
+            "trigger": "daily 08:30",
+            "command_template": "List reminders",
+        },
+    )
+    assert preview.status_code == 200, preview.text
+    body = preview.json()
+    assert body["preview"] is True
+    assert body["mutated"] is False
+    assert body["cadence"] == "daily 08:30"
+    assert body["scope"] == "List reminders"
+    assert body["stop_condition"] == "pause or cancel before the next run"
+    assert body["enable_after_consent"] is True
+    assert body["claims_running"] is False
+    assert client.get("/routines", headers=owner).json() == []
+
+
+def test_wq298_memory_preview_leaves_the_selected_entry_unchanged(tmp_path, monkeypatch):
+    client, owner, other = _client(tmp_path, monkeypatch)
+    saved = client.post(
+        "/memory/preferences",
+        headers=owner,
+        json={"key": "tone", "value": "plain", "purpose": "answer_tone"},
+    )
+    assert saved.status_code == 200, saved.text
+    preview = client.post(
+        "/memory/preview",
+        headers=owner,
+        json={"key": "tone", "action": "delete"},
+    )
+    assert preview.status_code == 200, preview.text
+    body = preview.json()
+    assert body["preview"] is True
+    assert body["mutated"] is False
+    assert body["claims_completed"] is False
+    assert body["current_value"] == "plain"
+    kept = client.get("/memory", headers=owner).json()
+    assert any(item["key"] == "tone" and item["value"] == "plain" for item in kept["preferences"])
+    hidden = client.post(
+        "/memory/preview",
+        headers=other,
+        json={"key": "tone", "action": "review"},
+    )
+    assert hidden.status_code == 200, hidden.text
+    assert hidden.json()["current_value"] is None
+    assert "plain" not in hidden.text
+
+
 def test_wq297_selected_memory_entry_is_corrected_and_deleted(tmp_path, monkeypatch):
     client, owner, other = _client(tmp_path, monkeypatch)
     first = client.post(
