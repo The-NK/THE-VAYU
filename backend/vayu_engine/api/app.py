@@ -96,6 +96,7 @@ from vayu_engine.tools.exporters import (
     revise_document_copy,
     share_document_copy,
 )
+from vayu_engine.tools.external_form import ExternalFormError, ExternalFormGate
 from vayu_engine.tools.file_ops import (
     BulkFileOperationManager,
     FileOperationError,
@@ -129,6 +130,29 @@ class CommandRequest(Input):
     session_id: str = Field(default="default", pattern="^[a-zA-Z0-9_-]{1,64}$")
     device: str = Field(default="android", pattern="^(android|desktop)$")
     mode: AgentMode = AgentMode.AGENT
+
+
+class ExternalFormPreviewRequest(Input):
+    recipient: str = Field(min_length=1, max_length=120)
+    contents: str = Field(min_length=1, max_length=1500)
+    ttl_seconds: int = Field(default=300, ge=0, le=3600)
+
+
+class ExternalFormReviseRequest(Input):
+    plan_id: str = Field(min_length=1, max_length=64)
+    recipient: str = Field(min_length=1, max_length=120)
+    contents: str = Field(min_length=1, max_length=1500)
+    ttl_seconds: int = Field(default=300, ge=0, le=3600)
+
+
+class ExternalFormSubmitRequest(Input):
+    plan_id: str = Field(min_length=1, max_length=64)
+    approval_id: str | None = Field(default=None, max_length=64)
+    approval_digest: str | None = Field(default=None, max_length=128)
+
+
+class ExternalFormPlanRequest(Input):
+    plan_id: str = Field(min_length=1, max_length=64)
 
 
 class ConfirmTaskRequest(Input):
@@ -927,6 +951,7 @@ class VayuRuntime:
     drafts: DraftStore
     sqlite: SQLiteDurableStore
     file_ops: BulkFileOperationManager
+    external_forms: ExternalFormGate
     analyses: dict[str, dict[str, Any]]
     export_cancels: set[tuple[str, str]]
     workflows: WorkflowStore
@@ -986,6 +1011,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
     )
     orchestrator.durable_store = sqlite
     file_ops = BulkFileOperationManager(memory._fernet)
+    external_forms = ExternalFormGate(cfg.data_dir / "external_forms.enc", memory._fernet)
     return VayuRuntime(
         config=cfg,
         policy=policy,
@@ -1006,6 +1032,7 @@ def build_runtime(config: VayuConfig | None = None) -> VayuRuntime:
         drafts=drafts,
         sqlite=sqlite,
         file_ops=file_ops,
+        external_forms=external_forms,
         analyses={},
         export_cancels=set(),
         workflows=WorkflowStore(cfg.data_dir / "workflows.enc", memory._fernet),
@@ -6433,6 +6460,72 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 "duplicate": finished.get("duplicate"),
                 "resumed": True,
             }
+
+    def _external_form_error(exc: ExternalFormError):
+        if exc.preview is not None:
+            return JSONResponse(status_code=409, content={"detail": str(exc), "preview": exc.preview})
+        raise HTTPException(409, str(exc)) from exc
+
+    @app.post("/forms/external/preview")
+    def preview_external_form(req: ExternalFormPreviewRequest, request: Request) -> dict[str, Any]:
+        try:
+            return runtime.external_forms.preview(
+                account_id=req_account(request),
+                recipient=req.recipient,
+                contents=req.contents,
+                ttl_seconds=req.ttl_seconds,
+            )
+        except ExternalFormError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/forms/external/revise")
+    def revise_external_form(req: ExternalFormReviseRequest, request: Request):
+        try:
+            return runtime.external_forms.revise(
+                account_id=req_account(request),
+                plan_id=req.plan_id,
+                recipient=req.recipient,
+                contents=req.contents,
+                ttl_seconds=req.ttl_seconds,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ExternalFormError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.post("/forms/external/submit")
+    def submit_external_form(req: ExternalFormSubmitRequest, request: Request):
+        try:
+            return runtime.external_forms.submit(
+                account_id=req_account(request),
+                plan_id=req.plan_id,
+                approval_id=req.approval_id,
+                approval_digest=req.approval_digest,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ExternalFormError as exc:
+            return _external_form_error(exc)
+
+    @app.post("/forms/external/cancel")
+    def cancel_external_form(req: ExternalFormPlanRequest, request: Request):
+        try:
+            return runtime.external_forms.cancel(account_id=req_account(request), plan_id=req.plan_id)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ExternalFormError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.post("/forms/external/resume")
+    def resume_external_form(req: ExternalFormPlanRequest, request: Request):
+        try:
+            return runtime.external_forms.resume(account_id=req_account(request), plan_id=req.plan_id)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    @app.get("/forms/external/outbox")
+    def external_form_outbox(request: Request) -> dict[str, Any]:
+        return runtime.external_forms.outbox(account_id=req_account(request))
 
     @app.get("/permissions")
     def list_permissions(request: Request) -> list[dict[str, Any]]:

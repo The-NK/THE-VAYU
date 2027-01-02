@@ -1983,14 +1983,20 @@ Tested source SHA: 5cd226ed2443513091f37d54a2a42d10d8d16c17. Verification: ruff 
 
 CE-043 stays open for Agent C retest. EXEC-283 stays open for Agent C retest. Remote CI for `c007892` failed CE-043 on one backend job and EXEC-283 on the other. A skip is not a pass. CE-139 stays open. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Pause checkpoint
+
+Work is paused. The last pushed head before the unfinished files is `7ab6de74b03b0299be84ba525ba63393d550de09`. Wave 234 recorded tested source `5cd226ed2443513091f37d54a2a42d10d8d16c17`, pytest **1137 passed**, 0 skipped, digest `1b096c774b968b8945f36fbe013a300fb5f96fd1981a555fa6ef977ad977cb87`. That digest was recorded by the earlier wave and was not re-run for this pause. Ledger counts on that head stay NOT_RUN 816, IMPLEMENTED_NOT_VERIFIED 1531, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+Unfinished work is saved and is not ledgered. The interrupted files are `backend/vayu_engine/api/app.py`, `backend/vayu_engine/tools/external_form.py`, and `backend/tests/test_wq_external_form_exec.py`. They add a synthetic external-form preview and approval path for WQ-217. No full suite was run on those unfinished files. WQ-217 stays NOT_RUN until that regression finishes. Later commits after the earlier pause head `d2507e20f57c177901b88227de475b68e038741a` were left in place.
+
 ## Resume instructions
 
-Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
+Wait for an explicit resume instruction. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `5cd226ed2443513091f37d54a2a42d10d8d16c17`.
-2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
-4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
-5. Next offline package is the next independently executable Agent B row. Do not rewrite the central ledgers. Do not mark CE-015 VERIFIED from the backend manifest alone. Do not mark CE-010 VERIFIED from the recount alone. Do not mark AX-24.1 VERIFIED from the backend crash cuts alone. Do not mark AX-05.4 VERIFIED from the backend fixture alone. Do not mark AX-24.4 VERIFIED from the backend restart alone. Do not mark AX-24.3 VERIFIED from the fake PC fixture alone. Do not mark CE-131 VERIFIED from the backend kill alone. Do not mark CE-138 VERIFIED from the count script alone. Do not mark CE-132 as a live network outage. Do not mark WQ-256 from text extraction alone.
+1. Stay on `cursor/intelligence-backend-3fc5` and confirm the pause commit is the branch tip.
+2. Finish or discard the unfinished WQ-217 files. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
+3. Ledger WQ-217 only if that regression passes. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
+4. Continue remaining offline Agent B rows only after an explicit resume. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
+5. The previous next-package notes still apply after resume. Do not rewrite the central ledgers. Do not mark CE-015 VERIFIED from the backend manifest alone. Do not mark CE-010 VERIFIED from the recount alone. Do not mark AX-24.1 VERIFIED from the backend crash cuts alone. Do not mark AX-05.4 VERIFIED from the backend fixture alone. Do not mark AX-24.4 VERIFIED from the backend restart alone. Do not mark AX-24.3 VERIFIED from the fake PC fixture alone. Do not mark CE-131 VERIFIED from the backend kill alone. Do not mark CE-138 VERIFIED from the count script alone. Do not mark CE-132 as a live network outage. Do not mark WQ-256 from text extraction alone.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
