@@ -4811,6 +4811,10 @@ const cases = {
     await t.page.getByLabel("Research query", { exact: true }).fill("python release");
     await t.page.getByRole("button", { name: "Search", exact: true }).click();
     await t.page.getByText("Searching python release", { exact: true }).waitFor();
+    const progress = t.page.getByRole("list", { name: "Research progress" });
+    await progress.getByText("Search started", { exact: true }).waitFor();
+    await progress.getByText("Waiting for the research response", { exact: true }).waitFor();
+    await progress.getByText("Cancel is available", { exact: true }).waitFor();
     await t.page.getByRole("button", { name: "Cancel", exact: true }).click();
     slow.open();
     await t.page.getByText("Stopped waiting. A late result will be ignored.", { exact: true }).waitFor();

@@ -93,6 +93,10 @@ type ResearchCopy = {
   linkBlocked: string;
   sourceHost: string;
   searching: string;
+  progressLabel: string;
+  progressStarted: string;
+  progressWaiting: string;
+  progressCancelReady: string;
   searched: string;
   sourcesFound: string;
   refineSearch: string;
@@ -189,6 +193,10 @@ const RESEARCH_EN: ResearchCopy = {
   linkBlocked: "Link blocked",
   sourceHost: "Host:",
   searching: "Searching",
+  progressLabel: "Research progress",
+  progressStarted: "Search started",
+  progressWaiting: "Waiting for the research response",
+  progressCancelReady: "Cancel is available",
   searched: "Searched",
   sourcesFound: "Sources found",
   refineSearch: "Refine search",
@@ -287,6 +295,10 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     linkBlocked: "[Lînk blöckèd]",
     sourceHost: "[Höst:]",
     searching: "[Sèàrchîng]",
+    progressLabel: "[Rèsèàrch prögrèss]",
+    progressStarted: "[Sèàrch stàrtèd]",
+    progressWaiting: "[Wàîtîng för thè rèsèàrch rèspönsè]",
+    progressCancelReady: "[Càncèl îs àvàîlàblè]",
     searched: "[Sèàrchèd]",
     sourcesFound: "[Söürcès föünd]",
     refineSearch: "[Rèfînè sèàrch]",
@@ -383,6 +395,10 @@ const RESEARCH_COPY: Record<string, ResearchCopy> = {
     linkBlocked: "الرابط محظور",
     sourceHost: "المضيف:",
     searching: "جارٍ البحث",
+    progressLabel: "تقدم البحث",
+    progressStarted: "بدأ البحث",
+    progressWaiting: "في انتظار رد البحث",
+    progressCancelReady: "الإلغاء متاح",
     searched: "تم البحث",
     sourcesFound: "المصادر الموجودة",
     refineSearch: "تنقيح البحث",
@@ -636,6 +652,7 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
     }
   });
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState<string[]>([]);
   const [caps, setCaps] = useState<ResearchProviderCapabilities | null>(null);
   const [capsFailed, setCapsFailed] = useState(false);
   const [result, setResult] = useState<ResearchResult | null>(null);
@@ -712,6 +729,7 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
     const abort = new AbortController();
     searchAbort.current = abort;
     setLoading(true);
+    setProgress([researchCopy().progressStarted, researchCopy().progressWaiting, researchCopy().progressCancelReady]);
     try {
       const res = await queryResearch(
         {
@@ -738,6 +756,7 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
       if (gen === searchGen.current) {
         searchAbort.current = null;
         setLoading(false);
+        setProgress([]);
       }
     }
   }
@@ -812,6 +831,7 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
       searchAbort.current?.abort();
       searchAbort.current = null;
       setLoading(false);
+      setProgress([]);
     }
     if (stoppedFetch) {
       fetchGen.current += 1;
@@ -921,7 +941,14 @@ export function ResearchPanel({ initialQuery = "", onNotice, onSpeak }: Props) {
         </div>
       </form>
       {loading && (
-        <p role="status">{copy.searching} {query.trim()}</p>
+        <>
+          <p role="status">{copy.searching} {query.trim()}</p>
+          <ol aria-label={copy.progressLabel}>
+            {progress.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ol>
+        </>
       )}
 
       <form onSubmit={handleFetchUrl} className="research-form" style={{ marginTop: 4 }}>
