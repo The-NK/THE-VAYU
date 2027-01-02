@@ -794,7 +794,7 @@ R116.07,R,B,YES,b1c64d1757b3ffcff01a6d887270e2b228effd70e2ad2cc07ac92c480b7ac84a
 R116.08,R,B,YES,223de455c013b336f604e722eae9e3cb7501fbcb963228821f30e03ccb653e8b,A,SUPPORT,NOT_RUN,,,,,,,,,,,,
 R116.09,R,B,YES,3618494ff27ad9abf8c0a39bce2351bb6416041c60ec0e864c2e249ac7371834,A,SUPPORT,NOT_RUN,,,,,,,,,,,,
 R117.01,R,A,YES,e60be2777163c738fb1f7e053575f45f9a68c777c3af743b75483296c7aee639,A,LEAD,IMPLEMENTED_NOT_VERIFIED,0ec39ac919a349691b0bd09ed76aec14af46f799,992a54ba9ed9b05efe38f0e75def630c8d9a7c10,windows-server-2022-vm-browser-stand-in,BROWSER,,,"A completed task, a blocked task, and a task awaiting confirmation each showed A task update is ready. Turning off Notify me about task updates hid the later completion notice.","Agent C still owns independent certification. OS notifications were not observed. Private notifications hid the task title.",,,,
-R117.02,R,A,YES,3cb286447ddf0edc3957a36a1d41e763dbe33da839886c0a9d1e61a69f3bb488,A,LEAD,NOT_RUN,,,,,,,,,,,,
+R117.02,R,A,YES,3cb286447ddf0edc3957a36a1d41e763dbe33da839886c0a9d1e61a69f3bb488,A,LEAD,IMPLEMENTED_NOT_VERIFIED,c6c56cedd19cb79fbb6b84187409ad2ced9bd794,d57be69b385b4fab4ba42804d70ad03addab8c3d,windows-server-2022-vm-browser-stand-in,BROWSER,,,"The same failed task was sent twice and the in-app notice count stayed 1. A different failed task raised the count to 2.","Agent C still owns independent certification. OS notifications were not observed.",,,,
 R117.03,R,A,YES,f79f48f8170531e3690309e5ad1c498fea3861b3885171a3154d1759b31f9284,A,LEAD,NOT_RUN,,,,,,,,,,,,
 R117.04,R,A,YES,727b5725c7b3db725df335d2d76f968567fcbdf80467d08d76f54718530717dc,A,LEAD,NOT_RUN,,,,,,,,,,,,
 R117.05,R,A,YES,d206f28ef166c0bfcd5707e420838d435bb39a264f01935a849d936e2bbcf5d9,A,LEAD,NOT_RUN,,,,,,,,,,,,

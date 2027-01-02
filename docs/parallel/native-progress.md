@@ -434,3 +434,7 @@ Evidence on product `2ee90010d8d1f83a6d25f4e390a44fe7f870dd6c`: a browser page k
 ## Task update notices
 
 Product head `992a54ba9ed9b05efe38f0e75def630c8d9a7c10` shows an in-app notice for completion, blockers, and required decisions, and Privacy can turn that notice off. Session-state passed 125. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CikTtvwq.js` is 208.10 kB. R117.01 moved to `IMPLEMENTED_NOT_VERIFIED`. R117.02 and R117.03 stay `NOT_RUN`. Agent A now has 1042 `NOT_RUN`, 336 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. OS notifications and a locked screen were not observed.
+
+## Unchanged failure notices
+
+Product head `d57be69b385b4fab4ba42804d70ad03addab8c3d` does not raise another in-app notice when the same failed task returns unchanged. A different failed task does raise a new notice. Session-state passed 126 after one privacy-case timeout was rerun without raising the timeout. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-BycIi5R5.js` is 208.43 kB. R117.02 moved to `IMPLEMENTED_NOT_VERIFIED`. R117.03 stays `NOT_RUN` because a locked screen was not observed. Agent A now has 1041 `NOT_RUN`, 337 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. OS notifications were not observed.

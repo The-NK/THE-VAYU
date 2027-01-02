@@ -366,6 +366,10 @@ Product `2ee90010d8d1f83a6d25f4e390a44fe7f870dd6c` kept a browser page from call
 
 Product `992a54ba9ed9b05efe38f0e75def630c8d9a7c10` notifies completion, blockers, and required decisions, and the preference can turn that notice off. Session-state passed 125. Security-client passed 45. R117.01 moved to `IMPLEMENTED_NOT_VERIFIED`. R117.02 and R117.03 stay `NOT_RUN`. Agent A: 1042 `NOT_RUN`, 336 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Unchanged failure notices
+
+Product `d57be69b385b4fab4ba42804d70ad03addab8c3d` does not raise another in-app notice when the same failed task returns unchanged. A different failed task does. Session-state passed 126. Security-client passed 45. R117.02 moved to `IMPLEMENTED_NOT_VERIFIED`. R117.03 stays `NOT_RUN`. Agent A: 1041 `NOT_RUN`, 337 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

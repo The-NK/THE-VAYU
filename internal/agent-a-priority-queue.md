@@ -140,12 +140,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Approved parameters and device revocation | R114.07, R115.08 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 124. R114.09 stays NOT_RUN. |
 | Browser preview separation | R34.09 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 124. R34.03 stays NOT_RUN. |
 | Task update notices | R117.01 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 125. R117.02 and R117.03 stay NOT_RUN. |
+| Unchanged failure notices | R117.02 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 126. R117.03 stays NOT_RUN. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | R117.02, R117.03, R34.03, then other Agent A lead rows that do not need a device | Task update notices are recorded. R117.02 stays open until repeated unchanged failures are shown not to alert again. R117.03 stays open until a locked or shared preview is observed. R34.03 stays open until the actual backend and scoped CORS are observed. R114.09 stays open until actual resulting state is observed. R64.07 still needs an in-flight research id from Agent B. R102 is Agent B lead and stays untouched. | Browser, unit, or build |
+| 1 | Remaining executable rows | R117.03, R117.04, R117.05, R117.06, R117.07, R117.08, R117.09, R118.01, R34.03, then other Agent A lead rows that do not need a device | Unchanged failure notices are recorded. R117.03 stays open until a locked or shared preview is observed. R34.03 stays open until the actual backend and scoped CORS are observed. R114.09 stays open until actual resulting state is observed. R64.07 still needs an in-flight research id from Agent B. R102 is Agent B lead and stays untouched. | Browser, unit, or build |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
