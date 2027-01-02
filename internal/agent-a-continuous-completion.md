@@ -370,6 +370,10 @@ Product `992a54ba9ed9b05efe38f0e75def630c8d9a7c10` notifies completion, blockers
 
 Product `d57be69b385b4fab4ba42804d70ad03addab8c3d` does not raise another in-app notice when the same failed task returns unchanged. A different failed task does. Session-state passed 126. Security-client passed 45. R117.02 moved to `IMPLEMENTED_NOT_VERIFIED`. R117.03 stays `NOT_RUN`. Agent A: 1041 `NOT_RUN`, 337 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Private, quiet, and reopenable notices
+
+Product `3794c5278b0fd775530d2bc35cf11d7ef1c42965` keeps private and presentation notices free of the task title, honors do-not-disturb and muted completions, labels OS delivery as not verifiable, and reopens the exact task. Session-state passed 127. Security-client passed 45. R117.03, R117.05, R117.07, R117.08, and R117.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R117.04 and R117.06 stay `NOT_RUN`. Agent A: 1036 `NOT_RUN`, 342 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
