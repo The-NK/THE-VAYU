@@ -1871,6 +1871,14 @@ Tested source SHA: 4c5d2b880cf5541d0e3849e6c9ff0df3460830d5. Verification: ruff 
 
 WQ-473, WQ-474, WQ-475, WQ-476, WQ-477, WQ-478, and WQ-479 stay open for Agent C joint observation. WQ-480 stays NOT_RUN because it needs an independent evidence review. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 221
+
+The tracked working tree and pending diff were scanned, and the record did not certify all history. A synthetic secret in a disposable commit was reported by path only. Credential list, detail, and diagnostics omitted the raw secret. A repeat history scan found the same path and left that commit unchanged.
+
+Tested source SHA: e7b845c763d60d02d0f9879b8f8d46d7680cf9c9. Verification: ruff clean; pytest **1106 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `b5791ae27666a2635cc2a453a63592b00686b39b716788ae86795deb18c55d71`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 854, IMPLEMENTED_NOT_VERIFIED 1493, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-497, WQ-499, WQ-500, and WQ-503 stay open for Agent C joint observation. WQ-498 stays NOT_RUN because a scan preview that claims nothing was not exercised as its own control. WQ-501 and WQ-502 stay NOT_RUN because a stop and resume before a history rewrite were not exercised. WQ-504 stays NOT_RUN because it needs an independent evidence review. Pull-request run 53266730639 for `6930537b0ace26faecac3cea1f5ad22c6754928a` reported 1101 passed and 1 skipped. Push run 53266726363 for the same head reported 1100 passed and 2 skipped. The skipped checks were the desktop bundle scan and, on the push run, `test_at132_current_answer_states_source_freshness`. A skip is not a pass, so CE-139 stays NOT_RUN. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
