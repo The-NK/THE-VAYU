@@ -446,3 +446,7 @@ Product head `3794c5278b0fd775530d2bc35cf11d7ef1c42965` keeps private and presen
 ## Permission inventory
 
 Product head `30bff22a88f8dcbdad0d508597b36a7aad67edc7` lists data sources, integrations, tools, and devices, and shows each permission's source, scope, writes, and external communication. Review Calendar did not change a grant, and revoking Calendar sent the permission update. Session-state passed 128. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CTL_fEaA.js` is 212.73 kB. R118.01, R118.02, R118.03, and R118.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R118.04 stays `NOT_RUN`. Agent A now has 1032 `NOT_RUN`, 346 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine enforcement of those scopes was not observed.
+
+## Permission disconnect
+
+Tested head `00cba9818dd50b631d3011afe061f7c3bd1f56fa` on product `30bff22a88f8dcbdad0d508597b36a7aad67edc7`. Disconnect from the permission inventory returned the pairing form and removed Calendar. Session-state passed 128. R118.04 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1031 `NOT_RUN`, 347 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine denial after revocation was not observed.

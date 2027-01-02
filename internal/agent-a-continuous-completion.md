@@ -378,6 +378,10 @@ Product `3794c5278b0fd775530d2bc35cf11d7ef1c42965` keeps private and presentatio
 
 Product `30bff22a88f8dcbdad0d508597b36a7aad67edc7` lists data sources, integrations, tools, and devices, and shows each permission source, scope, writes, and external communication. Session-state passed 128. Security-client passed 45. R118.01, R118.02, R118.03, and R118.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R118.04 stays `NOT_RUN`. Agent A: 1032 `NOT_RUN`, 346 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Permission disconnect
+
+Tested head `00cba9818dd50b631d3011afe061f7c3bd1f56fa` showed Disconnect returns the pairing form from the permission inventory. Session-state passed 128. R118.04 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1031 `NOT_RUN`, 347 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
