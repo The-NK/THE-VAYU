@@ -25,6 +25,8 @@ The digest is the SHA-256 of the raw pytest stdout plus stderr bytes. A skip is 
 
 Remote CI on the same revision concluded success on both backend jobs. Each job reported **1145 passed and 1 skipped**. The skip was `tests/test_release_gates.py::test_desktop_bundle_omits_server_secrets` because the backend job does not build `desktop/dist`. A skip is not a pass. CE-139 stays NOT_RUN.
 
+The transfer tip `09aff8bd463d6a683bd7a3b199625aa919f95d8a` is not a clean remote result. The pull-request backend job reported **1145 passed and 1 skipped**. The push backend job reported **1 failed, 1144 passed, and 1 skipped**. The failure was `tests/test_recovery_resource_exec.py::test_exec285_disconnect_resume_matches_the_stored_task` with `stream_not_found` after the disconnect resume lookup. The skip on both jobs was `test_desktop_bundle_omits_server_secrets`. A later local rerun of that one test passed. That rerun does not erase the remote failure. A skip is not a pass. CE-139 stays NOT_RUN. The transfer pause was left in place, and the stream test was not changed.
+
 Focused local check of `tests/test_at166_exec.py` and `tests/test_ce048_exec.py` reported 3 passed. That focused run is not the ledger gate.
 
 ## Ledger counts
