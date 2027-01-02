@@ -1,3 +1,19 @@
+# Agent A continuation
+
+Release stays **NOT READY**. Do not merge, deploy, enable wake, install the APK, or mark any row verified.
+
+- Branch: `cursor/native-product-agent-a-be14`
+- Product head: `77035ac635bce0bde8ae976ab013fc3abde0e0b1`
+- A2 checkpoint: `0a38194b309ce4bf25ed56f724b4110e284b2e5d`
+- Handoff hashes unchanged. A1 retains 877 IDs. No A2 completed file was available to integrate, and no A2 assigned file was written.
+- Session-state passed 208 on the immediate full rerun. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CKbYjJ2A.js` is 248.75 kB.
+- Twenty-two retained rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A lead rows: 856 `NOT_RUN`, 522 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`. The 503 released A2 rows remain `NOT_RUN`.
+- AT-033, AT-031, EXEC-100, and EXEC-102 stay `NOT_RUN`.
+
+The previous record remains below.
+
+---
+
 # Agent A pause checkpoint
 
 Release stays **NOT READY**. Paused for quota recovery. Resume only when explicitly instructed.

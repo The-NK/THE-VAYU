@@ -1,3 +1,22 @@
+# Agent A continuation · NOT READY
+
+Do not merge, deploy, enable wake, install the APK, or mark any row verified.
+
+- Branch: `cursor/native-product-agent-a-be14`
+- Product head: `77035ac635bce0bde8ae976ab013fc3abde0e0b1`
+- A2 handoff checkpoint remains `0a38194b309ce4bf25ed56f724b4110e284b2e5d`
+- A2 handoff files are unchanged: `transfer.csv` SHA-256 `17bf93498e8fc3deb95b17299a44b621b4fe80d4641b7e624d4e7977091f5df4`, `reserved.txt` SHA-256 `06b533e509ca0ce94abe36044787708b0069263ed35de6e38ab008eb7feb0df6`
+- A1 retains 877 IDs. A2 retains the released 503 IDs. No `desktop/a2` file was created or overwritten.
+- No A2 branch, pull request, or completed A2 file was present, so nothing was integrated.
+- Session-state passed 208 on the product head after one earlier full run missed the loading and privacy cases. Those two cases passed alone, and the immediate full rerun passed. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CKbYjJ2A.js` is 248.75 kB.
+- Promoted to `IMPLEMENTED_NOT_VERIFIED`: AT-027, AT-051, AT-141, AT-221, AT-231, AT-273, EXEC-099, EXEC-103, EXEC-104, EXEC-105, EXEC-106, EXEC-107, EXEC-116, EXEC-117, EXEC-198, EXEC-201, EXEC-202, EXEC-203, EXEC-206, EXEC-207, EXEC-209, EXEC-210.
+- Agent A lead rows: 856 `NOT_RUN`, 522 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`, 0 `VERIFIED`. A1's 877 rows are 353 `NOT_RUN`, 522 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. The 503 released A2 rows remain `NOT_RUN`.
+- Left `NOT_RUN`: AT-031, AT-033, EXEC-100, EXEC-102, EXEC-200, AT-302, AT-303, AT-305, EXEC-127, EXEC-130, EXEC-146, AT-365. AT-033 stays open because playback returned `synthesis-failed`. EXEC-100 stays open because decoder initialization was not observed. EXEC-102 stays open because a failed smoke decode was not observed. EXEC-200 stays open because a research progress timeline was not retained. R64.07 and R07.02 still depend on Agent B. Agent B branch `7fe0694` now exposes task pause and resume routes, but this checkout's engine and desktop client still do not.
+
+The previous checkpoint remains below.
+
+---
+
 # Agent A pause checkpoint · NOT READY
 
 Paused for quota recovery. Resume only when explicitly instructed. Do not merge, deploy, enable wake, install the APK, or mark any row verified.
