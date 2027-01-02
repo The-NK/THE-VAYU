@@ -18,6 +18,13 @@ Release stays **NOT READY**. Resume head `d3c955cdd5b29a24703cf76061296fbf5ab61a
 - R134.04, R134.06, and R134.07 are `IMPLEMENTED_NOT_VERIFIED`. R134.01 and R134.08 stay `NOT_RUN`.
 - Agent A now has 1020 `NOT_RUN`, 358 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
 
+## Recognition latency
+
+- Recognition review shows first partial latency and final transcript latency separately.
+- Session-state passed 133. Security-client passed 45. Production bundle `index-C2mju3bD.js` is 216.72 kB.
+- R135.01 is `IMPLEMENTED_NOT_VERIFIED`.
+- Agent A now has 1019 `NOT_RUN`, 359 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
 The previous record remains below.
 
 ---
