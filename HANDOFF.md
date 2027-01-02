@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `0a33d9d58de67c974b853ff627b416f4aea6b2d7`. Clipping is reported without a quality claim, engine speech packs are listed, extra recognition spaces are collapsed, and dictation interrupts playback. Session-state passed 154 on the immediate rerun. R26.01, R28.05, and R127.01 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 948 `NOT_RUN`, 430 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R25.05 stays `NOT_RUN` because silence finalization was not observed. R127.07 stays `NOT_RUN` because pack uninstall was not offered. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `20944b7ddbda6ebb23812620f1387cf2153f3fbc`. Keyboard Enter on Dictate starts listening because sign-in no longer steals focus back to the command box. A held command times out, keeps the draft, and ignores a late result. Permission revocation and page hide stop microphone tracks. Session-state passed 153 after one earlier capture-state miss and one privacy miss; the immediate full rerun passed. Security-client passed 45. Ten rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 951 `NOT_RUN`, 427 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R141.02 stays `NOT_RUN` because not every core desktop action was operated by keyboard. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

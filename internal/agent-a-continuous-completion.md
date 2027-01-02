@@ -1,5 +1,25 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `46d79f9c5717a9bc7036ee33b81d5ccca6218543`. Product head `0a33d9d58de67c974b853ff627b416f4aea6b2d7`.
+
+## Speech packs, clipping, and barge-in
+
+- Voice settings list the engine packs the capabilities response actually returned.
+- A language outside that pack list says the model is not installed.
+- Recognized text keeps its words and collapses extra spaces.
+- Starting dictation during playback cancels speech and starts listening.
+- A clipped input says transcription quality is not claimed.
+- Session-state passed 154 on the immediate rerun. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-88STPEyd.js` is 229.06 kB.
+- Promoted: R26.01, R28.05, R127.01.
+- R25.05 stays `NOT_RUN` because silence finalization was not observed. R127.07 stays `NOT_RUN` because unused packs cannot yet be uninstalled.
+- Agent A now has 948 `NOT_RUN`, 430 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `a0dd95c6f5b502166a42523ba124f43f8ede44fb`. Product head `20944b7ddbda6ebb23812620f1387cf2153f3fbc`.
 
 ## Keyboard focus, timeout, and capture release
