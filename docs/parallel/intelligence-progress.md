@@ -2019,9 +2019,15 @@ Work is paused for a safe transfer. The tested revision is `17d9e355872d07bc63d2
 
 Working ledger: NOT_RUN 808, IMPLEMENTED_NOT_VERIFIED 1539, VERIFIED 27, BLOCKED 6. Lead rows: NOT_RUN 185, IMPLEMENTED_NOT_VERIFIED 1519, VERIFIED 27, BLOCKED 6. Support rows: NOT_RUN 623, IMPLEMENTED_NOT_VERIFIED 20. AT-166 stays NOT_RUN because the later documentation commit did not use authorized search. BX-144 stays NOT_RUN because the release scan was not finished. The working tree had no uncommitted product changes. `HANDOFF.md` is the self-contained transfer record. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Release stays **NOT READY**.
 
+## Continuation after transfer
+
+Work continued after the explicit continue instruction. Product commit `865201322d599d0ebc0ad94c0a7271469c2d99fc` recorded the command stream id before the first event, bound authorized attachments to commands and streams, and limited research source links to http and https. Local regression: ruff clean; contract check 1125/1125 and 280/280; pytest **1149 passed**, 0 skipped. Pytest digest `da20c5a185bc6daf7f6a1b65f427183078c111e0e922f61f9bf796ca3dede1e8`. A skip is not a pass. Edge displayed a malformed research title and snippet as text and did not activate the javascript source link. AT-140 stays open for Agent C retest. R07.02 stays open for Agent A composer controls and Agent C retest. The release scan finished without printing secret values. BX-144 stays NOT_RUN because two dockerbuild artifacts still contain signed registry URLs. CE-139 stays NOT_RUN until the pushed head has a skip-free remote backend result.
+
+Working ledger: NOT_RUN 806, IMPLEMENTED_NOT_VERIFIED 1541, VERIFIED 27, BLOCKED 6. Lead rows: NOT_RUN 184, IMPLEMENTED_NOT_VERIFIED 1520, VERIFIED 27, BLOCKED 6. Support rows: NOT_RUN 622, IMPLEMENTED_NOT_VERIFIED 21. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Release stays **NOT READY**.
+
 ## Resume instructions
 
-Wait for an explicit continue instruction. Do not merge, deploy, publish, or modify Agent A's branch. Do not restart the project. Read the transfer checkpoint at the top of `HANDOFF.md` before any new package.
+Continue on `cursor/intelligence-backend-3fc5`. Do not merge, deploy, publish, or modify Agent A's branch. Do not restart the project. Read the continuation record at the top of `HANDOFF.md` before the next package. Push only this branch and update PR #2 without changing the title.
 
 1. Stay on `cursor/intelligence-backend-3fc5` and confirm the pause commit is the branch tip.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.

@@ -1,3 +1,52 @@
+# Agent B continuation after transfer · NOT READY
+
+Work continued on `cursor/intelligence-backend-3fc5` after the explicit continue instruction. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
+## Current revision
+
+- Branch tip before this record: product commit `865201322d599d0ebc0ad94c0a7271469c2d99fc`
+- Previous compatible tip: `c6a7e3f727d74933203707979bb7071b53139439`
+- Transfer checkpoint: `09aff8bd463d6a683bd7a3b199625aa919f95d8a`
+- Pull request: https://github.com/The-NK/THE-VAYU/pull/2
+- Pull request title, which must stay unchanged: `Agent B: notes, account isolation, reminder commands`
+
+## Tested result on `865201322d599d0ebc0ad94c0a7271469c2d99fc`
+
+Local counted regression on this Windows server, with Gemini keys unset and `desktop/dist` present:
+
+- ruff clean
+- contract check 1125/1125 and 280/280
+- pytest **1149 passed**, 0 skipped
+- pytest digest `da20c5a185bc6daf7f6a1b65f427183078c111e0e922f61f9bf796ca3dede1e8`
+
+A skip is not a pass. The earlier remote failure of `test_exec285_disconnect_resume_matches_the_stored_task` on `09aff8b` is not erased by this local run. The stream id is now recorded before the first event, and a resume during an unfinished stream returns `stream_in_progress`.
+
+Edge opened the built client and displayed a malformed research title and snippet as text. The javascript source link was not activated. AT-140 stays open for Agent C retest. Commands and streams accepted multiline text, a voice hint, and an authorized attachment. A foreign attachment returned 404. A cancelled attachment was refused. R07.02 stays open for Agent A composer controls and Agent C retest.
+
+## Ledger counts
+
+Working ledger `docs/parallel/intelligence-ledger.csv` has 2380 rows.
+
+All rows: NOT_RUN 806, IMPLEMENTED_NOT_VERIFIED 1541, VERIFIED 27, BLOCKED 6, FAILED 0.
+
+Lead rows: NOT_RUN 184, IMPLEMENTED_NOT_VERIFIED 1520, VERIFIED 27, BLOCKED 6.
+
+Support rows: NOT_RUN 622, IMPLEMENTED_NOT_VERIFIED 21.
+
+VERIFIED stays 27. Do not mark a joint row VERIFIED from backend evidence alone. Agent C retest stays open.
+
+## BX-144 scan
+
+The release scan finished without printing secret values. The current tree, `desktop/dist`, 5517 history blobs from the earlier history pass, 500 branch CI logs, and 1175 Actions artifacts were scanned. No GitHub release exists. Configured provider keys were absent. Two dockerbuild artifacts contain signed registry URLs. The pattern hits were inside those signatures. BX-144 stays NOT_RUN while those signed artifact URLs remain. CE-139 stays NOT_RUN until the pushed head has a skip-free remote backend result. Backend CI now builds `desktop/dist` before pytest. That change is not yet a remote result.
+
+## Still open
+
+AT-166 stays NOT_RUN because authorized search was not used. Live search, NVIDIA, Gemini paid checks, Docker, staging, native UI, missing master rows, independent review, and Agent C retest stay open. BLOCKED stay R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06.
+
+Shared interface for Agent A: `POST /commands` and `POST /commands/stream` accept optional `attachment_ids`. The desktop client `stream()` accepts an optional attachment id list. Agent A branches were not modified.
+
+---
+
 # Agent B transfer checkpoint · NOT READY
 
 This is a safe transfer checkpoint. Work is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Do not restart the project. Do not start another package until an authorized agent is told to continue.
