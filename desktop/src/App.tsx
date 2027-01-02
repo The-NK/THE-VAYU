@@ -1609,10 +1609,26 @@ export function App() {
               )}
               {reviewingCorrection && (
                 <p className="vayu-muted" role="status">
-                  {recognitionFinal ? copy.recognitionFinal : copy.recognitionPartial} {copy.reviewRecognizedText}
-                  {recognitionConfidence !== null
-                    ? ` ${fillCopy(copy.recognitionConfidence, { value: recognitionConfidence.toFixed(2) })}`
-                    : ""}
+                  <span>
+                    {recognitionFinal ? copy.recognitionFinal : copy.recognitionPartial} {copy.reviewRecognizedText}
+                    {recognitionConfidence !== null
+                      ? ` ${fillCopy(copy.recognitionConfidence, { value: recognitionConfidence.toFixed(2) })}`
+                      : ""}
+                  </span>
+                  {" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      voice.stop();
+                      recognized.current = "";
+                      editingCorrection.current = false;
+                      setReviewingCorrection(false);
+                      setInput("");
+                      preview("");
+                    }}
+                  >
+                    {copy.deleteTranscript}
+                  </button>
                 </p>
               )}
               {attachmentName && (

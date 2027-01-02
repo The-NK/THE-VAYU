@@ -17,6 +17,7 @@ export interface Copy {
   attachmentTooLarge: string;
   attachmentInspectFailed: string;
   reviewRecognizedText: string;
+  deleteTranscript: string;
   recognitionPartial: string;
   recognitionFinal: string;
   recognitionConfidence: string;
@@ -816,6 +817,7 @@ const en: Copy = {
   attachmentTooLarge: "Attachment is larger than 5 MB.",
   attachmentInspectFailed: "Attachment could not be checked.",
   reviewRecognizedText: "Review the recognized text before sending.",
+  deleteTranscript: "Delete transcript",
   recognitionPartial: "Partial recognition.",
   recognitionFinal: "Final recognition.",
   recognitionConfidence: "Recognizer confidence {value}.",
@@ -1625,6 +1627,7 @@ const enXA: Copy = {
   attachmentTooLarge: "[Àttàchmènt îs làrgèr thàn 5 MB.]",
   attachmentInspectFailed: "[Àttàchmènt còüld nöt bè chèckèd.]",
   reviewRecognizedText: "[Rèvîèw thè rècögnîzèd tèxt bèförè sèndîng.]",
+  deleteTranscript: "[Dèlètè trànscript]",
   recognitionPartial: "[Pàrtîàl rècögnîtîön.]",
   recognitionFinal: "[Fînàl rècögnîtîön.]",
   recognitionConfidence: "[Rècögnîzèr cönfîdèncè {value}.]",
@@ -2435,6 +2438,7 @@ const arXA: Copy = {
   attachmentTooLarge: "المرفق أكبر من 5 ميغابايت.",
   attachmentInspectFailed: "تعذر فحص المرفق.",
   reviewRecognizedText: "راجع النص المتعرّف عليه قبل الإرسال.",
+  deleteTranscript: "حذف النص المكتوب",
   recognitionPartial: "تعرّف جزئي.",
   recognitionFinal: "تعرّف نهائي.",
   recognitionConfidence: "ثقة المتعرّف {value}.",

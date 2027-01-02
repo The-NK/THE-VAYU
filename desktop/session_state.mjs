@@ -5264,6 +5264,30 @@ const cases = {
     await t.context.close();
   },
 
+  async "deleting a transcript leaves conversation history"() {
+    const t = await open({ a: [task("keep-note", "completed", { normalized_input: "save the note", summary: "Note saved." })] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Listening", { exact: true }).first().waitFor();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list calendar notes" }], { isFinal: true })],
+      });
+    });
+    await t.page.waitForFunction(() => document.querySelector('[aria-label="Command"]')?.value === "list calendar notes");
+    await t.page.getByRole("button", { name: "Delete transcript", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "");
+    await t.page.getByText("Note saved.", { exact: true }).waitFor();
+    assert.equal(t.state.calls.includes("DELETE /tasks"), false);
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
