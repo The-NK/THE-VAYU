@@ -2009,14 +2009,18 @@ Tested source SHA: 929678839d47511747383b7c1d3c91c21ee3d3b6. Verification: ruff 
 
 CE-048 stays open for Agent C retest. A skip is not a pass. CE-139 stays open. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Pause after wave 236
+
+The pause is still in force. No resume instruction was given. Wave 236 and the later local commit were left in place. The wave 236 digest was recorded on that wave and was not re-run for this pause. Remote CI on `569d98b0899243908bcd262aeb8afee7c18b7136` was reported as 1143 passed and 1 skipped. A skip is not a pass. Release stays **NOT READY**.
+
 ## Resume instructions
 
-The pause was lifted by an explicit continue instruction. Do not merge, deploy, publish, or modify Agent A's branch.
+Wait for an explicit resume instruction. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` and confirm the latest pushed head is the branch tip.
+1. Stay on `cursor/intelligence-backend-3fc5` and confirm the pause commit is the branch tip.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
-4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
+4. Continue only after an explicit resume. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
 5. After resume, the next offline package is the next independently executable Agent B row. Do not rewrite the central ledgers. Do not mark CE-015 VERIFIED from the backend manifest alone. Do not mark CE-010 VERIFIED from the recount alone. Do not mark AX-24.1 VERIFIED from the backend crash cuts alone. Do not mark AX-05.4 VERIFIED from the backend fixture alone. Do not mark AX-24.4 VERIFIED from the backend restart alone. Do not mark AX-24.3 VERIFIED from the fake PC fixture alone. Do not mark CE-131 VERIFIED from the backend kill alone. Do not mark CE-138 VERIFIED from the count script alone. Do not mark CE-132 as a live network outage. Do not mark WQ-256 from text extraction alone.
 
 Rollback: reset cursor/intelligence-backend-3fc5 to caf5fb63cc7f546c77072e76631d86d7ad40d736. Do not merge.
