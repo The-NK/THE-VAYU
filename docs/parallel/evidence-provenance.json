@@ -1,6 +1,6 @@
 {
   "ledger": "docs/parallel/intelligence-ledger.csv",
-  "entry_count": 1437,
+  "entry_count": 1438,
   "entries": [
     {
       "id": "R01.01",
@@ -9315,7 +9315,7 @@
       "date": "2027-01-01T19:23:42-08:00",
       "command": "python -m pytest -q tests/fixtures/exec014_broken_fixture.py",
       "artifact_sha256": "816b9209de001dfa302a439392f13c35fe945db54a2004ec9d56093a8bbee8b0",
-      "wave_record": "Verification: ruff clean; pytest broken fixture exit 1; contract check 1125/1125 and 280/280. Pytest digest `816b9209de001dfa302a439392f13c35fe945db54a2004ec9d56093a8bbee8b0`. Evidence class INTEGRATION. CE-015 stays NOT_RUN until the provenance manifest covers every evidenced row and the full regression is skip-free. Release stays **NOT READY**."
+      "wave_record": "Verification: ruff clean; pytest broken fixture exit 1; contract check 1125/1125 and 280/280. Pytest digest `816b9209de001dfa302a439392f13c35fe945db54a2004ec9d56093a8bbee8b0`. Evidence class INTEGRATION. The generator then bound the evidenced rows that were present before the CE-015 close."
     },
     {
       "id": "EXEC-017",
@@ -10999,6 +10999,15 @@
       "command": "python -m ruff check vayu_engine tests; python ../scripts/check_contract.py; python -m pytest -q",
       "artifact_sha256": "3cbbabf6d488e3c40db091e623514c10772cf68063ee2763939d862c27f5540b",
       "wave_record": "Verification: ruff clean; pytest **932 passed**; contract check 1125/1125 and 280/280. Pytest digest `3cbbabf6d488e3c40db091e623514c10772cf68063ee2763939d862c27f5540b`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1023, IMPLEMENTED_NOT_VERIFIED 1324, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**."
+    },
+    {
+      "id": "CE-015",
+      "commit": "54eed6aadc4312e67fa714e08b2ad899240d7643",
+      "runner": "windows-server-2022-vm",
+      "date": "2027-01-01T19:24:30-08:00",
+      "command": "python -m ruff check vayu_engine tests; python ../scripts/check_contract.py; python -m pytest -q -rs",
+      "artifact_sha256": "495763569e0ab0f2ba3839742a586c61d374353d518c6548cc27b1df08c728ab",
+      "wave_record": "Verification: ruff clean; pytest **1020 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `495763569e0ab0f2ba3839742a586c61d374353d518c6548cc27b1df08c728ab`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 942, IMPLEMENTED_NOT_VERIFIED 1405, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**."
     },
     {
       "id": "CE-016",
