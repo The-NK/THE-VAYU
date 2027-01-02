@@ -415,6 +415,7 @@ export function SettingsCenter({
           <>
             <h2>{copy.settingsGeneral}</h2>
             <p className="vayu-muted">{copy.settingsDeviceLocal}</p>
+            <p className="vayu-muted">{copy.presentationLocal}</p>
             <div className="setting-row">
               <div>
                 <strong>{copy.displayLanguage}</strong>
@@ -467,6 +468,7 @@ export function SettingsCenter({
               <button type="button" onClick={onRevisitOnboarding}>
                 {copy.revisitOnboarding}
               </button>
+              <p className="vayu-muted">{copy.resetLocalEffects}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -738,6 +740,7 @@ export function SettingsCenter({
         {section === "appearance" && (
           <>
             <h2>{copy.settingsAppearance}</h2>
+            <p className="vayu-muted">{copy.appearanceDefaults}</p>
             <div className="setting-row">
               <div>
                 <strong>{copy.theme}</strong>

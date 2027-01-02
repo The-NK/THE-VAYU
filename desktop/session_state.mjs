@@ -2951,6 +2951,96 @@ const cases = {
     await other.context.close();
   },
 
+  async "home settings and approvals stay distinct at larger text"() {
+    const t = await open({
+      a: [task("recent-1", "completed", { normalized_input: "list notes", raw_input: "list notes", summary: "Notes listed." })],
+    });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const home = t.page.getByRole("region", { name: "Assistant home" });
+    await home.getByText("Recent tasks", { exact: true }).waitFor();
+    await home.getByText("list notes", { exact: true }).waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Plan an event", exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByText("Display, density, and theme stay on this device. Owner provider administration is separate.", { exact: true }).waitFor();
+    await t.page.getByText("This resets theme, density, text size, contrast, motion, voice, and other device-local preferences. Server memory stays untouched.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByText("Defaults: theme system, density comfortable, text scale 100%.", { exact: true }).waitFor();
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("130");
+    await t.page.getByLabel("Density", { exact: true }).selectOption("compact");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    assert.equal(await t.page.locator(".shell").getAttribute("data-text-scale"), "130");
+    assert.equal(await t.page.locator(".shell").getAttribute("data-density"), "compact");
+    const id = t.page.locator("article.task-card bdi").first();
+    assert.equal(await id.getAttribute("dir"), "ltr");
+    assert.equal(await id.innerText(), "recent-1");
+    t.state.next = () => task("approve-2", "awaiting_confirmation", {
+      mode: "agent",
+      normalized_input: "open notes",
+      approval_id: "apr_approve-2",
+      approval_digest: "d",
+      approval_expires_at: new Date(Date.now() + 5 * 60000).toISOString(),
+      steps: [{
+        step_id: "s1",
+        status: "pending",
+        proposal: { action_type: "open_app", summary: "Open Notes", target_app: "Notes" },
+        decision: { verdict: "require_confirmation", risk_level: "medium", reason: "Needs a look.", rule_id: "r1" },
+      }],
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Pending approval", { exact: true }).waitFor();
+    const card = t.page.locator("article.task-card").filter({ hasText: "open notes" });
+    await card.getByText("Consequence: Needs a look.", { exact: true }).waitFor();
+    await card.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      window.__spoken = [];
+      window.speechSynthesis.speak = (utterance) => { window.__spoken.push(utterance.text); };
+    });
+    await t.page.getByRole("button", { name: "Hide private previews", exact: true }).click();
+    await t.page.getByRole("region", { name: "Assistant home" }).getByText("No recent tasks.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("list notes", { exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Show private previews", exact: true }).click();
+    await t.page.getByRole("region", { name: "Assistant home" }).getByText("list notes", { exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem("vayu.settings.v1") || "{}");
+      localStorage.setItem("vayu.settings.v1", JSON.stringify({ ...raw, version: 1, autoSpeak: true, micMuted: false }));
+    });
+    await t.page.reload();
+    await t.signIn("a");
+    const skipAgain = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipAgain.isVisible()) await skipAgain.click();
+    await t.page.evaluate(() => {
+      window.__spoken = [];
+      window.speechSynthesis.speak = (utterance) => { window.__spoken.push(utterance.text); };
+    });
+    await t.page.getByRole("button", { name: "Hide private previews", exact: true }).click();
+    t.state.next = () => task("spoken-private", "completed", { normalized_input: "read private", summary: "Private summary must not be spoken." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("read private");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.waitForFunction(() => window.__spoken.length > 0);
+    assert.equal(await t.page.evaluate(() => window.__spoken.at(-1)), "Private previews hidden.");
+    assert.equal(await t.page.evaluate(() => window.__spoken.some((text) => text.includes("Private summary"))), false);
+    await t.page.getByRole("button", { name: "Show private previews", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByLabel("RTL layout", { exact: true }).click();
+    assert.equal(await t.page.evaluate(() => document.documentElement.dir), "rtl");
+    await t.page.getByLabel("Display language").selectOption("ar-XA");
+    await t.page.getByRole("button", { name: "المساعد", exact: true }).click();
+    const when = await t.page.locator("article.task-card time").first().innerText();
+    assert.match(when, /[٠-٩0-9]/);
+    const member = await open({ a: [] });
+    member.state.role = "user";
+    await member.signIn("a");
+    await member.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    assert.equal(await member.page.getByRole("button", { name: "Owner AI Vault", exact: true }).count(), 0);
+    await member.context.close();
+    await t.context.close();
+  },
+
   async "device and permission settings show link state, pairing, and scope"() {
     const t = await open({ a: [] });
     const now = new Date().toISOString();

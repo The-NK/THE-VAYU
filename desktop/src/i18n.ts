@@ -164,6 +164,14 @@ export interface Copy {
   sendNeedsText: string;
   sendNeedsDictationEnd: string;
   browserLocalSpeechUnavailable: string;
+  homeRegion: string;
+  homeRecent: string;
+  homeNoRecent: string;
+  runningWork: string;
+  pendingApproval: string;
+  resetLocalEffects: string;
+  appearanceDefaults: string;
+  presentationLocal: string;
   demoPreview: string;
   suggestedNext: string;
   paletteDeviceScope: string;
@@ -1012,6 +1020,14 @@ const en: Copy = {
   sendNeedsText: "Send is unavailable until the command has text.",
   sendNeedsDictationEnd: "Send is unavailable while dictation is listening.",
   browserLocalSpeechUnavailable: "Local-only browser transcription is unavailable until it is tested.",
+  homeRegion: "Assistant home",
+  homeRecent: "Recent tasks",
+  homeNoRecent: "No recent tasks.",
+  runningWork: "Running work",
+  pendingApproval: "Pending approval",
+  resetLocalEffects: "This resets theme, density, text size, contrast, motion, voice, and other device-local preferences. Server memory stays untouched.",
+  appearanceDefaults: "Defaults: theme system, density comfortable, text scale 100%.",
+  presentationLocal: "Display, density, and theme stay on this device. Owner provider administration is separate.",
   demoPreview: "Demo preview. Nothing was sent to a device.",
   suggestedNext: "Suggested next actions",
   paletteDeviceScope: "This action is outside the selected device or conversation.",
@@ -1870,6 +1886,14 @@ const enXA: Copy = {
   sendNeedsText: "[Sènd îs ünàvàîlàblè üntîl thè cömmànd hàs tèxt.]",
   sendNeedsDictationEnd: "[Sènd îs ünàvàîlàblè whîlè dîctàtîön îs lîstènîng.]",
   browserLocalSpeechUnavailable: "[Löcàl-önlý bröwsèr trànscriptîön îs ünàvàîlàblè üntîl ìt îs tèstèd.]",
+  homeRegion: "[Àssîstànt hömè]",
+  homeRecent: "[Rècènt tàsks]",
+  homeNoRecent: "[Nö rècènt tàsks.]",
+  runningWork: "[Rünnîng wörk]",
+  pendingApproval: "[Pèndîng àpprövàl]",
+  resetLocalEffects: "[Thîs rèsèts thèmè, dènsîtý, tèxt sîzè, cöntràst, mötîön, vöîcè, ànd öthèr dèvîcè-löcàl prèfèrèncès. Sèrvèr mèmörý stàýs üntöüchèd.]",
+  appearanceDefaults: "[Dèfàülts: thèmè sýstèm, dènsîtý cömförtàblè, tèxt scàlè 100%.]",
+  presentationLocal: "[Dîsplày, dènsîtý, ànd thèmè stày ön thîs dèvîcè. Öwnèr prövîdèr àdmînîstràtîön îs sèpàràtè.]",
   demoPreview: "[Dèmò prèvîèw. Nöthîng wàs sènt tö à dèvîcè.]",
   suggestedNext: "[Süggèstèd nèxt àctîöns]",
   paletteDeviceScope: "[Thîs àctîön îs öütsîdè thè sèlèctèd dèvîcè ör cönvèrsàtîön.]",
@@ -2729,6 +2753,14 @@ const arXA: Copy = {
   sendNeedsText: "الإرسال غير متاح حتى يحتوي الأمر على نص.",
   sendNeedsDictationEnd: "الإرسال غير متاح أثناء الاستماع للإملاء.",
   browserLocalSpeechUnavailable: "النسخ المحلي في المتصفح غير متاح حتى يُختبر.",
+  homeRegion: "الصفحة الرئيسية للمساعد",
+  homeRecent: "المهام الأخيرة",
+  homeNoRecent: "لا توجد مهام أخيرة.",
+  runningWork: "عمل قيد التشغيل",
+  pendingApproval: "موافقة معلّقة",
+  resetLocalEffects: "يعيد هذا السمة والكثافة وحجم النص والتباين والحركة والصوت والتفضيلات المحلية الأخرى. تبقى ذاكرة الخادم كما هي.",
+  appearanceDefaults: "الافتراضيات: سمة النظام، كثافة مريحة، مقياس النص 100%.",
+  presentationLocal: "يبقى العرض والكثافة والسمة على هذا الجهاز. إدارة مزوّد المالك منفصلة.",
   demoPreview: "معاينة تجريبية. لم يُرسل شيء إلى جهاز.",
   suggestedNext: "الإجراءات التالية المقترحة",
   paletteDeviceScope: "هذا الإجراء خارج الجهاز أو المحادثة المحددة.",

@@ -190,7 +190,7 @@ export function TaskCard({
     <article className={`task-card status-${task.status}`} id={`task-${task.task_id}`} tabIndex={-1}>
       <div className="row task-meta">
         <span className={`badge mode-${mode}`}>{modeLabel}</span>
-        <small className="mono">{task.task_id}</small>
+        <small className="mono"><bdi dir="ltr">{task.task_id}</bdi></small>
         <time dateTime={task.created_at}>{formatLocalTime(task.created_at, locale)}</time>
         {task.updated_at && (
           <time dateTime={task.updated_at}>{formatLocalTime(task.updated_at, locale)}</time>
@@ -564,7 +564,7 @@ export function TaskCard({
       {expanded && task.steps.length > 0 && (
         <div className="timeline-details">
           <small className="mono">
-            {fillCopy(copy.taskIdDevice, { id: task.task_id, device: task.active_device })}
+            <bdi dir="ltr">{fillCopy(copy.taskIdDevice, { id: task.task_id, device: task.active_device })}</bdi>
           </small>
           <ol className="step-timeline">
             {task.steps.map((s) => (

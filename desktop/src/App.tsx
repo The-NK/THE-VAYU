@@ -1111,7 +1111,7 @@ export function App() {
         }
         if (settings.autoSpeak && result.task.summary && !settings.micMuted) {
           ttsStarted.current = performance.now();
-          voice.speak(spokenTaskText(result.task));
+          voice.speak(hidePrivate || presenting ? copy.privatePreviewsHidden : spokenTaskText(result.task));
         }
         setInput("");
       } catch (e) {
@@ -1652,6 +1652,24 @@ export function App() {
                 />
               )}
 
+              <section aria-label={copy.homeRegion}>
+                <small>{copy.homeRecent}</small>
+                {maskPrivate || visibleTasks.length === 0 ? (
+                  <p className="vayu-muted">{copy.homeNoRecent}</p>
+                ) : (
+                  <ul>
+                    {visibleTasks.slice(0, 3).map((task) => (
+                      <li key={task.task_id}>{task.normalized_input || task.raw_input || task.task_id}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              {visibleTasks.some((task) => task.status === "executing") && (
+                <p className="vayu-muted" role="status">{copy.runningWork}</p>
+              )}
+              {visibleTasks.some((task) => task.status === "awaiting_confirmation") && (
+                <p className="vayu-muted" role="status">{copy.pendingApproval}</p>
+              )}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -2152,7 +2170,7 @@ export function App() {
                   approvalStale={staleApprovals[t.task_id] === `${t.plan_version ?? ""}:${t.approval_digest ?? ""}`}
                   approvedParameters={approvedParams[t.task_id]}
                   locale={settings.displayLocale}
-                  onSpeak={voice.speak}
+                  onSpeak={(text) => voice.speak(hidePrivate || presenting ? copy.privatePreviewsHidden : text)}
                   onEditDraft={(txt) => {
                     setInput(txt);
                     preview("");
