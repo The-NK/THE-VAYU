@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `872b88a2636f20d6538020bab00ab17c4cdfa689`. Client acceptance checks covered system theme, large text, microphone denial, recognition edit, speech failure, offline reminder, secret storage, home privacy, palette escape, long answers, speech storage eviction, voice reset, Arabic copy, and en-XA navigation. Session-state passed 187. Security-client passed 45. Twenty-five rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 878 `NOT_RUN`, 500 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. AT-033 stays `NOT_RUN` because playback duration was not measured. AT-051 stays `NOT_RUN` because task details were not opened. AT-365 stays `NOT_RUN` because an app upgrade was not observed. R141.02 stays `NOT_RUN`. The keyboard case `keyboard reaches navigation dictation and the command palette` remains and passed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `570748dd51ec898c303a625731f0975cf9ae90fc`. A failed speech-pack update keeps the previous verified pack, an unsafe archive path is rejected, and the previous pack can be restored. Session-state passed 165. Security-client passed 45. Three rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 903 `NOT_RUN`, 475 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R133.05 stays `NOT_RUN` because native headers were not observed. R141.02 stays `NOT_RUN`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

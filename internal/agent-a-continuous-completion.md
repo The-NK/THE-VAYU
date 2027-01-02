@@ -1,5 +1,21 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `e9d0a1743c1a7a8c5a3b612582f0c6e0f5463585`. Product head `872b88a2636f20d6538020bab00ab17c4cdfa689`.
+
+## Client acceptance
+
+- Session-state passed 187. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-BVrE5rGU.js` is 247.58 kB.
+- The original keyboard case remained and passed. The expanded keyboard case operated modes, newline, attach, orb shortcut, settings search, history search, and new topic. R141.02 stays `NOT_RUN` because every core desktop action, including native controls, was not observed.
+- Promoted: AT-009, AT-010, AT-019, AT-026, AT-029, AT-032, AT-088, AT-110, AT-215, AT-216, AT-217, AT-218, AT-219, AT-224, AT-225, AT-304, AT-366, AT-369, AT-370, EXEC-115, EXEC-119, EXEC-190, EXEC-199, EXEC-204, EXEC-208.
+- Left `NOT_RUN`: AT-033 because playback duration was not measured. AT-051 because task details were not opened. AT-365 because an app upgrade was not observed. EXEC-102 because a failed smoke decode was not observed. EXEC-203 because focus return after opening the palette result was not asserted.
+- Agent A now has 878 `NOT_RUN`, 500 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `70f844e88d325a50c5803f0864e1099d3c114f38`. Product head `570748dd51ec898c303a625731f0975cf9ae90fc`.
 
 ## Speech pack rollback
