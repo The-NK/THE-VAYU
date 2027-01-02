@@ -8,7 +8,7 @@ Working ledger after wave 208: NOT_RUN 915, IMPLEMENTED_NOT_VERIFIED 1432, VERIF
 
 ## Latest backend evidence
 
-AX-25.4 and AX-28.4 recorded a restart with pending work and the failed stream run disposition. Those rows stay open for Agent C joint observation. AX-23.3 stays open because the missing speech pack is still an unresolved omission. CE-014 stays open because the Rust lockfile was not scanned.
+AX-25.4 and AX-28.4 recorded a restart with pending work and the failed stream run disposition. Those rows stay open for Agent C joint observation. A clean backend checkout matched all 37 locked packages and reported version 0.1.0. AX-01.1 stays open because cargo and rustc are absent. AX-23.3 stays open because the missing speech pack is still an unresolved omission. CE-014 stays open because the Rust lockfile was not scanned.
 
 ## Blockers that stay open
 
@@ -19,7 +19,7 @@ BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, R159.06. Live search, NVIDIA
 1. Stay on `cursor/intelligence-backend-3fc5`. Do not merge, deploy, or modify Agent A's branch.
 2. Read `docs/parallel/intelligence-progress.md` and `docs/parallel/intelligence-ledger.csv`.
 3. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-4. Next offline package is the next independently executable Agent B row.
+4. Next offline package is the next independently executable Agent B row. AX-01.1 still needs the native desktop build. AX-02.2 still needs a real failed test, a second input, and a shared fix. AX-22.4 still needs the Rust dependency scan. AX-23.3 still needs the speech pack reconciled. AX-30.1 still needs every release claim tied to one candidate SHA. CE-014 still needs the Rust lockfile scan. CE-139 still needs the remote CI result for the pushed head.
 5. Keep PR #2 title `Agent B: notes, account isolation, reminder commands`. Release stays NOT READY.
 
 ---
