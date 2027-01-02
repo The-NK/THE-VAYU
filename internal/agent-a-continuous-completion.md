@@ -1,5 +1,11 @@
 # Agent A continuation
 
+Product head `ee56b749cd4f04bcba91771acd8ac78fa706e242`. Settings and the owner catalog show model availability. Before a provider check, the last validated time is absent. After a real local Check connection, the time on the page matched the engine check time. A later failed check kept the earlier validation time. Session-state passed 214. Security-client passed. The provider regression passed. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. R62.04 moved to `IMPLEMENTED_NOT_VERIFIED`. No row was marked verified.
+
+The previous record remains below.
+
+# Agent A continuation
+
 Product head `5a9ec651362fcb1519ddf2d43b152e8ab86394f9`. Display language now offers Telugu. The desktop catalog has 918 keys, including research, voice, and tray labels. Placeholders match English. Session-state passed 213, including a Telugu left-to-right switch. Security-client passed. At 130% text, the Telugu settings page had no horizontal overflow and no clipped controls. The unchanged A2 scripts on head `47dbf6c` gave stand-in PASS for EXEC-205, EXEC-189, and AX-25.2. Native-speaker readability was not reviewed, so R155.04 and BX-131 stay open. Voice gates failed on this head and on `c6ac6ef` at the same Listening wait after the French speech-language case. That miss is recorded and is not treated as a pass. No row was marked verified.
 
 The previous record remains below.

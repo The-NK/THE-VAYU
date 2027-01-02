@@ -1,5 +1,11 @@
 # Agent A · Native product
 
+Product head `ee56b749cd4f04bcba91771acd8ac78fa706e242` shows model availability and the last successful check time. Session-state passed 214. R62.04 is `IMPLEMENTED_NOT_VERIFIED`. Release stays **NOT READY**.
+
+The previous progress record remains below.
+
+# Agent A · Native product
+
 Product head `5a9ec651362fcb1519ddf2d43b152e8ab86394f9` offers Telugu as a display language with a complete desktop catalog. Session-state passed 213. The unchanged A2 EXEC-205 script passed on this product head. Native-speaker readability was not reviewed. Release stays **NOT READY**.
 
 The previous progress record remains below.
@@ -542,5 +548,7 @@ Product head `570748dd51ec898c303a625731f0975cf9ae90fc` keeps the previous speec
 Product head `872b88a2636f20d6538020bab00ab17c4cdfa689` adds client acceptance checks for theme, large text, voice, privacy, palette, answers, speech storage, settings reset, Arabic copy, and en-XA navigation. Session-state passed 187. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-BVrE5rGU.js` is 247.58 kB. Promoted: AT-009, AT-010, AT-019, AT-026, AT-029, AT-032, AT-088, AT-110, AT-215, AT-216, AT-217, AT-218, AT-219, AT-224, AT-225, AT-304, AT-366, AT-369, AT-370, EXEC-115, EXEC-119, EXEC-190, EXEC-199, EXEC-204, EXEC-208. Left `NOT_RUN`: AT-033, AT-051, AT-365, EXEC-102, EXEC-203, R141.02. Agent A now has 878 `NOT_RUN`, 500 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The keyboard case remained and passed.
 
 Pause for quota recovery saved a speech-pack and acceptance package on top of `57d98d9`. Focused follow-up cases passed 20. The already-started full session-state run finished with 207 passed and 0 failed. Security-client, lint, and the production build were not rerun. No row moved. Agent A remains at 878 `NOT_RUN`, 500 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. AT-033 stays `NOT_RUN` because playback returned `synthesis-failed`. Resume only when explicitly instructed.
+
+Product head `ee56b749cd4f04bcba91771acd8ac78fa706e242` shows model availability and the last successful provider-check time. A live Check connection matched the engine time. Session-state passed 214. Security-client passed. R62.04 moved to `IMPLEMENTED_NOT_VERIFIED`. A1 retains 877 IDs: 352 `NOT_RUN`, 523 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
 
 Product head `77035ac635bce0bde8ae976ab013fc3abde0e0b1` keeps a finished stream inside the conversation that started it, and a mode switch keeps a long draft and an inspected attachment. The first full session-state run on this head missed the loading and privacy cases. Those two cases then passed alone, and the immediate full rerun passed 208. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CKbYjJ2A.js` is 248.75 kB. Promoted: AT-027, AT-051, AT-141, AT-221, AT-231, AT-273, EXEC-099, EXEC-103, EXEC-104, EXEC-105, EXEC-106, EXEC-107, EXEC-116, EXEC-117, EXEC-198, EXEC-201, EXEC-202, EXEC-203, EXEC-206, EXEC-207, EXEC-209, EXEC-210. Left `NOT_RUN`: AT-031, AT-033, EXEC-100, EXEC-102, EXEC-200. Agent A lead rows now have 856 `NOT_RUN`, 522 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. A1 retains 877 IDs. The 503 released A2 rows remain `NOT_RUN`, and no A2 file was present to integrate. No row is marked verified. The A2 handoff hashes are unchanged.
