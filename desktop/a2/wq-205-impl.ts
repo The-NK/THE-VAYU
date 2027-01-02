@@ -1,0 +1,20 @@
+// WQ-205 BROWSER LOCAL NAVIGATION / Stop, cancellation and safe pause. Source lines 53159-53165.
+// Original criterion retained below. Reserved product files are not edited.
+
+export const meta = {
+  id: "WQ-205",
+  title: "BROWSER LOCAL NAVIGATION / Stop, cancellation and safe pause",
+  sourceLines: "53159-53165",
+  criterion: "WQ-205 \u2014 Stop, cancellation and safe pause\n  Setup: Open the workflow (Browser local navigation) with permitted scope and make its stop control observable.\n  Operator / test action: Perform the allowed workflow up to this boundary: Cancel before navigation completes. Then use the relevant cancellation/stop control.\n  Observable check: Inspect which operations actually completed, which were pending, and whether future side effects stopped.\n  Acceptance boundary: No pending unauthorized action executes after stop. If already-completed effects exist, report them accurately; follow existing scoped recovery protocol.\n  Evidence: Record cancellation event, last completed operation, pending stage, recovery choices and measured timing where feasible.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract.",
+  needsBrowser: false,
+};
+
+export async function run() {
+  return {
+    result: "BLOCKED",
+    expected: "BROWSER LOCAL NAVIGATION / Stop, cancellation and safe pause",
+    observed: "Local command Open https://docs.python.org/3/ failed: Use the app’s name, not a file, address or command.. A separate research fetch retrieved that URL, but no browser tab was opened.",
+    prerequisite: "A controlled browser tab that the client can navigate is required.",
+    note: "The research fetch is not the browser navigation workflow.",
+  };
+}

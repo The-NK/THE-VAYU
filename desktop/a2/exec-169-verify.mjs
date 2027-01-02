@@ -1,0 +1,14 @@
+// EXEC-169 verify. Records that the clean CI lock check was not run.
+import { meta, run } from "./exec-169-impl.ts";
+
+const outcome = await run();
+console.log(
+  JSON.stringify({
+    id: meta.id,
+    title: meta.title,
+    sourceLines: meta.sourceLines,
+    sha: "0a38194b309ce4bf25ed56f724b4110e284b2e5d",
+    ...outcome,
+  }),
+);
+process.exit(outcome.result === "PASS" ? 0 : outcome.result === "BLOCKED" ? 2 : 1);
