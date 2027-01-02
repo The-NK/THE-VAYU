@@ -450,3 +450,7 @@ Product head `30bff22a88f8dcbdad0d508597b36a7aad67edc7` lists data sources, inte
 ## Permission disconnect
 
 Tested head `00cba9818dd50b631d3011afe061f7c3bd1f56fa` on product `30bff22a88f8dcbdad0d508597b36a7aad67edc7`. Disconnect from the permission inventory returned the pairing form and removed Calendar. Session-state passed 128. R118.04 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1031 `NOT_RUN`, 347 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Engine denial after revocation was not observed.
+
+## Microphone indicator and offline speech limit
+
+Product head `c3df8db8fc15f2a7a497871f5124a21cccff9a2f` keeps the microphone capture indicator and adds the voice-settings sentence that offline transcription does not mean offline reasoning or offline text-to-speech. Session-state passed 128. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-BE-usoGU.js` is 212.79 kB. R134.02 and R134.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1029 `NOT_RUN`, 349 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. A physical microphone was not observed.

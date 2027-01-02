@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `c3df8db8fc15f2a7a497871f5124a21cccff9a2f`. Voice settings say offline transcription does not mean offline reasoning or offline text-to-speech. The microphone indicator still appears while stand-in capture is active. Session-state passed 128. Security-client passed 45. R134.02 and R134.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1029 `NOT_RUN`, 349 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `30bff22a88f8dcbdad0d508597b36a7aad67edc7`. Tested head `00cba9818dd50b631d3011afe061f7c3bd1f56fa`. Permissions list data sources, integrations, tools, and devices. Review does not change a grant, revoking Calendar sends the permission update, and Disconnect returns the pairing form. Session-state passed 128. R118.01, R118.02, R118.03, R118.04, and R118.08 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1031 `NOT_RUN`, 347 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
