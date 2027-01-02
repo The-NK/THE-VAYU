@@ -187,7 +187,7 @@ export function TaskCard({
           : copy.modeAgent;
 
   return (
-    <article className={`task-card status-${task.status}`}>
+    <article className={`task-card status-${task.status}`} id={`task-${task.task_id}`} tabIndex={-1}>
       <div className="row task-meta">
         <span className={`badge mode-${mode}`}>{modeLabel}</span>
         <small className="mono">{task.task_id}</small>

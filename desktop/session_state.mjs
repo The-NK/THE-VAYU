@@ -2113,6 +2113,11 @@ const cases = {
       "Telemetry opt-out",
       "Notify me about task updates",
       "Keep drafts on error",
+      "Do not disturb",
+      "Mute completion notices",
+      "Mute blocker notices",
+      "Mute decision notices",
+      "Mute failure notices",
       "Accessibility high contrast",
       "Accessibility reduced motion",
     ]);
@@ -5117,6 +5122,98 @@ const cases = {
     await t.page.getByRole("button", { name: "Send", exact: true }).click();
     await t.page.getByText("The other read failed.", { exact: true }).waitFor();
     assert.equal(await notice.getAttribute("data-notice-count"), "2");
+    await t.context.close();
+  },
+
+  async "task notices stay private, quiet, and reopenable"() {
+    const t = await open({ a: [] });
+    await t.page.addInitScript(() => {
+      window.__noticePermissionAsks = 0;
+      if (window.Notification?.requestPermission) {
+        const original = window.Notification.requestPermission.bind(window.Notification);
+        window.Notification.requestPermission = (...args) => {
+          window.__noticePermissionAsks += 1;
+          return original(...args);
+        };
+      }
+    });
+    await t.page.reload();
+    await t.signIn("a");
+    t.state.next = () => task("note-done", "completed", { normalized_input: "save the note", summary: "token sk-secret-note" });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("save the note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const notice = t.page.getByRole("status", { name: "Notify me about task updates" });
+    await notice.getByText("A task update is ready.", { exact: true }).waitFor();
+    assert.equal(await notice.getByText("save the note", { exact: true }).count(), 0);
+    assert.equal(await notice.getByText("token sk-secret-note", { exact: true }).count(), 0);
+    await t.page.getByText("Shown in this app. OS delivery is not verifiable.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Open notified task", exact: true }).click();
+    await t.page.locator("#task-note-done").waitFor();
+    assert.equal(await t.page.evaluate(() => document.activeElement?.id), "task-note-done");
+    t.state.next = () => task("note-done", "completed", { normalized_input: "save the note", summary: "token sk-secret-note" });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("save the note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.locator("#task-note-done").waitFor();
+    assert.equal(await notice.getAttribute("data-notice-count"), "1");
+    await t.page.getByRole("button", { name: "Hide private previews", exact: true }).click();
+    t.state.next = () => task("note-two", "completed", { normalized_input: "save the second note", summary: "Second note saved." });
+    const streamsBefore = t.state.calls.filter((call) => call === "POST /commands/stream").length;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("save the second note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    for (let i = 0; i < 40 && t.state.calls.filter((call) => call === "POST /commands/stream").length === streamsBefore; i++) await t.page.waitForTimeout(50);
+    await t.page.getByRole("button", { name: "Send", exact: true }).waitFor();
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, streamsBefore + 1);
+    assert.equal(await notice.getAttribute("data-notice-count"), "2");
+    assert.equal(await notice.getByText("save the second note", { exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Open notified task", exact: true }).click();
+    await t.page.getByText("The notified task stays hidden while private previews are hidden.", { exact: true }).waitFor();
+    assert.equal(await t.page.locator("#task-note-two").count(), 0);
+    await t.page.getByRole("button", { name: "Show private previews", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByText("Vayu does not request notification permission.", { exact: false }).waitFor();
+    await t.page.getByRole("checkbox", { name: "Do not disturb", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    t.state.next = () => task("note-three", "completed", { normalized_input: "save the third note", summary: "Third note saved." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("save the third note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Third note saved.", { exact: true }).waitFor();
+    assert.equal(await notice.getAttribute("data-notice-count"), "2");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByRole("checkbox", { name: "Do not disturb", exact: true }).click();
+    await t.page.getByRole("checkbox", { name: "Mute completion notices", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    t.state.next = () => task("note-four", "completed", { normalized_input: "save the fourth note", summary: "Fourth note saved." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("save the fourth note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Fourth note saved.", { exact: true }).waitFor();
+    assert.equal(await notice.getAttribute("data-notice-count"), "2");
+    t.state.next = () => task("note-block", "blocked", { normalized_input: "pay the invoice", summary: "Blocked.", block_category: "payment" });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("pay the invoice");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Blocked.", { exact: true }).waitFor();
+    assert.equal(await notice.getAttribute("data-notice-count"), "3");
+    assert.equal(await t.page.evaluate(() => window.__noticePermissionAsks || 0), 0);
+    await t.page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem("vayu.settings.v1") || "{}");
+      raw.privateNotifications = false;
+      raw.muteCompletedNotices = false;
+      localStorage.setItem("vayu.settings.v1", JSON.stringify(raw));
+    });
+    await t.page.reload();
+    await t.signIn("a");
+    await t.page.evaluate(() => {
+      window.pcStatus = { ...window.pcStatus, presentation_mode: true };
+      window.fire("pc-status", window.pcStatus);
+    });
+    t.state.next = () => task("note-share", "completed", { normalized_input: "save the shared note", summary: "Shared note saved." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("save the shared note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const shared = t.page.getByRole("status", { name: "Notify me about task updates" });
+    await shared.getByText("A task update is ready.", { exact: true }).waitFor();
+    assert.equal(await shared.getByText("save the shared note", { exact: true }).count(), 0);
+    assert.equal(await t.page.evaluate(() => window.__noticePermissionAsks || 0), 0);
     await t.context.close();
   },
 

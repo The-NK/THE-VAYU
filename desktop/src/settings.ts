@@ -39,6 +39,11 @@ export interface VayuSettings {
   retainDraftsOnError: boolean;
   privateNotifications: boolean;
   notifyTaskUpdates: boolean;
+  doNotDisturb: boolean;
+  muteCompletedNotices: boolean;
+  muteBlockedNotices: boolean;
+  muteDecisionNotices: boolean;
+  muteFailedNotices: boolean;
   favoriteExamples: string[];
   taskTitles: Record<string, string>;
   pinnedTasks: string[];
@@ -85,6 +90,11 @@ export function defaultSettings(): VayuSettings {
     retainDraftsOnError: true,
     privateNotifications: true,
     notifyTaskUpdates: true,
+    doNotDisturb: false,
+    muteCompletedNotices: false,
+    muteBlockedNotices: false,
+    muteDecisionNotices: false,
+    muteFailedNotices: false,
     favoriteExamples: [],
     taskTitles: {},
     pinnedTasks: [],

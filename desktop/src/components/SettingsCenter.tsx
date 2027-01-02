@@ -1067,6 +1067,40 @@ export function SettingsCenter({
                 onChange={(e) => set("retainDraftsOnError", e.target.checked)}
               />
             </div>
+            <div className="setting-row">
+              <div>
+                <strong>{copy.doNotDisturb}</strong>
+                <div className="vayu-muted">{copy.doNotDisturbHelp}</div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label={copy.doNotDisturb}
+                checked={settings.doNotDisturb === true}
+                onChange={(e) => set("doNotDisturb", e.target.checked)}
+              />
+            </div>
+            {([
+              ["muteCompletedNotices", copy.muteCompletedNotices],
+              ["muteBlockedNotices", copy.muteBlockedNotices],
+              ["muteDecisionNotices", copy.muteDecisionNotices],
+              ["muteFailedNotices", copy.muteFailedNotices],
+            ] as const).map(([key, label]) => (
+              <div className="setting-row" key={key}>
+                <div>
+                  <strong>{label}</strong>
+                  <div className="vayu-muted">{copy.muteNoticeHelp}</div>
+                </div>
+                <input
+                  type="checkbox"
+                  aria-label={label}
+                  checked={settings[key] === true}
+                  onChange={(e) => set(key, e.target.checked)}
+                />
+              </div>
+            ))}
+            <p className="vayu-muted" role="status">
+              {copy.osNoticePermission}: {typeof Notification === "undefined" ? copy.osNoticeUnavailable : Notification.permission}. {copy.osNoticeHelp}
+            </p>
             <div className="row setting-actions">
               <button type="button" onClick={handleExport}>
                 <Download aria-hidden="true" /> {copy.exportPersonalData}

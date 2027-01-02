@@ -163,6 +163,19 @@ export interface Copy {
   taskUpdateBlocked: string;
   taskUpdateDecision: string;
   taskUpdatePrivate: string;
+  taskUpdateDelivery: string;
+  openNotifiedTask: string;
+  notifiedTaskHidden: string;
+  doNotDisturb: string;
+  doNotDisturbHelp: string;
+  muteCompletedNotices: string;
+  muteBlockedNotices: string;
+  muteDecisionNotices: string;
+  muteFailedNotices: string;
+  muteNoticeHelp: string;
+  osNoticePermission: string;
+  osNoticeHelp: string;
+  osNoticeUnavailable: string;
   hideFloatingOrb: string;
   displayLanguageHelp: string;
   localeEnglish: string;
@@ -926,6 +939,19 @@ const en: Copy = {
   taskUpdateBlocked: "Task blocked: {title}",
   taskUpdateDecision: "A decision is required: {title}",
   taskUpdatePrivate: "A task update is ready.",
+  taskUpdateDelivery: "Shown in this app. OS delivery is not verifiable.",
+  openNotifiedTask: "Open notified task",
+  notifiedTaskHidden: "The notified task stays hidden while private previews are hidden.",
+  doNotDisturb: "Do not disturb",
+  doNotDisturbHelp: "Stops in-app task notices until you turn this off.",
+  muteCompletedNotices: "Mute completion notices",
+  muteBlockedNotices: "Mute blocker notices",
+  muteDecisionNotices: "Mute decision notices",
+  muteFailedNotices: "Mute failure notices",
+  muteNoticeHelp: "A muted category stays silent. Other task notices still appear.",
+  osNoticePermission: "OS notification permission",
+  osNoticeHelp: "Vayu does not request notification permission. OS delivery is not verifiable.",
+  osNoticeUnavailable: "unavailable",
   hideFloatingOrb: "Hide floating orb",
   displayLanguageHelp: "Independent of speech language. Pseudo-locales test wrapping & RTL.",
   localeEnglish: "English (en)",
@@ -1699,6 +1725,19 @@ const enXA: Copy = {
   taskUpdateBlocked: "[Tàsk blöckèd: {title}]",
   taskUpdateDecision: "[À dècîsîön îs rèqüîrèd: {title}]",
   taskUpdatePrivate: "[À tàsk üpdàtè îs rèàdý.]",
+  taskUpdateDelivery: "[Shöwn în thîs àpp. OS dèlîvèrý îs nöt vèrîfîàblè.]",
+  openNotifiedTask: "[Öpèn nötîfîèd tàsk]",
+  notifiedTaskHidden: "[Thè nötîfîèd tàsk stàýs hîddèn whîlè prîvàtè prèvîèws àrè hîddèn.]",
+  doNotDisturb: "[Dö nöt dîstürb]",
+  doNotDisturbHelp: "[Stöps în-àpp tàsk nötîcès üntîl ýöü türn thîs öff.]",
+  muteCompletedNotices: "[Mütè cömplètîön nötîcès]",
+  muteBlockedNotices: "[Mütè blöckèr nötîcès]",
+  muteDecisionNotices: "[Mütè dècîsîön nötîcès]",
+  muteFailedNotices: "[Mütè fàîlürè nötîcès]",
+  muteNoticeHelp: "[À mütèd càtègörý stàýs sîlènt. Öthèr tàsk nötîcès stîll àppèàr.]",
+  osNoticePermission: "[OS nötîfîcàtîön pèrmîssîön]",
+  osNoticeHelp: "[Vàýü döès nöt rèqüèst nötîfîcàtîön pèrmîssîön. OS dèlîvèrý îs nöt vèrîfîàblè.]",
+  osNoticeUnavailable: "[ünàvàîlàblè]",
   hideFloatingOrb: "[Hîdè flòàtîng örb]",
   displayLanguageHelp: "[Îndèpèndènt öf spèèch làngüàgè. Psèüdö-löcàlès tèst wràppîng ànd RTL.]",
   localeEnglish: "[Ènglîsh (èn)]",
@@ -2473,6 +2512,19 @@ const arXA: Copy = {
   taskUpdateBlocked: "حُظرت المهمة: {title}",
   taskUpdateDecision: "مطلوب قرار: {title}",
   taskUpdatePrivate: "تحديث مهمة جاهز.",
+  taskUpdateDelivery: "ظهر داخل هذا التطبيق. لا يمكن التحقق من تسليم نظام التشغيل.",
+  openNotifiedTask: "فتح المهمة المُبلَّغ عنها",
+  notifiedTaskHidden: "تبقى المهمة المُبلَّغ عنها مخفية أثناء إخفاء المعاينات الخاصة.",
+  doNotDisturb: "عدم الإزعاج",
+  doNotDisturbHelp: "يوقف إشعارات المهام داخل التطبيق حتى تعيد تشغيلها.",
+  muteCompletedNotices: "كتم إشعارات الاكتمال",
+  muteBlockedNotices: "كتم إشعارات الحظر",
+  muteDecisionNotices: "كتم إشعارات القرار",
+  muteFailedNotices: "كتم إشعارات الفشل",
+  muteNoticeHelp: "تبقى الفئة المكتومة صامتة. تظهر إشعارات المهام الأخرى.",
+  osNoticePermission: "إذن إشعارات نظام التشغيل",
+  osNoticeHelp: "لا يطلب Vayu إذن الإشعارات. لا يمكن التحقق من تسليم نظام التشغيل.",
+  osNoticeUnavailable: "غير متاح",
   hideFloatingOrb: "إخفاء الكرة العائمة",
   displayLanguageHelp: "مستقلة عن لغة الكلام. اللغات التجريبية تختبر الالتفاف والاتجاه.",
   localeEnglish: "الإنجليزية (en)",

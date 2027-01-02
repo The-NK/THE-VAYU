@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Activity,
   ArrowUp,
@@ -179,7 +179,10 @@ export function App() {
   const [approvedParams, setApprovedParams] = useState<Record<string, string>>({});
   const [taskUpdate, setTaskUpdate] = useState("");
   const [taskUpdateCount, setTaskUpdateCount] = useState(0);
+  const [taskUpdateId, setTaskUpdateId] = useState("");
+  const [revealTask, setRevealTask] = useState("");
   const lastTaskNotice = useRef("");
+  const noticeScroll = useRef<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
 
@@ -368,6 +371,19 @@ export function App() {
     return () => mq.removeEventListener?.("change", listener);
   }, []);
 
+  useLayoutEffect(() => {
+    if (noticeScroll.current == null) return;
+    window.scrollTo(0, noticeScroll.current);
+    noticeScroll.current = null;
+  }, [taskUpdate, taskUpdateCount]);
+
+  useEffect(() => {
+    if (!revealTask || hidePrivate || presenting) return;
+    const card = document.getElementById(`task-${revealTask}`);
+    card?.scrollIntoView({ block: "nearest" });
+    card?.focus();
+  }, [revealTask, hidePrivate, presenting, tab]);
+
   useEffect(() => {
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     if (!mq) return;
@@ -512,6 +528,8 @@ export function App() {
     retry.current = { text: "", id: "" };
     setTaskUpdate("");
     setTaskUpdateCount(0);
+    setTaskUpdateId("");
+    setRevealTask("");
     lastTaskNotice.current = "";
   }
 
@@ -936,22 +954,33 @@ export function App() {
         recognized.current = "";
         setReviewingCorrection(false);
         setHistory((old) => answered(old, result.task));
-        if (settings.notifyTaskUpdates !== false) {
+        if (settings.notifyTaskUpdates !== false && settings.doNotDisturb !== true) {
           const noticeKey = `${result.task.task_id}:${result.task.status}`;
-          const repeatFailure = (result.task.status === "failed" || result.task.status === "blocked") && lastTaskNotice.current === noticeKey;
-          if (!repeatFailure) {
-            const title = settings.privateNotifications ? "" : result.task.normalized_input;
+          const muted =
+            (result.task.status === "completed" && settings.muteCompletedNotices === true) ||
+            ((result.task.status === "blocked") && settings.muteBlockedNotices === true) ||
+            (result.task.status === "awaiting_confirmation" && settings.muteDecisionNotices === true) ||
+            (result.task.status === "failed" && settings.muteFailedNotices === true);
+          if (!muted && lastTaskNotice.current !== noticeKey) {
+            const conceal = settings.privateNotifications !== false || hidePrivate || presenting;
+            const title = conceal ? "" : result.task.normalized_input;
             if (result.task.status === "completed") {
+              noticeScroll.current = window.scrollY;
               setTaskUpdate(title ? fillCopy(copy.taskUpdateDone, { title }) : copy.taskUpdatePrivate);
               setTaskUpdateCount((count) => count + 1);
+              setTaskUpdateId(result.task.task_id);
               lastTaskNotice.current = noticeKey;
             } else if (result.task.status === "blocked" || result.task.status === "failed") {
+              noticeScroll.current = window.scrollY;
               setTaskUpdate(title ? fillCopy(copy.taskUpdateBlocked, { title }) : copy.taskUpdatePrivate);
               setTaskUpdateCount((count) => count + 1);
+              setTaskUpdateId(result.task.task_id);
               lastTaskNotice.current = noticeKey;
             } else if (result.task.status === "awaiting_confirmation") {
+              noticeScroll.current = window.scrollY;
               setTaskUpdate(title ? fillCopy(copy.taskUpdateDecision, { title }) : copy.taskUpdatePrivate);
               setTaskUpdateCount((count) => count + 1);
+              setTaskUpdateId(result.task.task_id);
               lastTaskNotice.current = noticeKey;
             }
           }
@@ -1301,7 +1330,32 @@ export function App() {
         </header>
 
         {alert}
-        {taskUpdate && <p role="status" aria-label={copy.notifyTaskUpdates} data-notice-count={taskUpdateCount}>{taskUpdate}</p>}
+        {taskUpdate && (
+          <div>
+            <p role="status" aria-label={copy.notifyTaskUpdates} data-notice-count={taskUpdateCount}>{taskUpdate}</p>
+            <p className="vayu-muted">{copy.taskUpdateDelivery}</p>
+            {taskUpdateId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("command");
+                  setTaskFilter("all");
+                  setDateFilter("all");
+                  setDeviceFilter("all");
+                  search("");
+                  setShowArchived(false);
+                  if (hidePrivate || presenting) {
+                    notice(copy.notifiedTaskHidden);
+                    return;
+                  }
+                  setRevealTask(taskUpdateId);
+                }}
+              >
+                {copy.openNotifiedTask}
+              </button>
+            )}
+          </div>
+        )}
 
         {(voice.phase === "Listening" || voice.micActive) && (
           <p className="vayu-muted" role="status">{copy.micCaptureActive}</p>
