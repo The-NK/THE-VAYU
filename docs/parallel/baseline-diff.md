@@ -173,6 +173,8 @@ The exported list contains path names only.
 - backend/tests/test_wq_claim_exec.py
 - backend/tests/test_wq_multilingual_exec.py
 - backend/tests/test_wq_pdf_brief_exec.py
+- backend/tests/test_wq_memory_routine_exec.py
+- backend/tests/test_wq_reminder_restart_exec.py
 - backend/tests/test_wq_rollback_exec.py
 - backend/tests/test_wq_sheet_exec.py
 - backend/vayu_engine/agent/orchestrator.py
