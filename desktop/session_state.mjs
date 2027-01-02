@@ -7813,6 +7813,619 @@ const cases = {
     assert.equal(traversal, "Speech pack path rejected");
     await t.context.close();
   },
+
+  async "core desktop actions stay keyboard operable"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.keyboard.press("Control+K");
+    await t.page.waitForTimeout(80);
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Command");
+    const plan = t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Plan", exact: true });
+    await plan.focus();
+    await t.page.keyboard.press("Enter");
+    assert.equal(await plan.getAttribute("aria-pressed"), "true");
+    const dictate = t.page.getByRole("button", { name: "Dictate", exact: true });
+    await dictate.focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    const finish = t.page.getByRole("button", { name: "Finish dictation", exact: true });
+    await finish.focus();
+    await t.page.keyboard.press("Enter");
+    await dictate.waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("keyboard send");
+    t.state.next = () => task("keyboard-core", "completed", { normalized_input: "keyboard send", summary: "Keyboard send finished." });
+    const send = t.page.getByRole("button", { name: "Send", exact: true });
+    await send.focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByText("Keyboard send finished.", { exact: true }).waitFor();
+    const hold = gate();
+    t.state.hold["/commands/stream"] = hold.wait;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("keyboard cancel");
+    await t.page.getByRole("button", { name: "Send", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    const cancel = t.page.getByRole("button", { name: "Cancel", exact: true });
+    await cancel.waitFor();
+    await cancel.focus();
+    await t.page.keyboard.press("Enter");
+    hold.open();
+    await t.page.getByRole("button", { name: "Send", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "keyboard cancel");
+    const nav = t.page.getByRole("navigation", { name: "Primary navigation" });
+    for (const name of ["Inspector", "Activity", "Memory", "Permissions", "Settings", "Assistant"]) {
+      const button = nav.getByRole("button", { name, exact: true });
+      for (let i = 0; i < 100 && await button.isDisabled(); i++) await t.page.waitForTimeout(50);
+      await button.focus();
+      await t.page.keyboard.press("Enter");
+      for (let i = 0; i < 100 && await button.getAttribute("aria-current") !== "page"; i++) await t.page.waitForTimeout(50);
+      assert.equal(await button.getAttribute("aria-current"), "page", name);
+    }
+    const refresh = t.page.getByRole("button", { name: "Refresh", exact: true });
+    for (let i = 0; i < 100 && await refresh.isDisabled(); i++) await t.page.waitForTimeout(50);
+    await refresh.focus();
+    await t.page.keyboard.press("Enter");
+    for (let i = 0; i < 100 && await refresh.isDisabled(); i++) await t.page.waitForTimeout(50);
+    const themeBefore = await t.page.locator(".shell").getAttribute("data-dark");
+    await t.page.getByRole("button", { name: "Switch theme", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    assert.notEqual(await t.page.locator(".shell").getAttribute("data-dark"), themeBefore);
+    await nav.getByRole("button", { name: "Settings", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    const voice = t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true });
+    await voice.focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("heading", { name: "Voice", exact: true }).waitFor();
+    const mute = t.page.getByLabel("Mute voice", { exact: true });
+    const muted = await mute.isChecked();
+    await mute.focus();
+    await t.page.keyboard.press("Space");
+    assert.equal(await mute.isChecked(), !muted);
+    await t.page.getByRole("button", { name: "Back to settings", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("heading", { name: "General", exact: true }).waitFor();
+    await t.page.keyboard.press("Control+Shift+P");
+    const dialog = t.page.getByRole("dialog", { name: "Command palette" });
+    await dialog.waitFor();
+    await t.page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await nav.getByRole("button", { name: "Assistant", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    const modes = t.page.getByRole("group", { name: "Agent mode" });
+    for (const name of ["Ask", "Agent", "Research", "Plan"]) {
+      const button = modes.getByRole("button", { name, exact: true });
+      await button.focus();
+      await t.page.keyboard.press("Enter");
+      for (let i = 0; i < 100 && await button.getAttribute("aria-pressed") !== "true"; i++) await t.page.waitForTimeout(50);
+      assert.equal(await button.getAttribute("aria-pressed"), "true", name);
+    }
+    const command = t.page.getByRole("textbox", { name: "Command", exact: true });
+    await command.focus();
+    await command.fill("line one");
+    await t.page.keyboard.press("Shift+Enter");
+    await t.page.keyboard.type("line two");
+    assert.equal(await command.inputValue(), "line one\nline two");
+    await command.fill("");
+    const note = t.page.getByRole("button", { name: "Take a note", exact: true });
+    if (await note.isEnabled()) {
+      await note.focus();
+      await t.page.keyboard.press("Enter");
+      assert.equal(await command.inputValue(), "Write note ");
+      await command.fill("");
+    }
+    const attach = t.page.getByLabel("Attach file", { exact: true });
+    await attach.focus();
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Attach file");
+    const invokedBefore = await t.page.evaluate(() => window.invoked.length);
+    await t.page.keyboard.press("Control+Shift+V");
+    await t.page.waitForFunction((before) => window.invoked.length > before, invokedBefore);
+    await nav.getByRole("button", { name: "Settings", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    const search = t.page.getByLabel("Search settings", { exact: true });
+    await search.focus();
+    await t.page.keyboard.type("theme");
+    assert.equal(await search.inputValue(), "theme");
+    const assistant = nav.getByRole("button", { name: "Assistant", exact: true });
+    for (let i = 0; i < 100 && await assistant.isDisabled(); i++) await t.page.waitForTimeout(50);
+    await assistant.focus();
+    await t.page.keyboard.press("Enter");
+    for (let i = 0; i < 100 && await assistant.getAttribute("aria-current") !== "page"; i++) await t.page.waitForTimeout(50);
+    await command.waitFor();
+    const history = t.page.getByLabel("Search history", { exact: true });
+    await history.focus();
+    await t.page.keyboard.type("keyboard");
+    assert.equal(await history.inputValue(), "keyboard");
+    await t.page.getByRole("button", { name: "New topic", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByText("Started a fresh topic context.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "acceptance system theme follows the OS without losing the draft"() {
+    const t = await open({ a: [task("kept-theme", "completed", { normalized_input: "kept theme", summary: "Theme task stayed." })] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Theme mode", { exact: true }).selectOption("system");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("draft stays with theme");
+    await t.page.emulateMedia({ colorScheme: "dark" });
+    await t.page.waitForFunction(() => document.querySelector(".shell")?.getAttribute("data-dark") === "true");
+    await t.page.emulateMedia({ colorScheme: "light" });
+    await t.page.waitForFunction(() => document.querySelector(".shell")?.getAttribute("data-dark") === "false");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "draft stays with theme");
+    await t.page.getByText("Theme task stayed.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "acceptance largest text keeps composer confirmation and settings usable"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("130");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Send", exact: true }).waitFor();
+    t.state.next = () => task("large-confirm", "awaiting_confirmation", {
+      mode: "agent",
+      normalized_input: "open notes",
+      summary: "Open Notes needs a look.",
+      approval_id: "apr_large-confirm",
+      approval_digest: "d",
+      approval_expires_at: new Date(Date.now() + 5 * 60000).toISOString(),
+      steps: [{
+        step_id: "s1",
+        status: "pending",
+        proposal: { action_type: "open_app", summary: "Open Notes", target_app: "Notes" },
+        decision: { verdict: "require_confirmation", risk_level: "medium", reason: "Needs a look.", rule_id: "r1" },
+      }],
+    });
+    await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Agent", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+    const overflow = async () => t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(await overflow() <= 1, `composer overflow ${await overflow()}`);
+    for (const name of ["Dictate", "Approve plan"]) {
+      const box = await t.page.getByRole("button", { name, exact: true }).boundingBox();
+      assert.ok(box && box.width >= 24 && box.height >= 24, name);
+    }
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByLabel("Search settings", { exact: true }).waitFor();
+    assert.ok(await overflow() <= 1, `settings overflow ${await overflow()}`);
+    await t.context.close();
+  },
+
+  async "acceptance microphone denial explains and leaves typing available"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.evaluate(() => {
+      window.__micCalls = 0;
+      navigator.mediaDevices.getUserMedia = async () => {
+        window.__micCalls += 1;
+        throw new DOMException("denied", "NotAllowedError");
+      };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("alert").filter({ hasText: "Microphone access denied. Check browser permissions." }).waitFor();
+    assert.equal(await t.page.getByRole("heading", { name: "Listening" }).count(), 0);
+    assert.equal(await t.page.evaluate(() => window.__micCalls), 1);
+    assert.equal(t.state.calls.filter((call) => call.includes("/voice/transcribe")).length, 0);
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("type after denial");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "type after denial");
+    await t.context.close();
+  },
+
+  async "acceptance partial recognition replaces text and keeps word order"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({ results: [Object.assign([{ transcript: "list cal" }], { isFinal: false })] });
+    });
+    await t.page.getByText("Partial recognition. Review the recognized text before sending.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "list cal");
+    await t.page.evaluate(() => {
+      window.__rec.onresult({ results: [Object.assign([{ transcript: "list calendar" }], { isFinal: false })] });
+    });
+    await t.page.waitForFunction(() => document.querySelector('[aria-label="Command"]')?.value === "list calendar");
+    assert.equal(await t.page.getByText("list cal list calendar", { exact: true }).count(), 0);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({ results: [Object.assign([{ transcript: "list calendar notes", confidence: 0.8 }], { isFinal: true })] });
+    });
+    await t.page.getByText("Final recognition. Review the recognized text before sending. Recognizer confidence 0.80.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "list calendar notes");
+    await t.context.close();
+  },
+
+  async "acceptance edited recognition sends only the corrected text"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({ results: [Object.assign([{ transcript: "call Rohan", confidence: 0.5 }], { isFinal: true })] });
+    });
+    const finish = t.page.getByRole("button", { name: "Finish dictation", exact: true });
+    if (await finish.isVisible()) await finish.click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("call Rowan");
+    t.state.next = () => task("edited-name", "completed", { normalized_input: "call Rowan", summary: "Called Rowan." });
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Called Rowan.", { exact: true }).waitFor();
+    assert.equal(t.state.streams.at(-1).text, "call Rowan");
+    assert.equal(JSON.stringify(t.state.streams.at(-1)).includes("Rohan"), false);
+    await t.context.close();
+  },
+
+  async "acceptance speech failure keeps the answer text"() {
+    const t = await open({ a: [task("spoken-fail", "completed", { normalized_input: "read this", summary: "Answer stays readable." })] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.waitForFunction(() => speechSynthesis.getVoices().some((voice) => voice.localService && voice.lang.toLowerCase().startsWith("en")));
+    await t.page.evaluate(() => {
+      window.speechSynthesis.speak = (utterance) => {
+        window.setTimeout(() => utterance.onerror?.({ error: "synthesis-failed" }), 0);
+      };
+    });
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await t.page.getByRole("alert").filter({ hasText: "Playback interrupted. Text remains available." }).waitFor();
+    await t.page.locator("article.task-card .answer-body").getByText("Answer stays readable.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "acceptance playback rate changes and the saved rate persists"() {
+    const t = await open({ a: [task("rate-task", "completed", { normalized_input: "read this", summary: "Rate sentence." })] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.waitForFunction(() => speechSynthesis.getVoices().some((voice) => voice.localService && voice.lang.toLowerCase().startsWith("en")));
+    await t.page.evaluate(() => {
+      window.__spoken = [];
+      window.speechSynthesis.speak = (utterance) => {
+        window.__spoken.push(utterance.rate);
+      };
+    });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("Playback speed", { exact: true }).fill("0.75");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await t.page.waitForFunction(() => window.__spoken.at(-1) === 0.75);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("Playback speed", { exact: true }).fill("1.25");
+    await t.page.reload();
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Playback speed", { exact: true }).inputValue(), "1.25");
+    await t.context.close();
+  },
+
+  async "acceptance failed read-only task shows the reason and retries once"() {
+    const t = await open({
+      a: [task("ask-fail-reason", "failed", { mode: "ask", normalized_input: "what time is it", summary: "The engine returned a typed failure." })],
+    });
+    await t.signIn("a");
+    await t.page.getByText("The engine returned a typed failure.", { exact: true }).waitFor();
+    await t.page.getByText("failed", { exact: true }).waitFor();
+    t.state.next = () => task("ask-fail-retry", "completed", { mode: "ask", normalized_input: "what time is it", summary: "Retry finished once." });
+    await t.page.getByRole("button", { name: "Retry", exact: true }).click();
+    await t.page.getByText("Retry finished once.", { exact: true }).waitFor();
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 1);
+    await t.context.close();
+  },
+
+  async "acceptance offline reminder does not claim it was scheduled"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Agent", exact: true }).click();
+    await t.context.setOffline(true);
+    await t.page.getByText("Offline", { exact: true }).waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("remind me in 10 minutes to stretch");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("alert").filter({ hasText: "Engine unreachable. Check the connection and refresh history." }).waitFor();
+    assert.equal(await t.page.getByText("Saved by the engine. This window does not keep a cloud timer if the engine stops.", { exact: true }).count(), 0);
+    assert.equal(t.state.calls.filter((call) => call === "POST /reminders").length, 0);
+    await t.context.close();
+  },
+
+  async "acceptance owner secret stays out of client storage"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const secret = "sk-acceptance-secret-7788";
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Owner AI Vault", exact: true }).click();
+    await t.page.getByLabel("Credential label", { exact: true }).fill("Acceptance key");
+    await t.page.getByLabel("API secret value", { exact: true }).fill(secret);
+    await t.page.getByRole("button", { name: "Save credential", exact: true }).click();
+    await t.page.getByText("Acceptance key", { exact: false }).waitFor();
+    const stored = await t.page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
+    assert.equal(stored.includes(secret), false);
+    assert.equal((await t.page.locator("body").innerText()).includes(secret), false);
+    await t.context.close();
+  },
+
+  async "acceptance fresh home explains optional prerequisites"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [];
+    t.state.capabilities = { modes: [], tools: [], speech_languages: [] };
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("region", { name: "Assistant home" }).getByText("No recent tasks.", { exact: true }).waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await t.page.getByText("Take a note is unavailable.", { exact: false }).waitFor();
+    await t.page.getByText("No tools are listed.", { exact: false }).waitFor();
+    t.state.next = () => task("home-ask", "completed", { mode: "ask", normalized_input: "what time is it", summary: "Home text workflow finished." });
+    await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Ask", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("what time is it");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Home text workflow finished.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "acceptance pinned task stays first after another task updates"() {
+    const t = await open({
+      a: [
+        task("pin-done", "completed", { normalized_input: "pinned note", summary: "Pinned summary" }),
+        task("pin-run", "executing", { normalized_input: "running note", summary: "Still running" }),
+      ],
+    });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.locator("article.task-card").filter({ hasText: "pinned note" }).getByRole("button", { name: "Pin task", exact: true }).click();
+    await t.page.locator("article.task-card").filter({ hasText: "pinned note" }).getByRole("button", { name: "Unpin task", exact: true }).waitFor();
+    t.state.tasks.a = [
+      task("pin-done", "completed", { normalized_input: "pinned note", summary: "Pinned summary" }),
+      task("pin-run", "completed", { normalized_input: "running note", summary: "Running note finished." }),
+    ];
+    await t.page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByText("Running note finished.", { exact: true }).waitFor();
+    const order = await t.page.locator("article.task-card h3").allInnerTexts();
+    assert.equal(order[0], "pinned note");
+    assert.equal(await t.page.locator("article.task-card").filter({ hasText: "running note" }).getByText("Running job", { exact: true }).count(), 0);
+    const stored = await t.page.evaluate(() => localStorage.getItem("vayu.settings.v1") || "");
+    assert.match(stored, /pin-done/);
+    await t.context.close();
+  },
+
+  async "acceptance private home hides sensitive history and keeps it"() {
+    const t = await open({
+      a: [task("private-home", "completed", { normalized_input: "private home note", summary: "Private home summary" })],
+    });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("region", { name: "Assistant home" }).getByText("private home note", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Hide private previews", exact: true }).click();
+    assert.equal(await t.page.getByRole("region", { name: "Assistant home" }).getByText("private home note", { exact: true }).count(), 0);
+    assert.equal(await t.page.getByText("Private home summary", { exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Show private previews", exact: true }).click();
+    await t.page.getByRole("region", { name: "Assistant home" }).getByText("private home note", { exact: true }).waitFor();
+    await t.page.getByText("Private home summary", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "acceptance palette shows the disconnected PC action as unavailable"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    const dialog = t.page.getByRole("dialog", { name: "Command palette" });
+    await dialog.getByRole("searchbox").fill("Open an app");
+    const option = dialog.getByRole("option", { name: /Open an app on your PC/ });
+    await option.waitFor();
+    assert.equal(await option.isDisabled(), true);
+    await t.page.getByText("PC control isn’t available.", { exact: false }).waitFor();
+    await t.page.keyboard.press("Enter");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "");
+    assert.equal(await t.page.evaluate(() => (window.invoked || []).includes("pc_run")), false);
+    await t.page.keyboard.press("Escape");
+    await t.context.close();
+  },
+
+  async "acceptance palette escape keeps the highlighted command unexecuted"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const before = await t.page.getByLabel("Composer mode", { exact: true }).innerText();
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    const dialog = t.page.getByRole("dialog", { name: "Command palette" });
+    await dialog.getByRole("searchbox").fill("Switch to Ask");
+    await dialog.getByRole("option", { name: /Switch to Ask mode/ }).waitFor();
+    await t.page.keyboard.press("ArrowDown");
+    await t.page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), before);
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Open command palette");
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    await dialog.getByRole("searchbox").fill("Go to Settings");
+    await t.page.waitForFunction(() => [...document.querySelectorAll('[role="option"]')].some((node) => (node.textContent || "").includes("Go to Settings")));
+    await t.page.keyboard.press("Enter");
+    await dialog.waitFor({ state: "hidden" });
+    await t.page.getByRole("heading", { name: "General", exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "acceptance long answer stays readable at standard and narrow widths"() {
+    const summary = [
+      "# Long notes",
+      "",
+      "See https://docs.python.org/3/",
+      "",
+      "| Name | Value |",
+      "| --- | --- |",
+      "| alpha | 1 |",
+      "",
+      "```",
+      "  if (ready) {",
+      "    return a < b && c;",
+      "  }",
+      "```",
+    ].join("\n");
+    const t = await open({ a: [task("long-answer", "completed", { normalized_input: "long answer", summary, mode: "ask" })] });
+    await t.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const card = t.page.locator("article.task-card").filter({ hasText: "long answer" });
+    for (const width of [1280, 390]) {
+      await t.page.setViewportSize({ width, height: 800 });
+      await card.getByRole("heading", { name: "Long notes", exact: true }).waitFor();
+      await card.getByRole("table", { name: "Answer table", exact: true }).getByText("alpha", { exact: true }).waitFor();
+      await card.getByRole("link", { name: "https://docs.python.org/3/", exact: true }).waitFor();
+      const overflow = await t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(overflow <= 1, `${width} overflow ${overflow}`);
+    }
+    await card.getByRole("button", { name: "Copy code", exact: true }).click();
+    const copiedCode = await t.page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(copiedCode.replace(/\r\n/g, "\n"), "  if (ready) {\n    return a < b && c;\n  }");
+    assert.equal(copiedCode.includes("Copy code"), false);
+    await t.context.close();
+  },
+
+  async "acceptance cleared speech storage offers the pack download again"() {
+    const zip = await readFile("C:/tmp/vayu-speech/model.zip");
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.route("https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", (route) =>
+      route.fulfill({ status: 200, headers: { "content-type": "application/zip" }, body: zip }),
+    );
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByRole("button", { name: "Download English speech pack", exact: true }).click();
+    await t.page.getByText("Verified English speech pack is ready.", { exact: true }).waitFor({ timeout: 60000 });
+    await t.page.evaluate(async () => {
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase("vayu-speech");
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => resolve();
+      });
+    });
+    await t.page.reload();
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("No verified English speech pack is installed.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Download English speech pack", exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "acceptance previous settings keep theme and default mode"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.evaluate(() => {
+      localStorage.setItem("vayu.settings.v1", JSON.stringify({ theme: "dark", defaultMode: "plan", textScale: 130, legacyFlag: true }));
+    });
+    await t.page.reload();
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Default mode", { exact: true }).inputValue(), "plan");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Theme mode", { exact: true }).inputValue(), "dark");
+    assert.equal(await t.page.getByLabel("Text scale", { exact: true }).inputValue(), "130");
+    await t.context.close();
+  },
+
+  async "acceptance voice reset leaves theme and notifications unchanged"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Theme mode", { exact: true }).selectOption("dark");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByLabel("Notify me about task updates", { exact: true }).uncheck();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByLabel("Playback speed", { exact: true }).fill("1.25");
+    await t.page.getByRole("button", { name: "Reset voice settings", exact: true }).click();
+    await t.page.getByText("Voice preferences reset.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("Playback speed", { exact: true }).inputValue(), "1");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Theme mode", { exact: true }).inputValue(), "dark");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Privacy", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Notify me about task updates", { exact: true }).isChecked(), false);
+    await t.context.close();
+  },
+
+  async "acceptance Arabic answer keeps the literal URL when copied"() {
+    const t = await open({
+      a: [task("rtl-url", "completed", { normalized_input: "show url", summary: "المصدر https://docs.python.org/3/ والرقم 42", mode: "ask" })],
+    });
+    await t.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByLabel("Display language", { exact: true }).selectOption("ar-XA");
+    await t.page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "المساعد", exact: true }).click();
+    const card = t.page.locator("article.task-card").filter({ hasText: "show url" });
+    await card.getByRole("link", { name: "https://docs.python.org/3/", exact: true }).waitFor();
+    assert.equal(await t.page.evaluate(() => document.documentElement.dir), "rtl");
+    await card.getByRole("button", { name: "نسخ الملخص", exact: true }).click();
+    const copied = await t.page.evaluate(() => navigator.clipboard.readText());
+    assert.match(copied, /https:\/\/docs\.python\.org\/3\//);
+    assert.match(copied, /42/);
+    await t.context.close();
+  },
+
+  async "acceptance pseudo locale keeps core actions usable"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByLabel("Display language", { exact: true }).selectOption("en-XA");
+    const nav = t.page.getByRole("navigation", { name: "[Prîmàrý nàvîgàtîön]" });
+    await nav.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "[Cömmànd]", exact: true }).fill("pseudo locale command");
+    await t.page.getByRole("button", { name: "[Sènd còmmànd]", exact: true }).waitFor();
+    await nav.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+    await t.page.getByRole("button", { name: "[Bàck tö Àssîstànt]", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "[Cömmànd]", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "[Cömmànd]", exact: true }).inputValue(), "pseudo locale command");
+    const overflow = await t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(overflow <= 1, `pseudo overflow ${overflow}`);
+    await t.context.close();
+  },
 };
 
 let failed = 0;
