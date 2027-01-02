@@ -46,6 +46,7 @@ The exported list contains path names only.
 - backend/tests/test_ce_pressure_exec.py
 - backend/tests/test_ce_provenance_exec.py
 - backend/tests/test_ce_provider_export_exec.py
+- backend/tests/test_ce_reconcile_exec.py
 - backend/tests/test_ce_recovery_scan_exec.py
 - backend/tests/test_ce_registry_workflow_exec.py
 - backend/tests/test_ce_research_files_exec.py
@@ -217,9 +218,11 @@ The exported list contains path names only.
 - docs/adr.md
 - docs/deployment.md
 - docs/parallel/backend-ops.md
+- docs/parallel/blocked-items.md
 - docs/parallel/baseline-diff.md
 - docs/parallel/baseline-review.md
 - docs/parallel/dependency-audit.md
+- docs/parallel/dependency-order.md
 - docs/parallel/evidence-provenance.json
 - docs/parallel/evidence/exec-277-pip-audit.json
 - docs/parallel/final-review.md
@@ -239,6 +242,8 @@ The exported list contains path names only.
 - docs/parallel/staging-design-review.md
 - docs/parallel/supreme-baseline-review.md
 - docs/parallel/telemetry.md
+- docs/parallel/test-inventory.md
+- docs/parallel/verified-evidence-map.md
 - scripts/evidence_provenance.py
 - scripts/ledger_counts.py
 - scripts/license_inventory.py
