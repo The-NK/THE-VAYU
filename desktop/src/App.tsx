@@ -1713,6 +1713,12 @@ export function App() {
               {voice.captureFormat && (voice.phase === "Listening" || voice.micActive) && (
                 <p className="vayu-muted" role="status">{copy.captureFormat}: {voice.captureFormat}</p>
               )}
+              {voice.recognitionFormat && (voice.phase === "Listening" || voice.micActive) && (
+                <p className="vayu-muted" role="status">{voice.recognitionFormat}</p>
+              )}
+              {voice.frameClock && (voice.phase === "Listening" || voice.micActive) && (
+                <p className="vayu-muted" role="status">{voice.frameClock}</p>
+              )}
               {(voice.phase === "Listening" || voice.micActive) && (
                 <div
                   className="meter-bar"

@@ -1,4 +1,5 @@
 import { Model } from "vosk-browser";
+import { FrameRing, readCaptureFrame } from "./captureFrames";
 
 let idle: Model | undefined;
 let expiry = 0;
@@ -59,9 +60,13 @@ export async function prepare(cancel: AbortSignal, quick: boolean) {
     source: MediaStreamAudioSourceNode,
     result: (text: string, final: boolean) => void,
     fail: () => void,
+    note?: () => void,
   ) {
     await audio.audioWorklet.addModule("/capture.js");
     if (cancel.aborted) throw new Error("Cancelled");
+    const ring = new FrameRing();
+    let lastAt: number | null = null;
+    let seen = 0;
     const phrases = [
       "list events",
       "show my calendar",
@@ -74,6 +79,9 @@ export async function prepare(cancel: AbortSignal, quick: boolean) {
     cancel.addEventListener("abort", () => recognizer.remove(), { once: true });
     const node = new AudioWorkletNode(audio, "vayu-capture", {
       numberOfOutputs: 0,
+      channelCount: 1,
+      channelCountMode: "explicit",
+      channelInterpretation: "speakers",
     });
     recognizer.on("partialresult", (m) => {
       if (
@@ -92,11 +100,19 @@ export async function prepare(cancel: AbortSignal, quick: boolean) {
     recognizer.on("error", fail);
     node.port.onmessage = (e) => {
       if (cancel.aborted) return;
-      if (e.data?.bad) {
+      const frame = readCaptureFrame(e.data, lastAt);
+      if ("error" in frame) {
         fail();
         return;
       }
-      recognizer.acceptWaveformFloat(e.data, audio.sampleRate);
+      lastAt = frame.at;
+      if (!ring.push(frame.samples)) {
+        fail();
+        return;
+      }
+      seen += 1;
+      if (seen === 2) note?.();
+      recognizer.acceptWaveformFloat(frame.samples, audio.sampleRate);
     };
     source.connect(node);
     return () => {

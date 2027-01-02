@@ -163,6 +163,8 @@ function fakeEngine(state) {
     }
     else if (path.startsWith("/voice/transcribe")) {
       state.sent.push(["transcribe", request.url(), request.headers()["content-type"] || ""]);
+      const wav = request.postDataBuffer();
+      if (wav) state.transcribeWav = wav;
       body = { text: state.transcribeText || "engine transcript", ...(state.transcribeLanguage ? { language: state.transcribeLanguage } : {}) };
     }
     else if (path === "/attachments/inspect") {
@@ -7284,6 +7286,105 @@ const cases = {
     assert.match(packAsk, /pack is about 12 bytes/);
     packHold.open();
     await t.context.close();
+  },
+
+  async "engine capture stops when the audio buffer is full"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    t.state.capabilities = { modes: [], tools: [], speech_languages: ["en"] };
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      gain.gain.value = 0.2;
+      osc.connect(gain).connect(dest);
+      osc.start();
+      navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByText("Microphone frames use a bounded buffer. Timestamps are increasing.", { exact: true }).waitFor();
+    await t.page.getByText("Speech failed: Audio buffer full.", { exact: true }).waitFor({ timeout: 45000 });
+    assert.equal(t.state.calls.some((call) => call.includes("/voice/transcribe")), false);
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("typed after buffer limit");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "typed after buffer limit");
+    await t.context.close();
+  },
+
+  async "engine capture resamples frames and rejects a malformed sample"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    t.state.capabilities = { modes: [], tools: [], speech_languages: ["en"] };
+    t.state.transcribeText = "resampled words";
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      gain.gain.value = 0.2;
+      osc.connect(gain).connect(dest);
+      osc.start();
+      navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    const track = await t.page.getByText("Capture format:", { exact: false }).innerText();
+    assert.match(track, /44100 Hz|48000 Hz|sample rate not reported/);
+    await t.page.getByText("Recognition input: 16000 Hz, 1 channel", { exact: true }).waitFor();
+    await t.page.getByText("Microphone frames use a bounded buffer. Timestamps are increasing.", { exact: true }).waitFor();
+    const slow = gate();
+    t.state.hold["POST /voice/transcribe"] = slow.wait;
+    await t.page.getByRole("button", { name: "Finish dictation", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Understanding", exact: true }).waitFor();
+    assert.equal(t.state.calls.filter((call) => call.includes("/voice/transcribe")).length, 1);
+    await t.page.getByRole("button", { name: "Switch theme", exact: true }).click();
+    slow.open();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await t.page.waitForFunction(() => document.querySelector("textarea")?.value === "resampled words");
+    const wav = t.state.transcribeWav;
+    assert.ok(wav && wav.length > 44);
+    assert.equal(wav.subarray(0, 4).toString(), "RIFF");
+    assert.equal(wav.readUInt16LE(22), 1);
+    assert.equal(wav.readUInt32LE(24), 16000);
+    assert.ok(wav.length <= 44 + 240 * 2048 * 2);
+    assert.match(track, /2 channel|1 channel/);
+    await t.context.close();
+
+    const bad = await open({ a: [] });
+    bad.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    bad.state.capabilities = { modes: [], tools: [], speech_languages: ["en"] };
+    await bad.signIn("a");
+    const badSkip = bad.page.getByRole("button", { name: "Skip onboarding" });
+    if (await badSkip.isVisible()) await badSkip.click();
+    await bad.page.evaluate(async () => {
+      const audio = new AudioContext();
+      const code = "class NanOut extends AudioWorkletProcessor { process(_inputs, outputs) { const out = outputs[0] && outputs[0][0]; if (out) out.fill(NaN); return true; } } registerProcessor('nan-out', NanOut);";
+      const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      await audio.audioWorklet.addModule(url);
+      const dest = audio.createMediaStreamDestination();
+      const node = new AudioWorkletNode(audio, "nan-out", { channelCount: 1 });
+      node.connect(dest);
+      navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
+    });
+    await bad.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await bad.page.getByText("Speech failed: Malformed audio sample.", { exact: true }).waitFor({ timeout: 8000 });
+    assert.equal(bad.state.calls.some((call) => call.includes("/voice/transcribe")), false);
+    await bad.page.getByRole("textbox", { name: "Command", exact: true }).fill("typed after malformed sample");
+    assert.equal(await bad.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "typed after malformed sample");
+    await bad.context.close();
   },
 };
 

@@ -124,6 +124,8 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     sessionLimit:
       "This engine already has the maximum number of signed-in sessions. Disconnect another session, then pair again.",
     timingSuffix: " ms from last detected sound to final text",
+    frameClock: "Microphone frames use a bounded buffer. Timestamps are increasing.",
+    recognitionInput: "Recognition input",
   },
   "en-XA": {
     audioMuted: "[Àüdîö öütpüt îs mütèd.]",
@@ -167,6 +169,8 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     sessionLimit:
       "[Thîs èngînè àlrèàdý hàs thè màxîmüm nümbèr öf sîgnèd-în sèssîöns. Dîscönnèct ànöthèr sèssîön, thèn pàîr àgàîn.]",
     timingSuffix: " [ms fröm làst dètèctèd söünd tö fînàl tèxt]",
+    frameClock: "[Mîcröphönè fràmès üsè à böündèd büffèr. Tîmèstàmps àrè încrèàsîng.]",
+    recognitionInput: "[Rècögnîtîön înpüt]",
   },
   // Layout-test catalog text, not a verified translation.
   "ar-XA": {
@@ -205,6 +209,8 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     originDenied: "نافذة Vayu هذه ليست أصل محرك مسموحاً.",
     sessionLimit: "هذا المحرك لديه بالفعل الحد الأقصى من الجلسات المسجّلة. افصل جلسة أخرى ثم اربط مرة أخرى.",
     timingSuffix: " مللي ثانية من آخر صوت مكتشف إلى النص النهائي",
+    frameClock: "إطارات الميكروفون تستخدم مخزناً محدوداً. الطوابع الزمنية تتزايد.",
+    recognitionInput: "دخل التعرف",
   },
 };
 
@@ -400,6 +406,8 @@ export function useVoice(
   const [engineLanguage, setEngineLanguage] = useState("");
   const [clipping, setClipping] = useState(false);
   const [captureFormat, setCaptureFormat] = useState("");
+  const [recognitionFormat, setRecognitionFormat] = useState("");
+  const [frameClock, setFrameClock] = useState("");
   const recognitionSessionRef = useRef(0);
   const ttsGen = useRef(0);
   const listenSeq = useRef(0);
@@ -697,6 +705,8 @@ export function useVoice(
     setRecognitionLocale(recognitionLang(lang));
     setEngineLanguage("");
     setClipping(false);
+    setFrameClock("");
+    setRecognitionFormat("");
     time("");
     setPartialMs(null);
     setFinalMs(null);
@@ -750,7 +760,9 @@ export function useVoice(
         capture = localReady
           ? await (await import("./local")).prepare(cancel.signal, quick)
           : !useFallback && offered?.includes(language)
-            ? captureForEngine(language, cancel.signal)
+            ? captureForEngine(language, cancel.signal, () => {
+                if (live()) setFrameClock(voiceText("frameClock"));
+              })
             : null;
       } catch (error) {
         if (!live()) return;
@@ -810,11 +822,12 @@ export function useVoice(
           localReady || !capture
             ? finish(voiceText("recordLimit"))
             : end.current(),
-        28000,
+        capture && !localReady ? 40000 : 28000,
       );
       audio = new AudioContext(capture ? { sampleRate: 16000 } : {});
       await audio.resume();
       if (!active || !live()) return;
+      if (capture) setRecognitionFormat(`${voiceText("recognitionInput")}: ${audio.sampleRate} Hz, 1 channel`);
       const analyser = audio.createAnalyser();
       analyser.fftSize = 1024;
       const source = audio.createMediaStreamSource(stream);
@@ -848,6 +861,9 @@ export function useVoice(
           {
             offerFallback();
             finish(reason ? speechFailed(reason) : voiceText("localFailed"));
+          },
+          () => {
+            if (live()) setFrameClock(voiceText("frameClock"));
           },
         );
       } else if (Provider) {
@@ -964,6 +980,8 @@ export function useVoice(
     engineLanguage,
     clipping,
     captureFormat,
+    recognitionFormat,
+    frameClock,
     pause: () => {
       if (phase === "Listening" || phase === "Testing mic" || micActive) {
         capturePaused.current = true;
