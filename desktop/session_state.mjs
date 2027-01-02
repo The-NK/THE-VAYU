@@ -6521,6 +6521,63 @@ const cases = {
     assert.equal(await t.page.getByRole("button", { name: "Cancel", exact: true }).count(), 0);
     await t.context.close();
   },
+
+  async "control states keyboard and locale numbers stay distinct"() {
+    const t = await open({
+      a: [task("num-1", "completed", {
+        normalized_input: "show elapsed",
+        summary: "Elapsed sample.",
+        created_at: "2026-12-30T10:00:00Z",
+        elapsed_ms: 42.5,
+      })],
+    });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const send = t.page.getByRole("button", { name: "Send", exact: true });
+    await send.waitFor();
+    assert.equal(await send.isDisabled(), true, "empty command should disable Send");
+    const disabled = await send.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { cursor: style.cursor, color: style.color };
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    assert.equal(await send.isDisabled(), false);
+    const enabled = await send.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { cursor: style.cursor, color: style.color };
+    });
+    assert.notEqual(disabled.color, enabled.color);
+    assert.equal(disabled.cursor, "default");
+    assert.equal(enabled.cursor, "pointer");
+    await send.hover();
+    const hovered = await send.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).focus();
+    await t.page.keyboard.press("Tab");
+    const focused = await send.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return document.activeElement === node && style.outlineStyle === "solid" && style.outlineWidth === "3px";
+    });
+    assert.equal(focused, true, "keyboard focus should show the Send outline");
+    await send.evaluate((node) => node.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+    const card = t.page.locator("article.task-card").filter({ hasText: "show elapsed" });
+    await card.getByText("Elapsed 42.5 ms", { exact: true }).waitFor();
+    const nav = t.page.getByRole("navigation", { name: "Primary navigation" });
+    await nav.getByRole("button", { name: "Settings", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).waitFor();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByLabel("Display language").selectOption("ar-XA");
+    await t.page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "المساعد", exact: true }).click();
+    const arabicElapsed = await t.page.evaluate(() => new Intl.NumberFormat("ar", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(42.5));
+    await t.page.locator("article.task-card").filter({ hasText: "show elapsed" }).getByText(arabicElapsed, { exact: false }).waitFor();
+    assert.ok(hovered);
+    await t.context.close();
+  },
 };
 
 let failed = 0;
