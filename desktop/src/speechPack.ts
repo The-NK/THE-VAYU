@@ -348,8 +348,25 @@ export async function activateBundledPack(signal: AbortSignal) {
   return commitPack(new Uint8Array(tar));
 }
 
+let downloadJob: Promise<string> | null = null;
+
 export async function downloadOfficialPack(signal: AbortSignal) {
+  if (downloadJob) return downloadJob;
+  downloadJob = downloadOfficialPackOnce(signal).finally(() => {
+    downloadJob = null;
+  });
+  return downloadJob;
+}
+
+async function downloadOfficialPackOnce(signal: AbortSignal) {
   if (!SPEECH_PACK.zipUrl.startsWith("https://alphacephei.com/")) throw new Error("Speech pack source rejected");
+  const estimate = await navigator.storage?.estimate?.().catch(() => null);
+  if (estimate?.quota != null && estimate.usage != null) {
+    const free = Math.max(0, estimate.quota - estimate.usage);
+    if (free < SPEECH_PACK.maxUnpackedBytes) {
+      throw new Error(`Speech pack needs ${SPEECH_PACK.maxUnpackedBytes} free bytes`);
+    }
+  }
   const partial = await readStore<PartialDownload>("partial");
   const headers = new Headers();
   if (partial?.received) headers.set("Range", `bytes=${partial.received}-`);

@@ -736,7 +736,7 @@ export function App() {
 
   function navigate(page: Tab) {
     if (running.current) return;
-    voice.stop();
+    if (page !== "settings") voice.stop();
     preview("");
     setTab(page);
     void run(() => load(page));

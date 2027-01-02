@@ -1,3 +1,25 @@
+# Agent A pause checkpoint · NOT READY
+
+Paused for quota recovery. Resume only when explicitly instructed. Do not merge, deploy, enable wake, install the APK, or mark any row verified.
+
+- Branch: `cursor/native-product-agent-a-be14`
+- Pause reason: owner requested a safe pause for quota recovery
+- Last pushed evidence head before this checkpoint: `57d98d9b3d5391815edcbd107c25f0da6866bc46`
+- Last completed product head: `872b88a2636f20d6538020bab00ab17c4cdfa689`
+- Ledger unchanged: 1380 lead, 878 `NOT_RUN`, 500 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`, 0 `VERIFIED`
+
+Unfinished work is saved in this checkpoint and is not promoted. Speech-pack download now asks for consent, refuses a known free-space shortfall, and shares one in-flight transfer. Opening Settings no longer stops an active listen, so pack removal can be refused while capture is active. Session cases were added for task details and one safe retry, palette arrow selection and focus return, speech language switch, stale speech cancel, reminder date and timezone, unavailable capability labels, final recognition stability, late recognition callback, locale numbers, changed speech weights, pack consent, low storage, duplicate download, active-pack removal, engine failure, draft across mode switch, Hindi code copy, Arabic URL copy, reduced-motion orb open and close, and a rejected archive header.
+
+Focused follow-up cases passed 20. A full session-state run had started before the pause and had not finished when this checkpoint was written. Security-client, lint, and the production build were not rerun for this unfinished package. No ledger row moved.
+
+Playback duration was not measured. Edge returned `synthesis-failed` after 52 ms at rate 0.75. AT-033 stays `NOT_RUN`. AT-031 stays `NOT_RUN` because the real playback check was not observed. EXEC-102 stays `NOT_RUN` because a failed smoke decode was not observed. EXEC-202 stays `NOT_RUN` because the draft case had no attachment. EXEC-100 stays `NOT_RUN` because decoder initialization was not observed. The keyboard case `keyboard reaches navigation dictation and the command palette` remains.
+
+Next executable queue, only after an explicit resume: finish the interrupted full session-state run, then security-client, lint, and build. Promote only rows whose full requirement was observed. Then continue AT-033 if real playback can be measured, AT-031 real playback, EXEC-102 smoke rollback, EXEC-104 resume evidence already present in `local speech reuses the verified model and sends bounded worker frames`, AT-141, AT-221, AT-302, AT-303, AT-305, EXEC-127, EXEC-130, EXEC-146, and EXEC-200. Keep R141.02, R141.01, R99.09, R133.05, R62.04, R154.05, and hardware families open. Research cancel and attachments still depend on Agent B. Do not repeat virtualization, emulator, Docker, or physical-device probes.
+
+The previous checkpoint remains below.
+
+---
+
 # Agent A continuous product completion · NOT READY
 
 Product head `872b88a2636f20d6538020bab00ab17c4cdfa689`. Client acceptance checks covered system theme, large text, microphone denial, recognition edit, speech failure, offline reminder, secret storage, home privacy, palette escape, long answers, speech storage eviction, voice reset, Arabic copy, and en-XA navigation. Session-state passed 187. Security-client passed 45. Twenty-five rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 878 `NOT_RUN`, 500 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. AT-033 stays `NOT_RUN` because playback duration was not measured. AT-051 stays `NOT_RUN` because task details were not opened. AT-365 stays `NOT_RUN` because an app upgrade was not observed. R141.02 stays `NOT_RUN`. The keyboard case `keyboard reaches navigation dictation and the command palette` remains and passed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.

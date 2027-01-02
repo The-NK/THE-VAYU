@@ -8426,6 +8426,511 @@ const cases = {
     assert.ok(overflow <= 1, `pseudo overflow ${overflow}`);
     await t.context.close();
   },
+
+  async "followup failed task details open before a single safe retry"() {
+    const t = await open({
+      a: [task("detail-fail", "failed", {
+        mode: "ask",
+        normalized_input: "what time is it",
+        summary: "The engine returned a typed failure.",
+        steps: [{
+          step_id: "s1",
+          status: "failed",
+          proposal: { action_type: "answer", summary: "Answer the time" },
+          decision: { verdict: "allow", risk_level: "low", reason: "The provider timed out.", rule_id: "r-timeout" },
+          result_summary: "No answer was returned.",
+        }],
+      })],
+    });
+    await t.signIn("a");
+    const card = t.page.locator("article.task-card").filter({ hasText: "what time is it" });
+    await card.locator("[data-canonical-id='detail-fail']").waitFor();
+    await card.getByRole("button", { name: "Steps (1)", exact: true }).click();
+    await card.getByText("Reason: The provider timed out.", { exact: true }).waitFor();
+    await card.getByText("No answer was returned.", { exact: true }).waitFor();
+    t.state.next = () => task("detail-retry", "completed", { mode: "ask", normalized_input: "what time is it", summary: "Retry after details." });
+    await card.getByRole("button", { name: "Retry", exact: true }).click();
+    await t.page.getByText("Retry after details.", { exact: true }).waitFor();
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 1);
+    await t.context.close();
+  },
+
+  async "followup palette keyboard result opens and focus returns"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).click();
+    const dialog = t.page.getByRole("dialog", { name: "Command palette" });
+    await dialog.getByRole("searchbox").fill("Go to");
+    await t.page.waitForFunction(() => document.querySelectorAll('[role="option"]').length >= 2);
+    await t.page.keyboard.press("ArrowDown");
+    const chosen = await t.page.locator('[role="option"][aria-selected="true"]').innerText();
+    assert.match(chosen, /Go to /);
+    await t.page.keyboard.press("Enter");
+    await dialog.waitFor({ state: "hidden" });
+    const current = await t.page.getByRole("navigation", { name: "Primary navigation" }).locator("[aria-current='page']").innerText();
+    assert.match(chosen, new RegExp(`Go to ${current.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Open command palette");
+    await t.context.close();
+  },
+
+  async "followup speech language switch uses the selection and explains a missing model"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByLabel("Speech language", { exact: true }).selectOption("en-IN");
+    await t.page.getByText("Speech language selected: English (India)", { exact: false }).waitFor();
+    await t.page.getByText("Recognition language: en-IN", { exact: false }).waitFor();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    assert.equal(await t.page.evaluate(() => window.__rec.lang), "en-IN");
+    await t.page.evaluate(() => {
+      window.__rec.onresult({ results: [Object.assign([{ transcript: "list notes", confidence: 0.7 }], { isFinal: true })] });
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "list notes");
+    await t.page.evaluate(() => { window.__rec = null; });
+    t.state.capabilities = { modes: [], tools: [], speech_languages: ["en"] };
+    await t.page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Engine speech packs: en", { exact: true }).waitFor();
+    await t.page.getByLabel("Voice language setting", { exact: true }).selectOption("te-IN");
+    await t.page.getByText("The speech model for this language is not installed. Type a command.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "followup cancelled speech does not continue the old fragments"() {
+    const t = await open({ a: [task("stale-speech", "completed", { normalized_input: "read this", summary: "First sentence. Second sentence." })] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.waitForFunction(() => speechSynthesis.getVoices().some((voice) => voice.localService && voice.lang.toLowerCase().startsWith("en")));
+    await t.page.evaluate(() => {
+      window.__spoken = [];
+      window.__utterances = [];
+      window.speechSynthesis.speak = (utterance) => {
+        window.__spoken.push(utterance.text);
+        window.__utterances.push(utterance);
+      };
+    });
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await t.page.waitForFunction(() => window.__spoken.includes("First sentence."));
+    const older = await t.page.evaluateHandle(() => window.__utterances.at(-1));
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await older.evaluate((utterance) => utterance.onend?.());
+    await t.page.waitForTimeout(100);
+    assert.equal(await t.page.evaluate(() => window.__spoken.filter((text) => text === "Second sentence.").length), 0);
+    await t.context.close();
+  },
+
+  async "followup reminder date keeps the stored time and visible timezone"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Agent", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("remind me in 10 minutes to stretch");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const scheduled = t.page.locator("section.reminders-card").filter({ hasText: "Scheduled reminders" });
+    await scheduled.getByText("stretch", { exact: true }).waitFor();
+    const created = t.state.reminders.at(-1);
+    const shown = await scheduled.locator("time").getAttribute("datetime");
+    assert.equal(shown, created.due_at_utc);
+    const visible = await scheduled.getByText("stretch", { exact: true }).locator("xpath=ancestor::div[contains(@class,'setting-row')]").innerText();
+    assert.match(visible, new RegExp(created.timezone.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    const nextLocal = new Date(Date.now() + 2 * 3600000);
+    const localValue = `${nextLocal.getFullYear()}-${String(nextLocal.getMonth() + 1).padStart(2, "0")}-${String(nextLocal.getDate()).padStart(2, "0")}T${String(nextLocal.getHours()).padStart(2, "0")}:${String(nextLocal.getMinutes()).padStart(2, "0")}`;
+    await scheduled.getByLabel("New reminder time stretch", { exact: true }).fill(localValue);
+    await scheduled.getByRole("button", { name: "Save reminder time", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "reminder-patch"); i++) await t.page.waitForTimeout(50);
+    const patched = t.state.sent.find((row) => row[0] === "reminder-patch")[2];
+    const stored = new Date(patched.due_at);
+    assert.equal(stored.getFullYear(), nextLocal.getFullYear());
+    assert.equal(stored.getMonth(), nextLocal.getMonth());
+    assert.equal(stored.getDate(), nextLocal.getDate());
+    assert.equal(stored.getHours(), nextLocal.getHours());
+    assert.equal(stored.getMinutes(), nextLocal.getMinutes());
+    await t.page.waitForFunction((iso) => document.querySelector("section.reminders-card time")?.getAttribute("datetime") === iso, patched.due_at);
+    const shownAfter = await scheduled.locator("time").innerText();
+    const expected = await t.page.evaluate((iso) => new Date(iso).toLocaleString("en", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), patched.due_at);
+    assert.match(shownAfter, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    await t.context.close();
+  },
+
+  async "followup unavailable capability stays labeled with its prerequisite"() {
+    const t = await open({ a: [] });
+    t.state.capabilities = {
+      modes: [],
+      tools: [{ id: "notes", label: "Notes", status: "unavailable", reason: "Notes are not configured." }],
+      speech_languages: ["en"],
+    };
+    await t.signIn("a");
+    await t.page.getByText("Take a note is unavailable. Notes are not configured.", { exact: false }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Take a note", exact: true }).isDisabled(), true);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Engine speech packs: en", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "followup final recognition stays intact when the next partial arrives"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({ results: [Object.assign([{ transcript: "list calendar", confidence: 0.9 }], { isFinal: true })] });
+    });
+    await t.page.getByText("Final recognition.", { exact: false }).waitFor();
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [
+          Object.assign([{ transcript: "list calendar", confidence: 0.9 }], { isFinal: true }),
+          Object.assign([{ transcript: "notes" }], { isFinal: false }),
+        ],
+      });
+    });
+    await t.page.waitForTimeout(100);
+    const value = await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue();
+    assert.match(value, /^list calendar/);
+    assert.equal(value.includes("list calendar list calendar"), false);
+    await t.context.close();
+  },
+
+  async "followup late recognition callback is ignored after stop"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    const late = await t.page.evaluateHandle(() => window.__rec.onresult);
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("newer draft");
+    await t.page.evaluate((handler) => {
+      handler?.({ results: [Object.assign([{ transcript: "stale overwrite" }], { isFinal: true })] });
+    }, late);
+    await t.page.waitForTimeout(100);
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "newer draft");
+    await t.context.close();
+  },
+
+  async "followup locale number keeps the canonical elapsed value"() {
+    const t = await open({
+      a: [task("elapsed-locale", "completed", { normalized_input: "show elapsed", summary: "Elapsed stayed canonical.", elapsed_ms: 1234.5 })],
+    });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByText("Elapsed 1,234.5 ms", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByLabel("Display language", { exact: true }).selectOption("ar-XA");
+    await t.page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "المساعد", exact: true }).click();
+    const card = t.page.locator("article.task-card").filter({ hasText: "show elapsed" });
+    const text = await card.innerText();
+    assert.match(text, /[0-9٠-٩]/);
+    assert.equal(await card.locator("bdi").filter({ hasText: /1,?234|١٬٢٣٤|1234/ }).count() > 0, true);
+    await t.context.close();
+  },
+
+  async "followup changed speech weight fails before the pack is treated as ready"() {
+    const zip = await readFile("C:/tmp/vayu-speech/model.zip");
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.route("https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", (route) =>
+      route.fulfill({ status: 200, headers: { "content-type": "application/zip" }, body: zip }),
+    );
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByRole("button", { name: "Download English speech pack", exact: true }).click();
+    await t.page.getByText("Verified English speech pack is ready.", { exact: true }).waitFor({ timeout: 60000 });
+    const flipped = await t.page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("vayu-speech");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const current = await new Promise((resolve, reject) => {
+        const request = db.transaction("packs", "readonly").objectStore("packs").get("current");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const unpacked = new Uint8Array(await new Response(new Blob([current.tar]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+      const marker = new TextEncoder().encode("am/final.mdl");
+      let nameAt = -1;
+      for (let i = 0; i <= unpacked.length - marker.length; i++) {
+        if (marker.every((value, index) => unpacked[i + index] === value)) {
+          nameAt = i;
+          break;
+        }
+      }
+      if (nameAt < 0) throw new Error("weight file missing");
+      const headerAt = nameAt - (nameAt % 512);
+      unpacked[headerAt + 512] ^= 1;
+      const packed = new Uint8Array(await new Response(new Blob([unpacked]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+      current.tar = packed.buffer;
+      await new Promise((resolve, reject) => {
+        const request = db.transaction("packs", "readwrite").objectStore("packs").put(current, "current");
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return true;
+    });
+    assert.equal(flipped, true);
+    await t.page.reload();
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("No verified English speech pack is installed.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Download English speech pack", exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "followup reminder detail converts the stored instant and keeps the schedule timezone"() {
+    const due = "2027-06-01T18:30:00.000Z";
+    const t = await open({ a: [] });
+    t.state.reminders = [{
+      reminder_id: "rem_zone",
+      title: "Zone check",
+      due_at_input: due,
+      due_at_utc: due,
+      timezone: "UTC",
+      private: true,
+      status: "scheduled",
+      delivery: "pending",
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const row = t.page.locator("section.reminders-card").filter({ hasText: "Zone check" });
+    await row.locator("time").waitFor();
+    const shown = await row.locator("time").innerText();
+    const utc = await t.page.evaluate((iso) => new Date(iso).toLocaleString("en", { timeZone: "UTC" }), due);
+    const local = await t.page.evaluate((iso) => new Date(iso).toLocaleString("en", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), due);
+    assert.notEqual(utc, local);
+    assert.match(shown, new RegExp(utc.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(shown, /UTC/);
+    assert.equal(await row.locator("time").getAttribute("datetime"), due);
+    await t.context.close();
+  },
+
+  async "followup speech pack download waits for consent and refuses low storage"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    let downloads = 0;
+    await t.page.route("https://alphacephei.com/vosk/models/**", (route) => {
+      downloads += 1;
+      return route.abort();
+    });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.evaluate(() => { window.confirm = () => false; });
+    await t.page.getByRole("button", { name: "Download English speech pack", exact: true }).click();
+    await t.page.waitForTimeout(200);
+    assert.equal(downloads, 0);
+    await t.page.evaluate(() => {
+      window.confirm = () => true;
+      navigator.storage.estimate = async () => ({ quota: 1000, usage: 900 });
+    });
+    await t.page.getByRole("button", { name: "Download English speech pack", exact: true }).click();
+    await t.page.getByRole("alert").filter({ hasText: "Speech pack needs 90000000 free bytes" }).waitFor();
+    assert.equal(downloads, 0);
+    await t.page.getByText("English speech pack was rejected.", { exact: true }).waitFor();
+    assert.equal(await t.page.evaluate(async () => (await import("/src/speechPack.ts")).hasVerifiedPack()), false);
+    await t.context.close();
+  },
+
+  async "followup duplicate speech pack download starts one transfer"() {
+    const zip = await readFile("C:/tmp/vayu-speech/model.zip");
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    let downloads = 0;
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await t.page.route("https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", async (route) => {
+      downloads += 1;
+      await held;
+      await route.fulfill({ status: 200, headers: { "content-type": "application/zip" }, body: zip });
+    });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    const download = t.page.getByRole("button", { name: "Download English speech pack", exact: true });
+    await download.click();
+    await download.click();
+    for (let i = 0; i < 40 && downloads === 0; i++) await t.page.waitForTimeout(50);
+    assert.equal(downloads, 1);
+    release();
+    await t.page.getByText("Verified English speech pack is ready.", { exact: true }).waitFor({ timeout: 60000 });
+    assert.equal(downloads, 1);
+    await t.context.close();
+  },
+
+  async "followup active speech pack cannot be removed while listening"() {
+    const zip = await readFile("C:/tmp/vayu-speech/model.zip");
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.route("https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", (route) =>
+      route.fulfill({ status: 200, headers: { "content-type": "application/zip" }, body: zip }),
+    );
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByRole("button", { name: "Download English speech pack", exact: true }).click();
+    await t.page.getByText("Verified English speech pack is ready.", { exact: true }).waitFor({ timeout: 60000 });
+    await t.page.unroute("**/english.tar.gz");
+    await t.page.route("**/english.tar.gz", (route) => route.abort());
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor({ timeout: 60000 });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByRole("button", { name: "Remove unused English speech pack", exact: true }).click();
+    await t.page.getByText("The English speech pack is in use and was not removed.", { exact: true }).waitFor();
+    assert.equal(await t.page.evaluate(async () => (await import("/src/speechPack.ts")).hasVerifiedPack()), true);
+    await t.context.close();
+  },
+
+  async "followup unavailable engine shows a next action instead of a spinner"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    t.state.streamFail = true;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("ask the provider");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("The request did not finish. The draft stays in the command box.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Cancel", exact: true }).count(), 0);
+    assert.equal(await t.page.getByRole("button", { name: "Send", exact: true }).isEnabled(), true);
+    await t.context.close();
+  },
+
+  async "followup mode switch keeps the composer draft"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const draft = "keep this long draft across the mode switch ".repeat(8).trim();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill(draft);
+    await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Plan", exact: true }).click();
+    await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Ask", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), draft);
+    await t.context.close();
+  },
+
+  async "followup mixed Hindi and code copy keeps the original text"() {
+    const code = "const नाम = \"Maya\";";
+    const t = await open({
+      a: [task("hindi-code", "completed", {
+        mode: "ask",
+        normalized_input: "show code",
+        summary: "नमस्ते Maya\n\n```\n" + code + "\n```",
+      })],
+    });
+    await t.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const card = t.page.locator("article.task-card").filter({ hasText: "show code" });
+    await card.getByText("नमस्ते Maya", { exact: true }).waitFor();
+    await card.getByRole("button", { name: "Copy code", exact: true }).click();
+    assert.equal((await t.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n"), code);
+    await t.context.close();
+  },
+
+  async "followup Arabic answer keeps a copied https URL intact"() {
+    const url = "https://example.com/notes?q=1";
+    const t = await open({
+      a: [task("rtl-url", "completed", {
+        mode: "ask",
+        normalized_input: "رابط",
+        summary: "راجع " + url + " الآن",
+      })],
+    });
+    await t.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByLabel("Display language", { exact: true }).selectOption("ar-XA");
+    await t.page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "المساعد", exact: true }).click();
+    const card = t.page.locator("article.task-card").filter({ hasText: "رابط" });
+    const link = card.getByRole("link", { name: url, exact: true });
+    await link.waitFor();
+    assert.equal(await link.getAttribute("href"), url);
+    await link.evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    });
+    await t.page.keyboard.press("Control+C");
+    assert.equal(await t.page.evaluate(() => navigator.clipboard.readText()), url);
+    await t.context.close();
+  },
+
+  async "followup reduced motion opens and closes the orb without animation"() {
+    const t = await open({ a: [] }, { browser: true });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Accessibility", exact: true }).click();
+    await t.page.getByLabel("Accessibility reduced motion", { exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    const orb = t.page.getByRole("button", { name: /Vayu floating orb: Idle/ });
+    await orb.click();
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).waitFor();
+    assert.equal(await t.page.locator(".orb-root .orb-ring").evaluate((node) => getComputedStyle(node).animationName), "none");
+    await t.page.keyboard.press("Escape");
+    await t.page.getByRole("dialog", { name: "Vayu floating assistant" }).waitFor({ state: "hidden" });
+    assert.equal(await t.page.locator(".orb-root").getAttribute("data-orb-motion"), "reduced");
+    await t.context.close();
+  },
+
+  async "followup bad speech archive header is rejected before decode"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const rejected = await t.page.evaluate(async () => {
+      const packs = await import("/src/speechPack.ts");
+      try {
+        await packs.inspectSpeechArchive(new Uint8Array([1, 2, 3, 4]).buffer);
+        return "accepted";
+      } catch (error) {
+        return error instanceof Error ? error.message : "rejected";
+      }
+    });
+    assert.match(rejected, /Speech pack archive rejected/);
+    await t.context.close();
+  },
 };
 
 let failed = 0;

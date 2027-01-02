@@ -1,3 +1,22 @@
+# Agent A pause checkpoint
+
+Release stays **NOT READY**. Paused for quota recovery. Resume only when explicitly instructed.
+
+- Branch: `cursor/native-product-agent-a-be14`
+- Previous evidence head: `57d98d9b3d5391815edcbd107c25f0da6866bc46`
+- Previous product head: `872b88a2636f20d6538020bab00ab17c4cdfa689`
+- Ledger: 878 `NOT_RUN`, 500 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`, 0 `VERIFIED`
+- Unfinished files: `desktop/src/App.tsx`, `desktop/src/speechPack.ts`, `desktop/src/components/SettingsCenter.tsx`, `desktop/src/i18n.ts`, `desktop/session_state.mjs`
+- Focused follow-up cases passed 20. Full session-state, security-client, lint, and build were not completed for this package. No row was promoted.
+- AT-033 remains `NOT_RUN`. Real playback returned `synthesis-failed` in 52 ms.
+- The keyboard case remains and had passed in the last completed full suite on `872b88a`.
+
+Resume queue: finish regression on the saved package, promote only fully observed rows, then continue the remaining hardware-independent Agent A rows. Do not re-probe unavailable hardware. Agent B research cancel and attachment dependencies stay open.
+
+The previous record remains below.
+
+---
+
 # Agent A continuous product completion
 
 Release stays **NOT READY**. Resume head `e9d0a1743c1a7a8c5a3b612582f0c6e0f5463585`. Product head `872b88a2636f20d6538020bab00ab17c4cdfa689`.

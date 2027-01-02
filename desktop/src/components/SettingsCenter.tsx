@@ -540,10 +540,15 @@ export function SettingsCenter({
             <button
               type="button"
               onClick={() => {
+                if (!confirm(copy.speechPackConsent)) return;
                 const cancel = new AbortController();
                 void downloadOfficialPack(cancel.signal)
                   .then(() => setSpeechPackState("ready"))
-                  .catch(() => setSpeechPackState("failed"));
+                  .catch((error: unknown) => {
+                    const message = error instanceof Error ? error.message : "";
+                    setSpeechPackState("failed");
+                    if (message.startsWith("Speech pack needs ")) onNotice(message);
+                  });
               }}
             >
               {copy.downloadEnglishPack}
