@@ -1,5 +1,28 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `a0dd95c6f5b502166a42523ba124f43f8ede44fb`. Product head `20944b7ddbda6ebb23812620f1387cf2153f3fbc`.
+
+## Keyboard focus, timeout, and capture release
+
+- The removed keyboard failure was a delayed focus steal. After sign-in or onboarding skip, focus returned to Command, so Enter never reached Dictate.
+- Dictate now keeps focus, and Enter starts listening.
+- A command timeout is distinct from cancel. The draft stays, and a late result does not appear.
+- Connection loss keeps the draft. Refresh restores the next send.
+- Browser dictation sent no audio. The paired engine received WAV only on the loopback transcribe path.
+- Permission revocation and page hide stopped microphone tracks.
+- Granting a permission asks for confirmation on this device.
+- A later settings write replaces the earlier one and does not merge the two edits.
+- Session-state passed 153. The first full run missed capture Starting and the privacy withdrawal notice. The immediate rerun passed both. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-DQpm7VxX.js` is 227.91 kB.
+- Promoted: R26.07, R73.08, R121.06, R128.08, R130.02, R140.02, R140.08, R154.06, R158.05, R158.07.
+- R141.02 stays `NOT_RUN`.
+- Agent A now has 951 `NOT_RUN`, 427 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `12ce4d8d27251940b3f7a47b633331270541b917`. Product head `5e238ea7d6a54169ede6546495c3a4339fe95eff`. Evidence head `e014fe5c6fac06cb0cff884ba0be11d98ddb0d47`.
 
 ## Control states

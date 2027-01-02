@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `20944b7ddbda6ebb23812620f1387cf2153f3fbc`. Keyboard Enter on Dictate starts listening because sign-in no longer steals focus back to the command box. A held command times out, keeps the draft, and ignores a late result. Permission revocation and page hide stop microphone tracks. Session-state passed 153 after one earlier capture-state miss and one privacy miss; the immediate full rerun passed. Security-client passed 45. Ten rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 951 `NOT_RUN`, 427 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R141.02 stays `NOT_RUN` because not every core desktop action was operated by keyboard. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `5e238ea7d6a54169ede6546495c3a4339fe95eff`. Evidence head `e014fe5c6fac06cb0cff884ba0be11d98ddb0d47`. Send shows distinct disabled, pressed, and keyboard-focus states. Session-state passed 149. R98.01 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 961 `NOT_RUN`, 417 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
