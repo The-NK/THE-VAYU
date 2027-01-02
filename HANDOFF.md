@@ -2,13 +2,13 @@
 
 Work on `cursor/intelligence-backend-3fc5` resumed after the pause. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
-Wave 205 tested source `a1dc6bd7b93a652f0b48a0e01f53b0378193cf07`. Pytest **1034 passed**, 0 skipped. Digest `8c5930c9b8851e208626835db067d16c02ec44facff034be5a4ed60d1ef0207e`.
+Wave 206 tested source `57b1d0b5d8c2552a85ea5109e394846df1a61e0a`. Pytest **1038 passed**, 0 skipped. Digest `e5b61a3739deacfb1c91b2e6dfb7f9a11c41464492e1c9ec74aff73e239e9519`.
 
-Working ledger after wave 205: NOT_RUN 928, IMPLEMENTED_NOT_VERIFIED 1419, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
+Working ledger after wave 206: NOT_RUN 924, IMPLEMENTED_NOT_VERIFIED 1423, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
 
 ## Latest backend evidence
 
-CE-026, CE-064, CE-075, AX-02.4, AX-03.2, and AX-03.3 recorded provider configuration, spend scope, draft delivery, recipient review, PDF reading order, and a media receipt. Those rows stay open for Agent C joint observation. CE-006 stays open because the supplied 6239-line master was not present. CE-014 stays open because the Rust lockfile was not scanned.
+AX-03.1, CE-079, CE-119, and AX-02.1 recorded a local fixture brief, a deploy preview, the staging preflight, and a calculation that finished while the mobile runner stayed blocked. Those rows stay open for Agent C joint observation. CE-014 stays open because the Rust lockfile was not scanned. CE-120 stays open until staging is approved.
 
 ## Blockers that stay open
 

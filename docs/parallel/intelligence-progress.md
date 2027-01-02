@@ -1751,11 +1751,19 @@ Tested source SHA: a1dc6bd7b93a652f0b48a0e01f53b0378193cf07. Verification: ruff 
 
 CE-026, CE-064, CE-075, AX-02.4, AX-03.2, and AX-03.3 stay open for Agent C joint observation. AX-03.1 stays open because the research-and-draft workflow was not rerun in this wave. CE-006 stays NOT_RUN because the supplied 6239-line master was not present. CE-014 stays NOT_RUN because the Rust lockfile was not scanned. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 206
+
+A fixture brief preview wrote nothing. The completed brief kept the fixture source URL and sent nothing. The deploy preview kept auto deploy off and executed no deploy. The staging preflight named the branch, a $0 estimate, health checks, rollback, and unapproved deployment. A local calculation finished while the mobile runner stayed blocked.
+
+Tested source SHA: 57b1d0b5d8c2552a85ea5109e394846df1a61e0a. Verification: ruff clean; pytest **1038 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `e5b61a3739deacfb1c91b2e6dfb7f9a11c41464492e1c9ec74aff73e239e9519`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 924, IMPLEMENTED_NOT_VERIFIED 1423, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+AX-03.1, CE-079, CE-119, and AX-02.1 stay open for Agent C joint observation. The brief used disposable fixture pages. CE-080 stays NOT_RUN because coding execution is not enabled. CE-118 stays open because Docker is absent. CE-120 stays open until staging is approved. AX-02.2 stays open until a real failed test is captured and repaired. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `a1dc6bd7b93a652f0b48a0e01f53b0378193cf07`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `57b1d0b5d8c2552a85ea5109e394846df1a61e0a`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
