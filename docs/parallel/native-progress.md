@@ -426,3 +426,7 @@ Product head `ca399c37de91b894affa4220cf295eadb523ef09` keeps quoted spellings a
 ## Approved parameters and device revocation
 
 Product head `2ee90010d8d1f83a6d25f4e390a44fe7f870dd6c` keeps approved parameters visible while a task executes and returns commands to this PC after the selected phone is revoked. Session-state passed 124 after one palette-scope assertion was rerun without raising the timeout. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-lx8QnsVT.js` is 207.28 kB. R114.07 and R115.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R114.09 stays `NOT_RUN` because actual resulting state was not observed. Agent A now has 1044 `NOT_RUN`, 334 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. The engine did not prove the executed parameters.
+
+## Browser preview separation
+
+Evidence on product `2ee90010d8d1f83a6d25f4e390a44fe7f870dd6c`: a browser page kept chat, said native tray and PC control were unavailable, and could not invoke `pc_status`. Session-state had already passed 124. R34.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R34.03 stays `NOT_RUN` because the actual backend and scoped CORS were not observed. Agent A now has 1043 `NOT_RUN`, 335 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. No preview deployment host was observed.

@@ -358,6 +358,10 @@ Product `ca399c37de91b894affa4220cf295eadb523ef09` keeps quoted spellings and te
 
 Product `2ee90010d8d1f83a6d25f4e390a44fe7f870dd6c` keeps approved parameters visible during execution and returns commands to this PC after the selected phone is revoked. Session-state passed 124. Security-client passed 45. R114.07 and R115.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R114.09 stays `NOT_RUN`. Agent A: 1044 `NOT_RUN`, 334 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Browser preview separation
+
+Product `2ee90010d8d1f83a6d25f4e390a44fe7f870dd6c` kept a browser page from calling the native bridge while chat stayed available. R34.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R34.03 stays `NOT_RUN`. Agent A: 1043 `NOT_RUN`, 335 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
