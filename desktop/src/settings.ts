@@ -52,6 +52,63 @@ export interface VayuSettings {
 }
 
 const STORAGE_KEY = "vayu.settings.v1";
+let activeAccount = "";
+
+type StoredSettings = Partial<VayuSettings> & {
+  deviceId?: string;
+  activeAccount?: string;
+  accounts?: Record<string, Partial<VayuSettings>>;
+};
+
+function readStore(): StoredSettings | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredSettings;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function deviceIdOf(stored: StoredSettings | null): string {
+  if (stored?.deviceId && typeof stored.deviceId === "string") return stored.deviceId;
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return "device";
+  }
+}
+
+function normalizeSettings(parsed: Partial<VayuSettings> | null | undefined): VayuSettings {
+  const base = defaultSettings();
+  if (!parsed || typeof parsed !== "object") return base;
+  const picked = { ...base };
+  for (const key of Object.keys(base) as Array<keyof VayuSettings>) {
+    if (parsed[key] !== undefined) (picked as Record<string, unknown>)[key] = parsed[key] as unknown;
+  }
+  return {
+    ...picked,
+    version: 1,
+    voiceRate:
+      typeof parsed.voiceRate === "number"
+        ? Math.min(1.5, Math.max(0.75, parsed.voiceRate))
+        : base.voiceRate,
+    recognitionBudgetMs:
+      typeof parsed.recognitionBudgetMs === "number" && Number.isFinite(parsed.recognitionBudgetMs)
+        ? Math.min(30000, Math.max(100, Math.round(parsed.recognitionBudgetMs)))
+        : base.recognitionBudgetMs,
+    textScale:
+      parsed.textScale === 115 || parsed.textScale === 130 ? parsed.textScale : 100,
+    orbSnapEdge: parsed.orbSnapEdge === "left" ? "left" : "right",
+    favoriteExamples: Array.isArray(parsed.favoriteExamples)
+      ? parsed.favoriteExamples.filter((item) => typeof item === "string" && /^idea(Note|Event|Remind|Search)$/.test(item))
+      : base.favoriteExamples,
+    taskTitles: parsed.taskTitles && typeof parsed.taskTitles === "object" ? parsed.taskTitles : base.taskTitles,
+    pinnedTasks: Array.isArray(parsed.pinnedTasks) ? parsed.pinnedTasks.filter((item) => typeof item === "string") : base.pinnedTasks,
+    archivedTasks: Array.isArray(parsed.archivedTasks) ? parsed.archivedTasks.filter((item) => typeof item === "string") : base.archivedTasks,
+  };
+}
 
 export const DEFAULT_APPEARANCE = {
   theme: "system" as ThemeChoice,
@@ -105,45 +162,79 @@ export function defaultSettings(): VayuSettings {
 }
 
 export function loadSettings(): VayuSettings {
-  const base = defaultSettings();
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return base;
-    const parsed = JSON.parse(raw) as Partial<VayuSettings>;
-    if (!parsed || typeof parsed !== "object") return base;
-    return {
-      ...base,
-      ...parsed,
-      version: 1,
-      voiceRate:
-        typeof parsed.voiceRate === "number"
-          ? Math.min(1.5, Math.max(0.75, parsed.voiceRate))
-          : base.voiceRate,
-      recognitionBudgetMs:
-        typeof parsed.recognitionBudgetMs === "number" && Number.isFinite(parsed.recognitionBudgetMs)
-          ? Math.min(30000, Math.max(100, Math.round(parsed.recognitionBudgetMs)))
-          : base.recognitionBudgetMs,
-      textScale:
-        parsed.textScale === 115 || parsed.textScale === 130 ? parsed.textScale : 100,
-      orbSnapEdge: parsed.orbSnapEdge === "left" ? "left" : "right",
-      favoriteExamples: Array.isArray(parsed.favoriteExamples)
-        ? parsed.favoriteExamples.filter((item) => typeof item === "string" && /^idea(Note|Event|Remind|Search)$/.test(item))
-        : base.favoriteExamples,
-      taskTitles: parsed.taskTitles && typeof parsed.taskTitles === "object" ? parsed.taskTitles : base.taskTitles,
-      pinnedTasks: Array.isArray(parsed.pinnedTasks) ? parsed.pinnedTasks.filter((item) => typeof item === "string") : base.pinnedTasks,
-      archivedTasks: Array.isArray(parsed.archivedTasks) ? parsed.archivedTasks.filter((item) => typeof item === "string") : base.archivedTasks,
-    };
-  } catch {
-    return base;
-  }
+  const stored = readStore();
+  if (!stored) return defaultSettings();
+  const scoped = activeAccount && stored.accounts?.[activeAccount];
+  return normalizeSettings(scoped || stored);
 }
 
 export function saveSettings(next: VayuSettings): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...next, version: 1 }));
+    const stored = readStore();
+    const accounts = { ...(stored?.accounts ?? {}) };
+    if (activeAccount) accounts[activeAccount] = { ...next, version: 1 };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      ...next,
+      version: 1,
+      deviceId: deviceIdOf(stored),
+      activeAccount: activeAccount || stored?.activeAccount || "",
+      accounts,
+    }));
   } catch {
     // Storage unavailable (private browsing); keep in-memory state working.
   }
+}
+
+export function adoptAccount(accountId: string): VayuSettings {
+  activeAccount = accountId;
+  const stored = readStore();
+  if (stored?.accounts?.[accountId]) {
+    const source = !stored.activeAccount || stored.activeAccount === accountId ? stored : stored.accounts[accountId];
+    const loaded = normalizeSettings(source);
+    saveSettings(loaded);
+    return loaded;
+  }
+  if (stored?.activeAccount && stored.activeAccount !== accountId) {
+    const current = normalizeSettings(stored);
+    const fresh = {
+      ...defaultSettings(),
+      theme: current.theme,
+      density: current.density,
+      textScale: current.textScale,
+      highContrast: current.highContrast,
+      reducedMotion: current.reducedMotion,
+      displayLocale: current.displayLocale,
+      rtl: current.rtl,
+      onboardingCompleted: current.onboardingCompleted,
+    };
+    saveSettings(fresh);
+    return fresh;
+  }
+  const loaded = normalizeSettings(stored);
+  saveSettings(loaded);
+  return loaded;
+}
+
+export function releaseAccount(): void {
+  activeAccount = "";
+}
+
+export function exportLocalPreferences(settings: VayuSettings): Record<string, unknown> {
+  return {
+    version: 1,
+    deviceId: deviceIdOf(readStore()),
+    account: activeAccount || null,
+    theme: settings.theme,
+    density: settings.density,
+    textScale: settings.textScale,
+    highContrast: settings.highContrast,
+    reducedMotion: settings.reducedMotion,
+    displayLocale: settings.displayLocale,
+    rtl: settings.rtl,
+    defaultMode: settings.defaultMode,
+    privateNotifications: settings.privateNotifications,
+    telemetryOptOut: settings.telemetryOptOut,
+  };
 }
 
 export function resetAppearanceOnly(current: VayuSettings): VayuSettings {

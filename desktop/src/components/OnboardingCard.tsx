@@ -132,12 +132,12 @@ export function OnboardingCard({
           disabled={step === 0}
           onClick={() => setStep((s) => Math.max(0, s - 1))}
         >
-          <ArrowLeft aria-hidden="true" /> {copy.onboardingBack}
+          <span className="dir-flip"><ArrowLeft aria-hidden="true" /></span> {copy.onboardingBack}
         </button>
         <span className="grow" />
         {step < 4 ? (
           <button type="button" className="primary" onClick={() => setStep((s) => s + 1)}>
-            {copy.onboardingNext} <ArrowRight aria-hidden="true" />
+            {copy.onboardingNext} <span className="dir-flip"><ArrowRight aria-hidden="true" /></span>
           </button>
         ) : (
           <button type="button" className="primary" onClick={onFinish}>

@@ -279,8 +279,9 @@ function fakeEngine(state) {
     if (path === "/tasks" && state.reply) ({ status, body } = state.reply);
     if (state.revoked) [status, body] = [401, { detail: "Unauthorized" }];
     const text = JSON.stringify(body) + "\n";
-    const held = state.hold[path];
+    const held = state.hold[`${method} ${path}`] ?? state.hold[path];
     if (held) {
+      delete state.hold[`${method} ${path}`];
       delete state.hold[path];
       await held;
     }
@@ -3038,6 +3039,65 @@ const cases = {
     await member.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
     assert.equal(await member.page.getByRole("button", { name: "Owner AI Vault", exact: true }).count(), 0);
     await member.context.close();
+    await t.context.close();
+  },
+
+  async "loading status keyboard labels and locale ids stay distinct"() {
+    const t = await open({
+      a: [task("locale-id", "completed", { normalized_input: "list notes", summary: "Notes listed." })],
+    });
+    t.state.devices = [{
+      device_id: "dev_live", device_name: "Desk phone", platform: "android", account_id: "a",
+      paired_at: "2027-01-01T00:00:00Z", last_seen: "2027-01-01T00:00:00Z", revoked: false,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByLabel("Composer mode", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Toggle floating orb", exact: true }).waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).focus();
+    await t.page.keyboard.press("Control+K");
+    await t.page.waitForTimeout(80);
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Command");
+    await t.page.keyboard.press("Control+Shift+P");
+    await t.page.getByRole("dialog", { name: "Command palette" }).waitFor();
+    await t.page.keyboard.press("Escape");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    const hold = gate();
+    t.state.hold["/devices"] = hold.wait;
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Loading paired devices…", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("No phone or other device is paired.", { exact: true }).count(), 0);
+    hold.open();
+    await t.page.getByText("Desk phone (android)", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Loading paired devices…", { exact: true }).count(), 0);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    const reminderHold = gate();
+    t.state.hold["POST /reminders"] = reminderHold.wait;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("remind me in 2 minutes to stretch");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.waitForTimeout(200);
+    assert.equal(await t.page.getByText("Saved by the engine. This window does not keep a cloud timer if the engine stops.", { exact: true }).count(), 0);
+    reminderHold.open();
+    await t.page.getByText("Saved by the engine. This window does not keep a cloud timer if the engine stops.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Density", { exact: true }).selectOption("compact");
+    await t.page.reload();
+    await t.signIn("a");
+    const skipAgain = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipAgain.isVisible()) await skipAgain.click();
+    assert.equal(await t.page.locator(".shell").getAttribute("data-density"), "compact");
+    await t.page.getByRole("button", { name: "Hide private previews", exact: true }).click();
+    assert.equal(await t.page.getByRole("heading", { name: "list notes" }).count(), 0);
+    await t.page.getByRole("button", { name: "Show private previews", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByLabel("Display language").selectOption("ar-XA");
+    await t.page.getByRole("button", { name: "المساعد", exact: true }).click();
+    await t.page.locator("article.task-card bdi").getByText("locale-id", { exact: true }).waitFor();
     await t.context.close();
   },
 
@@ -5926,6 +5986,301 @@ const cases = {
     }
     assert.equal(await t.page.evaluate(() => window.listenerCount()), before);
     await t.context.close();
+  },
+
+  async "status locale settings and keyboard stay scoped and honest"() {
+    const running = await open({
+      a: [
+        task("scope-run", "executing", { normalized_input: "scope run", summary: "Still running." }),
+        task("scope-wait", "awaiting_confirmation", {
+          normalized_input: "scope wait",
+          summary: "Needs a decision.",
+          approval_id: "apr_scope",
+          created_at: "2026-12-30T10:00:00Z",
+        }),
+      ],
+    });
+    running.state.capabilities = {
+      modes: [],
+      speech_languages: [],
+      tools: [
+        { id: "notes", label: "Notes", status: "available", granted: true },
+        { id: "calendar", label: "Calendar", status: "available", granted: true },
+        { id: "reminders", label: "Reminders", status: "available", granted: true },
+        { id: "search", label: "Search", status: "available", granted: true },
+      ],
+    };
+    running.state.permissions = [
+      { permission_id: "calendar.events", title: "Calendar", description: "", scope: "", granted: true },
+      { permission_id: "browser.research", title: "Browser", description: "", scope: "", granted: true },
+    ];
+    await running.signIn("a");
+    const skipRun = running.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipRun.isVisible()) await skipRun.click();
+    await running.page.getByText("Running work", { exact: true }).waitFor();
+    await running.page.getByText("Pending approval", { exact: true }).waitFor();
+    await running.page.getByRole("region", { name: "Suggested next actions" }).waitFor();
+    assert.equal(await running.page.locator("article.task-card").filter({ hasText: "scope wait" }).locator("time").first().getAttribute("datetime"), "2026-12-30T10:00:00Z");
+    assert.equal(await running.page.locator("[data-canonical-id='scope-wait']").count(), 1);
+    await running.context.close();
+
+    const loading = await open({ a: [] });
+    const historyHold = gate();
+    const reminderHold = gate();
+    loading.state.hold["GET /tasks"] = historyHold.wait;
+    loading.state.hold["GET /reminders"] = reminderHold.wait;
+    await loading.page.getByLabel("Pairing key").fill("key-a");
+    await loading.page.getByRole("button", { name: "Connect" }).click();
+    await loading.page.getByText("Loading conversation history…", { exact: true }).waitFor();
+    assert.equal(await loading.page.getByText("No commands yet", { exact: true }).count(), 0);
+    historyHold.open();
+    await loading.page.getByText("Loading reminders…", { exact: true }).waitFor();
+    reminderHold.open();
+    await loading.page.getByText("Conversation", { exact: true }).waitFor();
+    const skipLoad = loading.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipLoad.isVisible()) await skipLoad.click();
+    await loading.page.getByText("Assistant state: Idle", { exact: true }).waitFor();
+    await loading.page.getByText("Suggestions follow current permissions and saved favorites.", { exact: true }).waitFor();
+    await loading.context.close();
+
+    const t = await open({
+      a: [
+        task("scope-long", "completed", {
+          normalized_input: "scope long",
+          summary: "supercalifragilisticexpialidocious".repeat(8),
+        }),
+      ],
+    });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    t.state.capabilities = {
+      modes: [],
+      speech_languages: [],
+      tools: [{ id: "notes", label: "Notes", status: "available", granted: true }],
+    };
+    t.state.providers = {
+      active_provider: "local",
+      active_model: "vayu-local-rules-v1",
+      credentials_configured: false,
+      in_cooldown: false,
+      cooldown_remaining_seconds: 0,
+      latency: { samples: 1, p50_ms: 12, p95_ms: 12, calls: 1 },
+      error_counts: {},
+      checked_at: "2026-12-30T10:00:00Z",
+      providers: [{ id: "local", label: "Local", model: "vayu-local-rules-v1", status: "ready", egress: "none", configured: true }],
+    };
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const longCard = t.page.locator("article.task-card").filter({ hasText: "scope long" });
+    await longCard.waitFor();
+    assert.equal(await longCard.evaluate((node) => node.scrollWidth <= node.clientWidth + 1), true);
+
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).focus();
+    await t.page.keyboard.press("Tab");
+    const outline = await t.page.evaluate(() => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement)) return "";
+      active.focus();
+      return getComputedStyle(active).outlineStyle;
+    });
+    assert.notEqual(outline, "");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("heading", { name: "Settings", exact: true }).waitFor();
+
+    const capabilityHold = gate();
+    t.state.hold["GET /capabilities"] = capabilityHold.wait;
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Loading capability inventory…", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("No tools are listed.", { exact: true }).count(), 0);
+    capabilityHold.open();
+    await t.page.getByText("Notes", { exact: true }).waitFor();
+
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Recognition path: browser speech. This window does not claim local or cloud processing unless the browser reports it.", { exact: true }).waitFor();
+    await t.page.getByText("Cloned or imitated voices are not offered.", { exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem("vayu.settings.v1") || "{}");
+      raw.voiceUri = "missing-voice";
+      if (raw.accounts?.a) raw.accounts.a.voiceUri = "missing-voice";
+      localStorage.setItem("vayu.settings.v1", JSON.stringify(raw));
+    });
+    await t.page.reload();
+    await t.signIn("a");
+    const skipVoice = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipVoice.isVisible()) await skipVoice.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("The selected voice is not available on this device.", { exact: true }).waitFor();
+
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "AI", exact: true }).click();
+    await t.page.getByText("Last provider check:", { exact: false }).waitFor();
+    assert.equal(await t.page.locator("time[datetime='2026-12-30T10:00:00Z']").count() > 0, true);
+
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByText("Settings use a versioned schema scoped to the signed-in account on this device.", { exact: true }).waitFor();
+    const downloadPromise = t.page.waitForEvent("download");
+    await t.page.getByRole("button", { name: "Export local preferences", exact: true }).click();
+    const download = await downloadPromise;
+    const exported = await download.path();
+    const exportedText = exported ? await (await import("node:fs/promises")).readFile(exported, "utf8") : "";
+    assert.match(exportedText, /"version": 1/);
+    assert.doesNotMatch(exportedText, /pairing|token|key-a/i);
+    await t.page.getByText("Exported local preferences. Pairing keys and tokens are not included.", { exact: true }).waitFor();
+    const stored = await t.page.evaluate(() => localStorage.getItem("vayu.settings.v1") || "");
+    assert.match(stored, /"version":1/);
+    assert.match(stored, /"deviceId":/);
+    assert.doesNotMatch(stored, /key-a|pairing/);
+    assert.deepEqual(await t.page.evaluate(() => Object.keys(localStorage)), ["vayu.settings.v1"]);
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByText("Assistant state: Listening", { exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list notes" }], { isFinal: false })],
+      });
+    });
+    await t.page.getByText("Assistant state: Transcribing", { exact: true }).waitFor();
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: false,
+    }];
+    await t.page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await t.page.getByText("Assistant state: Idle", { exact: true }).waitFor();
+    assert.equal(t.state.calls.some((call) => /audio|recording/i.test(call)), false);
+
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    const thinkHold = gate();
+    t.state.hold["/commands/stream"] = thinkHold.wait;
+    t.state.next = () => task("list-notes", "completed", { normalized_input: "list notes", summary: "Notes listed." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Assistant state: Thinking", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 1);
+    thinkHold.open();
+    await t.page.getByRole("heading", { name: "list notes" }).waitFor();
+
+    await t.page.getByRole("button", { name: "Plan", exact: true }).click();
+    const planHold = gate();
+    t.state.hold["/commands/stream"] = planHold.wait;
+    t.state.next = () => task("planned-scope", "planned", { normalized_input: "plan notes", summary: "Plan ready." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("plan notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Assistant state: Planning", { exact: true }).waitFor();
+    planHold.open();
+    await t.page.getByText("Plan ready.", { exact: true }).waitFor();
+
+    t.state.reminderFail = true;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("remind me in 2 minutes to stretch");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.waitForTimeout(200);
+    assert.equal(await t.page.getByText("Saved by the engine. This window does not keep a cloud timer if the engine stops.", { exact: true }).count(), 0);
+
+    await t.page.getByRole("button", { name: "Toggle floating orb", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).focus();
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Command");
+    assert.equal(await t.page.locator("[data-canonical-id='scope-long'] bdi").innerText(), "scope-long");
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByLabel("Default mode", { exact: true }).selectOption("ask");
+    await t.page.getByLabel("Disconnect").click();
+    await t.signIn("b");
+    const skipB = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipB.isVisible()) await skipB.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).click();
+    assert.equal(await t.page.getByLabel("Default mode", { exact: true }).inputValue(), "agent");
+    await t.page.getByLabel("Display language").selectOption("ar-XA");
+    await t.page.setViewportSize({ width: 390, height: 720 });
+    assert.equal(await t.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true);
+    await t.context.close();
+
+    const rtl = await open({ a: [] });
+    await rtl.signIn("a");
+    const skipRtl = rtl.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipRtl.isVisible()) await skipRtl.click();
+    await rtl.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await rtl.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    if (!(await rtl.page.getByLabel("Reduced motion", { exact: true }).isChecked())) {
+      await rtl.page.getByLabel("Reduced motion", { exact: true }).click();
+    }
+    await rtl.page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem("vayu.settings.v1") || "{}");
+      raw.privateNotifications = false;
+      if (raw.accounts?.a) raw.accounts.a.privateNotifications = false;
+      localStorage.setItem("vayu.settings.v1", JSON.stringify(raw));
+    });
+    await rtl.page.reload();
+    await rtl.signIn("a");
+    const skipRtlAgain = rtl.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipRtlAgain.isVisible()) await skipRtlAgain.click();
+    const kept = await rtl.page.evaluate(() => JSON.parse(localStorage.getItem("vayu.settings.v1") || "{}"));
+    assert.equal(kept.reducedMotion, true);
+    assert.equal(kept.privateNotifications, false);
+    await rtl.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await rtl.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).click();
+    await rtl.page.getByLabel("RTL layout", { exact: true }).click();
+    await rtl.page.getByLabel("Display language").selectOption("ar-XA");
+    await rtl.page.getByRole("button", { name: "إعادة عرض التعريف", exact: true }).click();
+    await rtl.page.getByRole("button", { name: "التالي", exact: true }).click();
+    await rtl.page.getByRole("button", { name: "تخطي التعريف" }).click();
+    await rtl.page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "الإعدادات", exact: true }).click();
+    await rtl.page.getByRole("navigation", { name: "أقسام الإعدادات" }).getByRole("button", { name: "المظهر", exact: true }).click();
+    if (await rtl.page.getByLabel("تقليل الحركة", { exact: true }).isChecked()) {
+      await rtl.page.getByLabel("تقليل الحركة", { exact: true }).click();
+    }
+    await rtl.page.getByRole("navigation", { name: "أقسام الإعدادات" }).getByRole("button", { name: "عام", exact: true }).click();
+    await rtl.page.getByRole("button", { name: "إعادة عرض التعريف", exact: true }).click();
+    await rtl.page.getByRole("button", { name: "التالي", exact: true }).click();
+    const flipped = await rtl.page.locator(".dir-flip").first().evaluate((node) => getComputedStyle(node).transform);
+    assert.notEqual(flipped, "none");
+    await rtl.context.close();
+
+    const fav = await open({ a: [] });
+    fav.state.capabilities = {
+      modes: [],
+      speech_languages: [],
+      tools: [
+        { id: "notes", label: "Notes", status: "available", granted: true },
+        { id: "calendar", label: "Calendar", status: "available", granted: true },
+        { id: "reminders", label: "Reminders", status: "available", granted: true },
+        { id: "search", label: "Search", status: "available", granted: true },
+      ],
+    };
+    fav.state.permissions = [
+      { permission_id: "calendar.events", title: "Calendar", description: "", scope: "", granted: true },
+      { permission_id: "browser.research", title: "Browser", description: "", scope: "", granted: true },
+    ];
+    await fav.signIn("a");
+    const skipFav = fav.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipFav.isVisible()) await skipFav.click();
+    await fav.page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem("vayu.settings.v1") || "{}");
+      raw.favoriteExamples = ["ideaNote"];
+      if (raw.accounts?.a) raw.accounts.a.favoriteExamples = ["ideaNote"];
+      localStorage.setItem("vayu.settings.v1", JSON.stringify(raw));
+    });
+    await fav.page.reload();
+    await fav.signIn("a");
+    const skipFavAgain = fav.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipFavAgain.isVisible()) await skipFavAgain.click();
+    const suggested = fav.page.getByRole("region", { name: "Suggested next actions" });
+    await suggested.getByRole("button", { name: "Suggested next actions: Take a note", exact: true }).waitFor();
+    assert.equal(await suggested.getByRole("button", { name: "Suggested next actions: Plan an event", exact: true }).count(), 0);
+    await fav.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await fav.page.getByLabel("Display language").selectOption("en-XA");
+    await fav.page.setViewportSize({ width: 390, height: 720 });
+    assert.equal(await fav.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true);
+    await fav.context.close();
   },
 };
 

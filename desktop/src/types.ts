@@ -169,6 +169,7 @@ export interface ProviderStatus {
     egress: string;
     configured: boolean;
   }>;
+  checked_at?: string;
 }
 
 export interface ProviderCheckResult {

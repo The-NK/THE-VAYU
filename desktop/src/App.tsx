@@ -36,7 +36,7 @@ import { VayuMark } from "./components/VayuMark";
 import { LOCALES, fillCopy, formatDisplayDateTime, formatDisplayTime, navLabel, phaseLabel } from "./i18n";
 import { native, pc, useNativeOrb, usePcControl } from "./native";
 import { acknowledged, answered, focusOf, listed, NO_WORK, sendsOnEnter, type Work } from "./session";
-import { loadSettings, saveSettings, type AgentMode, type VayuSettings } from "./settings";
+import { adoptAccount, loadSettings, releaseAccount, saveSettings, type AgentMode, type VayuSettings } from "./settings";
 import type {
   AuditEntry,
   MemoryExport,
@@ -150,6 +150,8 @@ export function App() {
   const [permissions, setPermissions] = useState<PermissionGrant[]>([]);
   const [security, setSecurity] = useState<SecurityStatus | null>(null);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
+  const [historyReady, setHistoryReady] = useState(false);
+  const [reminderReady, setReminderReady] = useState(false);
   const [paired, connect] = useState(false);
   const [restoring, setRestoring] = useState(native);
   const [busy, setBusy] = useState(false);
@@ -209,6 +211,9 @@ export function App() {
       const me = await vayuApi.getSessionMe();
       if (mine !== signIn.current) return;
       setSession(me);
+      const scoped = adoptAccount(me.account_id);
+      setSettings(scoped);
+      setShowOnboarding(!scoped.onboardingCompleted);
     } catch {
       if (mine !== signIn.current) return;
       setSession(null);
@@ -375,8 +380,10 @@ export function App() {
       const list = await vayuApi.listTasks();
       if (mine !== signIn.current) return;
       setHistory((old) => listed(old, list));
+      setHistoryReady(true);
     } catch (e) {
       if (mine !== signIn.current) return;
+      setHistoryReady(true);
       throw e;
     }
   };
@@ -415,6 +422,22 @@ export function App() {
 
   const granted = (id: string) =>
     permissions.some((p) => p.permission_id === id && p.granted);
+
+  useEffect(() => {
+    const micGranted = permissions.some((item) => item.permission_id === "voice.microphone" && item.granted);
+    if ((voice.phase === "Listening" || voice.micActive) && permissions.length > 0 && !micGranted) {
+      voice.stop();
+    }
+  }, [permissions, voice]);
+
+  useEffect(() => {
+    if (!paired) return;
+    const refreshPermissions = () => {
+      void vayuApi.listPermissions().then((rows) => setPermissions(rows)).catch(() => {});
+    };
+    window.addEventListener("focus", refreshPermissions);
+    return () => window.removeEventListener("focus", refreshPermissions);
+  }, [paired]);
 
   function updateSettings(next: VayuSettings) {
     setSettings(next);
@@ -541,6 +564,7 @@ export function App() {
   function reset() {
     clearResearchFilters();
     endSession();
+    releaseAccount();
     if (native) void pc.sessionClear().catch(() => {});
     signIn.current += 1;
     running.current = false;
@@ -554,6 +578,8 @@ export function App() {
     setAudit([]);
     setSecurity(null);
     setReminders([]);
+    setHistoryReady(false);
+    setReminderReady(false);
     setMemory({ preferences: [], contacts: [], projects: [], routines: [], memory_enabled: true });
     setPermissions([]);
     setRoutines([]);
@@ -640,6 +666,7 @@ export function App() {
       const reminders = await vayuApi.listReminders();
       if (mine !== signIn.current) return;
       setReminders(reminders);
+      setReminderReady(true);
     }
     if (page === "audit") {
       const audit = await vayuApi.listAudit();
@@ -1591,6 +1618,19 @@ export function App() {
               <h1 aria-live="polite">
                 {(voice.phase ? phaseLabel(copy, voice.phase) : "") || phase || copy.idlePrompt}
               </h1>
+              <p className="vayu-muted" role="status">
+                {copy.assistantState}: {
+                  voice.phase === "Listening" && input.trim()
+                    ? copy.stateTranscribing
+                    : voice.phase === "Listening"
+                      ? copy.stateListening
+                      : phase === "Thinking"
+                        ? copy.stateThinking
+                        : phase === "Planning"
+                          ? copy.statePlanning
+                          : copy.stateIdle
+                }
+              </p>
 
               {voice.phase && (
                 <div className="row">
@@ -1912,11 +1952,12 @@ export function App() {
                 <button type="submit">{copy.translateSend}</button>
               </form>
             )}
-            {ideas.some(([name]) => !ideaReason(name)) && (
+            <p className="vayu-muted" role="status">{copy.suggestionsFollow}</p>
+            {ideas.some(([name]) => !ideaReason(name) && (settings.favoriteExamples.length === 0 || settings.favoriteExamples.includes(name))) && (
               <section aria-label={copy.suggestedNext}>
                 <small>{copy.suggestedNext}</small>
                 <div className="row">
-                  {ideas.filter(([name]) => !ideaReason(name)).map(([name, text]) => (
+                  {ideas.filter(([name]) => !ideaReason(name) && (settings.favoriteExamples.length === 0 || settings.favoriteExamples.includes(name))).map(([name, text]) => (
                     <button
                       key={`next-${name}`}
                       type="button"
@@ -1977,6 +2018,9 @@ export function App() {
               </small>
             )}
 
+            {!reminderReady && (
+              <p className="vayu-muted" role="status">{copy.loadingReminders}</p>
+            )}
             {reminders.some((r) => r.status === "scheduled" && r.delivery !== "failed") && (
               <section className="vayu-card reminders-card">
                 <h2>{copy.scheduledReminders}</h2>
@@ -2145,7 +2189,10 @@ export function App() {
                   : copy.sensitiveHistoryMasked}
               </div>
             )}
-            {!tasks.length && (
+            {!historyReady && (
+              <p className="vayu-muted" role="status">{copy.loadingHistory}</p>
+            )}
+            {historyReady && !tasks.length && (
               <div className="empty">
                 <AudioLines aria-hidden="true" />
                 <b>{copy.noCommandsYet}</b>

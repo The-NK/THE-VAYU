@@ -172,6 +172,24 @@ export interface Copy {
   resetLocalEffects: string;
   appearanceDefaults: string;
   presentationLocal: string;
+  loadingDevices: string;
+  loadingCapabilities: string;
+  loadingHistory: string;
+  loadingReminders: string;
+  assistantState: string;
+  stateIdle: string;
+  stateListening: string;
+  stateTranscribing: string;
+  stateThinking: string;
+  statePlanning: string;
+  suggestionsFollow: string;
+  recognitionPath: string;
+  voiceCloneRefused: string;
+  voiceUnavailable: string;
+  exportPreferences: string;
+  preferencesExported: string;
+  providerChecked: string;
+  settingsScopeNote: string;
   demoPreview: string;
   suggestedNext: string;
   paletteDeviceScope: string;
@@ -1028,6 +1046,24 @@ const en: Copy = {
   resetLocalEffects: "This resets theme, density, text size, contrast, motion, voice, and other device-local preferences. Server memory stays untouched.",
   appearanceDefaults: "Defaults: theme system, density comfortable, text scale 100%.",
   presentationLocal: "Display, density, and theme stay on this device. Owner provider administration is separate.",
+  loadingDevices: "Loading paired devices…",
+  loadingCapabilities: "Loading capability inventory…",
+  loadingHistory: "Loading conversation history…",
+  loadingReminders: "Loading reminders…",
+  assistantState: "Assistant state",
+  stateIdle: "Idle",
+  stateListening: "Listening",
+  stateTranscribing: "Transcribing",
+  stateThinking: "Thinking",
+  statePlanning: "Planning",
+  suggestionsFollow: "Suggestions follow current permissions and saved favorites.",
+  recognitionPath: "Recognition path: browser speech. This window does not claim local or cloud processing unless the browser reports it.",
+  voiceCloneRefused: "Cloned or imitated voices are not offered.",
+  voiceUnavailable: "The selected voice is not available on this device.",
+  exportPreferences: "Export local preferences",
+  preferencesExported: "Exported local preferences. Pairing keys and tokens are not included.",
+  providerChecked: "Last provider check:",
+  settingsScopeNote: "Settings use a versioned schema scoped to the signed-in account on this device.",
   demoPreview: "Demo preview. Nothing was sent to a device.",
   suggestedNext: "Suggested next actions",
   paletteDeviceScope: "This action is outside the selected device or conversation.",
@@ -1894,6 +1930,24 @@ const enXA: Copy = {
   resetLocalEffects: "[Thîs rèsèts thèmè, dènsîtý, tèxt sîzè, cöntràst, mötîön, vöîcè, ànd öthèr dèvîcè-löcàl prèfèrèncès. Sèrvèr mèmörý stàýs üntöüchèd.]",
   appearanceDefaults: "[Dèfàülts: thèmè sýstèm, dènsîtý cömförtàblè, tèxt scàlè 100%.]",
   presentationLocal: "[Dîsplày, dènsîtý, ànd thèmè stày ön thîs dèvîcè. Öwnèr prövîdèr àdmînîstràtîön îs sèpàràtè.]",
+  loadingDevices: "[Löàdîng pàîrèd dèvîcès…]",
+  loadingCapabilities: "[Löàdîng càpàbîlîtý învèntörý…]",
+  loadingHistory: "[Löàdîng cönvèrsàtîön hîstörý…]",
+  loadingReminders: "[Löàdîng rèmîndèrs…]",
+  assistantState: "[Àssîstànt stàtè]",
+  stateIdle: "[Îdlè]",
+  stateListening: "[Lîstènîng]",
+  stateTranscribing: "[Trànscrîbîng]",
+  stateThinking: "[Thînkîng]",
+  statePlanning: "[Plànnîng]",
+  suggestionsFollow: "[Süggèstîöns föllöw cürrènt pèrmîssîöns ànd sàvèd fàvörîtès.]",
+  recognitionPath: "[Rècögnîtîön pàth: bröwsèr spèèch. Thîs wîndöw döès nöt clàîm löcàl ör clöüd pröcessîng ünlèss thè bröwsèr rèpörts ìt.]",
+  voiceCloneRefused: "[Clönèd ör îmîtàtèd vöîcès àrè nöt öffèrèd.]",
+  voiceUnavailable: "[Thè sèlèctèd vöîcè îs nöt àvàîlàblè ön thîs dèvîcè.]",
+  exportPreferences: "[Èxpört löcàl prèfèrèncès]",
+  preferencesExported: "[Èxpörtèd löcàl prèfèrèncès. Pàîrîng kèýs ànd tökèns àrè nöt înclüdèd.]",
+  providerChecked: "[Làst prövîdèr chèck:]",
+  settingsScopeNote: "[Sèttîngs üsè à vèrsîönèd schèmà scöpèd tö thè sîgnèd-în àccöünt ön thîs dèvîcè.]",
   demoPreview: "[Dèmò prèvîèw. Nöthîng wàs sènt tö à dèvîcè.]",
   suggestedNext: "[Süggèstèd nèxt àctîöns]",
   paletteDeviceScope: "[Thîs àctîön îs öütsîdè thè sèlèctèd dèvîcè ör cönvèrsàtîön.]",
@@ -2761,6 +2815,24 @@ const arXA: Copy = {
   resetLocalEffects: "يعيد هذا السمة والكثافة وحجم النص والتباين والحركة والصوت والتفضيلات المحلية الأخرى. تبقى ذاكرة الخادم كما هي.",
   appearanceDefaults: "الافتراضيات: سمة النظام، كثافة مريحة، مقياس النص 100%.",
   presentationLocal: "يبقى العرض والكثافة والسمة على هذا الجهاز. إدارة مزوّد المالك منفصلة.",
+  loadingDevices: "جارٍ تحميل الأجهزة المقترنة…",
+  loadingCapabilities: "جارٍ تحميل جرد القدرات…",
+  loadingHistory: "جارٍ تحميل سجل المحادثة…",
+  loadingReminders: "جارٍ تحميل التذكيرات…",
+  assistantState: "حالة المساعد",
+  stateIdle: "خامل",
+  stateListening: "يستمع",
+  stateTranscribing: "ينسخ",
+  stateThinking: "يفكر",
+  statePlanning: "يخطط",
+  suggestionsFollow: "تتبع الاقتراحات الأذونات الحالية والمفضلة المحفوظة.",
+  recognitionPath: "مسار التعرف: كلام المتصفح. لا تدّعي هذه النافذة معالجة محلية أو سحابية ما لم يبلّغ المتصفح بذلك.",
+  voiceCloneRefused: "لا تُعرض أصوات مستنسخة أو مقلّدة.",
+  voiceUnavailable: "الصوت المحدد غير متاح على هذا الجهاز.",
+  exportPreferences: "تصدير التفضيلات المحلية",
+  preferencesExported: "تم تصدير التفضيلات المحلية. مفاتيح الاقتران والرموز غير مضمّنة.",
+  providerChecked: "آخر فحص للمزوّد:",
+  settingsScopeNote: "تستخدم الإعدادات مخططًا بإصدار ومقصورًا على الحساب المسجّل على هذا الجهاز.",
   demoPreview: "معاينة تجريبية. لم يُرسل شيء إلى جهاز.",
   suggestedNext: "الإجراءات التالية المقترحة",
   paletteDeviceScope: "هذا الإجراء خارج الجهاز أو المحادثة المحددة.",

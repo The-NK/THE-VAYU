@@ -201,7 +201,9 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
 export function displayLocale(): DisplayLocale {
   try {
     const raw = localStorage.getItem("vayu.settings.v1");
-    const loc = raw ? (JSON.parse(raw) as { displayLocale?: string }).displayLocale : "en";
+    const parsed = raw ? (JSON.parse(raw) as { displayLocale?: string; activeAccount?: string; accounts?: Record<string, { displayLocale?: string }> }) : null;
+    const scoped = parsed?.activeAccount ? parsed.accounts?.[parsed.activeAccount]?.displayLocale : undefined;
+    const loc = scoped || parsed?.displayLocale || "en";
     return loc === "en-XA" || loc === "ar-XA" ? loc : "en";
   } catch {
     return "en";

@@ -26,6 +26,7 @@ import type {
 import { pc, type PcStatus } from "../native";
 import { SPEECH_LANGUAGES, engineSpeechCode, type AudioDeviceOption } from "../voice";
 import {
+  exportLocalPreferences,
   resetAppearanceOnly,
   resetVoiceOnly,
   defaultSettings,
@@ -37,7 +38,7 @@ import {
   type ThemeChoice,
   type VayuSettings,
 } from "../settings";
-import { LOCALES, fillCopy, formatDisplayTime, type Copy, type DisplayLocale } from "../i18n";
+import { LOCALES, fillCopy, formatDisplayDateTime, formatDisplayTime, type Copy, type DisplayLocale } from "../i18n";
 import { vayuApi } from "../api/client";
 import { PhoneLink } from "./PhoneLink";
 import { OwnerAdminPanel } from "./OwnerAdminPanel";
@@ -328,6 +329,18 @@ export function SettingsCenter({
     }
   }
 
+  function handlePreferenceExport() {
+    const data = exportLocalPreferences(settings);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "vayu-local-preferences.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotice(copy.preferencesExported);
+  }
+
   return (
     <div className="settings-layout">
       <nav
@@ -609,6 +622,7 @@ export function SettingsCenter({
               <div>
                 <strong>{copy.speechRecognitionLanguage}</strong>
                 <div className="vayu-muted">{copy.speechLangHelp}</div>
+                <div className="vayu-muted" role="status">{copy.recognitionPath}</div>
               </div>
               <select
                 aria-label={copy.voiceLanguageSetting}
@@ -686,6 +700,10 @@ export function SettingsCenter({
                     ? `${voices.length} ${copy.localVoicesAvailable}`
                     : copy.noLocalTts}
                 </div>
+                {settings.voiceUri && !voices.some((voice) => voice.voiceURI === settings.voiceUri) && (
+                  <div className="vayu-muted" role="status">{copy.voiceUnavailable}</div>
+                )}
+                <div className="vayu-muted">{copy.voiceCloneRefused}</div>
               </div>
               <select
                 aria-label={copy.ttsVoice}
@@ -703,7 +721,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>{copy.playbackSpeed} ({settings.voiceRate.toFixed(2)}×)</strong>
+                <strong>{copy.playbackSpeed} ({new Intl.NumberFormat(settings.displayLocale === "ar-XA" ? "ar" : "en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(settings.voiceRate)}×)</strong>
                 <div className="vayu-muted">{copy.playbackHelp}</div>
               </div>
               <input
@@ -919,6 +937,12 @@ export function SettingsCenter({
                     <div className="vayu-muted">
                       {providers.active_provider} · {providers.active_model}
                     </div>
+                    {providers.checked_at && (
+                      <div className="vayu-muted">
+                        {copy.providerChecked}{" "}
+                        <time dateTime={providers.checked_at}>{formatDisplayDateTime(providers.checked_at, settings.displayLocale)}</time>
+                      </div>
+                    )}
                   </div>
                   <span className="badge">
                     {providers.in_cooldown
@@ -1071,10 +1095,13 @@ export function SettingsCenter({
             <h3>{copy.pairedDevices}</h3>
             <p className="vayu-muted">{copy.deviceLinkHelp}</p>
             <p className="vayu-muted">{copy.deviceIdsHidden}</p>
+            {deviceRead === "pending" && (
+              <p className="vayu-muted" role="status">{copy.loadingDevices}</p>
+            )}
             {deviceRead === "failed" && (
               <p className="vayu-muted" role="status">{copy.deviceListUnavailable}</p>
             )}
-            {deviceRead !== "failed" && pairedDevices.length === 0 && (
+            {deviceRead === "ready" && pairedDevices.length === 0 && (
               <p className="vayu-muted" role="status">{copy.noPairedDevices}</p>
             )}
             {pairedDevices.map((d) => (
@@ -1106,6 +1133,9 @@ export function SettingsCenter({
               </div>
             ))}
             <h3>{copy.capabilityInventory}</h3>
+            {capabilityRead === "pending" && (
+              <p className="vayu-muted" role="status">{copy.loadingCapabilities}</p>
+            )}
             {capabilityRead === "failed" && (
               <p className="vayu-muted" role="status">{copy.capabilityUnavailable}</p>
             )}
@@ -1227,6 +1257,10 @@ export function SettingsCenter({
               <button type="button" onClick={handleExport}>
                 <Download aria-hidden="true" /> {copy.exportPersonalData}
               </button>
+              <button type="button" onClick={handlePreferenceExport}>
+                <Download aria-hidden="true" /> {copy.exportPreferences}
+              </button>
+              <p className="vayu-muted" role="status">{copy.settingsScopeNote}</p>
               <button type="button" onClick={onClearHistory}>
                 <Trash2 aria-hidden="true" /> {copy.clearSessionHistory}
               </button>

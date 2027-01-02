@@ -190,13 +190,13 @@ export function TaskCard({
     <article className={`task-card status-${task.status}`} id={`task-${task.task_id}`} tabIndex={-1}>
       <div className="row task-meta">
         <span className={`badge mode-${mode}`}>{modeLabel}</span>
-        <small className="mono"><bdi dir="ltr">{task.task_id}</bdi></small>
+        <small className="mono" data-canonical-id={task.task_id}><bdi dir="ltr">{task.task_id}</bdi></small>
         <time dateTime={task.created_at}>{formatLocalTime(task.created_at, locale)}</time>
         {task.updated_at && (
           <time dateTime={task.updated_at}>{formatLocalTime(task.updated_at, locale)}</time>
         )}
         {typeof task.elapsed_ms === "number" && (
-          <small>{fillCopy(copy.taskElapsed, { ms: task.elapsed_ms.toFixed(1) })}</small>
+          <small><bdi dir="ltr">{fillCopy(copy.taskElapsed, { ms: task.elapsed_ms.toFixed(1) })}</bdi></small>
         )}
         <span className="grow" />
         <small className="status-label">{taskStatusLabel(copy, shownStatus)}</small>
