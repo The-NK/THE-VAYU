@@ -248,8 +248,13 @@ class BulkFileOperationManager:
     def __init__(self, cipher: Fernet | None = None) -> None:
         self._cipher = cipher or Fernet(Fernet.generate_key())
         self._lock = threading.RLock()
+        self._mutation_lock = threading.RLock()
         self._plans: dict[str, dict[str, Any]] = {}
         self._batches: dict[str, dict[str, Any]] = {}
+        self._running: set[str] = set()
+        self._cancel_requested: set[str] = set()
+        self._cancelled_pairs: list[tuple[str, str]] = []
+        self._pending_pairs: list[tuple[str, str]] = []
 
     def preview_bulk(
         self,
@@ -604,8 +609,20 @@ class BulkFileOperationManager:
                 recovered += len(rows)
             return recovered
 
+    def _cancel_requested_for(self, plan_id: str | None) -> bool:
+        if not plan_id:
+            return False
+        with self._lock:
+            return plan_id in self._cancel_requested
+
     def _run_two_phase_moves(
-        self, base: Path, pairs: list[tuple[str, str]], account_id: str, expected: dict[str, str]
+        self,
+        base: Path,
+        pairs: list[tuple[str, str]],
+        account_id: str,
+        expected: dict[str, str],
+        *,
+        plan_id: str | None = None,
     ) -> str | None:
         """Execute moves via temp staging so swaps (a<->b) succeed and errors roll back cleanly."""
         parent = base / ".vayu_stage"
@@ -648,11 +665,42 @@ class BulkFileOperationManager:
                 original.unlink()
 
             # Keep the staged originals until every no-clobber link succeeds.
-            for _, temp, dst in staged:
+            cancelled_at = None
+            for index, (_, temp, dst) in enumerate(staged):
+                if index > 0 and self._cancel_requested_for(plan_id):
+                    cancelled_at = index
+                    break
                 target = _resolve_in_jail(base, dst)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 os.link(temp, target)
                 placed.append((temp, target))
+                if index == 0 and plan_id and os.environ.get("VAYU_PAUSE_AFTER_BULK_ITEM") == "1":
+                    marker = parent / "pause.marker"
+                    marker.write_text("paused", encoding="utf-8")
+                    deadline = time.monotonic() + 20
+                    while time.monotonic() < deadline and not self._cancel_requested_for(plan_id):
+                        time.sleep(0.05)
+                    marker.unlink(missing_ok=True)
+            if cancelled_at is not None:
+                for original, temp, _dst in staged[cancelled_at:]:
+                    if not original.exists():
+                        os.link(temp, original)
+                    elif not original.samefile(temp):
+                        raise FileOperationError("recovery_destination_conflict")
+                for _, dst, digest in rows[:cancelled_at]:
+                    if _digest(_resolve_in_jail(base, dst)) != digest:
+                        raise FileOperationError("destination_digest_mismatch")
+                journal.unlink()
+                for _, temp, _ in staged:
+                    temp.unlink(missing_ok=True)
+                try:
+                    stage_dir.rmdir()
+                    parent.rmdir()
+                except OSError:
+                    pass
+                self._cancelled_pairs = pairs[:cancelled_at]
+                self._pending_pairs = pairs[cancelled_at:]
+                return None
             for _, dst, digest in rows:
                 if _digest(_resolve_in_jail(base, dst)) != digest:
                     raise FileOperationError("destination_digest_mismatch")
@@ -703,6 +751,15 @@ class BulkFileOperationManager:
             plan = self._plans.get(plan_id)
             if not plan or plan["account_id"] != account_id:
                 raise KeyError("plan_not_found")
+            if plan["consumed"] and plan_id in self._running:
+                self._cancel_requested.add(plan_id)
+                return {
+                    "plan_id": plan_id,
+                    "cancelled": True,
+                    "in_progress": True,
+                    "approval_id": plan["approval_id"],
+                    "payload_hash": plan["payload_hash"],
+                }
             if plan["consumed"]:
                 raise FileOperationError("approval_already_consumed")
             plan["cancelled"] = True
@@ -879,11 +936,38 @@ class BulkFileOperationManager:
             if not plan["ready_to_execute"]:
                 raise FileOperationError("plan_has_conflicts")
             plan["consumed"] = True
+            self._running.add(plan_id)
             items = list(plan["items"])
+            planned_root = plan["root"]
 
+        try:
+            return self._execute_consumed(
+                root,
+                account_id=account_id,
+                plan_id=plan_id,
+                items=items,
+                planned_root=planned_root,
+            )
+        finally:
+            with self._lock:
+                self._running.discard(plan_id)
+                self._cancel_requested.discard(plan_id)
+
+    def _execute_consumed(
+        self,
+        root: Path,
+        *,
+        account_id: str,
+        plan_id: str,
+        items: list[dict[str, Any]],
+        planned_root: str,
+    ) -> dict[str, Any]:
+        with self._mutation_lock:
             base = root.resolve()
-            if str(base) != plan["root"]:
+            if str(base) != planned_root:
                 raise FileSecurityError("authorized_root_mismatch")
+            self._cancelled_pairs = []
+            self._pending_pairs = []
 
             # Fresh pre-mutation re-check
             pairs: list[tuple[str, str]] = []
@@ -920,7 +1004,11 @@ class BulkFileOperationManager:
                 cleanup = None
                 if pairs:
                     cleanup = self._run_two_phase_moves(
-                        base, pairs, account_id, {it["source"]: it["source_sha256"] for it in items if it["op"] != "copy"}
+                        base,
+                        pairs,
+                        account_id,
+                        {it["source"]: it["source_sha256"] for it in items if it["op"] != "copy"},
+                        plan_id=plan_id,
                     )
             except FileOperationError:
                 for _src, dst in placed_copies:
@@ -929,7 +1017,10 @@ class BulkFileOperationManager:
                     except OSError:
                         pass
                 raise
-            remember_file_moves(base, pairs)
+            cancelled = bool(self._pending_pairs)
+            placed_pairs = list(self._cancelled_pairs) if cancelled else pairs
+            pending_pairs = list(self._pending_pairs)
+            remember_file_moves(base, placed_pairs)
 
             batch_id = f"fbatch_{uuid.uuid4().hex[:10]}"
             batch = {
@@ -937,10 +1028,17 @@ class BulkFileOperationManager:
                 "plan_id": plan_id,
                 "account_id": account_id,
                 "root": str(base),
-                "pairs": pairs,
+                "pairs": placed_pairs,
                 "copies": copies,
-                "digests": {it["destination"]: it["source_sha256"] for it in items},
+                "digests": {dst: digest for dst, digest in (
+                    (dst, next(it["source_sha256"] for it in items if it["destination"] == dst))
+                    for _src, dst in placed_pairs
+                )} | {
+                    it["destination"]: it["source_sha256"] for it in items if it["op"] == "copy"
+                },
                 "rolled_back": False,
+                "cancelled": cancelled,
+                "unmoved_pairs": pending_pairs,
                 "executed_at": datetime.now(UTC).isoformat(),
             }
             with self._lock:
@@ -950,11 +1048,13 @@ class BulkFileOperationManager:
             return {
                 "batch_id": batch_id,
                 "plan_id": plan_id,
-                "status": "completed",
-                "moved_count": len(pairs),
+                "status": "cancelled" if cancelled else "completed",
+                "moved_count": len(placed_pairs),
                 "copied_count": len(copies),
+                "pending_count": len(pending_pairs),
                 "cleanup_pending": cleanup,
-                "operations": [{"source": s, "destination": d} for s, d in pairs + copies],
+                "operations": [{"source": s, "destination": d} for s, d in placed_pairs + copies],
+                "pending": [{"source": s, "destination": d} for s, d in pending_pairs],
                 "reversible": True,
                 "executed_at": batch["executed_at"],
             }
