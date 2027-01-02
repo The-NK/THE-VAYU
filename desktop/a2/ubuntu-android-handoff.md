@@ -6,6 +6,7 @@ Sanitized handoff for accelerated Android verification. No credentials, tokens, 
 
 - Product freeze: `0a38194b309ce4bf25ed56f724b4110e284b2e5d`
 - A2 branch: `cursor/vayu-d11-a2-balanced-6d7a`
+- Record the checked-out commit with `git rev-parse HEAD`. This handoff was first published from A2 checkpoint `cd98d01ff85112a2a76e7c1a1b3e17b047218a07`.
 - Pull request: https://github.com/The-NK/THE-VAYU/pull/11
 - Base branch: `cursor/native-product-agent-a-be14`
 - On the A2 branch, `android/`, `backend/`, `desktop/src`, and `desktop/src-tauri` match the freeze. A2 records live under `desktop/a2`.
