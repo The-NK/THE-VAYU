@@ -11,10 +11,17 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "PASS",
     expected: "ACCESSIBILITY WINDOWS NVDA / Stop, cancellation and safe pause",
-    observed: "NVDA announced the Command palette dialog. Escape closed it and focus returned to the Command edit. No write request followed. No running task was present, so a separate Stop control was not pressed.",
-    prerequisite: "A running task with an observable Stop control was not present during the dialog close.",
-    note: "The dialog close was observed. The stop boundary of a running NVDA workflow was not.",
+    observed: {
+      surface: "Edge dev client with NVDA 2026.3.3",
+      dialogOpened: 1,
+      dialogAfterEscape: 0,
+      stopVisibleAfterCancel: 0,
+      cancelRequest: "POST /tasks/run-stop/cancel",
+      announcement: "NVDA announced the Command palette dialog. After Stop, the speech log recorded button and the document, and Stop was no longer present.",
+      log: "/cursor/stores/self/media/nvda-wq445-stop2.log",
+    },
+    note: "Edge client and a stand-in executing task. The palette closed during the NVDA announcement, then Stop sent the cancel request and the Stop control disappeared. Not an installed native result.",
   };
 }
