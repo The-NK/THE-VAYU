@@ -15,7 +15,7 @@ function Inline({ text, blocked }: { text: string; blocked: string }) {
     <>
       {parts.map((part, index) => {
         if (part.startsWith("`") && part.endsWith("`")) {
-          return <code key={index}>{part.slice(1, -1)}</code>;
+          return <bdi key={index} dir="ltr"><code>{part.slice(1, -1)}</code></bdi>;
         }
         if (part.startsWith("$") && part.endsWith("$")) {
           return (
@@ -40,7 +40,13 @@ function Inline({ text, blocked }: { text: string; blocked: string }) {
             </span>
           );
         }
-        return <span key={index}>{part}</span>;
+        return (
+          <span key={index}>
+            {part.split(/(\d+(?:[.,]\d+)?)/g).filter(Boolean).map((piece, pieceIndex) =>
+              /^\d/.test(piece) ? <bdi key={pieceIndex} dir="ltr">{piece}</bdi> : piece,
+            )}
+          </span>
+        );
       })}
     </>
   );
@@ -59,7 +65,7 @@ function Block({
   if (block.kind === "equation") {
     return (
       <p className="answer-equation">
-        <code className="answer-math">{block.text}</code>
+        <bdi dir="ltr"><code className="answer-math">{block.text}</code></bdi>
       </p>
     );
   }
@@ -79,7 +85,7 @@ function Block({
     return (
       <div className="answer-code">
         <pre>
-          <code>{block.text}</code>
+          <bdi dir="ltr"><code>{block.text}</code></bdi>
         </pre>
         <button type="button" onClick={() => onCopy(block.text)}>
           {copy.copyCode}

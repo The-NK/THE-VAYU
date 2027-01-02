@@ -502,6 +502,14 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const stopWhenHidden = () => {
+      if (document.hidden && (voice.phase === "Listening" || voice.micActive)) voice.stop();
+    };
+    document.addEventListener("visibilitychange", stopWhenHidden);
+    return () => document.removeEventListener("visibilitychange", stopWhenHidden);
+  }, [voice]);
+
+  useEffect(() => {
     document.documentElement.dir = settings.rtl ? "rtl" : "ltr";
     document.documentElement.lang = settings.displayLocale === "ar-XA" ? "ar" : "en";
     document.documentElement.setAttribute("data-text-scale", String(settings.textScale));
@@ -2029,7 +2037,11 @@ export function App() {
                     <div>
                       <strong>{r.title}</strong>
                       <div className="vayu-muted">
-                        {fillCopy(copy.reminderMeta, { when: reminderTime(r, settings.displayLocale), status: r.status, deliveryLabel: copy.reminderDelivery, delivery: r.delivery || "pending" })}
+                        <time dateTime={r.due_at_utc}>{reminderTime(r, settings.displayLocale)}</time>
+                        {" · "}
+                        {r.status}
+                        {" · "}
+                        {copy.reminderDelivery} {r.delivery || "pending"}
                       </div>
                       <label>
                         {copy.editReminderTime}

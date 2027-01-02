@@ -6282,6 +6282,59 @@ const cases = {
     assert.equal(await fav.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true);
     await fav.context.close();
   },
+
+  async "hidden capture code isolation and reminder times stay explicit"() {
+    const t = await open({
+      a: [task("iso-1", "completed", {
+        normalized_input: "show code",
+        summary: "Use `list_notes` and keep 42.",
+        created_at: "2026-12-30T10:00:00Z",
+      })],
+    });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    t.state.reminders = [{
+      reminder_id: "rem_iso",
+      title: "Stretch",
+      due_at_input: "2026-12-30T10:00:00Z",
+      due_at_utc: "2026-12-30T10:00:00Z",
+      timezone: "UTC",
+      private: false,
+      status: "scheduled",
+      delivery: "pending",
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const answer = t.page.locator("article.task-card").filter({ hasText: "show code" });
+    await answer.locator("bdi code").getByText("list_notes", { exact: true }).waitFor();
+    await answer.locator("bdi").getByText("42", { exact: true }).waitFor();
+    assert.equal(await t.page.locator("time[datetime='2026-12-30T10:00:00Z']").count() > 0, true);
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await t.page.getByText("Assistant state: Idle", { exact: true }).waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    t.state.next = () => task("iso-send", "completed", { normalized_input: "list notes", summary: "Notes listed." });
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Notes listed.", { exact: true }).waitFor();
+    const sent = t.state.streams.at(-1);
+    assert.deepEqual(Object.keys(sent).sort(), ["device", "mode", "session_id", "text"]);
+    assert.equal(JSON.stringify(sent).includes("audio"), false);
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    if (!(await t.page.getByLabel("Reduced motion", { exact: true }).isChecked())) {
+      await t.page.getByLabel("Reduced motion", { exact: true }).click();
+    }
+    assert.equal(await t.page.locator(".shell").getAttribute("data-reduced-motion"), "true");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("1.00×", { exact: false }).waitFor();
+    await t.context.close();
+  },
 };
 
 let failed = 0;
