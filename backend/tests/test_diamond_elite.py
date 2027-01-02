@@ -443,6 +443,11 @@ def test_audio_validation_and_memory_opt_out_and_redaction(env_client):
     # Diagnostics & capabilities expose zero secrets
     caps = client.get("/capabilities").json()
     assert {"ask", "plan", "agent", "research"}.issubset({m["id"] for m in caps["modes"]})
+    notes = next(tool for tool in caps["tools"] if tool["id"] == "files.sandbox")
+    assert notes["granted"] is False and notes["status"] == "permission_required"
+    client.patch("/permissions/files.sandbox", json={"granted": True})
+    notes = next(tool for tool in client.get("/capabilities").json()["tools"] if tool["id"] == "files.sandbox")
+    assert notes["granted"] is True and notes["status"] == "available"
     diag = client.get("/diagnostics")
     assert diag.status_code == 200 and diag.headers.get("x-request-id")
     assert diag.json()["secrets_exposed"] is False

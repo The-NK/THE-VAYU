@@ -925,7 +925,8 @@ export function App() {
             : ["search", "browser", "research"];
     const tool = engineTools.find((item) => needs.some((part) => item.id.toLowerCase().includes(part) || item.label.toLowerCase().includes(part)));
     if (!tool) return copy.noToolsListed;
-    if (tool.status !== "available") return tool.reason || tool.status;
+    if (tool.status === "permission_required" || tool.reason === "permission_required") return copy.permissionRequired;
+    if (tool.status !== "available") return tool.reason || tool.status.replaceAll("_", " ");
     if (name === "ideaSearch" && !granted("browser.research")) return copy.enableBrowserLinks;
     if (name === "ideaEvent" && !granted("calendar.events")) return copy.permissionRequired;
     if (tool.granted === false) return copy.permissionRequired;

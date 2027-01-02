@@ -455,8 +455,24 @@ canvas {
     padding: 10px 4px;
     font-size: calc(13px * var(--text-scale));
   }
-  label input {
+  label input:not([type="file"]) {
     width: 70px;
+  }
+  label.attach input[type="file"] {
+    width: auto;
+    min-width: 7.5rem;
+    max-width: 100%;
+  }
+  main form {
+    padding-inline-end: 68px;
+  }
+  main form textarea {
+    flex: 1 1 8rem;
+    width: auto;
+    min-width: 8rem;
+  }
+  .hero > small {
+    display: block;
   }
   h2 {
     font-size: calc(19px * var(--text-scale));
@@ -525,6 +541,11 @@ body {
   font-size: calc(16px * var(--text-scale));
 }
 
+label.attach input[type="file"] {
+  min-width: 13rem;
+  width: 13rem;
+  max-width: 100%;
+}
 form textarea {
   flex: 1;
   padding: 10px 6px;
@@ -730,8 +751,15 @@ h1.page-title {
   color: var(--sub);
 }
 .settings-path button {
+  width: auto;
+  min-width: 0;
+  margin: 0;
   padding: 4px 0;
   border: 0;
+}
+.settings-path [aria-current="page"] {
+  flex: none;
+  white-space: nowrap;
 }
 .settings-escape {
   margin-bottom: 28px;

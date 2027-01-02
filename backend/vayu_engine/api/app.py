@@ -767,10 +767,10 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 {"id": "research", "label": "Research", "status": "available", "side_effects": "read_only_grounded"},
             ],
             "tools": [
-                {"id": "files.sandbox", "label": "Sandbox notes & files", "status": "permission_required", "granted": runtime.memory.permissions["files.sandbox"].granted},
-                {"id": "calendar.events", "label": "Calendar & reminders", "status": "permission_required", "granted": runtime.memory.permissions["calendar.events"].granted},
-                {"id": "voice.microphone", "label": "Microphone & voice", "status": "permission_required", "granted": runtime.memory.permissions["voice.microphone"].granted},
-                {"id": "browser.research", "label": "Allowlisted browser links", "status": "permission_required", "granted": runtime.memory.permissions["browser.research"].granted},
+                {"id": "files.sandbox", "label": "Sandbox notes & files", "status": "available" if runtime.memory.permissions["files.sandbox"].granted else "permission_required", "granted": runtime.memory.permissions["files.sandbox"].granted},
+                {"id": "calendar.events", "label": "Calendar & reminders", "status": "available" if runtime.memory.permissions["calendar.events"].granted else "permission_required", "granted": runtime.memory.permissions["calendar.events"].granted},
+                {"id": "voice.microphone", "label": "Microphone & voice", "status": "available" if runtime.memory.permissions["voice.microphone"].granted else "permission_required", "granted": runtime.memory.permissions["voice.microphone"].granted},
+                {"id": "browser.research", "label": "Allowlisted browser links", "status": "available" if runtime.memory.permissions["browser.research"].granted else "permission_required", "granted": runtime.memory.permissions["browser.research"].granted},
                 {"id": "apps.messaging", "label": "Outbound messaging", "status": "unavailable", "reason": "No messaging provider connected. Preview only."},
                 {
                     "id": "desktop.control",

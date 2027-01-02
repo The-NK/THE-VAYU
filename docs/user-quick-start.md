@@ -58,6 +58,18 @@ The in-page orb and the native always-on-top control are different. Always on to
 - A command cannot carry an attachment. File inspection receives the name, type, and size only.
 - English is the checked display language. Telugu has a complete display catalog that has not had a native-speaker readability review. en-XA and ar-XA are layout tests.
 
+## Current browser screenshots
+
+These files show the development client at `http://127.0.0.1:1420` paired to the local engine. They are not screenshots of the installed Windows or Android app.
+
+- `docs/screens/desktop.png`
+- `docs/screens/mobile.png`
+- `docs/screens/settings.png`
+- `docs/screens/settings-ai.png`
+- `docs/screens/owner-vault.png`
+- `docs/screens/research.png`
+- `docs/screens/command-palette.png`
+
 ## If something fails
 
 - If the engine is offline, the draft stays in the command box when draft retention is on.

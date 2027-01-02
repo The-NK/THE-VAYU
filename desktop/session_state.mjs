@@ -1081,6 +1081,32 @@ const cases = {
     await t.context.close();
   },
 
+  async "settings path keeps the current section name on one line"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    const current = t.page.locator(".settings-path [aria-current=page]");
+    await current.waitFor();
+    const box = await current.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      const line = Number.parseFloat(getComputedStyle(node).lineHeight) || rect.height;
+      return { text: node.textContent, width: rect.width, height: rect.height, line, clipped: node.scrollWidth > node.clientWidth + 1 };
+    });
+    assert.equal(box.text, "General");
+    assert.equal(box.clipped, false);
+    assert.ok(box.height <= box.line + 2, JSON.stringify(box));
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Owner AI Vault", exact: true }).click();
+    await t.page.locator(".settings-path [aria-current=page]").filter({ hasText: "Owner AI Vault" }).waitFor();
+    const vault = await t.page.locator(".settings-path [aria-current=page]").evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      const line = Number.parseFloat(getComputedStyle(node).lineHeight) || rect.height;
+      return { text: node.textContent, height: rect.height, line, clipped: node.scrollWidth > node.clientWidth + 1 };
+    });
+    assert.equal(vault.clipped, false);
+    assert.ok(vault.height <= vault.line + 2, JSON.stringify(vault));
+    await t.context.close();
+  },
+
   async "settings search finds a field label and hides a secret-looking query"() {
     const t = await open({ a: [] });
     await t.signIn("a");
@@ -1119,6 +1145,23 @@ const cases = {
     await action.page.getByText("Send again only after you review this action.", { exact: true }).waitFor();
     assert.equal(await action.page.getByRole("button", { name: "Retry", exact: true }).count(), 0);
     await action.context.close();
+  },
+
+  async "a missing tool grant is named in plain language"() {
+    const t = await open({ a: [] });
+    t.state.capabilities = {
+      modes: [],
+      tools: [
+        { id: "files.sandbox", label: "Sandbox notes & files", status: "permission_required", granted: false },
+        { id: "calendar.events", label: "Calendar & reminders", status: "permission_required", granted: false },
+        { id: "browser.research", label: "Allowlisted browser links", status: "permission_required", granted: false },
+      ],
+      speech_languages: [],
+    };
+    await t.signIn("a");
+    await t.page.getByText("Take a note is unavailable. Permission required", { exact: false }).waitFor();
+    assert.equal(await t.page.getByText("permission_required", { exact: false }).count(), 0);
+    await t.context.close();
   },
 
   async "a failed capability read stays visible"() {
@@ -1475,6 +1518,44 @@ const cases = {
     await t.page.getByRole("button", { name: "Back to settings", exact: true }).click();
     await t.page.getByRole("button", { name: "Back to Assistant", exact: true }).click();
     await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "narrow composer keeps the command field and attach control usable"() {
+    const t = await open({ a: [] });
+    await t.page.setViewportSize({ width: 390, height: 844 });
+    await t.signIn("a");
+    const command = t.page.getByRole("textbox", { name: "Command", exact: true });
+    await command.waitFor();
+    const field = await command.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return {
+        width: rect.width,
+        placeholder: node.getAttribute("placeholder"),
+        clipped: node.scrollWidth > node.clientWidth + 1,
+      };
+    });
+    assert.equal(field.placeholder, "Type a command");
+    assert.equal(field.clipped, false);
+    assert.ok(field.width >= 140, JSON.stringify(field));
+    const attach = await t.page.locator("label.attach input[type=file]").evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return { width: rect.width, clipped: node.scrollWidth > node.clientWidth + 1 };
+    });
+    assert.ok(attach.width >= 96, JSON.stringify(attach));
+    const send = await t.page.getByRole("button", { name: "Send", exact: true }).boundingBox();
+    const commandBox = await command.boundingBox();
+    assert.ok(send && commandBox && Math.abs(send.y - commandBox.y) < 12, JSON.stringify({ send, commandBox }));
+    if (await t.page.locator(".orb-root").count()) {
+      const orb = await t.page.locator(".orb-root").boundingBox();
+      const covered = Boolean(orb && send && !(send.x + send.width <= orb.x || send.x >= orb.x + orb.width || send.y + send.height <= orb.y || send.y >= orb.y + orb.height));
+      assert.equal(covered, false, JSON.stringify({ send, orb }));
+    }
+    assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Agent");
+    const modeLine = await t.page.locator(".hero").innerText();
+    assert.equal(modeLine.includes("AgentAgent"), false);
+    const overflow = await t.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(overflow <= 1, `overflow ${overflow}`);
     await t.context.close();
   },
 
