@@ -6562,7 +6562,13 @@ const cases = {
       return document.activeElement === node && style.outlineStyle === "solid" && style.outlineWidth === "3px";
     });
     assert.equal(focused, true, "keyboard focus should show the Send outline");
-    await send.evaluate((node) => node.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+    const box = await send.boundingBox();
+    assert.ok(box);
+    await t.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await t.page.mouse.down();
+    const pressed = await send.evaluate((node) => getComputedStyle(node).transform);
+    await t.page.mouse.up();
+    assert.notEqual(pressed, "none");
     const card = t.page.locator("article.task-card").filter({ hasText: "show elapsed" });
     await card.getByText("Elapsed 42.5 ms", { exact: true }).waitFor();
     const nav = t.page.getByRole("navigation", { name: "Primary navigation" });
