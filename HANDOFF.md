@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `9e45a4afa0eedf5e8b6810d4359bcbc23956aeda`. A device change during listening stops the previous track and starts one new capture. Listening shows the capture format. Accessibility settings apply contrast, motion, text size, and keyboard focus, and say switch controls are unavailable. Session-state passed 158. Security-client passed 45. Four rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 926 `NOT_RUN`, 452 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R17.01 stays `NOT_RUN` because the device list used a stand-in. R99.09 stays `NOT_RUN`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `41a556e109b7d6d730e78ab34722deba375f723f`. A microphone test meter follows the input, a sample command can be filled without sending, missing and disconnected microphones leave typing available, private previews mask the command, and a held command keeps a single in-flight stream. Session-state passed 157 on the immediate rerun after one privacy-withdrawal miss. Security-client passed 45. Nine rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 930 `NOT_RUN`, 448 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R17.03 stays `NOT_RUN` because the meter used a generated stand-in tone. R98.02 stays `NOT_RUN`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

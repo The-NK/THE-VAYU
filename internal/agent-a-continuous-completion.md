@@ -1,5 +1,25 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `20a0d3d2ad077b74b409a5d806576bb12d551e0b`. Product head `9e45a4afa0eedf5e8b6810d4359bcbc23956aeda`.
+
+## Device route, capture format, and accessibility controls
+
+- Listening shows the track sample rate and channel count.
+- A device change during listening stops the previous track and leaves one live track.
+- Accessibility settings apply high contrast, reduced motion, and larger text. Keyboard focus can leave Dictate.
+- Switch controls are reported unavailable in this browser.
+- Escape cancelled an orb drag, and the next arrow key still moved the orb.
+- Session-state passed 158. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-ntIUx5Yk.js` is 233.06 kB.
+- Promoted: R25.04, R98.07, R124.01, R128.07.
+- Left `NOT_RUN`: R17.01, R17.02, R17.03, R98.02, R98.08, R99.09, R158.04.
+- Agent A now has 926 `NOT_RUN`, 452 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `219fd0eaa6c1330e7a105a8947859b43d72a117c`. Product head `41a556e109b7d6d730e78ab34722deba375f723f`.
 
 ## Microphone signal, privacy, and one in-flight command
