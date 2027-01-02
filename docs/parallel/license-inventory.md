@@ -44,3 +44,15 @@ Product LICENSE file present: no
 | uvicorn | 0.58.0 | 0.58.0 | BSD-3-Clause |
 | watchfiles | 1.3.0 | 1.3.0 | MIT |
 | websockets | 17.4 | 17.4 | BSD-3-Clause |
+
+## Bundled fonts
+
+| Font | License |
+| --- | --- |
+| NotoSans-Regular.ttf | SIL Open Font License 1.1 |
+| NotoSansDevanagari-Regular.ttf | SIL Open Font License 1.1 |
+| NotoSansTelugu-Regular.ttf | SIL Open Font License 1.1 |
+
+## Speech components
+
+No pinned speech pack is installed on this runner. That omission stays unresolved.

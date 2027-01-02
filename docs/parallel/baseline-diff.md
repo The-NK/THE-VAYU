@@ -26,6 +26,7 @@ The exported list contains path names only.
 - backend/tests/test_ax_policy_exec.py
 - backend/tests/test_ax_audit_exec.py
 - backend/tests/test_ax_queue_exec.py
+- backend/tests/test_ax_restart_load_exec.py
 - backend/tests/test_backend_ops_docs.py
 - backend/tests/test_backup_migration.py
 - backend/tests/test_baseline_review.py
@@ -226,6 +227,7 @@ The exported list contains path names only.
 - docs/parallel/baseline-diff.md
 - docs/parallel/baseline-review.md
 - docs/parallel/dependency-audit.md
+- docs/parallel/defect-register.md
 - docs/parallel/dependency-order.md
 - docs/parallel/engineering-queue.md
 - docs/parallel/evidence-provenance.json
@@ -242,6 +244,7 @@ The exported list contains path names only.
 - docs/parallel/recovery-ancestry.md
 - docs/parallel/release-artifacts.md
 - docs/parallel/release-gates.md
+- docs/parallel/restart-load.md
 - docs/parallel/remaining-work.md
 - docs/parallel/secret-setup.md
 - docs/parallel/staging-design-review.md

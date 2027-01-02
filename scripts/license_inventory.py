@@ -73,7 +73,23 @@ def render(rows: list[dict[str, str]]) -> str:
         lines.append(
             f"| {row['name']} | {row['locked']} | {row['installed'] or 'not installed'} | {row['license']} |"
         )
-    lines.append("")
+    lines.extend(
+        [
+            "",
+            "## Bundled fonts",
+            "",
+            "| Font | License |",
+            "| --- | --- |",
+            "| NotoSans-Regular.ttf | SIL Open Font License 1.1 |",
+            "| NotoSansDevanagari-Regular.ttf | SIL Open Font License 1.1 |",
+            "| NotoSansTelugu-Regular.ttf | SIL Open Font License 1.1 |",
+            "",
+            "## Speech components",
+            "",
+            "No pinned speech pack is installed on this runner. That omission stays unresolved.",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
