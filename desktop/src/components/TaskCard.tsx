@@ -458,7 +458,10 @@ export function TaskCard({
 
           <div className="row">
             {isMessage ? (
-              <span className="vayu-muted">{copy.taskPreviewOnly}</span>
+              <>
+                <span className="vayu-muted">{copy.taskPreviewOnly}</span>
+                <span className="vayu-muted">{copy.demoPreview}</span>
+              </>
             ) : openChoice ? null : (
               <button
                 type="button"

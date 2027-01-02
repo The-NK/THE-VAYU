@@ -29,6 +29,7 @@ import { PcControlCard } from "./components/PcControlCard";
 import { OnboardingCard } from "./components/OnboardingCard";
 import { ResearchPanel, clearResearchFilters } from "./components/ResearchPanel";
 import { spokenTaskText } from "./components/TaskCard";
+import { preserveTranslation } from "./translation";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
 import { VayuMark } from "./components/VayuMark";
@@ -289,6 +290,9 @@ export function App() {
   const running = useRef(false);
   const signIn = useRef(0);
   const retry = useRef({ text: "", id: "" });
+  const translationSource = useRef("");
+  const [translateOpen, setTranslateOpen] = useState(false);
+  const [translateTarget, setTranslateTarget] = useState("Hindi");
   const focus = focusOf(history, Date.now());
   const showTasks = async () => {
     const mine = signIn.current;
@@ -928,6 +932,15 @@ export function App() {
             Math.max(0, result.total - result.engine).toFixed(0) +
             " ms transport & browser",
         );
+        if (translationSource.current) {
+          const preserved = preserveTranslation(translationSource.current, result.task.summary || "");
+          if (preserved !== result.task.summary) {
+            result.task.summary = preserved;
+            setHistory((old) => answered(old, result.task));
+            notice(copy.translationPreserved);
+          }
+          translationSource.current = "";
+        }
         if (settings.autoSpeak && result.task.summary && !settings.micMuted) {
           voice.speak(spokenTaskText(result.task));
         }
@@ -1550,6 +1563,7 @@ export function App() {
 
             {link && (
               <article>
+                <p role="status">{copy.demoPreview}</p>
                 {copy.shareLinkPrompt}{" "}
                 <p>{decodeURIComponent(link)}</p>
                 <a
@@ -1562,6 +1576,53 @@ export function App() {
                 </a>
                 <button onClick={cancel}>{copy.cancel}</button>
               </article>
+            )}
+
+            <div className="row">
+              <button type="button" onClick={() => setTranslateOpen((open) => !open)}>{copy.translateAction}</button>
+            </div>
+            {translateOpen && (
+              <form
+                className="row"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const source = input.trim();
+                  if (!source) return;
+                  translationSource.current = source;
+                  submit(`Translate to ${translateTarget} and keep names, numbers, and links unchanged:\n${source}`, "ask");
+                }}
+              >
+                <label>
+                  {copy.translateTarget}
+                  <select aria-label={copy.translateTarget} value={translateTarget} onChange={(e) => setTranslateTarget(e.target.value)}>
+                    <option>Hindi</option>
+                    <option>Spanish</option>
+                    <option>French</option>
+                    <option>Arabic</option>
+                  </select>
+                </label>
+                <button type="submit">{copy.translateSend}</button>
+              </form>
+            )}
+            {ideas.some(([name]) => !ideaReason(name)) && (
+              <section aria-label={copy.suggestedNext}>
+                <small>{copy.suggestedNext}</small>
+                <div className="row">
+                  {ideas.filter(([name]) => !ideaReason(name)).map(([name, text]) => (
+                    <button
+                      key={`next-${name}`}
+                      type="button"
+                      aria-label={`${copy.suggestedNext}: ${copy[name]}`}
+                      onClick={() => {
+                        setInput(text);
+                        field.current?.focus();
+                      }}
+                    >
+                      {copy[name]}
+                    </button>
+                  ))}
+                </div>
+              </section>
             )}
 
             <div className="ideas">
@@ -2287,7 +2348,7 @@ export function App() {
             { id: "stop-work", label: copy.paletteStopWork, category: copy.paletteCategoryWorkspace, shortcut: "Esc", disabled: !(busy || focus.kind === "running" || voice.phase === "Listening" || voice.micActive), disabledReason: copy.paletteUnavailable, run: () => { if (voice.phase === "Listening" || voice.micActive) cancel(); else stopTask(); } },
             { id: "toggle-orb", label: (native ? pcControl.status?.orb_visible : settings.orbEnabled) ? copy.hideFloatingOrb : copy.showFloatingOrb, category: copy.paletteCategoryView, shortcut: "Ctrl+Shift+V", run: toggleOrb },
             { id: "toggle-theme", label: dark ? copy.paletteLightTheme : copy.paletteDarkTheme, category: copy.paletteCategoryView, run: () => updateSettings({ ...settings, theme: dark ? "light" : "dark" }) },
-            { id: "native-launch", label: copy.paletteOpenApp, category: copy.paletteCategoryNative, disabled: !!pcUnavailable, disabledReason: pcUnavailable, run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
+            { id: "native-launch", label: copy.paletteOpenApp, category: copy.paletteCategoryNative, disabled: !!pcUnavailable || ((deviceFilter !== "all" ? deviceFilter : tasks[0]?.active_device || "all") !== "all" && (deviceFilter !== "all" ? deviceFilter : tasks[0]?.active_device || "all") !== "desktop"), disabledReason: ((deviceFilter !== "all" ? deviceFilter : tasks[0]?.active_device || "all") !== "all" && (deviceFilter !== "all" ? deviceFilter : tasks[0]?.active_device || "all") !== "desktop") ? copy.paletteDeviceScope : pcUnavailable, run: () => { navigate("command"); setInput("Open "); window.setTimeout(() => field.current?.focus(), 60); } },
             ...ideas.flatMap(([name, text]) => {
               const favorite = settings.favoriteExamples.includes(name);
               return [

@@ -122,7 +122,16 @@ function Block({
   );
 }
 
+function hasControlCharacter(text: string) {
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code < 32 && code !== 9 && code !== 10 && code !== 13) return true;
+  }
+  return false;
+}
+
 export function AnswerBody({ text, copy }: { text: string; copy: AnswerCopy }) {
+  if (hasControlCharacter(text)) throw new Error("Answer text cannot be displayed.");
   const blocks = formatAnswer(text);
   const copyBlock = (value: string) => {
     navigator.clipboard?.writeText(value).catch(() => {});

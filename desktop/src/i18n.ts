@@ -135,6 +135,13 @@ export interface Copy {
   unsavedKeyNote: string;
   speechLanguage: string;
   mixedLanguageNote: string;
+  demoPreview: string;
+  suggestedNext: string;
+  paletteDeviceScope: string;
+  translateAction: string;
+  translateTarget: string;
+  translateSend: string;
+  translationPreserved: string;
   hideFloatingOrb: string;
   displayLanguageHelp: string;
   localeEnglish: string;
@@ -870,6 +877,13 @@ const en: Copy = {
   unsavedKeyNote: "One-hour session · Key never saved by Vayu in this browser",
   speechLanguage: "Speech language",
   mixedLanguageNote: "Mixed-language text stays as typed. Recognition and translation depend on the selected language and the model.",
+  demoPreview: "Demo preview. Nothing was sent to a device.",
+  suggestedNext: "Suggested next actions",
+  paletteDeviceScope: "This action is outside the selected device or conversation.",
+  translateAction: "Translate",
+  translateTarget: "Translate to",
+  translateSend: "Translate request",
+  translationPreserved: "Names, numbers, and links from the request were kept.",
   hideFloatingOrb: "Hide floating orb",
   displayLanguageHelp: "Independent of speech language. Pseudo-locales test wrapping & RTL.",
   localeEnglish: "English (en)",
@@ -1615,6 +1629,13 @@ const enXA: Copy = {
   unsavedKeyNote: "[Önè-höür sèssîön · Kèý nèvèr sàvèd bý Vàýü în thîs bröwsèr]",
   speechLanguage: "[Spèèch làngüàgè]",
   mixedLanguageNote: "[Mîxèd-làngüàgè tèxt stàýs às týpèd. Rècögnîtîön ànd trànsàtîön dèpènd ön thè sèlèctèd làngüàgè ànd thè mödèl.]",
+  demoPreview: "[Dèmò prèvîèw. Nöthîng wàs sènt tö à dèvîcè.]",
+  suggestedNext: "[Süggèstèd nèxt àctîöns]",
+  paletteDeviceScope: "[Thîs àctîön îs öütsîdè thè sèlèctèd dèvîcè ör cönvèrsàtîön.]",
+  translateAction: "[Trànslàtè]",
+  translateTarget: "[Trànslàtè tö]",
+  translateSend: "[Trànslàtè rèqüèst]",
+  translationPreserved: "[Nàmès, nümbèrs, ànd lînks fröm thè rèqüèst wèrè kèpt.]",
   hideFloatingOrb: "[Hîdè flòàtîng örb]",
   displayLanguageHelp: "[Îndèpèndènt öf spèèch làngüàgè. Psèüdö-löcàlès tèst wràppîng ànd RTL.]",
   localeEnglish: "[Ènglîsh (èn)]",
@@ -2361,6 +2382,13 @@ const arXA: Copy = {
   unsavedKeyNote: "جلسة لمدة ساعة · لا يحفظ Vayu المفتاح في هذا المتصفح",
   speechLanguage: "لغة الكلام",
   mixedLanguageNote: "يبقى النص متعدد اللغات كما كُتب. يعتمد التعرف والترجمة على اللغة المختارة والنموذج.",
+  demoPreview: "معاينة تجريبية. لم يُرسل شيء إلى جهاز.",
+  suggestedNext: "الإجراءات التالية المقترحة",
+  paletteDeviceScope: "هذا الإجراء خارج الجهاز أو المحادثة المحددة.",
+  translateAction: "ترجم",
+  translateTarget: "ترجم إلى",
+  translateSend: "أرسل طلب الترجمة",
+  translationPreserved: "حُفظت الأسماء والأرقام والروابط من الطلب.",
   hideFloatingOrb: "إخفاء الكرة العائمة",
   displayLanguageHelp: "مستقلة عن لغة الكلام. اللغات التجريبية تختبر الالتفاف والاتجاه.",
   localeEnglish: "الإنجليزية (en)",

@@ -4797,6 +4797,149 @@ const cases = {
     await t.context.close();
   },
 
+  async "ask plan and agent stay one composer, and enabled suggestions are offered"() {
+    const t = await open({ a: [] });
+    t.state.capabilities = {
+      modes: [],
+      tools: [
+        { id: "notes", label: "Notes", status: "available", granted: true },
+        { id: "calendar", label: "Calendar", status: "available", granted: true },
+        { id: "reminders", label: "Reminders", status: "unavailable", reason: "Reminders are off." },
+        { id: "search", label: "Search", status: "available", granted: true },
+      ],
+      speech_languages: [],
+    };
+    t.state.permissions = [{ permission_id: "calendar.events", title: "Calendar", description: "", scope: "", granted: true }];
+    t.state.providers = { active_provider: "local", active_model: "vayu-local" };
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const modes = t.page.getByRole("group", { name: "Agent mode" });
+    await modes.getByRole("button", { name: "Ask", exact: true }).waitFor();
+    await modes.getByRole("button", { name: "Plan", exact: true }).waitFor();
+    await modes.getByRole("button", { name: "Agent", exact: true }).waitFor();
+    await modes.getByRole("button", { name: "Research", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("combobox", { name: /engine|model/i }).count(), 0);
+    await t.page.getByLabel("Composer status", { exact: true }).getByText("Model vayu-local", { exact: false }).waitFor();
+    const next = t.page.getByRole("region", { name: "Suggested next actions" });
+    await next.getByRole("button", { name: "Suggested next actions: Take a note", exact: true }).waitFor();
+    await next.getByRole("button", { name: "Suggested next actions: Plan an event", exact: true }).waitFor();
+    assert.equal(await next.getByRole("button", { name: "Suggested next actions: Remind me", exact: true }).count(), 0);
+    assert.equal(await next.getByRole("button", { name: "Suggested next actions: Search the web", exact: true }).count(), 0);
+    await next.getByRole("button", { name: "Suggested next actions: Take a note", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "Write note ");
+    await t.context.close();
+  },
+
+  async "a link preview and a message plan are labeled as demos"() {
+    const waiting = review("demo-1", 5);
+    waiting.normalized_input = "send the note";
+    waiting.steps = [{
+      step_id: "s1",
+      proposal: {
+        action_type: "send_message",
+        target_app: "Mail",
+        summary: "Send the note",
+        recipient: "Sam",
+        parameters: { body: "Meet at 3" },
+      },
+      decision: { verdict: "require_confirmation", risk_level: "high", reason: "This leaves the device.", rule_id: "r1" },
+      status: "pending",
+    }];
+    const planned = await open({ a: [waiting] });
+    await planned.signIn("a");
+    await planned.page.getByText("Preview only · Messaging unavailable", { exact: true }).waitFor();
+    await planned.page.locator("article.task-card").getByText("Demo preview. Nothing was sent to a device.", { exact: true }).waitFor();
+    await planned.context.close();
+    const t = await open({ a: [] });
+    t.state.permissions = [{ permission_id: "browser.research", title: "Research", description: "", scope: "", granted: true }];
+    await t.signIn("a");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open calendar");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Share this address with an external site?", { exact: false }).waitFor();
+    await t.page.locator("article").filter({ hasText: "Share this address" }).getByText("Demo preview. Nothing was sent to a device.", { exact: true }).waitFor();
+    assert.equal(t.state.streams?.length ?? 0, 0);
+    await t.context.close();
+  },
+
+  async "palette PC actions stay on the selected device and active conversation"() {
+    const t = await open({
+      a: [
+        task("phone-now", "completed", { active_device: "phone", origin_device: "phone", normalized_input: "phone note", summary: "Phone note saved." }),
+        task("desk-old", "completed", { normalized_input: "desk note", summary: "Desk note saved." }),
+      ],
+    });
+    t.state.capabilities = {
+      modes: [],
+      tools: [{ id: "desktop.control", label: "PC control", status: "available", granted: true }],
+      speech_languages: [],
+    };
+    await t.signIn("a");
+    await t.page.keyboard.press("Control+Shift+P");
+    const palette = t.page.getByRole("dialog", { name: "Command palette" });
+    await palette.getByRole("searchbox", { name: "Filter commands", exact: true }).fill("Open an app");
+    const action = palette.getByRole("option").filter({ hasText: "Open an app on your PC" });
+    await action.getByText("This action is outside the selected device or conversation.", { exact: true }).waitFor();
+    assert.equal(await action.isDisabled(), true);
+    await t.page.keyboard.press("Escape");
+    await t.page.getByLabel("Filter tasks by device", { exact: true }).selectOption("desktop");
+    await t.page.keyboard.press("Control+Shift+P");
+    await t.page.getByRole("dialog", { name: "Command palette" }).getByRole("searchbox", { name: "Filter commands", exact: true }).fill("Open an app");
+    const desk = t.page.getByRole("dialog", { name: "Command palette" }).getByRole("option").filter({ hasText: "Open an app on your PC" });
+    await desk.waitFor();
+    assert.equal(await desk.isDisabled(), false);
+    await t.page.keyboard.press("Escape");
+    await t.page.getByLabel("Filter tasks by device", { exact: true }).selectOption("phone");
+    await t.page.keyboard.press("Control+Shift+P");
+    await t.page.getByRole("dialog", { name: "Command palette" }).getByRole("searchbox", { name: "Filter commands", exact: true }).fill("Open an app");
+    const phone = t.page.getByRole("dialog", { name: "Command palette" }).getByRole("option").filter({ hasText: "Open an app on your PC" });
+    await phone.getByText("This action is outside the selected device or conversation.", { exact: true }).waitFor();
+    assert.equal(await phone.isDisabled(), true);
+    await t.context.close();
+  },
+
+  async "a display failure keeps the draft and the partial answer"() {
+    const t = await open({
+      a: [
+        task("broken", "completed", { normalized_input: "show the broken answer", summary: "Partial list:\u0001 still here" }),
+        task("partial", "completed", { normalized_input: "collect notes", summary: "Two notes so far." }),
+      ],
+    });
+    await t.signIn("a");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("keep this draft");
+    await t.page.getByText("The answer is shown as plain text after a display problem.", { exact: true }).waitFor();
+    await t.page.locator("article.task-card").filter({ hasText: "show the broken answer" }).locator("pre").waitFor();
+    await t.page.getByText("Two notes so far.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "keep this draft");
+    await t.context.close();
+  },
+
+  async "translation keeps names, numbers, and links from the request"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    t.state.next = () => task("tr-1", "completed", {
+      mode: "ask",
+      raw_input: "Translate",
+      normalized_input: "Translate",
+      summary: "Nota traducida.",
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("Maya counted 12 files at https://example.com/notes");
+    await t.page.getByRole("button", { name: "Translate", exact: true }).click();
+    await t.page.getByLabel("Translate to", { exact: true }).selectOption("Spanish");
+    await t.page.getByRole("button", { name: "Translate request", exact: true }).click();
+    await t.page.getByText("Names, numbers, and links from the request were kept.", { exact: true }).waitFor();
+    const answer = await t.page.locator("article.task-card").filter({ hasText: "Translate" }).innerText();
+    assert.match(answer, /Nota traducida/);
+    assert.match(answer, /Maya/);
+    assert.match(answer, /12/);
+    assert.match(answer, /https:\/\/example.com\/notes/);
+    const sent = t.state.streams?.at(-1);
+    assert.equal(sent.mode, "ask");
+    assert.match(sent.text, /Translate to Spanish/);
+    assert.match(sent.text, /Maya counted 12 files/);
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
