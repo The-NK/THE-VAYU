@@ -56,3 +56,42 @@ Current APK: 4 tests, 4 failures.
 ## Counts after follow-up
 
 91 recorded, 0 verified, 50 partial, 11 fail, 14 blocked, 8 unresolved physical, 7 observed, 1 Windows scope.
+
+## AT-287 and AT-308 fixture pass
+
+Base SHA for this pass: `e3d4371ccc85ded3330e1f2712e5134c588556d5`. Nested evidence and `evidence/followup-20270102T1426Z/` were kept. SDK setup was not repeated. `android/`, A1, and A2 were not edited. No row is marked verified.
+
+Installed package after the arm64 fixture restore remained the A2 debug APK SHA-256 `7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8` with `primaryCpuAbi=x86_64`. Emulator `vayu_api35` stayed running with `-accel on`.
+
+### AT-287
+
+Reference fixtures were generated with espeak-ng for English, Hindi, and Telugu, then resampled to 16, 44.1 and 48 kHz. 440 Hz tones were also written at those rates. Recorded duration tolerance: 0.005 s.
+
+English speech durations: 16 kHz 1.5648125 s, 44.1 kHz 1.5648073 s, 48 kHz 1.5648125 s. Peak-normalized resample to 16 kHz kept every speech fixture inside the tolerance. `/voice/validate` accepted short 16/44.1/48 kHz tones.
+
+`/voice/transcribe` rejected the speech fixtures with HTTP 409 `speech_language_not_installed` because TinyASR packs were not installed and `speech_languages` was empty. The same `check_recording` function used by the engine accepted 16 kHz and rejected 44.1/48 kHz.
+
+The Android app never exposes a microphone waveform. Listening UI showed `Listening quietly...` and an RMS-scaled orb. After timeout the UI returned Idle with no transcript. This is emulator plus engine stand-in evidence, not a physical microphone result. Older Windows evidence-manifest results were not copied.
+
+AT-287: `BLOCKED` -> `PARTIAL_EMULATOR`.
+
+### AT-308
+
+Inventory on this VM and in the Android/backend tree:
+
+- TinyASR code is present; `libtinyasr.so`, language packs, and `VAYU_SPEECH_DIR` are absent
+- Android SpeechRecognizer is a live-mic path only; the app has no WAV fixture entry
+- Desktop `vosk-browser` is declared; no model files were on this VM; Windows A2 UI checks were not repeated
+- Whisper, faster-whisper, and Python Vosk were absent
+
+English/Telugu/Hindi fixture IDs are listed in `evidence/followup-20270102T1426Z/cases/at287-at308/BENCHMARK.md`. Both available corpus paths were attempted. Quality, latency, and resource scores cannot be produced because a second runnable engine is absent.
+
+AT-308 stays `BLOCKED`.
+
+### New defect from this pass
+
+`AND-MIC-BANNER-STALE-001`: after Safety Microphone & Voice was on, home still showed `Enable microphone access in Safety to dictate. You can still type a command.` while listening started and later returned Idle.
+
+## Counts after AT-287 / AT-308 fixture pass
+
+91 recorded, 0 verified, 51 partial, 11 fail, 13 blocked, 8 unresolved physical, 7 observed, 1 Windows scope.

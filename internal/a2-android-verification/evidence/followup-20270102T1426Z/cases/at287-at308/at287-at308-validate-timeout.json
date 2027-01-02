@@ -1,0 +1,166 @@
+{
+  "short_validate_fixtures": [
+    {
+      "id": "AT287-validate-tone-16000",
+      "path": "fixtures/audio/validate-tone-16000.wav",
+      "sample_rate": 16000,
+      "nframes": 1920,
+      "duration_s": 0.12,
+      "sha256": "42840b52159e7d87162b5cda62a65d14b600803b6d87f1ec6c452a4885fc006b",
+      "bytes": 3884,
+      "base64_len": 5180,
+      "purpose": "short clip sized for /voice/validate audio_base64 max_length 12000"
+    },
+    {
+      "id": "AT287-validate-tone-44100",
+      "path": "fixtures/audio/validate-tone-44100.wav",
+      "sample_rate": 44100,
+      "nframes": 1764,
+      "duration_s": 0.04,
+      "sha256": "28ec70a0b6c5f6f760f7ad2c52d4f2d0246e377caa4831aabd2d6a27d33679d2",
+      "bytes": 3572,
+      "base64_len": 4764,
+      "purpose": "short clip sized for /voice/validate audio_base64 max_length 12000"
+    },
+    {
+      "id": "AT287-validate-tone-48000",
+      "path": "fixtures/audio/validate-tone-48000.wav",
+      "sample_rate": 48000,
+      "nframes": 1920,
+      "duration_s": 0.04,
+      "sha256": "1d2d5039851b03d1bfd659beb9f63bde4711bf6a6cdf3787d707389de4ff40b0",
+      "bytes": 3884,
+      "base64_len": 5180,
+      "purpose": "short clip sized for /voice/validate audio_base64 max_length 12000"
+    }
+  ],
+  "validate": [
+    {
+      "fixture_id": "AT287-validate-tone-16000",
+      "bytes": 3884,
+      "base64_len": 5180,
+      "http": 200,
+      "response": {
+        "valid": true,
+        "channels": 1,
+        "sample_rate": 16000,
+        "byte_length": 3884,
+        "stored": false
+      }
+    },
+    {
+      "fixture_id": "AT287-validate-tone-44100",
+      "bytes": 3572,
+      "base64_len": 4764,
+      "http": 200,
+      "response": {
+        "valid": true,
+        "channels": 1,
+        "sample_rate": 44100,
+        "byte_length": 3572,
+        "stored": false
+      }
+    },
+    {
+      "fixture_id": "AT287-validate-tone-48000",
+      "bytes": 3884,
+      "base64_len": 5180,
+      "http": 200,
+      "response": {
+        "valid": true,
+        "channels": 1,
+        "sample_rate": 48000,
+        "byte_length": 3884,
+        "stored": false
+      }
+    }
+  ],
+  "local_check_recording": [
+    {
+      "fixture_id": "AT287-en-16000",
+      "accepted": true,
+      "error": null
+    },
+    {
+      "fixture_id": "AT287-en-44100",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    },
+    {
+      "fixture_id": "AT287-en-48000",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    },
+    {
+      "fixture_id": "AT287-hi-16000",
+      "accepted": true,
+      "error": null
+    },
+    {
+      "fixture_id": "AT287-hi-44100",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    },
+    {
+      "fixture_id": "AT287-hi-48000",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    },
+    {
+      "fixture_id": "AT287-te-16000",
+      "accepted": true,
+      "error": null
+    },
+    {
+      "fixture_id": "AT287-te-44100",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    },
+    {
+      "fixture_id": "AT287-te-48000",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    }
+  ],
+  "listen_timeout_texts": [
+    "VAYU",
+    "The unseen force that moves the world",
+    "Security dashboard",
+    "Sandbox Armed",
+    "Private assistant: text works right away; voice & overlay are optional.",
+    "Skip",
+    "Ask",
+    "Plan",
+    "Agent",
+    "Research",
+    "Voice command button",
+    "Speak to Vayu",
+    "Enable microphone access in Safety to dictate. You can still type a command.",
+    "Idle",
+    "Tell Vayu what to handle...",
+    "Send command",
+    "Schedule Design Review tomorrow at 10am",
+    "Open calendar",
+    "RECENT ACTIVITY",
+    "YOU · ANDROID · AGENT",
+    "List events",
+    "COMPLETED",
+    "COMPLETED",
+    "No events in this Vayu session.",
+    "Edit",
+    "Branch",
+    "Vayu",
+    "Audit",
+    "Memory",
+    "Routines",
+    "Safety"
+  ],
+  "engine_ps": "    PID   RSS %CPU CMD\n   4848 75360  0.2 python3 -m vayu_engine.serve --lan 172.30.0.2 --lan-port 8443 --port 8420\n",
+  "apk": {
+    "primaryCpuAbi": [
+      "primaryCpuAbi=x86_64"
+    ],
+    "sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
+    "matches_a2_debug": true
+  }
+}

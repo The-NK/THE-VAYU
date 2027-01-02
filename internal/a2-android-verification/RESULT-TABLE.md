@@ -6,7 +6,7 @@ Evidence kind is emulator, stand-in, or none. Physical-device evidence is none f
 
 Follow-up evidence: `evidence/followup-20270102T1426Z/`. Nested evidence kept: `evidence/nested-20270102T1325Z/`.
 
-Counts: recorded 91, verified 0, partial 50, fail 11, blocked 14, unresolved physical 8, observed 7, Windows scope 1.
+Counts: recorded 91, verified 0, partial 51, fail 11, blocked 13, unresolved physical 8, observed 7, Windows scope 1. Fixture pass updated AT-287 and AT-308 only.
 
 | ID | Result | Kind | Actual result |
 | --- | --- | --- | --- |
@@ -18,13 +18,13 @@ Counts: recorded 91, verified 0, partial 50, fail 11, blocked 14, unresolved phy
 | AT-098 | PARTIAL_EMULATOR | emulator | Same debug APK remained installed. Follow-up listening, Safety, packaging faults, and arm64 fixture launch ran. Unit tests still were not recompiled; AnswerFormatTest.kt was not... |
 | AT-159 | PARTIAL_EMULATOR | emulator | TalkBack was enabled (touch exploration on, TalkBack bound). Swipe navigation on Safety and home did not produce accessibility-focused labels in uiautomator dumps or a visible f... |
 | AT-274 | FAIL_EMULATOR | emulator | Font scale 1.3 again stacked Sandbox Armed at bounds [920,188][995,511] and clipped Open calendar. TalkBack plus floating flow stayed unreachable. |
-| AT-287 | BLOCKED | none | No 16/44.1/48 kHz fixture run was executed on this follow-up. |
+| AT-287 | PARTIAL_EMULATOR | emulator | 16/44.1/48 kHz fixtures ran. Duration stayed within 0.005 s after normalized resample. Engine transcribe returned 409 speech_language_not_installed. Android never exposed PCM mic samples. Emulator plus engine stand-in, not a physical microphone. |
 | AT-288 | BLOCKED | none | No USB microphone was attached to unplug during recognition. |
 | AT-289 | UNRESOLVED_PHYSICAL | none | Emulator RECORD_AUDIO observations remain under AT-020. This row still requires a physical test record. |
 | AT-299 | PARTIAL_EMULATOR | emulator | This x86_64 image advertises arm64-v8a and libndk_translation.so. An arm64-only fixture of the same debug APK installed with primaryCpuAbi=arm64-v8a and launched the VAYU UI. Pr... |
 | AT-300 | UNRESOLVED_PHYSICAL | none | Physical Android recording and rotation were not available. |
 | AT-301 | PARTIAL_EMULATOR | emulator | Follow-up did not repeat force-stop. Nested force-stop relaunch remains the process-kill evidence. |
-| AT-308 | BLOCKED | none | No English/Telugu/Hindi corpus comparison was run. |
+| AT-308 | BLOCKED | stand-in | Engine inventory recorded. TinyASR packs, Vosk, and Whisper were absent. Corpus fixture IDs were submitted; quality/latency/resource scores cannot be produced without a second runnable engine. |
 | AT-309 | PARTIAL_EMULATOR | emulator | dumpsys meminfo recorded TOTAL PSS 123501 kB before trim and 122250 kB after RUNNING_CRITICAL. Process stayed alive and the typed UI stayed usable. No on-device transcription pa... |
 | AT-310 | PARTIAL_EMULATOR | emulator | Follow-up did not repeat the offline typed command. Nested offline List events handling remains the recorded observation. |
 | AT-320 | OBSERVED_EMULATOR | emulator | Overlay denial fallback remained visible on the home screen during follow-up. |

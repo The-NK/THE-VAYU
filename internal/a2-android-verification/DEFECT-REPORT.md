@@ -138,6 +138,28 @@ Evidence:
 - `evidence/followup-20270102T1426Z/screenshots/final/bridge-permissions.png`
 - `evidence/followup-20270102T1426Z/cases/final/bridge-windows-permissions.txt`
 
+## AND-MIC-BANNER-STALE-001
+
+Result: observed defect
+Severity: minor UI
+Platform: Android emulator
+
+Observed:
+- Safety Microphone & Voice was toggled on. The Safety switch stayed checked.
+- Home still showed `Enable microphone access in Safety to dictate. You can still type a command.`
+- Speak to Vayu still started listening (`Listening quietly...`). After timeout the UI returned Idle and the banner remained.
+- `togglePermission` clears that banner only when the microphone grant is turned off. A later grant leaves the previous `statusBanner` in place.
+
+Impact:
+The home screen can tell the operator to enable Safety microphone after that grant is already on. AT-287 listening still ran. This is emulator evidence, not a physical microphone result.
+
+Evidence:
+- `evidence/followup-20270102T1426Z/screenshots/at287-at308/complete-safety-mic.png`
+- `evidence/followup-20270102T1426Z/screenshots/at287-at308/complete-home.png`
+- `evidence/followup-20270102T1426Z/screenshots/at287-at308/complete-during-listen.png`
+- `evidence/followup-20270102T1426Z/screenshots/at287-at308/complete-listen-timeout.png`
+- `evidence/followup-20270102T1426Z/ui/at287-at308/complete-during-listen.xml`
+
 ## Corrected APK retest
 
 No corrected APK was available. The four verification-branch regression tests encode the current defect checks and failed on this APK. If a corrected APK appears later, reinstall it and rerun `internal/a2-android-verification/tests/test_current_apk_defects.py`.
