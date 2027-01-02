@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `41a556e109b7d6d730e78ab34722deba375f723f`. A microphone test meter follows the input, a sample command can be filled without sending, missing and disconnected microphones leave typing available, private previews mask the command, and a held command keeps a single in-flight stream. Session-state passed 157 on the immediate rerun after one privacy-withdrawal miss. Security-client passed 45. Nine rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 930 `NOT_RUN`, 448 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R17.03 stays `NOT_RUN` because the meter used a generated stand-in tone. R98.02 stays `NOT_RUN`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `409d283769907ccb70614c8d97898586315eba69`. Local English speech asks for consent with free storage bytes, WebAssembly and SIMD are reported before the local path, an unused pack can be removed only when idle, and silence ends dictation separately from a manual stop. An unsupported runtime still reaches listening. Session-state passed 156. Security-client passed 45. Nine rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 939 `NOT_RUN`, 439 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R98.02 stays `NOT_RUN` because accidental activation of every adjacent control was not observed. R25.06 and R128.05 stay `NOT_RUN` because buffer bounds and malformed samples were not observed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

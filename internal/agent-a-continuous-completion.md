@@ -1,5 +1,26 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `219fd0eaa6c1330e7a105a8947859b43d72a117c`. Product head `41a556e109b7d6d730e78ab34722deba375f723f`.
+
+## Microphone signal, privacy, and one in-flight command
+
+- The microphone test meter rose from a generated tone and stayed within 0 to 100.
+- Use sample command filled List events and did not send it.
+- A missing microphone, a stopped track, and a revoked grant each left typing available.
+- Partial recognition stayed out of the live region. Final recognition used a polite announcement.
+- Private previews masked the command field. The draft returned when previews were shown.
+- A held command replaced Send with Cancel and recorded one stream.
+- Session-state passed 157 on the immediate rerun after one privacy-withdrawal miss. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-DlECgtQr.js` is 232.39 kB.
+- Promoted: R05.06, R11.05, R25.08, R25.09, R62.08, R124.06, R128.06, R141.04, R158.03.
+- Left `NOT_RUN`: R17.01, R17.02, R17.03, R98.02, R98.07, R98.08, R124.01, R158.04.
+- Agent A now has 930 `NOT_RUN`, 448 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `6451f3d182029da371a9abde4687cc1dbdc79e68`. Product head `409d283769907ccb70614c8d97898586315eba69`.
 
 ## Speech packs, silence, and unsupported runtime
