@@ -253,10 +253,20 @@ export interface Copy {
   processingModelMissing: string;
   processingVosk: string;
   processingWasmMissing: string;
+  processingSimdMissing: string;
   lastUsedSpeechLanguage: string;
   engineSpeechPacks: string;
   engineSpeechPacksUnknown: string;
   clippingDetected: string;
+  speechRuntime: string;
+  speechRuntimeWasm: string;
+  speechRuntimeNoWasm: string;
+  speechRuntimeSimd: string;
+  speechRuntimeNoSimd: string;
+  removeEnglishPack: string;
+  removeEnglishPackConfirm: string;
+  removeEnglishPackDone: string;
+  removeEnglishPackBusy: string;
   processingBrowser: string;
   offlineSpeechLimit: string;
   micInputHelp: string;
@@ -1144,10 +1154,20 @@ const en: Copy = {
   processingModelMissing: "The speech model for this language is not installed. Type a command.",
   processingVosk: "Local Vosk WASM when model installed (browser fallback asks consent).",
   processingWasmMissing: "Local speech recognition needs WebAssembly. Typing stays available.",
+  processingSimdMissing: "Local speech recognition needs SIMD. Browser speech stays available.",
   lastUsedSpeechLanguage: "Last used speech language",
   engineSpeechPacks: "Engine speech packs",
   engineSpeechPacksUnknown: "not reported",
   clippingDetected: "Input is clipping. Transcription quality is not claimed.",
+  speechRuntime: "Browser speech runtime",
+  speechRuntimeWasm: "WebAssembly available",
+  speechRuntimeNoWasm: "WebAssembly unavailable",
+  speechRuntimeSimd: "SIMD available",
+  speechRuntimeNoSimd: "SIMD unavailable",
+  removeEnglishPack: "Remove unused English speech pack",
+  removeEnglishPackConfirm: "Remove the unused local English speech pack from this browser? It can be downloaded again later.",
+  removeEnglishPackDone: "Unused English speech pack removed from this browser.",
+  removeEnglishPackBusy: "The English speech pack is in use and was not removed.",
   processingBrowser: "Browser speech recognition (explicit consent required if cloud).",
   micInputHelp: "Switch input cleanly without stale streams.",
   systemDefault: "System default",
@@ -2043,10 +2063,20 @@ const enXA: Copy = {
   processingModelMissing: "[Thè spèèch mödèl för thîs làngüàgè îs nöt înstàllèd. Týpè à cömmànd.]",
   processingVosk: "[Löcàl Vösk WASM whèn mödèl înstàllèd (bröwsèr fàllbàck àsks cönsènt).]",
   processingWasmMissing: "[Löcàl spèèch rècögnîtîön nèèds WèbÀssèmblý. Týpîng stàýs àvàîlàblè.]",
+  processingSimdMissing: "[Löcàl spèèch rècögnîtîön nèèds SIMD. Bröwsèr spèèch stàýs àvàîlàblè.]",
   lastUsedSpeechLanguage: "[Làst üsèd spèèch làngüàgè]",
   engineSpeechPacks: "[Èngînè spèèch pàcks]",
   engineSpeechPacksUnknown: "[nöt rèpörtèd]",
   clippingDetected: "[Înpüt îs clîppîng. Trànscrîptîön qüàlîtý îs nöt clàîmèd.]",
+  speechRuntime: "[Bröwsèr spèèch rüntîmè]",
+  speechRuntimeWasm: "[WèbÀssèmblý àvàîlàblè]",
+  speechRuntimeNoWasm: "[WèbÀssèmblý ünàvàîlàblè]",
+  speechRuntimeSimd: "[SIMD àvàîlàblè]",
+  speechRuntimeNoSimd: "[SIMD ünàvàîlàblè]",
+  removeEnglishPack: "[Rèmövè ünüsèd Ènglîsh spèèch pàck]",
+  removeEnglishPackConfirm: "[Rèmövè thè ünüsèd löcàl Ènglîsh spèèch pàck fröm thîs bröwsèr? Ît càn bè döwnlöàdèd àgàîn làtèr.]",
+  removeEnglishPackDone: "[Ünüsèd Ènglîsh spèèch pàck rèmövèd fröm thîs bröwsèr.]",
+  removeEnglishPackBusy: "[Thè Ènglîsh spèèch pàck îs în üsè ànd wàs nöt rèmövèd.]",
   processingBrowser: "[Bröwsèr spèèch rècögnîtîön (èxplîcît cönsènt rèqüîrèd îf clöüd).]",
   offlineSpeechLimit: "[Öfflînè trànscripîön döès nöt mèàn öfflînè rèàsönîng ör öfflînè tèxt-tö-spèèch.]",
   micInputHelp: "[Swîtch înpüt clèànlý wîthöüt stàlè strèàms.]",
@@ -2944,10 +2974,20 @@ const arXA: Copy = {
   processingModelMissing: "نموذج الكلام لهذه اللغة غير مثبت. اكتب أمراً.",
   processingVosk: "Vosk المحلي عند تثبيت النموذج (المتصفح يطلب موافقة).",
   processingWasmMissing: "التعرّف المحلي يحتاج WebAssembly. تبقى الكتابة متاحة.",
+  processingSimdMissing: "التعرّف المحلي يحتاج SIMD. يبقى كلام المتصفح متاحاً.",
   lastUsedSpeechLanguage: "آخر لغة كلام مستخدمة",
   engineSpeechPacks: "حزم كلام المحرك",
   engineSpeechPacksUnknown: "غير مبلّغ عنها",
   clippingDetected: "المدخلات مقطوعة. لا يُدّعى أن جودة التفريغ مضمونة.",
+  speechRuntime: "بيئة كلام المتصفح",
+  speechRuntimeWasm: "WebAssembly متاح",
+  speechRuntimeNoWasm: "WebAssembly غير متاح",
+  speechRuntimeSimd: "SIMD متاح",
+  speechRuntimeNoSimd: "SIMD غير متاح",
+  removeEnglishPack: "إزالة حزمة الكلام الإنجليزية غير المستخدمة",
+  removeEnglishPackConfirm: "إزالة حزمة الكلام الإنجليزية المحلية غير المستخدمة من هذا المتصفح؟ يمكن تنزيلها مرة أخرى لاحقاً.",
+  removeEnglishPackDone: "أُزيلت حزمة الكلام الإنجليزية غير المستخدمة من هذا المتصفح.",
+  removeEnglishPackBusy: "حزمة الكلام الإنجليزية قيد الاستخدام ولم تُزل.",
   processingBrowser: "تعرف كلام المتصفح (موافقة صريحة مطلوبة إن كان سحابياً).",
   offlineSpeechLimit: "النسخ دون اتصال لا يعني استدلالًا دون اتصال أو تحويل النص إلى كلام دون اتصال.",
   micInputHelp: "بدّل الدخل دون تدفقات قديمة.",

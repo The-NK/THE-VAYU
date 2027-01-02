@@ -40,7 +40,16 @@ export function captureForEngine(language: string, cancel: AbortSignal) {
     const blocks: Float32Array[] = [];
     const node = new AudioWorkletNode(audio, "vayu-capture", { numberOfOutputs: 0 });
     node.port.onmessage = (e) => {
-      if (!cancel.aborted) blocks.push(e.data);
+      if (cancel.aborted) return;
+      if (e.data?.bad) {
+        fail("Malformed audio sample");
+        return;
+      }
+      if (blocks.length >= 240) {
+        fail("Audio buffer full");
+        return;
+      }
+      blocks.push(e.data);
     };
     cancel.addEventListener("abort", () => (blocks.length = 0), { once: true });
     source.connect(node);

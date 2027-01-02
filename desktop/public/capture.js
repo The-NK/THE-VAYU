@@ -9,9 +9,13 @@ class Capture extends AudioWorkletProcessor {
     const input = inputs[0]?.[0];
     if (!input) return true;
     for (const sample of input) {
+      if (!Number.isFinite(sample)) {
+        this.port.postMessage({ bad: true });
+        return true;
+      }
       this.samples[this.index++] = sample;
       if (this.index === this.samples.length) {
-        this.port.postMessage(this.samples);
+        this.port.postMessage(this.samples.slice());
         this.index = 0;
       }
     }

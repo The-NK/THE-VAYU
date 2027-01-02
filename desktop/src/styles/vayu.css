@@ -978,7 +978,8 @@ h1.page-title {
   }
   .mode-switch button {
     flex: 1;
-    min-width: 0;
+    min-width: 44px;
+    min-height: 44px;
     padding: 4px 6px;
     font-size: calc(12px * var(--text-scale));
   }

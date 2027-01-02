@@ -104,6 +104,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
       "Quick commands require the local English model. Select another language or type.",
     modelMissing: "The speech model for this language is not installed. Type a command.",
     wasmMissing: "Local speech recognition needs WebAssembly. Type a command or use another available speech path.",
+    packConsent: "Local English speech uses browser storage. About {free} bytes are free. Allow this pack?",
     speechUnavailable: "Speech unavailable here. Type a command.",
     cloudConsent:
       "Local speech recognition is unavailable. Your browser may send audio to its speech provider. Allow this recording once?",
@@ -144,6 +145,8 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
       "[Thè spèèch mödèl för thîs làngüàgè îs nöt înstàllèd. Tÿpè à cömmànd.]",
     wasmMissing:
       "[Löcàl spèèch rècögnîtîön nèèds WèbÀssèmblý. Týpè à cömmànd ör üsè ànöthèr àvàîlàblè spèèch pàth.]",
+    packConsent:
+      "[Löcàl Ènglîsh spèèch üsès bröwsèr störàgè. Àböüt {free} býtrès àrè frèè. Àllöw thîs pàck?]",
     speechUnavailable: "[Spèèch ünàvàîlàblè hèrè. Tÿpè à cömmànd.]",
     cloudConsent:
       "[Löcàl spèèch rècögnîtîön îs ünàvàîlàblè. Ýöür bröwsèr màÿ sènd àüdîö tö îts spèèch prövîdèr. Àllöw thîs rècördîng öncè?]",
@@ -182,6 +185,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     quickNeedsEnglish: "الأوامر السريعة تحتاج نموذج الإنجليزية المحلي. اختر لغة أخرى أو اكتب.",
     modelMissing: "نموذج الكلام لهذه اللغة غير مثبت. اكتب أمراً.",
     wasmMissing: "التعرّف المحلي يحتاج WebAssembly. اكتب أمراً أو استخدم مسار كلام آخر متاح.",
+    packConsent: "يستخدم الكلام الإنجليزي المحلي تخزين المتصفح. يتوفر نحو {free} بايت. هل تسمح بهذه الحزمة؟",
     speechUnavailable: "الكلام غير متاح هنا. اكتب أمراً.",
     cloudConsent:
       "التعرف المحلي على الكلام غير متاح. قد يرسل المتصفح الصوت إلى مزود الكلام. هل تسمح بهذا التسجيل مرة واحدة؟",
@@ -283,6 +287,43 @@ export function applySpeechLanguageLabels(locale = displayLocale()) {
 }
 
 /** Engine packs are two-letter codes. Hinglish uses the Hindi pack. */
+const SIMD_PROBE = Uint8Array.from([
+  0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11,
+]);
+
+export function speechRuntime() {
+  const wasm = typeof WebAssembly !== "undefined";
+  let simd = false;
+  if (wasm) {
+    try {
+      simd = WebAssembly.validate(SIMD_PROBE);
+    } catch {
+      simd = false;
+    }
+  }
+  return { wasm, simd };
+}
+
+export async function removeEnglishPack() {
+  if (packSession) throw new Error("The English speech pack is in use.");
+  const local = await import("./local");
+  local.releaseIdle();
+  const databases = await indexedDB.databases?.().catch(() => []);
+  for (const database of databases || []) {
+    if (database.name && /vosk|english/i.test(database.name)) indexedDB.deleteDatabase(database.name);
+  }
+  if (typeof caches !== "undefined") {
+    for (const key of await caches.keys()) {
+      if (/vosk|english/i.test(key)) await caches.delete(key);
+    }
+  }
+}
+
+let packSession = false;
+export function englishPackInUse() {
+  return packSession;
+}
+
 export function engineSpeechCode(lang: string) {
   if (lang === "hinglish" || lang.toLowerCase().startsWith("hi")) return "hi";
   if (lang.toLowerCase().startsWith("te")) return "te";
@@ -541,6 +582,7 @@ export function useVoice(
           noiseSuppression: options.noiseSuppression ?? true,
           echoCancellation: true,
           autoGainControl: true,
+          channelCount: 1,
         },
       });
       if (!active) {
@@ -609,6 +651,7 @@ export function useVoice(
     function finish(message = "") {
       if (!active) return;
       active = false;
+      packSession = false;
       cancel.abort();
       clearTimeout(timer);
       cancelAnimationFrame(frame);
@@ -665,18 +708,27 @@ export function useVoice(
           )
           .catch(() => false));
       if (!active || !live()) return;
-      if (quick && !installed)
-        return finish(voiceText("quickNeedsEnglish"));
-      if (installed && typeof WebAssembly === "undefined")
-        return finish(voiceText("wasmMissing"));
-      if (installed) set("Loading local speech");
+      const runtime = speechRuntime();
+      const localReady = installed && runtime.wasm && runtime.simd;
+      if (quick && !localReady)
+        return finish(voiceText(installed ? "wasmMissing" : "quickNeedsEnglish"));
+      if (localReady) {
+        const estimate = await navigator.storage?.estimate?.().catch(() => null);
+        const free =
+          estimate?.quota != null && estimate.usage != null
+            ? String(Math.max(0, estimate.quota - estimate.usage))
+            : "unknown";
+        if (!confirm(voiceText("packConsent").replace("{free}", free))) return finish();
+        packSession = true;
+        set("Loading local speech");
+      }
       const language = engineSpeechCode(lang);
       const offered =
         options.readEngineLanguages?.() ?? options.engineLanguages ?? null;
       // A paired engine that already offers at least one language owns the
       // missing-model report. Do not fall back to browser or stand-in recognition.
       if (
-        !installed &&
+        !localReady &&
         offered &&
         offered.length > 0 &&
         !offered.includes(language)
@@ -684,7 +736,7 @@ export function useVoice(
         return finish(voiceText("modelMissing"));
       let capture = null;
       try {
-        capture = installed
+        capture = localReady
           ? await (await import("./local")).prepare(cancel.signal, quick)
           : !useFallback && offered?.includes(language)
             ? captureForEngine(language, cancel.signal)
@@ -714,6 +766,7 @@ export function useVoice(
           noiseSuppression: options.noiseSuppression ?? true,
           echoCancellation: true,
           autoGainControl: true,
+          channelCount: 1,
         },
       });
       if (!active || !live()) {
@@ -739,7 +792,7 @@ export function useVoice(
       clearTimeout(timer);
       timer = window.setTimeout(
         () =>
-          installed || !capture
+          localReady || !capture
             ? finish(voiceText("recordLimit"))
             : end.current(),
         28000,
@@ -822,7 +875,7 @@ export function useVoice(
         clearTimeout(timer);
         timer = window.setTimeout(
           () => finish(voiceText("noFinalTranscript")),
-          installed ? 20000 : capture ? 50000 : 4000,
+          localReady ? 20000 : capture ? 50000 : 4000,
         );
       };
       function draw() {

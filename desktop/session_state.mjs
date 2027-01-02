@@ -6886,6 +6886,115 @@ const cases = {
     await t.page.getByText("Paired", { exact: true }).waitFor();
     await t.context.close();
   },
+
+  async "speech pack consent runtime and unused removal stay explicit"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Browser speech runtime:", { exact: false }).waitFor();
+    const runtime = await t.page.getByText("Browser speech runtime:", { exact: false }).innerText();
+    assert.match(runtime, /WebAssembly available|WebAssembly unavailable/);
+    assert.match(runtime, /SIMD available|SIMD unavailable/);
+    let removeAsk = "";
+    t.page.once("dialog", (dialog) => { removeAsk = dialog.message(); });
+    await t.page.getByRole("button", { name: "Remove unused English speech pack", exact: true }).click();
+    await t.page.getByText("Unused English speech pack removed from this browser.", { exact: true }).waitFor();
+    assert.match(removeAsk, /Remove the unused local English speech pack/);
+    const packHold = gate();
+    await t.page.unroute("**/english.tar.gz");
+    await t.page.route("**/english.tar.gz", async (route) => {
+      if (route.request().method() === "GET") await packHold.wait;
+      await route.fulfill({ status: 200, headers: { "content-type": "application/gzip" }, body: "pack" });
+    });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    let packAsk = "";
+    t.page.once("dialog", (dialog) => { packAsk = dialog.message(); });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    for (let i = 0; i < 40 && !packAsk; i++) await t.page.waitForTimeout(50);
+    assert.match(packAsk, /Local English speech uses browser storage/);
+    assert.match(packAsk, /About (\d+|unknown) bytes are free/);
+    await t.page.getByText("Loading local speech", { exact: true }).waitFor();
+    const removal = await t.page.evaluate(async () => {
+      const voice = await import("/src/voice.ts");
+      try {
+        await voice.removeEnglishPack();
+        return "removed";
+      } catch (error) {
+        return String(error?.message || error);
+      }
+    });
+    assert.match(removal, /in use/);
+    packHold.open();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("typed while pack loads");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "typed while pack loads");
+    await t.context.close();
+  },
+
+  async "silence clipping and an unsupported speech runtime stay usable"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.setViewportSize({ width: 390, height: 800 });
+    const mode = t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Ask", exact: true });
+    const modeBox = await mode.boundingBox();
+    assert.ok(modeBox && modeBox.width >= 44 && modeBox.height >= 44);
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).click();
+    assert.equal(await t.page.getByRole("heading", { name: "Listening" }).count(), 0);
+    assert.equal((t.state.streams ?? []).length, 0);
+
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      gain.gain.value = 0.2;
+      osc.connect(gain).connect(dest);
+      osc.start();
+      window.__silence = () => osc.stop();
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        window.__capture = constraints;
+        return dest.stream.clone();
+      };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByText("Dictate status: listening.", { exact: true }).waitFor();
+    const dictate = await t.page.getByRole("button", { name: "Finish dictation", exact: true }).boundingBox();
+    const status = await t.page.getByText("Dictate status: listening.", { exact: true }).boundingBox();
+    assert.ok(dictate && status);
+    assert.ok(Math.abs(status.y - dictate.y) < 48 || Math.abs(status.x - dictate.x) < 220);
+    assert.equal((await t.page.evaluate(() => window.__capture?.audio?.channelCount)) ?? 0, 1);
+    await t.page.evaluate(() => window.__silence());
+    await t.page.getByText("Dictation ended after silence.", { exact: true }).waitFor({ timeout: 8000 });
+    assert.equal(await t.page.getByText("Dictation stopped manually.", { exact: true }).count(), 0);
+    assert.equal(await t.page.getByText("Input is clipping. Transcription quality is not claimed.", { exact: true }).count(), 0);
+
+    await t.page.unroute("**/english.tar.gz");
+    await t.page.route("**/english.tar.gz", (route) => route.fulfill({ status: 200, headers: { "content-type": "application/gzip" }, body: "pack" }));
+    await t.page.evaluate(() => { window.WebAssembly = undefined; });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Browser speech runtime:", { exact: false }).waitFor();
+    await t.page.getByText("Local speech recognition needs WebAssembly. Typing stays available.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByText("Dictation stopped manually.", { exact: true }).waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("typed after unsupported runtime");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "typed after unsupported runtime");
+    await t.context.close();
+  },
 };
 
 let failed = 0;

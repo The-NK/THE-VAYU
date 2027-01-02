@@ -2,6 +2,12 @@ import { Model } from "vosk-browser";
 
 let idle: Model | undefined;
 let expiry = 0;
+export function releaseIdle() {
+  if (!idle) return;
+  idle.terminate();
+  idle = undefined;
+  clearTimeout(expiry);
+}
 async function load(cancel: AbortSignal) {
   if (idle) {
     const model = idle;
@@ -85,8 +91,12 @@ export async function prepare(cancel: AbortSignal, quick: boolean) {
     });
     recognizer.on("error", fail);
     node.port.onmessage = (e) => {
-      if (!cancel.aborted)
-        recognizer.acceptWaveformFloat(e.data, audio.sampleRate);
+      if (cancel.aborted) return;
+      if (e.data?.bad) {
+        fail();
+        return;
+      }
+      recognizer.acceptWaveformFloat(e.data, audio.sampleRate);
     };
     source.connect(node);
     return () => {

@@ -24,7 +24,7 @@ import type {
   SessionMe,
 } from "../types";
 import { pc, type PcStatus } from "../native";
-import { SPEECH_LANGUAGES, engineSpeechCode, type AudioDeviceOption } from "../voice";
+import { SPEECH_LANGUAGES, engineSpeechCode, englishPackInUse, removeEnglishPack, speechRuntime, type AudioDeviceOption } from "../voice";
 import {
   exportLocalPreferences,
   resetAppearanceOnly,
@@ -507,8 +507,10 @@ export function SettingsCenter({
                   ? copy.processingEngine
                   : engineLanguages.length > 0
                     ? copy.processingModelMissing
-                    : (speechLang === "quick" || speechLang === "en-US") && typeof WebAssembly === "undefined"
+                    : (speechLang === "quick" || speechLang === "en-US") && !speechRuntime().wasm
                       ? copy.processingWasmMissing
+                      : (speechLang === "quick" || speechLang === "en-US") && !speechRuntime().simd
+                      ? copy.processingSimdMissing
                       : speechLang === "quick" || speechLang === "en-US"
                         ? copy.processingVosk
                         : copy.processingBrowser}
@@ -517,6 +519,20 @@ export function SettingsCenter({
             <p className="vayu-muted">{copy.offlineSpeechLimit}</p>
             <p className="vayu-muted" role="status">{copy.lastUsedSpeechLanguage}: {speechLang}</p>
             <p className="vayu-muted" role="status">{copy.engineSpeechPacks}: {engineLanguages.length ? engineLanguages.join(", ") : copy.engineSpeechPacksUnknown}</p>
+            <p className="vayu-muted" role="status">{copy.speechRuntime}: {speechRuntime().wasm ? copy.speechRuntimeWasm : copy.speechRuntimeNoWasm} · {speechRuntime().simd ? copy.speechRuntimeSimd : copy.speechRuntimeNoSimd}</p>
+            <button
+              type="button"
+              onClick={() => {
+                if (englishPackInUse()) {
+                  onNotice(copy.removeEnglishPackBusy);
+                  return;
+                }
+                if (!confirm(copy.removeEnglishPackConfirm)) return;
+                void removeEnglishPack().then(() => onNotice(copy.removeEnglishPackDone)).catch(() => onNotice(copy.removeEnglishPackBusy));
+              }}
+            >
+              {copy.removeEnglishPack}
+            </button>
             <p className="vayu-muted">{copy.browserLocalSpeechUnavailable}</p>
             <div className="setting-row">
               <div>
