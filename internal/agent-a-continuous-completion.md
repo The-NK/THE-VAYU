@@ -32,6 +32,13 @@ Release stays **NOT READY**. Resume head `d3c955cdd5b29a24703cf76061296fbf5ab61a
 - R135.08 is `IMPLEMENTED_NOT_VERIFIED`.
 - Agent A now has 1018 `NOT_RUN`, 360 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
 
+## Recognition budget
+
+- Voice settings keep a local recognition budget and report this session's first-partial and final-transcript p50 and p95.
+- Session-state passed 135. Security-client passed 45. Production bundle `index-CwXNxVCp.js` is 218.74 kB.
+- R135.07 is `IMPLEMENTED_NOT_VERIFIED`.
+- Agent A now has 1017 `NOT_RUN`, 361 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
 The previous record remains below.
 
 ---
