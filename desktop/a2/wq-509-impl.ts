@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "PERFORMANCE AND RESOURCE PRESSURE / Stop, cancellation and safe pause",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
+    observed: "Two concurrent local Open Notepad commands were submitted. One stayed waiting for the PC and one failed because the PC was busy. Cancel returned cancelled for the waiting task. Notepad did not open. The installed workflow stop control was not observed.",
     prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    note: "The local cancel observation is not the WQ workflow result.",
   };
 }

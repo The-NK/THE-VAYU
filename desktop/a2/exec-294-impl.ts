@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Repeated cycles",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Isolated local engine: 50 Open Notepad tasks were started and cancelled. Each cycle claimed a desktop job and cancel returned cancelled. Working set moved from 63676416 to 66007040 bytes over 83.2 seconds. Notepad did not open. No installed client was cycled.",
+    prerequisite: "The fifty local start and stop cycles were recorded. An installed-client resource profile is still missing.",
+    note: "The local cycle profile is not an installed-client leak result. Reserved product files were left unchanged.",
   };
 }

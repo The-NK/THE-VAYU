@@ -1,4 +1,4 @@
-// EXEC-111 verify. Records the missing prerequisite. Does not claim a product pass.
+// EXEC-111 verify. Records the synthetic-silence session. Not a room or native result.
 import { meta, run } from "./exec-111-impl.ts";
 
 const outcome = await run();

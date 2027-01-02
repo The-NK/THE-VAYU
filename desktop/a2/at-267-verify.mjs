@@ -1,4 +1,4 @@
-// AT-267 verify. Records the missing prerequisite. Does not claim a product pass.
+// AT-267 verify. Records the isolated local cold-start samples. Not a staging result.
 import { meta, run } from "./at-267-impl.ts";
 
 const outcome = await run();

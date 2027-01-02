@@ -1,4 +1,4 @@
-// R135.04 verify. Records the missing prerequisite. Does not claim a product pass.
+// R135.04 verify. Records the host and engine inventory for the local cold-start benchmark.
 import { meta, run } from "./r135-04-impl.ts";
 
 const outcome = await run();

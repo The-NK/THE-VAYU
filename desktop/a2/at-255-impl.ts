@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Device target ambiguity",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Two local paired sessions both polled with PC control on. Untargeted Open Notepad returned failed: More than one PC has PC control on. Turn it off on the others. Nothing ran. Neither session received a job. Neither session executed Notepad.",
+    prerequisite: "Two paired devices that can execute a local operation are not available. The local refusal is not a device dispatch result.",
+    note: "The local engine refused both pollers. This is not physical-device evidence.",
   };
 }
