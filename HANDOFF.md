@@ -1,6 +1,6 @@
 # Agent A continuous product completion · NOT READY
 
-Product head `28109ac1653a37ed961180c3e3d3a17b9ce6e4db`. Locale answers wrap Telugu and Hindi, failed requests keep the draft, and duplicate device names stay separate. Session-state passed 147. Security-client passed 45. Nine more rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 962 `NOT_RUN`, 416 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+Product head `5e238ea7d6a54169ede6546495c3a4339fe95eff`. Cancel stops a held command, keeps the draft, and does not send the command again. Session-state passed 148. Security-client passed 45. R158.05 stays `NOT_RUN` because timeout propagation was not observed. Agent A remains 962 `NOT_RUN`, 416 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
 

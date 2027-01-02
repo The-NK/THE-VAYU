@@ -1,5 +1,21 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `ab76c81f19bf336f0820041c15c20224d25320f1`. Product head `5e238ea7d6a54169ede6546495c3a4339fe95eff`.
+
+## Held command cancel
+
+- Cancel stops a held command, keeps the draft, and does not send it again.
+- A late result does not appear after cancel.
+- Session-state passed 148. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CbmxHvS-.js` is 226.95 kB.
+- No rows were promoted. R158.05 stays `NOT_RUN` until timeout propagation is observed.
+- Counts stay 962 `NOT_RUN`, 416 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `9bcc1635e7885887a1722863b4de8a87d0c7bbd4`. Product head `28109ac1653a37ed961180c3e3d3a17b9ce6e4db`.
 
 ## Locale answers and failed drafts
