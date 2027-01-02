@@ -108,4 +108,5 @@ html[data-text-scale="130"] {
   animation: none !important;
   transition: none !important;
   transform: none !important;
+  filter: none !important;
 }

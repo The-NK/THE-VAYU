@@ -104,7 +104,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
       "Quick commands require the local English model. Select another language or type.",
     modelMissing: "The speech model for this language is not installed. Type a command.",
     wasmMissing: "Local speech recognition needs WebAssembly. Type a command or use another available speech path.",
-    packConsent: "Local English speech uses browser storage. About {free} bytes are free. Allow this pack?",
+    packConsent: "Local English speech uses browser storage. The pack is about {size} bytes and about {free} bytes are free. Allow this pack?",
     speechUnavailable: "Speech unavailable here. Type a command.",
     cloudConsent:
       "Local speech recognition is unavailable. Your browser may send audio to its speech provider. Allow this recording once?",
@@ -147,7 +147,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     wasmMissing:
       "[Löcàl spèèch rècögnîtîön nèèds WèbÀssèmblý. Týpè à cömmànd ör üsè ànöthèr àvàîlàblè spèèch pàth.]",
     packConsent:
-      "[Löcàl Ènglîsh spèèch üsès bröwsèr störàgè. Àböüt {free} býtrès àrè frèè. Àllöw thîs pàck?]",
+      "[Löcàl Ènglîsh spèèch üsès bröwsèr störàgè. Thè pàck îs àböüt {size} býtrès ànd àböüt {free} býtrès àrè frèè. Àllöw thîs pàck?]",
     speechUnavailable: "[Spèèch ünàvàîlàblè hèrè. Tÿpè à cömmànd.]",
     cloudConsent:
       "[Löcàl spèèch rècögnîtîön îs ünàvàîlàblè. Ýöür bröwsèr màÿ sènd àüdîö tö îts spèèch prövîdèr. Àllöw thîs rècördîng öncè?]",
@@ -187,7 +187,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     quickNeedsEnglish: "الأوامر السريعة تحتاج نموذج الإنجليزية المحلي. اختر لغة أخرى أو اكتب.",
     modelMissing: "نموذج الكلام لهذه اللغة غير مثبت. اكتب أمراً.",
     wasmMissing: "التعرّف المحلي يحتاج WebAssembly. اكتب أمراً أو استخدم مسار كلام آخر متاح.",
-    packConsent: "يستخدم الكلام الإنجليزي المحلي تخزين المتصفح. يتوفر نحو {free} بايت. هل تسمح بهذه الحزمة؟",
+    packConsent: "يستخدم الكلام الإنجليزي المحلي تخزين المتصفح. حجم الحزمة نحو {size} بايت ويتوفر نحو {free} بايت. هل تسمح بهذه الحزمة؟",
     speechUnavailable: "الكلام غير متاح هنا. اكتب أمراً.",
     cloudConsent:
       "التعرف المحلي على الكلام غير متاح. قد يرسل المتصفح الصوت إلى مزود الكلام. هل تسمح بهذا التسجيل مرة واحدة؟",
@@ -707,18 +707,17 @@ export function useVoice(
       90000,
     );
     try {
+      const packHead = !useFallback && usesEnglishModel(lang)
+        ? await fetch("/english.tar.gz", {
+            method: "HEAD",
+            signal: cancel.signal,
+          }).catch(() => null)
+        : null;
       const installed =
-        !useFallback &&
-        usesEnglishModel(lang) &&
-        (await fetch("/english.tar.gz", {
-          method: "HEAD",
-          signal: cancel.signal,
-        })
-          .then(
-            (r) =>
-              r.ok && !r.headers.get("content-type")?.includes("text/html"),
-          )
-          .catch(() => false));
+        !!packHead &&
+        packHead.ok &&
+        !packHead.headers.get("content-type")?.includes("text/html");
+      const packSize = packHead?.headers.get("content-length") || "unknown";
       if (!active || !live()) return;
       const runtime = speechRuntime();
       const localReady = installed && runtime.wasm && runtime.simd;
@@ -730,7 +729,7 @@ export function useVoice(
           estimate?.quota != null && estimate.usage != null
             ? String(Math.max(0, estimate.quota - estimate.usage))
             : "unknown";
-        if (!confirm(voiceText("packConsent").replace("{free}", free))) return finish();
+        if (!confirm(voiceText("packConsent").replace("{free}", free).replace("{size}", packSize))) return finish();
         packSession = true;
         set("Loading local speech");
       }

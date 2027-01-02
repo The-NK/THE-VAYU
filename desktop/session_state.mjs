@@ -6918,7 +6918,8 @@ const cases = {
     await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
     for (let i = 0; i < 40 && !packAsk; i++) await t.page.waitForTimeout(50);
     assert.match(packAsk, /Local English speech uses browser storage/);
-    assert.match(packAsk, /About (\d+|unknown) bytes are free/);
+    assert.match(packAsk, /about (\d+|unknown) bytes are free/);
+    assert.match(packAsk, /pack is about (\d+|unknown) bytes/);
     await t.page.getByText("Loading local speech", { exact: true }).waitFor();
     const removal = await t.page.evaluate(async () => {
       const voice = await import("/src/voice.ts");
@@ -7228,6 +7229,61 @@ const cases = {
     const nudges = await orb.page.evaluate(() => (window.args || []).filter(([name]) => name === "orb_nudge"));
     assert.ok(nudges.length >= 1);
     await orb.context.close();
+  },
+
+  async "mobile targets touch reduced effects and pack size stay explicit"() {
+    const t = await open({ a: [] }, { hasTouch: true });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.page.setViewportSize({ width: 390, height: 800 });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    for (const name of ["Ask", "Plan", "Agent", "Dictate"]) {
+      const control = name === "Dictate"
+        ? t.page.getByRole("button", { name: "Dictate", exact: true })
+        : t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name, exact: true });
+      const box = await control.boundingBox();
+      assert.ok(box && box.width >= 44 && box.height >= 44, name);
+    }
+    const ask = await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Ask", exact: true }).boundingBox();
+    const plan = await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Plan", exact: true }).boundingBox();
+    assert.ok(ask && plan);
+    const pressedBefore = await t.page.getByRole("group", { name: "Agent mode" }).locator("[aria-pressed='true']").innerText();
+    if (ask.x + ask.width + 1 < plan.x) {
+      await t.page.touchscreen.tap((ask.x + ask.width + plan.x) / 2, ask.y + ask.height / 2);
+      assert.equal(await t.page.getByRole("group", { name: "Agent mode" }).locator("[aria-pressed='true']").innerText(), pressedBefore);
+    }
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).tap();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.keyboard.press("Control+K");
+    await t.page.waitForTimeout(80);
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Command");
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Reduced motion", { exact: true }).click();
+    const filter = await t.page.locator("button.primary").first().evaluate((node) => getComputedStyle(node).filter);
+    assert.equal(filter, "none");
+    const animation = await t.page.locator(".shell").evaluate((node) => getComputedStyle(node).animationName);
+    assert.ok(animation === "none" || animation === "");
+
+    const packHold = gate();
+    await t.page.unroute("**/english.tar.gz");
+    await t.page.route("**/english.tar.gz", async (route) => {
+      if (route.request().method() === "GET") await packHold.wait;
+      await route.fulfill({ status: 200, headers: { "content-type": "application/gzip", "content-length": "12" }, body: "pack-bytes!!" });
+    });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    let packAsk = "";
+    t.page.once("dialog", (dialog) => { packAsk = dialog.message(); });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    for (let i = 0; i < 40 && !packAsk; i++) await t.page.waitForTimeout(50);
+    assert.match(packAsk, /pack is about 12 bytes/);
+    packHold.open();
+    await t.context.close();
   },
 };
 
