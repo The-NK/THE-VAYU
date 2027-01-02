@@ -328,7 +328,7 @@ Tested source SHA: d375fbeb26f9bb7ef3b4e277a87642cbbc98062b. Verification: ruff 
 
 Citations are built only from opened https records. Fixture search snippets stayed uncited. Both conflict sources stayed linked to the figures in the synthesized answer. A proposed 999 ms answer was marked unverified against the 42 ms fixture. A missing India label was reported. An opened passage longer than 240 characters was truncated in the citation quote. Excluding one conflict source rebuilt the claim links.
 
-Tested source SHA: 32f82f4561e7bea8c910743c53c909f78a5b827. Verification: ruff clean; pytest **389 passed**; contract check 1125/1125 and 280/280. Pytest digest 7d4d16ce0d27a7c5112fb05b33adabddba3515871fcda7935157319f1f105e3. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2106, IMPLEMENTED_NOT_VERIFIED 247, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+Tested source SHA: f32f82f4561e7bea8c910743c53c909f78a5b827. Verification: ruff clean; pytest **389 passed**; contract check 1125/1125 and 280/280. Pytest digest b7d4d16ce0d27a7c5112fb05b33adabddba3515871fcda7935157319f1f105e3. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2106, IMPLEMENTED_NOT_VERIFIED 247, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
 ## Repair wave 25
 
@@ -340,13 +340,13 @@ Tested source SHA: 9cc47a12b46e4c31496c8a0c60ee2241bb67a8d2. Verification: ruff 
 
 Document analysis now returns a preview and marks an empty read incomplete. An unsupported PDF filename still returns 422. A revise request left the original file unchanged. A generated artifact kept the research id, retrieval time, and opened citation URL. User B could not reuse the owner research id and did not see the owner file. Education assist returned step-by-step illustrative help.
 
-Tested source SHA: ce57f05423094197c72286be7f98b30c41982a5. Verification: ruff clean; pytest **392 passed**; contract check 1125/1125 and 280/280. Pytest digest dcf17bc13051b2991f9d57c7d38e706f6d2dc9acaff2ed15383b8bb302bb229b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2096, IMPLEMENTED_NOT_VERIFIED 257, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+Tested source SHA: bce57f05423094197c72286be7f98b30c41982a5. Verification: ruff clean; pytest **392 passed**; contract check 1125/1125 and 280/280. Pytest digest dcf17bc13051b2991f9d57c7d38e706f6d2dc9acaff2ed15383b8bb302bb229b. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2096, IMPLEMENTED_NOT_VERIFIED 257, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
 ## Repair wave 27
 
 A code diff preview stayed a suggestion, left the original file unchanged, and reported that no tests were run. A code execute request returned 403.
 
-Tested source SHA: 1e602e39e95af803dc8857e166de94fc3d738cd7. Verification: ruff clean; pytest **393 passed**; contract check 1125/1125 and 280/280. Pytest digest 4fee1b6fe980c52f33acbe5d1ff0c2a8555e4ad7d147886785bfc2f800e1fba. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2093, IMPLEMENTED_NOT_VERIFIED 260, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+Tested source SHA: 1e602e39e95af803dc8857e166de94fc3d738cd7. Verification: ruff clean; pytest **393 passed**; contract check 1125/1125 and 280/280. Pytest digest f4fee1b6fe980c52f33acbe5d1ff0c2a8555e4ad7d147886785bfc2f800e1fba. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2093, IMPLEMENTED_NOT_VERIFIED 260, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
 ## Repair wave 28
 
@@ -358,13 +358,13 @@ Tested source SHA: 4b2296f0fb266b78ea4c60534f1c625ee0afefc6. Verification: ruff 
 
 Education assist now follows a short or detailed preference. A python function prompt stayed an illustrative guess and was not marked verified documentation. The education example claimed no measured result. Math, education, planning, and troubleshooting were checked together. Capabilities list allowed operations, and revoking files.sandbox showed granted false on the next read.
 
-Tested source SHA: 9a26fab83c23fed6a5d43f6c3abab70ad66d3ca6. Verification: ruff clean; pytest **396 passed**; contract check 1125/1125 and 280/280. Pytest digest ba65a9e7555831917e7c424943a5f4e102b5a511d68bc4b7120cdf47b4ee59f. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2083, IMPLEMENTED_NOT_VERIFIED 270, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+Tested source SHA: 9a26fab83c23fed6a5d43f6c3abab70ad66d3ca6. Verification: ruff clean; pytest **396 passed**; contract check 1125/1125 and 280/280. Pytest digest fba65a9e7555831917e7c424943a5f4e102b5a511d68bc4b7120cdf47b4ee59f. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2083, IMPLEMENTED_NOT_VERIFIED 270, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
 ## Repair wave 30
 
 A Slack message draft stayed awaiting confirmation and named recipient Ravi. Confirming without an exact stored contact failed and sent nothing. After the contact was stored, confirm still sent nothing because the messaging provider is unavailable. User B could not read the owner task, and history search did not return the owner note body. R72.06 stays open because no messaging provider response verified an external send.
 
-Tested source SHA: df4839e60e3f5f03a930a410b93f0cdba83eebd4. Verification: ruff clean; pytest **397 passed**; contract check 1125/1125 and 280/280. Pytest digest dcefa3cb4672d74b6b06322d0d54c5e466c230a225c8905f6119b0ec6b15a42. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2079, IMPLEMENTED_NOT_VERIFIED 274, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
+Tested source SHA: df4839e60e3f5f03a930a410b93f0cdba83eebd4. Verification: ruff clean; pytest **397 passed**; contract check 1125/1125 and 280/280. Pytest digest adcefa3cb4672d74b6b06322d0d54c5e466c230a225c8905f6119b0ec6b15a42. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 2079, IMPLEMENTED_NOT_VERIFIED 274, VERIFIED 26, BLOCKED 1. Release stays **NOT READY**.
 
 ## Repair wave 31
 
@@ -502,7 +502,7 @@ Tested source SHA: bdcf61d91330500085ab5e95fd24be9a66b58c41. Verification: ruff 
 
 Dispatched steps named a supported skill and input schema. A two-step plan stayed unexecuted. List events completed without confirmation. A note change waited on an approval digest. Editing the content invalidated the old approval. A repeated idempotency key returned the same task. Verify re-read the updated note. Cancel marked the waiting task cancelled. Video render stayed blocked with the missing provider reason.
 
-Tested source SHA: 74ad8c0e1a5bf5e10315a228d6a2754f2cedfa44. Verification: ruff clean; pytest **420 passed**; contract check 1125/1125 and 280/280. Pytest digest 997b11d2f246c92a116d92df745020a349d925feb4bfc950053e4b1618c40acd. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1870, IMPLEMENTED_NOT_VERIFIED 482, VERIFIED 26, BLOCKED 2. Joint R147 rows stay open for Agent A and Agent C. Release stays **NOT READY**.
+Tested source SHA: 9cdc795aaaabcbf73cca1b94362ebf5a711d26d6. Verification: ruff clean; pytest **420 passed**; contract check 1125/1125 and 280/280. Pytest digest 997b11d2f246c92a116d92df745020a349d925feb4bfc950053e4b1618c40acd. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 1870, IMPLEMENTED_NOT_VERIFIED 482, VERIFIED 26, BLOCKED 2. Joint R147 rows stay open for Agent A and Agent C. Release stays **NOT READY**.
 
 ## Repair wave 54
 
