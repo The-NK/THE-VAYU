@@ -1919,11 +1919,19 @@ Tested source SHA: 325aa2bbf20fb6b202e8ca5bac1d89984809a111. Verification: ruff 
 
 WQ-309 and WQ-310 stay open for Agent C joint observation. WQ-312 stays NOT_RUN because it needs an independent evidence review. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 227
+
+A route preview proposed the local fast route and the calculator tool route, and it refused a cheap reasoning model. The preview did not exercise the route and spend stayed zero. A later route still selected the local model. A hygiene preview listed the tracked tree and pending diff, claimed neither a clean history nor absent secrets, and left the working tree unchanged. The other account could not open that preview.
+
+Tested source SHA: c996a992da4d89d6ee1eca422742f1460908e609. Verification: ruff clean; pytest **1122 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `a0b9069daf6e11052890aeb90d05f600f44e1badaa28ebea9bede750faa493bd`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 833, IMPLEMENTED_NOT_VERIFIED 1514, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-354 stays open for Agent C retest. WQ-498 stays open for Agent C joint observation. WQ-357 and WQ-358 stay NOT_RUN because a stop between reasoning and review was not exercised. WQ-501 and WQ-502 stay NOT_RUN because a stop and resume before a history rewrite were not exercised. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `325aa2bbf20fb6b202e8ca5bac1d89984809a111`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `c996a992da4d89d6ee1eca422742f1460908e609`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
