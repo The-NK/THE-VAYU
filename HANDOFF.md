@@ -2,6 +2,14 @@
 
 Work continued on `cursor/intelligence-backend-3fc5` after the explicit continue instruction. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Latest observation wave
+
+Product code did not change. Tested source stays `865201322d599d0ebc0ad94c0a7271469c2d99fc`. The earlier local regression remains pytest **1149 passed**, 0 skipped, digest `da20c5a185bc6daf7f6a1b65f427183078c111e0e922f61f9bf796ca3dede1e8`. A skip is not a pass.
+
+LAN HTTPS on this host used TLS 1.3. Bearer tokens were required and no cookie was set. A saved vault file stayed encrypted. Edge cleared the owner credential field after Clear and after Save. Official Tavily and Brave search documentation and terms were read. The adapters already use the documented endpoints and auth headers. No live search query was sent.
+
+Working ledger: NOT_RUN 787, IMPLEMENTED_NOT_VERIFIED 1560, VERIFIED 27, BLOCKED 6. Lead rows: NOT_RUN 177, IMPLEMENTED_NOT_VERIFIED 1527, VERIFIED 27, BLOCKED 6. Support rows: NOT_RUN 610, IMPLEMENTED_NOT_VERIFIED 33. VERIFIED stays 27. Agent C retest stays open. BX-144 stays NOT_RUN while two dockerbuild artifacts contain signed registry URLs. CE-139 stays NOT_RUN until the pushed head has a skip-free remote backend result. AT-166 stays NOT_RUN because authorized search was not used. R160.04 stays NOT_RUN because requirements R126 through R160 are not yet mapped to specific tests. R58.07 stays NOT_RUN because catalog refresh stayed offline and did not call a provider.
+
 ## Current revision
 
 - Branch tip before this record: product commit `865201322d599d0ebc0ad94c0a7271469c2d99fc`

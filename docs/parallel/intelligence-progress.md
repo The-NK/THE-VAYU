@@ -2025,6 +2025,12 @@ Work continued after the explicit continue instruction. Product commit `86520132
 
 Working ledger: NOT_RUN 806, IMPLEMENTED_NOT_VERIFIED 1541, VERIFIED 27, BLOCKED 6. Lead rows: NOT_RUN 184, IMPLEMENTED_NOT_VERIFIED 1520, VERIFIED 27, BLOCKED 6. Support rows: NOT_RUN 622, IMPLEMENTED_NOT_VERIFIED 21. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Release stays **NOT READY**.
 
+## Observation wave after the attachment stream
+
+Product code did not change. Tested source stays `865201322d599d0ebc0ad94c0a7271469c2d99fc`. LAN HTTPS used TLS 1.3 with bearer tokens and no cookie. A saved vault file stayed encrypted. Edge cleared the owner secret field after Clear and after Save. Official Tavily and Brave search documentation and terms were read, and no live search query was sent. Support checks covered the capability matrix, task ids, stream history, bundle secret names, memory secret rejection, note isolation, CORS, client storage, and notification coalescing.
+
+Observation digest `e40c97867a8ba6000b07657b96e6698424b0d2d9230e4a76c8ece0acde145543`. Working ledger: NOT_RUN 787, IMPLEMENTED_NOT_VERIFIED 1560, VERIFIED 27, BLOCKED 6. Lead rows: NOT_RUN 177. Support rows: NOT_RUN 610. VERIFIED stays 27. Agent C retest stays open. BX-144, CE-139, AT-166, R160.04, and R58.07 stay open. Central ledgers were not rewritten. Release stays **NOT READY**.
+
 ## Resume instructions
 
 Continue on `cursor/intelligence-backend-3fc5`. Do not merge, deploy, publish, or modify Agent A's branch. Do not restart the project. Read the continuation record at the top of `HANDOFF.md` before the next package. Push only this branch and update PR #2 without changing the title.
