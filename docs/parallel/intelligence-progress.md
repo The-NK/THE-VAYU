@@ -1895,11 +1895,19 @@ Tested source SHA: 4b3fe99e42529a135c2a34ee94b9219ad1dc6bb1. Verification: ruff 
 
 WQ-311, WQ-313, WQ-314, WQ-315, and WQ-319 stay open for Agent C joint observation. WQ-353, WQ-355, WQ-356, and WQ-359 stay open for Agent C retest. WQ-354 stays NOT_RUN because plan mode returned a generic assistant plan. WQ-357 and WQ-358 stay NOT_RUN because a stop between reasoning and review was not exercised. WQ-360 stays NOT_RUN because it needs an independent evidence review. WQ-317 and WQ-318 stay NOT_RUN because a crash after staging and before placement was not exercised. Push run 53273272072 for `99f38b59b490e2fb13f051230f6b702cf67ef707` concluded success with 1108 passed and 2 skipped. The skipped checks were `test_desktop_bundle_omits_server_secrets` and `test_at132_current_answer_states_source_freshness`. Pull-request run 53273275568 for the same head concluded success with 1109 passed and 1 skipped. A skip is not a pass, so CE-139 stays NOT_RUN. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 224
+
+A copy now stages before placement. A disposable worker exited after that staging write and before the destination was placed. The source and an unrelated kept file stayed unchanged, and the destination was not written. Recovery validated the journal, left those files unchanged, and a later copy succeeded once.
+
+Tested source SHA: 93a5347ecd8cc95df8619a95488dfd6d26aa029d. Verification: ruff clean; pytest **1117 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `313318585e5943b5ea01beae11b7e90be568f1709f5ee8309860da581af2cc1e`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 841, IMPLEMENTED_NOT_VERIFIED 1506, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-317 and WQ-318 stay open for Agent C joint observation. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `4b3fe99e42529a135c2a34ee94b9219ad1dc6bb1`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `93a5347ecd8cc95df8619a95488dfd6d26aa029d`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
