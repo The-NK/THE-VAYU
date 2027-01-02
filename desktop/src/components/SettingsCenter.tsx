@@ -123,6 +123,21 @@ interface Props {
   session?: SessionMe | null;
   onSessionRefresh?: () => Promise<void>;
   onLeave: () => void;
+  sessionLatency?: {
+    ui: number[];
+    phase: number[];
+    speech: number[];
+    tts: number[];
+    tool: number[];
+    windowMs: number | null;
+  };
+}
+
+function percentile(values: number[], point: number) {
+  if (!values.length) return "—";
+  const sorted = [...values].sort((a, b) => a - b);
+  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil((point / 100) * sorted.length) - 1));
+  return sorted[index];
 }
 
 export function SettingsCenter({
@@ -148,6 +163,7 @@ export function SettingsCenter({
   session = null,
   onSessionRefresh,
   onLeave,
+  sessionLatency,
 }: Props) {
   const copy = LOCALES[settings.displayLocale] || LOCALES.en;
   const [section, setSection] = useState<Section>("general");
@@ -917,6 +933,39 @@ export function SettingsCenter({
                 {providerRead === "pending" ? copy.loadingProvider : copy.providerStatusUnavailable}
               </p>
             )}
+            <div className="setting-row">
+              <div>
+                <strong>{copy.sessionMeasurements}</strong>
+                {(
+                  [
+                    [copy.latencyUi, sessionLatency?.ui || []],
+                    [copy.latencyFirstPhase, sessionLatency?.phase || []],
+                    [copy.latencySpeech, sessionLatency?.speech || []],
+                    [copy.latencyTts, sessionLatency?.tts || []],
+                    [copy.latencyTool, sessionLatency?.tool || []],
+                  ] as Array<[string, number[]]>
+                ).map(([label, samples]) => (
+                  <div className="vayu-muted" key={label}>
+                    {samples.length
+                      ? `${label}: ${samples[samples.length - 1]} ms · ${copy.samplesLabel} ${samples.length} · p50: ${percentile(samples, 50)} ms · p95: ${percentile(samples, 95)} ms`
+                      : `${label}: ${copy.latencyNotMeasured}`}
+                  </div>
+                ))}
+                {sessionLatency?.windowMs != null && (
+                  <div className="vayu-muted">{copy.latencyWindow} {sessionLatency.windowMs} ms</div>
+                )}
+                <div className="vayu-muted">{copy.latencyWorkflow}</div>
+                <div className="vayu-muted">{copy.latencyNotProduction}</div>
+                {Math.max(
+                  sessionLatency?.ui.length || 0,
+                  sessionLatency?.phase.length || 0,
+                  sessionLatency?.speech.length || 0,
+                  sessionLatency?.tts.length || 0,
+                  sessionLatency?.tool.length || 0,
+                ) < 20 && <div className="vayu-muted">{copy.latencySmallSample}</div>}
+                <div className="vayu-muted">{copy.latencyStop}</div>
+              </div>
+            </div>
           </>
         )}
 

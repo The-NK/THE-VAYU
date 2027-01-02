@@ -159,6 +159,16 @@ export function App() {
   const [phase, status] = useState("");
   const [query, search] = useState("");
   const [metric, measure] = useState("");
+  const [sessionLatency, setSessionLatency] = useState<{
+    ui: number[];
+    phase: number[];
+    speech: number[];
+    tts: number[];
+    tool: number[];
+    windowMs: number | null;
+  }>({ ui: [], phase: [], speech: [], tts: [], tool: [], windowMs: null });
+  const speechTimingSeen = useRef("");
+  const ttsStarted = useRef(0);
   const [pref, key] = useState("");
   const [value, edit] = useState("");
   const [link, preview] = useState("");
@@ -275,6 +285,10 @@ export function App() {
     void refreshEngineLanguages();
   }, [paired]);
 
+  useEffect(() => {
+    setSessionLatency((old) => old.windowMs == null ? { ...old, windowMs: Math.round(performance.now()) } : old);
+  }, []);
+
   const recognized = useRef("");
   const editingCorrection = useRef(false);
   const [reviewingCorrection, setReviewingCorrection] = useState(false);
@@ -300,6 +314,21 @@ export function App() {
     muted: settings.micMuted,
     noiseSuppression: settings.noiseSuppression,
   });
+
+  useEffect(() => {
+    const match = voice.timing.match(/^(\d+)/);
+    if (!match || speechTimingSeen.current === voice.timing) return;
+    speechTimingSeen.current = voice.timing;
+    const sample = Number(match[1]);
+    setSessionLatency((old) => ({ ...old, speech: [...old.speech, sample].slice(-40) }));
+  }, [voice.timing]);
+
+  useEffect(() => {
+    if (voice.phase !== "Speaking" || !ttsStarted.current) return;
+    const sample = Math.max(0, Math.round(performance.now() - ttsStarted.current));
+    ttsStarted.current = 0;
+    setSessionLatency((old) => ({ ...old, tts: [...old.tts, sample].slice(-40) }));
+  }, [voice.phase]);
 
   const field = useRef<HTMLTextAreaElement>(null);
   const attachField = useRef<HTMLInputElement>(null);
@@ -520,6 +549,9 @@ export function App() {
     setHidePrivate(false);
     setTaskFilter("all");
     measure("");
+    setSessionLatency((old) => ({ ui: [], phase: [], speech: [], tts: [], tool: [], windowMs: old.windowMs }));
+    speechTimingSeen.current = "";
+    ttsStarted.current = 0;
     edit("");
     key("");
     search("");
@@ -957,15 +989,36 @@ export function App() {
       }
       status(requestMode === "plan" ? "Planning" : requestMode === "ask" ? "Thinking" : "Understanding");
       try {
+        const commandStarted = performance.now();
+        let sawPhase = false;
         const result = await stream(
           text,
           retry.current.id,
           controller.signal,
-          status,
+          (nextPhase) => {
+            if (!sawPhase) {
+              sawPhase = true;
+              const sample = Math.max(0, Math.round(performance.now() - commandStarted));
+              setSessionLatency((old) => ({
+                ...old,
+                ui: [...old.ui, sample].slice(-40),
+                phase: [...old.phase, sample].slice(-40),
+              }));
+            }
+            status(nextPhase);
+          },
           requestMode,
           actionDeviceRef.current,
         );
         if (mine !== signIn.current) return;
+        if (!sawPhase) {
+          const sample = Math.max(0, Math.round(performance.now() - commandStarted));
+          setSessionLatency((old) => ({ ...old, ui: [...old.ui, sample].slice(-40) }));
+        }
+        if (result.task.status === "completed" && result.task.steps.some((step) => step.audit_entry_id)) {
+          const sample = Math.max(0, Math.round(performance.now() - commandStarted));
+          setSessionLatency((old) => ({ ...old, tool: [...old.tool, sample].slice(-40) }));
+        }
         retry.current = { text: "", id: "" };
         editingCorrection.current = false;
         recognized.current = "";
@@ -1026,6 +1079,7 @@ export function App() {
           translationSource.current = "";
         }
         if (settings.autoSpeak && result.task.summary && !settings.micMuted) {
+          ttsStarted.current = performance.now();
           voice.speak(spokenTaskText(result.task));
         }
         setInput("");
@@ -2502,7 +2556,11 @@ export function App() {
             micActive={voice.micActive}
             onTestMic={() => void voice.testMicrophone()}
             onRefreshDevices={() => void voice.refreshDevices()}
-            onSpeakSample={voice.speak}
+            onSpeakSample={(text) => {
+              ttsStarted.current = performance.now();
+              voice.speak(text);
+            }}
+            sessionLatency={sessionLatency}
             onRevisitOnboarding={() => {
               updateSettings({ ...settings, onboardingCompleted: false });
               setTab("command");

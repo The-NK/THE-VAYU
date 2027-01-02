@@ -247,6 +247,18 @@ export interface Copy {
   ready: string;
   samplesLabel: string;
   latencyConditions: string;
+  sessionMeasurements: string;
+  latencyUi: string;
+  latencyFirstPhase: string;
+  latencySpeech: string;
+  latencyTts: string;
+  latencyTool: string;
+  latencyNotMeasured: string;
+  latencyWorkflow: string;
+  latencyNotProduction: string;
+  latencySmallSample: string;
+  latencyWindow: string;
+  latencyStop: string;
   checkConnection: string;
   statusPrefix: string;
   loadingProvider: string;
@@ -1049,6 +1061,18 @@ const en: Copy = {
   ready: "Ready",
   samplesLabel: "Samples:",
   latencyConditions: "These figures are provider-check latency reported by this engine.",
+  sessionMeasurements: "Session measurements",
+  latencyUi: "UI response",
+  latencyFirstPhase: "First phase",
+  latencySpeech: "Speech recognition",
+  latencyTts: "Text-to-speech start",
+  latencyTool: "Verified tool completion",
+  latencyNotMeasured: "Not measured this session",
+  latencyWorkflow: "These figures come from commands in this window, not from an empty health check.",
+  latencyNotProduction: "Loopback or this browser session is not production latency.",
+  latencySmallSample: "This sample is too small for a speed guarantee.",
+  latencyWindow: "This window became ready in",
+  latencyStop: "Stop stays available while a command is in flight.",
   checkConnection: "Check connection",
   statusPrefix: "Status",
   loadingProvider: "Loading provider status…",
@@ -1861,6 +1885,18 @@ const enXA: Copy = {
   ready: "[Rèàdý]",
   samplesLabel: "[Sàmplès:]",
   latencyConditions: "[Thèsè fîgürès àrè prövîdèr-chèck làtèncý rèpörtèd bý thîs èngînè.]",
+  sessionMeasurements: "[Sèssîön mèàsürèmènts]",
+  latencyUi: "[ÜÎ rèspönsè]",
+  latencyFirstPhase: "[Fîrst phàsè]",
+  latencySpeech: "[Spèèch rècögnîtîön]",
+  latencyTts: "[Tèxt-tö-spèèch stàrt]",
+  latencyTool: "[Vèrîfîèd tööl cömplètîön]",
+  latencyNotMeasured: "[Nöt mèàsürèd thîs sèssîön]",
+  latencyWorkflow: "[Thèsè fîgürès cömè fröm cömmànds în thîs wîndöw, nöt fröm àn èmptý hèàlth chèck.]",
+  latencyNotProduction: "[Lööpbàck ör thîs bröwsèr sèssîön îs nöt prödüctîön làtèncý.]",
+  latencySmallSample: "[Thîs sàmplè îs töö smàll för à spèèd güàràntèè.]",
+  latencyWindow: "[Thîs wîndöw bècàmè rèàdý în]",
+  latencyStop: "[Stöp stàýs àvàîlàblè whîlè à cömmànd îs în flîght.]",
   checkConnection: "[Chèck cönnèctîön]",
   statusPrefix: "[Stàtüs]",
   loadingProvider: "[Löàdîng prövîdèr stàtüs…]",
@@ -2674,6 +2710,18 @@ const arXA: Copy = {
   ready: "جاهز",
   samplesLabel: "عينات:",
   latencyConditions: "هذه الأرقام هي زمن فحص المزود الذي أبلغ عنه هذا المحرك.",
+  sessionMeasurements: "قياسات الجلسة",
+  latencyUi: "استجابة الواجهة",
+  latencyFirstPhase: "المرحلة الأولى",
+  latencySpeech: "التعرّف على الكلام",
+  latencyTts: "بدء تحويل النص إلى كلام",
+  latencyTool: "إكمال أداة موثّقة",
+  latencyNotMeasured: "لم يُقس في هذه الجلسة",
+  latencyWorkflow: "هذه الأرقام من أوامر في هذه النافذة، وليست من فحص صحة فارغ.",
+  latencyNotProduction: "الاسترجاع المحلي أو جلسة هذا المتصفح ليسا زمن استجابة الإنتاج.",
+  latencySmallSample: "هذه العينة أصغر من أن تُعد ضمانًا للسرعة.",
+  latencyWindow: "أصبحت هذه النافذة جاهزة خلال",
+  latencyStop: "يبقى الإيقاف متاحًا أثناء تنفيذ أمر.",
   checkConnection: "فحص الاتصال",
   statusPrefix: "الحالة",
   loadingProvider: "جارٍ تحميل حالة المزود…",

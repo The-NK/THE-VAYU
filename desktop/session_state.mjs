@@ -2442,6 +2442,46 @@ const cases = {
     await t.context.close();
   },
 
+  async "session measurements stay separate and are not production latency"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "AI", exact: true }).click();
+    await t.page.getByText("Session measurements", { exact: true }).waitFor();
+    await t.page.getByText("UI response: Not measured this session", { exact: true }).waitFor();
+    await t.page.getByText("First phase: Not measured this session", { exact: true }).waitFor();
+    await t.page.getByText("Speech recognition: Not measured this session", { exact: true }).waitFor();
+    await t.page.getByText("Text-to-speech start: Not measured this session", { exact: true }).waitFor();
+    await t.page.getByText("Verified tool completion: Not measured this session", { exact: true }).waitFor();
+    await t.page.getByText("These figures come from commands in this window, not from an empty health check.", { exact: true }).waitFor();
+    await t.page.getByText("Loopback or this browser session is not production latency.", { exact: true }).waitFor();
+    await t.page.getByText("This sample is too small for a speed guarantee.", { exact: true }).waitFor();
+    await t.page.getByText("Stop stays available while a command is in flight.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    t.state.streamPhase = "Thinking";
+    t.state.next = () => task("latency-ask", "completed", {
+      mode: "ask",
+      normalized_input: "list notes",
+      summary: "Two notes are saved.",
+      steps: [{ step_id: "s1", status: "completed", proposal: { action_type: "create_note", summary: "Save" }, result_summary: "Note id n1", audit_entry_id: "aud_latency" }],
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Two notes are saved.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "AI", exact: true }).click();
+    await t.page.getByText("UI response:", { exact: false }).waitFor();
+    assert.equal(await t.page.getByText("UI response: Not measured this session", { exact: true }).count(), 0);
+    assert.equal(await t.page.getByText("First phase: Not measured this session", { exact: true }).count(), 0);
+    assert.equal(await t.page.getByText("Verified tool completion: Not measured this session", { exact: true }).count(), 0);
+    await t.page.getByText("UI response:", { exact: false }).locator("xpath=..").getByText("Samples: 1", { exact: false }).first().waitFor();
+    await t.page.getByText("Loopback or this browser session is not production latency.", { exact: true }).waitFor();
+    await t.page.getByText("This sample is too small for a speed guarantee.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("production speed", { exact: false }).count(), 0);
+    await t.context.close();
+  },
+
   async "device and permission settings show link state, pairing, and scope"() {
     const t = await open({ a: [] });
     const now = new Date().toISOString();
