@@ -1,0 +1,8 @@
+...dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip [##########] 100% (   9.1 MB/   9.1 MB) ETA: ----- 
+.../dl.google.com/android/repository/emulator-linux_x64-16970787.zip [##########] 100% ( 333.9 MB/ 333.9 MB) ETA: ----- 
+https://dl.google.com/android/repository/platform-35_r02.zip [##################] 100% (  61.3 MB/  61.3 MB) ETA: ----- 
+https://dl.google.com/android/repository/build-tools_r35_linux.zip [############] 100% (  59.1 MB/  59.1 MB) ETA: ----- 
+Unzipping platform-tools... [###################################################] 100% (  21.8 MB/  21.8 MB) ETA: ----- 
+Unzipping emulator... [#########################################################] 100% ( 851.6 MB/ 851.6 MB) ETA: ----- 
+Unzipping platforms/android-35... [#############################################] 100% (  97.8 MB/  97.8 MB) ETA: ----- 
+Unzipping build-tools/35.0.0... [###############################################] 100% ( 146.1 MB/ 146.1 MB) ETA: ----- 

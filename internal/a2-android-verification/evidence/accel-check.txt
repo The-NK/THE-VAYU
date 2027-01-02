@@ -1,0 +1,37 @@
+=== date ===
+2027-01-02T13:16:26Z
+=== adb version ===
+Android Debug Bridge version 1.0.41
+Version 37.0.3-16887417
+Installed as /home/ubuntu/Android/Sdk/platform-tools/adb
+Running on Linux 6.12.120+ (x86_64)
+=== emulator version ===
+Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+Copyright (C) 2006-2024 The Android Open Source Project and many others.
+This program is a derivative of the QEMU CPU emulator (www.qemu.org).
+
+  This software is licensed under the terms of the GNU General Public
+  License version 2, as published by the Free Software Foundation, and
+  may be copied, distributed, and modified under those terms.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+=== emulator -accel-check ===
+accel:
+3
+KVM requires a CPU that supports vmx or svm
+accel
+accel_check_exit=3
+=== emulator -accel verbose ===
+INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+INFO         | Graphics backend: gfxstream
+ERROR        | No AVD specified. Use '@foo' or '-avd foo' to launch a virtual device named 'foo'
+
+=== adb devices before boot ===
+List of devices attached
+
+=== kvm again ===
+ls: cannot access '/dev/kvm': No such file or directory

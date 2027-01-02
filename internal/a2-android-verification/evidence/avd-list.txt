@@ -1,0 +1,7 @@
+Available Android Virtual Devices:
+    Name: vayu_api35
+  Device: pixel_6 (Google)
+    Path: /home/ubuntu/.android/avd/vayu_api35.avd
+  Target: Google APIs (Google Inc.)
+          Based on: Android 15.0 ("VanillaIceCream") Tag/ABI: google_apis/x86_64
+  Sdcard: 512 MB
