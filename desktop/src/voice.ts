@@ -130,6 +130,8 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     pairAgain: "Pair again with your engine key.",
     updateEngine: "Update Vayu to match this engine, then pair again.",
     engineUnavailable: "Engine unavailable",
+    unsupportedSpeechFormat: "Unsupported speech model format",
+    speechSmokeFailed: "Speech pack smoke decode failed",
     sensitiveInput:
       "That looks like a password, code or other secret, so Vayu didn’t use or save it.",
     originDenied: "This Vayu window is not an allowed engine origin.",
@@ -175,6 +177,8 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     pairAgain: "[Pàîr àgàîn wîth ýöür èngînè kèý.]",
     updateEngine: "[Üpdàtè Vàýü tö màtch thîs èngînè, thèn pàîr àgàîn.]",
     engineUnavailable: "[Èngînè ünàvàîlàblè]",
+    unsupportedSpeechFormat: "[Ünsüppörtèd spèèch mödèl förmàt]",
+    speechSmokeFailed: "[Spèèch pàck smökè dècödè fàîlèd]",
     sensitiveInput:
       "[Thàt lööks lîkè à pàsswörd, cödè ör öthèr sècrèt, sö Vàÿü dîdn’t üsè ör sàvè ìt.]",
     originDenied: "[Thîs Vàÿü wîndöw îs nöt àn àllöwèd èngînè örîgîn.]",
@@ -217,6 +221,8 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     pairAgain: "اربط مرة أخرى بمفتاح المحرك.",
     updateEngine: "حدّث Vayu ليطابق هذا المحرك، ثم اربط مرة أخرى.",
     engineUnavailable: "المحرك غير متاح",
+    unsupportedSpeechFormat: "تنسيق نموذج الكلام غير مدعوم",
+    speechSmokeFailed: "فشل فك ترميز فحص حزمة الكلام",
     sensitiveInput: "يبدو هذا كلمة مرور أو رمزاً أو سراً آخر، لذلك لم يستخدمه Vayu ولم يحفظه.",
     originDenied: "نافذة Vayu هذه ليست أصل محرك مسموحاً.",
     sessionLimit: "هذا المحرك لديه بالفعل الحد الأقصى من الجلسات المسجّلة. افصل جلسة أخرى ثم اربط مرة أخرى.",
@@ -255,6 +261,8 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     pairAgain: "మీ ఇంజిన్ కీతో మళ్లీ జత చేయండి.",
     updateEngine: "ఈ ఇంజిన్‌కు సరిపోలేలా Vayuను నవీకరించి, తర్వాత మళ్లీ జత చేయండి.",
     engineUnavailable: "ఇంజిన్ అందుబాటులో లేదు",
+    unsupportedSpeechFormat: "వాక్ నమూనా ఫార్మాట్‌కు మద్దతు లేదు",
+    speechSmokeFailed: "వాక్ ప్యాక్ పొగ డీకోడ్ విఫలమైంది",
     sensitiveInput: "ఇది పాస్‌వర్డ్, కోడ్ లేదా ఇతర రహస్యంలా ఉంది, కాబట్టి Vayu దాన్ని ఉపయోగించలేదు లేదా సేవ్ చేయలేదు.",
     originDenied: "ఈ Vayu విండో అనుమతించిన ఇంజిన్ మూలం కాదు.",
     sessionLimit: "ఈ ఇంజిన్‌లో ఇప్పటికే గరిష్ట సైన్-ఇన్ సెషన్‌లు ఉన్నాయి. మరో సెషన్‌ను డిస్‌కనెక్ట్ చేసి మళ్లీ జత చేయండి.",
@@ -317,6 +325,8 @@ function localizeSpeechDetail(detail: string) {
   if (detail === "Update Vayu to match this engine, then pair again.")
     return voiceText("updateEngine");
   if (detail === "Engine unavailable") return voiceText("engineUnavailable");
+  if (detail === "Unsupported speech model format") return voiceText("unsupportedSpeechFormat");
+  if (detail === "Speech pack smoke decode failed") return voiceText("speechSmokeFailed");
   if (
     detail ===
     "That looks like a password, code or other secret, so Vayu didn’t use or save it."
@@ -1007,7 +1017,9 @@ export function useVoice(
           ? voiceText("micDenied")
           : e instanceof DOMException && (e.name === "NotFoundError" || e.name === "NotReadableError")
             ? voiceText("micUnavailable")
-            : voiceText("voiceUnavailable"),
+            : e instanceof Error && (e.message === "Unsupported speech model format" || e.message === "Speech pack smoke decode failed")
+              ? speechFailed(e.message)
+              : voiceText("voiceUnavailable"),
       );
     }
   }

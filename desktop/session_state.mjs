@@ -5,6 +5,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import { createServer as createHttpServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 
 const ENGINE = "http://127.0.0.1:8420";
 const CORS = {
@@ -2679,7 +2680,7 @@ const cases = {
     });
     await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
     await t.page.getByText("Loading local speech", { exact: true }).waitFor();
-    await t.page.getByText("Voice input unavailable. Check your device or type.", { exact: true }).waitFor();
+    await t.page.getByText("Speech failed: Unsupported speech model format.", { exact: true }).waitFor();
     assert.equal(dialogs.slice(localDialogs).some((message) => /speech provider/i.test(message)), false);
     assert.equal(await t.page.getByText("Microphone capture is active.", { exact: true }).count(), 0);
     await t.context.close();
@@ -2733,7 +2734,7 @@ const cases = {
     await t.page.unroute("**/english.tar.gz");
     await t.page.route("**/english.tar.gz", (route) => route.fulfill({ status: 200, contentType: "application/gzip", body: "stand-in" }));
     await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
-    await t.page.getByText("Voice input unavailable. Check your device or type.", { exact: true }).waitFor();
+    await t.page.getByText("Speech failed: Unsupported speech model format.", { exact: true }).waitFor();
     assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "keep this draft");
     await t.page.getByText("Local speech failed. The draft was kept. Browser speech asks before it starts.", { exact: true }).waitFor();
     await t.page.getByRole("button", { name: "Use browser speech recognition", exact: true }).click();
@@ -9311,6 +9312,43 @@ const cases = {
     await stop.click();
     slow.open();
     await held.context.close();
+  },
+
+  async "an incompatible speech model header fails without crashing"() {
+    const payload = Buffer.from("NOT-A-TRANSITION-MODEL");
+    const header = Buffer.alloc(512);
+    header.write("model/am/final.mdl", 0);
+    header.write("0000644\0", 100);
+    header.write(payload.length.toString(8).padStart(11, "0") + "\0", 124);
+    header.fill(32, 148, 156);
+    header[156] = 48;
+    header.write("ustar\0", 257);
+    let sum = 0;
+    for (const value of header) sum += value;
+    header.write(sum.toString(8).padStart(6, "0") + "\0 ", 148);
+    const tar = Buffer.concat([header, payload, Buffer.alloc((512 - (payload.length % 512)) % 512), Buffer.alloc(1024)]);
+    const packed = gzipSync(tar);
+    const t = await open({ a: [] });
+    const errors = [];
+    t.page.on("pageerror", (error) => errors.push(String(error)));
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.unroute("**/english.tar.gz");
+    await t.page.route("**/english.tar.gz", (route) => route.fulfill({
+      status: 200,
+      headers: { "content-type": "application/gzip", "content-length": String(packed.length) },
+      body: packed,
+    }));
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Speech failed: Unsupported speech model format.", { exact: true }).waitFor({ timeout: 20000 });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("typed after unsupported format");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "typed after unsupported format");
+    assert.deepEqual(errors, []);
+    await t.context.close();
   },
 };
 

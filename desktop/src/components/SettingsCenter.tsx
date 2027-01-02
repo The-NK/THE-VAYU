@@ -548,7 +548,7 @@ export function SettingsCenter({
                   .catch((error: unknown) => {
                     const message = error instanceof Error ? error.message : "";
                     setSpeechPackState("failed");
-                    if (message.startsWith("Speech pack needs ")) onNotice(message);
+                    if (message.startsWith("Speech pack needs ") || message === "Unsupported speech model format" || message === "Speech pack smoke decode failed") onNotice(message);
                   });
               }}
             >

@@ -266,10 +266,30 @@ async function packFromFiles(files: Map<string, Uint8Array>) {
   return gzip(tarBytes(files));
 }
 
+function assertSpeechModelHeader(files: Map<string, Uint8Array>) {
+  const model = files.get("am/final.mdl");
+  if (!model || model.byteLength < 16) throw new Error("Unsupported speech model format");
+  const header = new TextDecoder().decode(model.subarray(0, 32));
+  if (!header.includes("TransitionModel")) throw new Error("Unsupported speech model format");
+}
+
 async function filesFromTar(tar: ArrayBuffer) {
   if (tar.byteLength > SPEECH_PACK.maxPackedBytes) throw new Error("Speech pack exceeds the decompression limit");
-  const unpacked = await inflate(new Uint8Array(tar), "gzip", SPEECH_PACK.maxUnpackedBytes);
-  const files = readTar(unpacked);
+  let unpacked: Uint8Array;
+  try {
+    unpacked = await inflate(new Uint8Array(tar), "gzip", SPEECH_PACK.maxUnpackedBytes);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Speech pack")) throw error;
+    throw new Error("Unsupported speech model format", { cause: error });
+  }
+  let files: Map<string, Uint8Array>;
+  try {
+    files = readTar(unpacked);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Speech pack")) throw error;
+    throw new Error("Unsupported speech model format", { cause: error });
+  }
+  assertSpeechModelHeader(files);
   await assertModelFiles(files);
   return files;
 }
@@ -303,17 +323,38 @@ export async function hasVerifiedPack() {
   }
 }
 
+async function smokeDecode(model: { KaldiRecognizer: new (sampleRate: number) => { acceptWaveformFloat: (samples: Float32Array, sampleRate: number) => void; remove: () => void } }) {
+  const recognizer = new model.KaldiRecognizer(16000);
+  try {
+    recognizer.acceptWaveformFloat(new Float32Array(3200), 16000);
+  } catch {
+    throw new Error("Speech pack smoke decode failed");
+  } finally {
+    recognizer.remove();
+  }
+}
+
 async function probeCandidate() {
-  await remember();
+  const candidate = await readStore<StoredPack>("candidate");
+  if (!candidate) throw new Error("Model unavailable");
+  await filesFromTar(candidate.tar);
+  const url = URL.createObjectURL(new Blob([candidate.tar], { type: "application/gzip" }));
   const { Model } = await import("vosk-browser");
-  const model = new Model(new URL("/candidate-speech-pack.tar.gz", location.href).href, -1);
+  const model = new Model(url, -1);
   try {
     await new Promise<void>((resolve, reject) => {
       model.on("load", (message) => "result" in message && message.result ? resolve() : reject(new Error("Model load failed")));
       model.on("error", () => reject(new Error("Model unavailable")));
     });
+    try {
+      await smokeDecode(model);
+    } catch (error) {
+      if (error instanceof Error && error.message === "Speech pack smoke decode failed") throw error;
+      throw new Error("Speech pack smoke decode failed", { cause: error });
+    }
   } finally {
     model.terminate();
+    URL.revokeObjectURL(url);
   }
 }
 
