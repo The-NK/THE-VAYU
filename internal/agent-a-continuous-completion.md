@@ -1,5 +1,23 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `9c15d3171954712b4951ab2589c3dfafbf967b4f`. Product head `c857cab94cc831604300fa2dcc41865e36c095ff`.
+
+## Pack size and reduced effects
+
+- Local English speech consent named a 12 byte pack and the free storage bytes.
+- Reduced motion set the primary button filter and shell animation to none.
+- Mobile mode and Dictate targets were at least 44 by 44. A tap in the gap between Ask and Plan did not change the mode. That check did not cover every adjacent control.
+- Session-state passed 159. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-xGD1PoCb.js` is 233.27 kB.
+- Promoted: R98.08, R127.02.
+- Left `NOT_RUN`: R98.02, R99.09, R158.04, R25.06, R128.04, R128.05.
+- Agent A now has 924 `NOT_RUN`, 454 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `20a0d3d2ad077b74b409a5d806576bb12d551e0b`. Product head `9e45a4afa0eedf5e8b6810d4359bcbc23956aeda`.
 
 ## Device route, capture format, and accessibility controls

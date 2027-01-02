@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `c857cab94cc831604300fa2dcc41865e36c095ff`. Local speech consent names the pack size and free storage. Reduced motion removes button filter and animation. Session-state passed 159. Security-client passed 45. Two rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 924 `NOT_RUN`, 454 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R98.02 stays `NOT_RUN` because not every adjacent control was checked. R99.09 stays `NOT_RUN` because native clients were not observed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `9e45a4afa0eedf5e8b6810d4359bcbc23956aeda`. A device change during listening stops the previous track and starts one new capture. Listening shows the capture format. Accessibility settings apply contrast, motion, text size, and keyboard focus, and say switch controls are unavailable. Session-state passed 158. Security-client passed 45. Four rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 926 `NOT_RUN`, 452 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R17.01 stays `NOT_RUN` because the device list used a stand-in. R99.09 stays `NOT_RUN`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
