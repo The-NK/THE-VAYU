@@ -1,5 +1,23 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `70f844e88d325a50c5803f0864e1099d3c114f38`. Product head `570748dd51ec898c303a625731f0975cf9ae90fc`.
+
+## Speech pack rollback
+
+- A replacement with the wrong digest was rejected. The previous verified pack stayed installed, and local listening still started.
+- A new pack is loaded from a candidate URL before it replaces the current pack.
+- An archive entry named `../escape` was rejected.
+- Restore previous English speech pack returned the earlier verified pack. Voice settings show the compatibility line.
+- Session-state passed 165. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-BVrE5rGU.js` is 247.58 kB.
+- Promoted: R126.07, R126.08, R127.06.
+- Agent A now has 903 `NOT_RUN`, 475 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `4883d5d39075ecf3d3857f6d98360f5ed6270f5f`. Product head `d8071398270aa6a789e41339ca0c8b4cc422239e`.
 
 ## Verified English speech pack

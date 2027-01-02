@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `570748dd51ec898c303a625731f0975cf9ae90fc`. A failed speech-pack update keeps the previous verified pack, an unsafe archive path is rejected, and the previous pack can be restored. Session-state passed 165. Security-client passed 45. Three rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 903 `NOT_RUN`, 475 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R133.05 stays `NOT_RUN` because native headers were not observed. R141.02 stays `NOT_RUN`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `d8071398270aa6a789e41339ca0c8b4cc422239e`. The English speech pack is pinned, digest-checked, resumable, and reused after load. Session-state passed 164. Security-client passed 45. Eleven rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 906 `NOT_RUN`, 472 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R133.05 stays `NOT_RUN` because native headers were not observed. R127.06 stays `NOT_RUN` because a failed update was not observed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
