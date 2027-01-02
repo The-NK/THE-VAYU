@@ -29,6 +29,18 @@ jobs:
       - name: Install backend and dev dependencies
         run: pip install -c requirements.lock -e ".[dev]"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Build desktop bundle for the release secret scan
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run build
+
       - name: Check Vayu acceptance IDs
         run: python ../scripts/check_contract.py
 

@@ -130,6 +130,7 @@ class CommandRequest(Input):
     session_id: str = Field(default="default", pattern="^[a-zA-Z0-9_-]{1,64}$")
     device: str = Field(default="android", pattern="^(android|desktop)$")
     mode: AgentMode = AgentMode.AGENT
+    attachment_ids: list[str] | None = Field(default=None, max_length=8)
 
 
 class ExternalFormPreviewRequest(Input):
@@ -5399,16 +5400,29 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "allowed_research_hosts": list(runtime.config.allowed_hosts),
         }
 
-    def _remember_stream(stream_id: str, account_id: str, events: list[dict[str, Any]]) -> None:
+    def _open_stream(stream_id: str, account_id: str) -> None:
         stream_logs[stream_id] = {
             "account_id": account_id,
-            "finished": True,
-            "events": list(events),
+            "finished": False,
+            "events": [],
         }
         stream_order.append(stream_id)
         while len(stream_order) > 64:
-            old = stream_order.popleft()
+            old = stream_order[0]
+            record = stream_logs.get(old)
+            if record is not None and not record.get("finished"):
+                break
+            stream_order.popleft()
             stream_logs.pop(old, None)
+
+    def _remember_stream(stream_id: str, account_id: str, events: list[dict[str, Any]]) -> None:
+        record = stream_logs.get(stream_id)
+        if record is None:
+            _open_stream(stream_id, account_id)
+            record = stream_logs[stream_id]
+        record["account_id"] = account_id
+        record["finished"] = True
+        record["events"] = list(events)
 
     @app.get("/commands/streams/{stream_id}")
     def resume_command_stream(
@@ -5468,6 +5482,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 or (isinstance(event.get("task"), dict) and event["task"].get("status") == "completed")
             )
             stamped.append(event)
+            record = stream_logs.get(stream_id)
+            if record is not None and record.get("account_id") == account_id:
+                record["events"] = list(stamped)
             return event
 
         def progress(message):
@@ -5508,6 +5525,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 finally:
                     queue.put_nowait(None)
 
+        _open_stream(stream_id, account_id)
+
         async def events():
             worker = asyncio.create_task(produce())
             try:
@@ -5541,6 +5560,58 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     def submit_command(req: CommandRequest, request: Request) -> TaskSession:
         return run(req, request)
 
+    def _bind_command_attachments(req: CommandRequest, account_id: str) -> list[dict[str, Any]]:
+        ids = list(req.attachment_ids or [])
+        if not ids:
+            return []
+        if len(ids) > 8 or len(set(ids)) != len(ids):
+            raise HTTPException(422, "invalid_attachment_ids")
+        bound: list[dict[str, Any]] = []
+        for attachment_id in ids:
+            if not re.fullmatch(r"att_[a-f0-9]{12}", attachment_id):
+                raise HTTPException(422, "invalid_attachment_ids")
+            item = attachments.get(attachment_id)
+            if item is None or item["account_id"] != account_id or item.get("status") == "removed":
+                raise HTTPException(404, "attachment_not_found")
+            if item.get("status") == "cancelled":
+                raise HTTPException(409, "attachment_cancelled")
+            if item.get("integrity_sha256") != _attachment_digest(item):
+                raise HTTPException(409, "attachment_integrity_failed")
+            bound.append(item)
+        return bound
+
+    def _apply_bound_attachments(task: TaskSession, bound: list[dict[str, Any]], text: str) -> None:
+        summaries = [summarize_attachment(item) for item in bound]
+        task.context_snapshot["attachment_ids"] = [item["attachment_id"] for item in bound]
+        task.context_snapshot["attachment_filenames"] = [item["filename"] for item in bound]
+        task.context_snapshot["attachment_provider_sent"] = False
+        task.context_snapshot["attachment_untrusted"] = True
+        task.context_snapshot["attachment_instructions_executed"] = False
+        lowered = text.lower()
+        asks = task.mode == AgentMode.ASK or any(
+            token in lowered for token in ("summarize", "summary", "attachment", "attached", "read ")
+        ) or any(item["filename"].lower() in lowered for item in bound)
+        if not asks:
+            return
+        parts = []
+        for item, summary in zip(bound, summaries, strict=True):
+            if item.get("modality") == "image" and not str(item.get("extracted_text") or "").strip():
+                parts.append(
+                    f"{item['filename']}: No visual description was generated. Visual inference was not run."
+                )
+            else:
+                parts.append(f"{item['filename']}: {summary['summary']}")
+        task.summary = "\n".join(parts)
+        task.context_snapshot["attachment_summaries"] = [
+            {
+                "attachment_id": summary["attachment_id"],
+                "filename": summary["filename"],
+                "provider_sent": False,
+                "fabricated_page_summary": False,
+            }
+            for summary in summaries
+        ]
+
     def run(req: CommandRequest, request: Request, progress=None):
         _require_running()
         acct = req_account(request)
@@ -5552,6 +5623,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         except CredentialStorageForbiddenError:
             if not VAULT_CHAT_PATTERN.search(text):
                 raise HTTPException(422, "sensitive_input") from None
+        bound_attachments = _bind_command_attachments(req, acct)
         held, remaining, held_model = runtime.providers.quota_hold()
         if held and req.mode == "agent":
             from vayu_engine.agent.orchestrator import AgentMode, TaskSession, TaskStatus
@@ -5592,8 +5664,12 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 task.session_id,
                 task.origin_device,
             )
+            same_attachments = bool(task) and (task.context_snapshot.get("attachment_ids") or []) == [
+                item["attachment_id"] for item in bound_attachments
+            ]
             if not (
                 task
+                and same_attachments
                 and ((same and text == task.raw_input) or (acct == task.account_id and text in task.follow_ups))
             ):
                 raise HTTPException(409, "key_reused")
@@ -5623,6 +5699,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         request_id = getattr(request.state, "request_id", "")
         task.context_snapshot = dict(task.context_snapshot)
         task.context_snapshot["request_id"] = request_id
+        if bound_attachments:
+            _apply_bound_attachments(task, bound_attachments, text or "")
         runtime.audit.record(
             session_id=task.session_id,
             device=task.active_device,

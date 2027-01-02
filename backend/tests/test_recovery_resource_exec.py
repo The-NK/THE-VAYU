@@ -81,7 +81,7 @@ def test_exec285_disconnect_resume_matches_the_stored_task(tmp_path, monkeypatch
                         assert first["seq"] == 1
                         break
                 resumed = None
-                for _ in range(40):
+                for _ in range(120):
                     resumed = client.get(
                         base + f"/commands/streams/{stream_id}",
                         headers=headers,
@@ -89,6 +89,7 @@ def test_exec285_disconnect_resume_matches_the_stored_task(tmp_path, monkeypatch
                     )
                     if resumed.status_code == 200:
                         break
+                    assert resumed.status_code == 409, resumed.text
                     time.sleep(0.05)
                 assert resumed is not None and resumed.status_code == 200, resumed.text
                 replay = [json.loads(line) for line in resumed.text.splitlines() if line]
