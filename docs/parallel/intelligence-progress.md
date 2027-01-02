@@ -1815,6 +1815,14 @@ Tested source SHA: c844b839004f1b26b7ee3c47f63c617a7a86918c. Verification: ruff 
 
 CE-014 stays open for Agent C joint observation. The medium advisory stays an unresolved finding. AX-22.4 stays NOT_RUN because no confirmed critical or high bug received a reproducing test and a fix. AX-01.1 stays NOT_RUN because cargo and rustc are absent. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 214
+
+A PDF and a CSV kept the known sample text, and the image stayed without a visual description. Inspect stored nothing and did not claim extracted text. An oversized inspect and a decompression bomb were rejected, and a malformed PDF stayed unreadable. Embedded instructions did not reveal a stored secret. Cancel before summary cleared the extracted text and blocked the later summary. A later valid CSV still extracted the sample text after the malformed file.
+
+Tested source SHA: 2131a892ed5ed787fac0c8071d2d490099556cc4. Verification: ruff clean; pytest **1064 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `beee2479bca43a24d7f2a9c4a55bb12c9c8de82243c8a0a92c4d4f31b49eb621`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 896, IMPLEMENTED_NOT_VERIFIED 1451, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-329, WQ-330, WQ-331, WQ-332, WQ-333, and WQ-335 stay open for Agent C joint observation. WQ-334 stays NOT_RUN because a process restart returned attachment_not_found for the parsed artifact. WQ-336 stays NOT_RUN because it needs an independent evidence review. Push run 53255591063 and pull-request run 53255595940 for `ddedb0615d43c0e5a8b5dc77b3667275273f7fbe` both concluded success. Each backend job reported 1057 passed and 1 skipped. The skipped check was `test_desktop_bundle_omits_server_secrets` because the backend job does not build `desktop/dist`. A skip is not a pass, so CE-139 stays NOT_RUN. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.

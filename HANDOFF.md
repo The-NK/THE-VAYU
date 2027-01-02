@@ -2,13 +2,13 @@
 
 Work on `cursor/intelligence-backend-3fc5` resumed after the pause. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
-Wave 213 tested source `c844b839004f1b26b7ee3c47f63c617a7a86918c`. Pytest **1058 passed**, 0 skipped. Digest `3b840d93003f6625f7c1cc46aee512f5a08876c4d1524d681fbe2c88cb3f7b66`.
+Wave 214 tested source `2131a892ed5ed787fac0c8071d2d490099556cc4`. Pytest **1064 passed**, 0 skipped. Digest `beee2479bca43a24d7f2a9c4a55bb12c9c8de82243c8a0a92c4d4f31b49eb621`.
 
-Working ledger after wave 213: NOT_RUN 902, IMPLEMENTED_NOT_VERIFIED 1445, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
+Working ledger after wave 214: NOT_RUN 896, IMPLEMENTED_NOT_VERIFIED 1451, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
 
 ## Latest backend evidence
 
-Wave 212 accepts a detached pull-request checkout in the branch ownership check. The pull-request run for `827f221` failed that check, and the push run for the same head succeeded. Wave 211 checked a ten-file rename preview, selected renames, a new target collision, and scope denial. WQ-305, WQ-306, WQ-307, and WQ-308 stay open for Agent C joint observation. WQ-309 stays open because a mid-batch cancel was not exercised. WQ-313 stays open because bulk copy is not an available operation. CE-139 stays open until the remote CI result for the pushed head is observed. Wave 213 scanned `desktop/src-tauri/Cargo.lock` and recorded medium advisory RUSTSEC-2026-0752. CE-014 stays open for Agent C joint observation. AX-01.1 stays open because cargo and rustc are absent. AX-22.4 stays open because no confirmed critical or high bug was reproduced and fixed. AX-23.3 stays open because the missing speech pack is still an unresolved omission.
+Wave 214 checked PDF, CSV, and image attachment inspection, a decompression bomb, a malformed PDF, embedded instructions, and cancel before summary. WQ-329, WQ-330, WQ-331, WQ-332, WQ-333, and WQ-335 stay open for Agent C joint observation. WQ-334 stays open because a process restart returned attachment_not_found. WQ-336 stays open for independent evidence review. Wave 213 scanned `desktop/src-tauri/Cargo.lock` and recorded medium advisory RUSTSEC-2026-0752. CE-014 stays open for Agent C joint observation. AX-01.1 stays open because cargo and rustc are absent. AX-22.4 stays open because no confirmed critical or high bug was reproduced and fixed. AX-23.3 stays open because the missing speech pack is still an unresolved omission. WQ-309 stays open because a mid-batch cancel was not exercised. WQ-313 stays open because bulk copy is not an available operation. Push and pull-request CI for `ddedb0615d43c0e5a8b5dc77b3667275273f7fbe` concluded success, and each backend job reported 1 skipped. A skip is not a pass. CE-139 stays open.
 
 ## Blockers that stay open
 
@@ -19,7 +19,7 @@ BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, R159.06. Live search, NVIDIA
 1. Stay on `cursor/intelligence-backend-3fc5`. Do not merge, deploy, or modify Agent A's branch.
 2. Read `docs/parallel/intelligence-progress.md` and `docs/parallel/intelligence-ledger.csv`.
 3. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-4. Next offline package is the next independently executable Agent B row. AX-01.1 still needs the native desktop build. AX-22.4 still needs the confirmed critical and high finding review. AX-23.3 still needs the speech pack reconciled. AX-30.1 still needs every release claim tied to one candidate SHA. CE-014 still needs Agent C joint observation of the lockfile scan. CE-139 still needs the remote CI result for the pushed head. WQ-309 still needs a mid-batch cancel. WQ-313 still needs a copy operation.
+4. Next offline package is the next independently executable Agent B row. AX-01.1 still needs the native desktop build. AX-22.4 still needs the confirmed critical and high finding review. AX-23.3 still needs the speech pack reconciled. AX-30.1 still needs every release claim tied to one candidate SHA. CE-014 still needs Agent C joint observation of the lockfile scan. CE-139 still needs the remote CI result for the pushed head. WQ-309 still needs a mid-batch cancel. WQ-313 still needs a copy operation. WQ-334 still needs a durable parsed attachment after restart. WQ-336 still needs an independent evidence review.
 5. Keep PR #2 title `Agent B: notes, account isolation, reminder commands`. Release stays NOT READY.
 
 ---
