@@ -1879,6 +1879,14 @@ Tested source SHA: e7b845c763d60d02d0f9879b8f8d46d7680cf9c9. Verification: ruff 
 
 WQ-497, WQ-499, WQ-500, and WQ-503 stay open for Agent C joint observation. WQ-498 stays NOT_RUN because a scan preview that claims nothing was not exercised as its own control. WQ-501 and WQ-502 stay NOT_RUN because a stop and resume before a history rewrite were not exercised. WQ-504 stays NOT_RUN because it needs an independent evidence review. Pull-request run 53266730639 for `6930537b0ace26faecac3cea1f5ad22c6754928a` reported 1101 passed and 1 skipped. Push run 53266726363 for the same head reported 1100 passed and 2 skipped. The skipped checks were the desktop bundle scan and, on the push run, `test_at132_current_answer_states_source_freshness`. A skip is not a pass, so CE-139 stays NOT_RUN. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 222
+
+A move preview left the source in place and wrote no destination. A destination outside the grant and a foreign preview left the source and the outside file unchanged. A collision kept both files, and a fresh move of the clear file succeeded. A rollback preview moved nothing, and the confirmed rollback kept the edited file and restored the compatible file.
+
+Tested source SHA: 4a167a047b1898f92b74fee792bb9ff32a6ba186. Verification: ruff clean; pytest **1110 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `b78e7504168e01524c226e07e8eadfcfa00c8ecd884d91eacf90514d603f1feb`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 850, IMPLEMENTED_NOT_VERIFIED 1497, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-311, WQ-314, WQ-316, and WQ-321 stay open for Agent C joint observation. WQ-309 and WQ-310 stay NOT_RUN because a mid-batch cancel was not exercised. WQ-313 stays NOT_RUN because bulk copy is not an available operation. WQ-315, WQ-317, WQ-318, and WQ-319 stay NOT_RUN because those move checks were not exercised. WQ-312 and WQ-320 stay NOT_RUN because they need an independent evidence review. Push run 53271609617 and pull-request run 53271614639 for `5ab2495eae7d57c3bb75a2cf83b6c12b64220a3b` both concluded success. Each backend job reported 1105 passed and 1 skipped. The skipped check was `test_desktop_bundle_omits_server_secrets` because the backend job does not build `desktop/dist`. A skip is not a pass, so CE-139 stays NOT_RUN. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
