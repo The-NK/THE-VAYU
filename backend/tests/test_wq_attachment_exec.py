@@ -200,6 +200,40 @@ def test_wq333_cancel_before_summary_clears_the_extracted_text(tmp_path, monkeyp
     assert "12 mL" not in client.get(f"/attachments/{stored['attachment_id']}", headers=owner).text
 
 
+def test_wq334_restart_resumes_the_parsed_attachment_only_when_integrity_holds(tmp_path, monkeypatch):
+    cfg, client, owner, _other = _client(tmp_path, monkeypatch)
+    stored = _store(client, owner).json()
+    attachment_id = stored["attachment_id"]
+    ledger = cfg.data_dir / "attachments.enc"
+    assert ledger.exists()
+    assert b"12 mL" not in ledger.read_bytes()
+    restarted = TestClient(create_app(cfg))
+    token = restarted.post("/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"}).json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    other_token = restarted.post("/pair", headers={"Authorization": f"Bearer {USER_B_KEY}"}).json()["token"]
+    hidden = restarted.get(
+        f"/attachments/{attachment_id}",
+        headers={"Authorization": f"Bearer {other_token}"},
+    )
+    assert hidden.status_code == 404
+    resumed = restarted.get(f"/attachments/{attachment_id}", headers=headers)
+    assert resumed.status_code == 200, resumed.text
+    assert resumed.json()["integrity_verified"] is True
+    assert "12 mL" in resumed.json()["extracted_text"]
+    summary = restarted.post(f"/attachments/{attachment_id}/summary", headers=headers)
+    assert summary.status_code == 200, summary.text
+    assert "12 mL" in summary.json()["summary"]
+    assert summary.json()["provider_sent"] is False
+    before = ledger.read_bytes()
+    ledger.write_bytes(before[:-8] + b"tampered")
+    try:
+        create_app(cfg)
+        raise AssertionError("tampered attachment store started")
+    except (RuntimeError, TypeError) as exc:
+        assert str(exc) == "attachment_store_unreadable"
+    assert ledger.read_bytes() == before[:-8] + b"tampered"
+
+
 def test_wq335_malformed_file_does_not_block_a_later_valid_csv(tmp_path, monkeypatch):
     _cfg, client, owner, _other = _client(tmp_path, monkeypatch)
     malformed = _store(

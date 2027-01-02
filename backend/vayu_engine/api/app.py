@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from cryptography.fernet import InvalidToken
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -993,6 +994,46 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     todos: dict[str, dict[str, Any]] = {}
     plans: dict[str, dict[str, Any]] = {}
     attachments: dict[str, dict[str, Any]] = {}
+    attachment_path = runtime.config.data_dir / "attachments.enc"
+
+    def _attachment_digest(item: dict[str, Any]) -> str:
+        payload = {
+            "attachment_id": item.get("attachment_id"),
+            "account_id": item.get("account_id"),
+            "task_id": item.get("task_id"),
+            "filename": item.get("filename"),
+            "status": item.get("status"),
+            "extracted_text": item.get("extracted_text") or "",
+        }
+        return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
+    def _save_attachments() -> None:
+        attachment_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"schema_version": 1, "items": list(attachments.values())}
+        encrypted = runtime.memory._fernet.encrypt(json.dumps(payload, sort_keys=True).encode("utf-8"))
+        tmp = attachment_path.with_suffix(".tmp")
+        tmp.write_bytes(encrypted)
+        os.replace(tmp, attachment_path)
+
+    def _load_attachments() -> None:
+        if not attachment_path.exists():
+            return
+        try:
+            raw = runtime.memory._fernet.decrypt(attachment_path.read_bytes())
+            payload = json.loads(raw.decode("utf-8"))
+        except (OSError, ValueError, json.JSONDecodeError, InvalidToken) as exc:
+            raise RuntimeError("attachment_store_unreadable") from exc
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            raise RuntimeError("attachment_store_unreadable")
+        items = payload.get("items") or []
+        if not isinstance(items, list):
+            raise TypeError("attachment_store_unreadable")
+        for item in items:
+            if not isinstance(item, dict) or item.get("integrity_sha256") != _attachment_digest(item):
+                raise RuntimeError("attachment_integrity_failed")
+            attachments[str(item["attachment_id"])] = item
+
+    _load_attachments()
     runtime.orchestrator.reminders = reminders
     event_log: deque[dict[str, Any]] = deque(maxlen=200)
     event_seq = 0
@@ -3706,7 +3747,9 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             "task_id": req.task_id,
             "status": "ready",
         }
+        item["integrity_sha256"] = _attachment_digest(item)
         attachments[attachment_id] = item
+        _save_attachments()
         return _attachment_view(item)
 
     @app.get("/attachments")
@@ -3724,7 +3767,11 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         item = attachments.get(attachment_id)
         if item is None or item["account_id"] != req_account(request) or item.get("status") == "removed":
             raise HTTPException(404, "attachment_not_found")
-        return _attachment_view(item)
+        if item.get("integrity_sha256") != _attachment_digest(item):
+            raise HTTPException(409, "attachment_integrity_failed")
+        view = _attachment_view(item)
+        view["integrity_verified"] = True
+        return view
 
     @app.post("/attachments/{attachment_id}/summary")
     def api_summarize_attachment(attachment_id: str, request: Request) -> dict[str, Any]:
@@ -3733,6 +3780,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             raise HTTPException(404, "attachment_not_found")
         if item.get("status") == "cancelled":
             raise HTTPException(409, "attachment_cancelled")
+        if item.get("integrity_sha256") != _attachment_digest(item):
+            raise HTTPException(409, "attachment_integrity_failed")
         return summarize_attachment(item)
 
     @app.post("/attachments/{attachment_id}/cancel")
@@ -3745,6 +3794,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         item["preview"] = ""
         item["pages"] = []
         item["transcript"] = ""
+        item["integrity_sha256"] = _attachment_digest(item)
+        _save_attachments()
         return _attachment_view(item)
 
     @app.delete("/attachments/{attachment_id}")
@@ -3753,6 +3804,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         if item is None or item["account_id"] != req_account(request):
             raise HTTPException(404, "attachment_not_found")
         attachments.pop(attachment_id, None)
+        _save_attachments()
         return {"attachment_id": attachment_id, "status": "removed", "provider_sent": False}
 
     @app.post("/intent/dry-run")
