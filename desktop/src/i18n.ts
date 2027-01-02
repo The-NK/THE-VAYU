@@ -286,6 +286,7 @@ export interface Copy {
   speechPackReady: string;
   speechPackAbsent: string;
   speechPackFailed: string;
+  speechPackCompatibility: string;
   switchControlsUnavailable: string;
   speechLangHelp: string;
   muteHelp: string;
@@ -1198,6 +1199,7 @@ const en: Copy = {
   speechPackReady: "Verified English speech pack is ready.",
   speechPackAbsent: "No verified English speech pack is installed.",
   speechPackFailed: "English speech pack was rejected.",
+  speechPackCompatibility: "Compatibility: vosk-browser 0.0.8 with vosk-model-small-en-us-0.15.",
   switchControlsUnavailable: "Switch controls are not available in this browser.",
   speechLangHelp: "Independent of display language.",
   muteHelp: "Prevents listening and spoken output immediately.",
@@ -2120,6 +2122,7 @@ const enXA: Copy = {
   speechPackReady: "[Vèrîfîèd Ènglîsh spèèch pàck îs rèàdý.]",
   speechPackAbsent: "[Nö vèrîfîèd Ènglîsh spèèch pàck îs înstàllèd.]",
   speechPackFailed: "[Ènglîsh spèèch pàck wàs rèjèctèd.]",
+  speechPackCompatibility: "[Cömpàtîbîlîtý: vösk-bröwsèr 0.0.8 wîth vösk-mödèl-smàll-èn-üs-0.15.]",
   switchControlsUnavailable: "[Swîtch cöntröls àrè nöt àvàîlàblè în thîs bröwsèr.]",
   speechLangHelp: "[Îndèpèndènt öf dîsplày làngüàgè.]",
   muteHelp: "[Prèvènts lîstènîng ànd spökèn oütpüt îmmèdîàtèlý.]",
@@ -3043,6 +3046,7 @@ const arXA: Copy = {
   speechPackReady: "حزمة الكلام الإنجليزية الموثقة جاهزة.",
   speechPackAbsent: "لا توجد حزمة كلام إنجليزية موثقة مثبتة.",
   speechPackFailed: "رُفضت حزمة الكلام الإنجليزية.",
+  speechPackCompatibility: "التوافق: vosk-browser 0.0.8 مع vosk-model-small-en-us-0.15.",
   switchControlsUnavailable: "عناصر التحكم بالمفاتيح غير متاحة في هذا المتصفح.",
   speechLangHelp: "مستقلة عن لغة العرض.",
   muteHelp: "يمنع الاستماع والإخراج المنطوق فوراً.",

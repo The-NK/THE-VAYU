@@ -156,6 +156,10 @@ function u32(view: DataView, offset: number) {
   return view.getUint32(offset, true);
 }
 
+export async function inspectSpeechArchive(bytes: ArrayBuffer) {
+  return readZip(new Uint8Array(bytes));
+}
+
 async function readZip(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let eocd = -1;
@@ -299,12 +303,34 @@ export async function hasVerifiedPack() {
   }
 }
 
+async function probeCandidate() {
+  await remember();
+  const { Model } = await import("vosk-browser");
+  const model = new Model(new URL("/candidate-speech-pack.tar.gz", location.href).href, -1);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      model.on("load", (message) => "result" in message && message.result ? resolve() : reject(new Error("Model load failed")));
+      model.on("error", () => reject(new Error("Model unavailable")));
+    });
+  } finally {
+    model.terminate();
+  }
+}
+
 async function commitPack(tar: Uint8Array) {
   const previous = await readStore<StoredPack>("current");
   const packed = owned(tar);
   const stored: StoredPack = { tar: packed.buffer, bytes: packed.byteLength, sha256: await sha256(packed.buffer) };
+  await writeStore("candidate", stored);
+  try {
+    await probeCandidate();
+  } catch (error) {
+    await deleteStore("candidate");
+    throw error;
+  }
   if (previous) await writeStore("previous", previous);
   await writeStore("current", stored);
+  await deleteStore("candidate");
   await deleteStore("partial");
   return remember();
 }

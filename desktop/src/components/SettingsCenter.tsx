@@ -535,6 +535,7 @@ export function SettingsCenter({
             <p className="vayu-muted" role="status">{copy.speechRuntime}: {speechRuntime().wasm ? copy.speechRuntimeWasm : copy.speechRuntimeNoWasm} · {speechRuntime().simd ? copy.speechRuntimeSimd : copy.speechRuntimeNoSimd}</p>
             <p className="vayu-muted" role="status">{copy.speechIsolation}</p>
             <p className="vayu-muted" role="status">{copy.speechPackPin}: {speechPackSummary()}</p>
+            <p className="vayu-muted" role="status">{copy.speechPackCompatibility}</p>
             <p className="vayu-muted" role="status">{speechPackState === "ready" ? copy.speechPackReady : speechPackState === "failed" ? copy.speechPackFailed : copy.speechPackAbsent}</p>
             <button
               type="button"

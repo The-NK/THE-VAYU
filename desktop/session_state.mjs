@@ -7755,6 +7755,64 @@ const cases = {
     await t.page.getByRole("button", { name: "Stop", exact: true }).click();
     await t.context.close();
   },
+
+  async "failed speech pack update keeps the previous verified pack"() {
+    const zip = await readFile("C:/tmp/vayu-speech/model.zip");
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.route("https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", (route) =>
+      route.fulfill({ status: 200, headers: { "content-type": "application/zip" }, body: zip }),
+    );
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByRole("button", { name: "Download English speech pack", exact: true }).click();
+    await t.page.getByText("Verified English speech pack is ready.", { exact: true }).waitFor({ timeout: 60000 });
+    await t.page.getByRole("button", { name: "Download English speech pack", exact: true }).click();
+    await t.page.getByText("Verified English speech pack is ready.", { exact: true }).waitFor({ timeout: 60000 });
+    await t.page.getByText("Compatibility: vosk-browser 0.0.8 with vosk-model-small-en-us-0.15.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Restore previous English speech pack", exact: true }).click();
+    await t.page.getByText("Verified English speech pack is ready.", { exact: true }).waitFor({ timeout: 60000 });
+    await t.page.unroute("https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip");
+    await t.page.route("https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", (route) =>
+      route.fulfill({ status: 200, headers: { "content-type": "application/zip" }, body: "replacement" }),
+    );
+    await t.page.getByRole("button", { name: "Download English speech pack", exact: true }).click();
+    await t.page.getByText("English speech pack was rejected.", { exact: true }).waitFor();
+    const stillReady = await t.page.evaluate(async () => (await import("/src/speechPack.ts")).hasVerifiedPack());
+    assert.equal(stillReady, true);
+    await t.page.unroute("**/english.tar.gz");
+    await t.page.route("**/english.tar.gz", (route) => route.abort());
+    await t.page.route("https://alphacephei.com/**", (route) => route.abort());
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor({ timeout: 60000 });
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    const traversal = await t.page.evaluate(async () => {
+      const packs = await import("/src/speechPack.ts");
+      const name = new TextEncoder().encode("../escape");
+      const bytes = new Uint8Array(22 + 46 + name.length);
+      const view = new DataView(bytes.buffer);
+      view.setUint32(0, 0x02014b50, true);
+      view.setUint16(28, name.length, true);
+      bytes.set(name, 46);
+      view.setUint32(bytes.length - 22, 0x06054b50, true);
+      view.setUint16(bytes.length - 12, 1, true);
+      view.setUint32(bytes.length - 6, 0, true);
+      try {
+        await packs.inspectSpeechArchive(bytes.buffer);
+        return "accepted";
+      } catch (error) {
+        return String(error && error.message || error);
+      }
+    });
+    assert.equal(traversal, "Speech pack path rejected");
+    await t.context.close();
+  },
 };
 
 let failed = 0;

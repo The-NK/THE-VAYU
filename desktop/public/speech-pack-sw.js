@@ -10,11 +10,11 @@ function openDb() {
   });
 }
 
-async function readCurrent() {
+async function readKey(key) {
   const db = await openDb();
   try {
     return await new Promise((resolve, reject) => {
-      const request = db.transaction(STORE, "readonly").objectStore(STORE).get("current");
+      const request = db.transaction(STORE, "readonly").objectStore(STORE).get(key);
       request.onsuccess = () => resolve(request.result || null);
       request.onerror = () => reject(request.error);
     });
@@ -33,9 +33,9 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin || url.pathname !== "/verified-speech-pack.tar.gz") return;
+  if (url.origin !== self.location.origin || (url.pathname !== "/verified-speech-pack.tar.gz" && url.pathname !== "/candidate-speech-pack.tar.gz")) return;
   event.respondWith((async () => {
-    const current = await readCurrent();
+    const current = await readKey(url.pathname === "/candidate-speech-pack.tar.gz" ? "candidate" : "current");
     if (!current || !current.tar) return new Response("missing", { status: 404 });
     return new Response(current.tar, {
       status: 200,
