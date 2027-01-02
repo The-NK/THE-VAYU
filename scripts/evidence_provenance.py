@@ -61,6 +61,8 @@ def _wave_records() -> dict[str, str]:
 
 
 def _command(record: str) -> str:
+    if "broken fixture" in record:
+        return "python -m pytest -q tests/fixtures/exec014_broken_fixture.py"
     if "pytest" not in record or "ruff" not in record:
         raise SystemExit("wave record does not name the verification command")
     pytest_cmd = "python -m pytest -q -rs" if "0 skipped" in record or "-rs" in record else "python -m pytest -q"

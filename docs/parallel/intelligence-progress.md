@@ -1715,11 +1715,17 @@ Tested source SHA: e8d81994751f842eb7617054cce9ea37533d7145. Verification: ruff 
 
 CE-010 stays open for Agent C joint observation. AX-24.1 stays open for Agent C joint observation. AX-05.4 stays open for Agent C joint observation. AX-24.4 stays open for Agent C joint observation. AX-24.3 stays open for Agent C joint observation. CE-131 stays open for Agent C joint observation. CE-138 stays open for Agent C joint observation. CE-136 stays open until the complete relevant suites are run on final code. CE-132 stays open for Agent C joint observation. CE-135 stays open for the Agent A UI correlation and Agent C joint observation. WQ-256 stays open for independent reviewer evidence and rendered page inspection. CE-066 still needs recalculation in a compatible spreadsheet app. CE-067 still needs a visual spreadsheet render. WQ-248 stays open for a visual page audit. CE-061 still needs a visual page review. CE-043 stays open because the claim-source check opened disposable fixture pages rather than a live public source. CE-048 stays open because the fixture answers said the page was not opened. CE-027 and CE-028 stay open until an authorized NVIDIA key is available. CE-077 stays open because coding execution is not enabled and no isolated runner is present. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 202
+
+A disposable broken fixture was launched as its own pytest command. The command exited 1 and kept the assertion `EXEC-014 deterministic broken fixture`. The earlier EXEC-014 digest had no matching wave record, so this rerun is the bound artifact.
+
+Tested source SHA: ee6ffa266bb9178c11a827593de9c7e403b51479. Verification: ruff clean; pytest broken fixture exit 1; contract check 1125/1125 and 280/280. Pytest digest `816b9209de001dfa302a439392f13c35fe945db54a2004ec9d56093a8bbee8b0`. Evidence class INTEGRATION. CE-015 stays NOT_RUN until the provenance manifest covers every evidenced row and the full regression is skip-free. Release stays **NOT READY**.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `e8d81994751f842eb7617054cce9ea37533d7145`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `ee6ffa266bb9178c11a827593de9c7e403b51479`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
