@@ -5098,6 +5098,28 @@ const cases = {
     await t.context.close();
   },
 
+  async "an unchanged failure does not raise another task notice"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const failed = () => task("same-fail", "failed", { mode: "ask", normalized_input: "read the note", summary: "The read failed." });
+    t.state.next = failed;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("read the note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const notice = t.page.getByRole("status", { name: "Notify me about task updates" });
+    await notice.waitFor();
+    assert.equal(await notice.getAttribute("data-notice-count"), "1");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("read the note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("The read failed.", { exact: true }).waitFor();
+    assert.equal(await notice.getAttribute("data-notice-count"), "1");
+    t.state.next = () => task("other-fail", "failed", { mode: "ask", normalized_input: "read the other note", summary: "The other read failed." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("read the other note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("The other read failed.", { exact: true }).waitFor();
+    assert.equal(await notice.getAttribute("data-notice-count"), "2");
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");

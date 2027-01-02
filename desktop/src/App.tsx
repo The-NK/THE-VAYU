@@ -178,6 +178,8 @@ export function App() {
   const actionDeviceRef = useRef("desktop");
   const [approvedParams, setApprovedParams] = useState<Record<string, string>>({});
   const [taskUpdate, setTaskUpdate] = useState("");
+  const [taskUpdateCount, setTaskUpdateCount] = useState(0);
+  const lastTaskNotice = useRef("");
   const [showArchived, setShowArchived] = useState(false);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
 
@@ -508,6 +510,9 @@ export function App() {
     voice.stop();
     setTab("command");
     retry.current = { text: "", id: "" };
+    setTaskUpdate("");
+    setTaskUpdateCount(0);
+    lastTaskNotice.current = "";
   }
 
   async function run(fn: () => Promise<void>) {
@@ -932,13 +937,23 @@ export function App() {
         setReviewingCorrection(false);
         setHistory((old) => answered(old, result.task));
         if (settings.notifyTaskUpdates !== false) {
-          const title = settings.privateNotifications ? "" : result.task.normalized_input;
-          if (result.task.status === "completed") {
-            setTaskUpdate(title ? fillCopy(copy.taskUpdateDone, { title }) : copy.taskUpdatePrivate);
-          } else if (result.task.status === "blocked") {
-            setTaskUpdate(title ? fillCopy(copy.taskUpdateBlocked, { title }) : copy.taskUpdatePrivate);
-          } else if (result.task.status === "awaiting_confirmation") {
-            setTaskUpdate(title ? fillCopy(copy.taskUpdateDecision, { title }) : copy.taskUpdatePrivate);
+          const noticeKey = `${result.task.task_id}:${result.task.status}`;
+          const repeatFailure = (result.task.status === "failed" || result.task.status === "blocked") && lastTaskNotice.current === noticeKey;
+          if (!repeatFailure) {
+            const title = settings.privateNotifications ? "" : result.task.normalized_input;
+            if (result.task.status === "completed") {
+              setTaskUpdate(title ? fillCopy(copy.taskUpdateDone, { title }) : copy.taskUpdatePrivate);
+              setTaskUpdateCount((count) => count + 1);
+              lastTaskNotice.current = noticeKey;
+            } else if (result.task.status === "blocked" || result.task.status === "failed") {
+              setTaskUpdate(title ? fillCopy(copy.taskUpdateBlocked, { title }) : copy.taskUpdatePrivate);
+              setTaskUpdateCount((count) => count + 1);
+              lastTaskNotice.current = noticeKey;
+            } else if (result.task.status === "awaiting_confirmation") {
+              setTaskUpdate(title ? fillCopy(copy.taskUpdateDecision, { title }) : copy.taskUpdatePrivate);
+              setTaskUpdateCount((count) => count + 1);
+              lastTaskNotice.current = noticeKey;
+            }
           }
         }
         const returned = result.task.mode;
@@ -1286,7 +1301,7 @@ export function App() {
         </header>
 
         {alert}
-        {taskUpdate && <p role="status" aria-label={copy.notifyTaskUpdates}>{taskUpdate}</p>}
+        {taskUpdate && <p role="status" aria-label={copy.notifyTaskUpdates} data-notice-count={taskUpdateCount}>{taskUpdate}</p>}
 
         {(voice.phase === "Listening" || voice.micActive) && (
           <p className="vayu-muted" role="status">{copy.micCaptureActive}</p>
