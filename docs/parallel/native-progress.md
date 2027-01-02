@@ -1,5 +1,11 @@
 # Agent A · Native product
 
+Product head `5a9ec651362fcb1519ddf2d43b152e8ab86394f9` offers Telugu as a display language with a complete desktop catalog. Session-state passed 213. The unchanged A2 EXEC-205 script passed on this product head. Native-speaker readability was not reviewed. Release stays **NOT READY**.
+
+The previous progress record remains below.
+
+# Agent A · Native product
+
 Product head `ce722adde086ec03d40c7551edb0654c3c5bada9` lists the observed research wait stages and keeps Cancel available during a held search. EXEC-200 stays `NOT_RUN` because the research id still arrives only when the query finishes. Session-state passed 212. Release stays **NOT READY**.
 
 The previous progress record remains below.

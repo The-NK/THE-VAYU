@@ -1,5 +1,11 @@
 # Agent A continuation
 
+Product head `5a9ec651362fcb1519ddf2d43b152e8ab86394f9`. Display language now offers Telugu. The desktop catalog has 918 keys, including research, voice, and tray labels. Placeholders match English. Session-state passed 213, including a Telugu left-to-right switch. Security-client passed. At 130% text, the Telugu settings page had no horizontal overflow and no clipped controls. The unchanged A2 scripts on head `47dbf6c` gave stand-in PASS for EXEC-205, EXEC-189, and AX-25.2. Native-speaker readability was not reviewed, so R155.04 and BX-131 stay open. Voice gates failed on this head and on `c6ac6ef` at the same Listening wait after the French speech-language case. That miss is recorded and is not treated as a pass. No row was marked verified.
+
+The previous record remains below.
+
+# Agent A continuation
+
 Product head `ce722adde086ec03d40c7551edb0654c3c5bada9`. Session-state passed 212. Research loading now lists the wait stages the client actually observed. EXEC-200 stays `NOT_RUN`. No row was marked verified.
 
 The previous record remains below.
