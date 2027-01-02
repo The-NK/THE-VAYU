@@ -320,6 +320,16 @@ class CreateRoutineRequest(Input):
     suggested_by_vayu: bool = False
 
 
+class RoutineTickRequest(Input):
+    now_utc: str = Field(min_length=10, max_length=64)
+    source_path: str = Field(min_length=1, max_length=180)
+    deadline_seconds: int = Field(default=600, ge=1, le=3600)
+
+
+class RoutineResumeRequest(Input):
+    now_utc: str = Field(min_length=10, max_length=64)
+
+
 class MemoryPreviewRequest(Input):
     key: str = Field(min_length=1, max_length=80)
     action: str = Field(min_length=1, max_length=20)
@@ -1082,6 +1092,61 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return pref.value, pref.updated_at, hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     _load_memory_deletes()
+    routine_runs: dict[str, dict[str, Any]] = {}
+    routine_run_path = runtime.config.data_dir / "routine_runs.enc"
+    routine_run_lock = threading.Lock()
+
+    def _save_routine_runs() -> None:
+        routine_run_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"schema_version": 1, "items": list(routine_runs.values())}
+        encrypted = runtime.memory._fernet.encrypt(json.dumps(payload, sort_keys=True).encode("utf-8"))
+        tmp = routine_run_path.with_suffix(".tmp")
+        tmp.write_bytes(encrypted)
+        os.replace(tmp, routine_run_path)
+
+    def _load_routine_runs() -> None:
+        if not routine_run_path.exists():
+            return
+        try:
+            raw = runtime.memory._fernet.decrypt(routine_run_path.read_bytes())
+            payload = json.loads(raw.decode("utf-8"))
+        except (OSError, ValueError, json.JSONDecodeError, InvalidToken) as exc:
+            raise RuntimeError("routine_run_store_unreadable") from exc
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            raise RuntimeError("routine_run_store_unreadable")
+        items = payload.get("items") or []
+        if not isinstance(items, list):
+            raise TypeError("routine_run_store_unreadable")
+        for item in items:
+            if not isinstance(item, dict) or not item.get("run_id"):
+                raise RuntimeError("routine_run_store_unreadable")
+            routine_runs[str(item["run_id"])] = item
+
+    def _routine_source(account_id: str, source_path: str):
+        parts = source_path.replace("\\", "/").split("/")
+        if source_path.startswith(("/", "\\")) or ".." in parts or "" in parts:
+            raise HTTPException(403, "source_path_rejected")
+        account = hashlib.sha256(account_id.encode()).hexdigest()
+        root = (runtime.config.data_dir / "file_grants" / account).resolve()
+        target = (root / source_path).resolve()
+        if root not in target.parents and target != root:
+            raise HTTPException(403, "source_path_rejected")
+        return target
+
+    def _routine_draft_path(account_id: str, routine_id: str, slot: str):
+        account = hashlib.sha256(account_id.encode()).hexdigest()
+        root = runtime.config.data_dir / "file_grants" / account / "routine-drafts"
+        root.mkdir(parents=True, exist_ok=True)
+        safe_slot = slot.replace(":", "")
+        return root / f"{routine_id}-{safe_slot}.md"
+
+    def _parse_now(now_utc: str) -> datetime:
+        parsed = datetime.fromisoformat(now_utc)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=UTC)
+        return parsed.astimezone(UTC)
+
+    _load_routine_runs()
     runtime.orchestrator.reminders = reminders
     event_log: deque[dict[str, Any]] = deque(maxlen=200)
     event_seq = 0
@@ -5896,6 +5961,244 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.delete("/routines/{routine_id}")
     def delete_routine(routine_id: str, request: Request) -> dict[str, bool]:
         return {"deleted": runtime.memory.delete_routine(routine_id, account_id=req_account(request))}
+
+    def _owned_routine(routine_id: str, account_id: str):
+        routine = runtime.memory.routines.get(routine_id)
+        if routine is None or routine.account_id != account_id:
+            raise HTTPException(404, "routine_not_found")
+        return routine
+
+    def _active_run(routine_id: str, account_id: str) -> dict[str, Any] | None:
+        for item in routine_runs.values():
+            if (
+                item.get("routine_id") == routine_id
+                and item.get("account_id") == account_id
+                and item.get("status") in {"prepared", "failed", "cancelled"}
+            ):
+                return item
+        return None
+
+    def _finish_routine_run(record: dict[str, Any]) -> dict[str, Any]:
+        draft = _routine_draft_path(str(record["account_id"]), str(record["routine_id"]), str(record["slot"]))
+        if draft.exists():
+            record["status"] = "completed"
+            record["artifact"] = str(draft.name)
+            record["duplicate"] = True
+            return record
+        draft.write_text(str(record.get("prepared_text") or ""), encoding="utf-8")
+        record["status"] = "completed"
+        record["artifact"] = draft.name
+        record["duplicate"] = False
+        record["completed_at"] = datetime.now(UTC).isoformat()
+        return record
+
+    @app.post("/routines/tick")
+    def tick_routines(req: RoutineTickRequest, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        now_dt = _parse_now(req.now_utc)
+        results: list[dict[str, Any]] = []
+        for routine in list(runtime.memory.routines.values()):
+            if routine.account_id != account_id or routine.status != RoutineStatus.ACTIVE:
+                continue
+            trigger = routine.trigger.strip().lower()
+            if not trigger.startswith("daily "):
+                continue
+            hhmm = trigger.split(" ", 1)[1]
+            slot = f"{now_dt.date().isoformat()}T{hhmm}"
+            with routine_run_lock:
+                prior = [
+                    item
+                    for item in routine_runs.values()
+                    if item.get("routine_id") == routine.routine_id and item.get("slot") == slot
+                ]
+                completed = next((item for item in prior if item.get("status") == "completed"), None)
+                if completed is not None:
+                    results.append(
+                        {
+                            "routine_id": routine.routine_id,
+                            "run_id": completed["run_id"],
+                            "status": "completed",
+                            "duplicate": True,
+                            "artifact": completed.get("artifact"),
+                        }
+                    )
+                    continue
+                failed = next((item for item in prior if item.get("status") == "failed"), None)
+                due_now = now_dt.strftime("%H:%M") == hhmm
+                if failed is not None:
+                    retry_at = _parse_now(str(failed["retry_at"]))
+                    if now_dt < retry_at:
+                        results.append(
+                            {
+                                "routine_id": routine.routine_id,
+                                "run_id": failed["run_id"],
+                                "status": "failed",
+                                "error": "source_unavailable",
+                                "retry_at": failed["retry_at"],
+                                "waiting": True,
+                                "artifact": None,
+                            }
+                        )
+                        continue
+                elif not due_now:
+                    continue
+                run_id = failed["run_id"] if failed is not None else f"rrn_{uuid.uuid4().hex[:10]}"
+                record = failed or {
+                    "run_id": run_id,
+                    "routine_id": routine.routine_id,
+                    "account_id": account_id,
+                    "slot": slot,
+                    "attempts": 0,
+                    "cancel_requested": False,
+                }
+                record["attempts"] = int(record.get("attempts") or 0) + 1
+                record["source_path"] = req.source_path
+                record["deadline_utc"] = (
+                    now_dt.timestamp() + req.deadline_seconds
+                )
+                record["deadline_utc"] = datetime.fromtimestamp(
+                    float(record["deadline_utc"]), UTC
+                ).isoformat()
+                source = _routine_source(account_id, req.source_path)
+                if not source.is_file():
+                    record["status"] = "failed"
+                    record["error"] = "source_unavailable"
+                    record["prepared_text"] = None
+                    record["artifact"] = None
+                    record["retry_at"] = datetime.fromtimestamp(now_dt.timestamp() + 60, UTC).isoformat()
+                    routine_runs[run_id] = record
+                    _save_routine_runs()
+                    results.append(
+                        {
+                            "routine_id": routine.routine_id,
+                            "run_id": run_id,
+                            "status": "failed",
+                            "error": "source_unavailable",
+                            "retry_at": record["retry_at"],
+                            "waiting": False,
+                            "artifact": None,
+                            "completed": False,
+                        }
+                    )
+                    continue
+                record["status"] = "prepared"
+                record["error"] = None
+                record["prepared_text"] = source.read_text(encoding="utf-8")
+                record["cancel_requested"] = False
+                routine_runs[run_id] = record
+                _save_routine_runs()
+            if os.environ.get("VAYU_PAUSE_AFTER_ROUTINE_PREPARE") == "1":
+                results.append(
+                    {
+                        "routine_id": routine.routine_id,
+                        "run_id": run_id,
+                        "status": "prepared",
+                        "artifact": None,
+                        "completed": False,
+                    }
+                )
+                continue
+            with routine_run_lock:
+                record = routine_runs[run_id]
+                routine_now = runtime.memory.routines.get(routine.routine_id)
+                if (
+                    record.get("cancel_requested")
+                    or record.get("status") == "cancelled"
+                    or routine_now is None
+                    or routine_now.status != RoutineStatus.ACTIVE
+                ):
+                    record["status"] = "cancelled"
+                    record["artifact"] = None
+                    _save_routine_runs()
+                    results.append(
+                        {
+                            "routine_id": routine.routine_id,
+                            "run_id": run_id,
+                            "status": "cancelled",
+                            "artifact": None,
+                            "completed": False,
+                        }
+                    )
+                    continue
+                finished = _finish_routine_run(record)
+                _save_routine_runs()
+                results.append(
+                    {
+                        "routine_id": routine.routine_id,
+                        "run_id": run_id,
+                        "status": finished["status"],
+                        "artifact": finished.get("artifact"),
+                        "duplicate": finished.get("duplicate"),
+                        "completed": True,
+                    }
+                )
+        return {"now_utc": now_dt.isoformat(), "runs": results}
+
+    @app.post("/routines/{routine_id}/run/cancel")
+    def cancel_routine_run(routine_id: str, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        _owned_routine(routine_id, account_id)
+        with routine_run_lock:
+            record = _active_run(routine_id, account_id)
+            if record is None:
+                raise HTTPException(404, "routine_run_not_found")
+            if record.get("status") == "completed":
+                return {"run_id": record["run_id"], "status": "completed", "cancelled": False}
+            record["cancel_requested"] = True
+            if record.get("status") in {"prepared", "failed"}:
+                record["status"] = "cancelled"
+                record["artifact"] = None
+            _save_routine_runs()
+            return {
+                "run_id": record["run_id"],
+                "status": record["status"],
+                "cancelled": True,
+                "artifact": None,
+            }
+
+    @app.post("/routines/{routine_id}/run/resume")
+    def resume_routine_run(routine_id: str, req: RoutineResumeRequest, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        routine = _owned_routine(routine_id, account_id)
+        now_dt = _parse_now(req.now_utc)
+        with routine_run_lock:
+            record = None
+            for item in routine_runs.values():
+                if item.get("routine_id") == routine_id and item.get("account_id") == account_id:
+                    record = item
+            if record is None:
+                raise HTTPException(404, "routine_run_not_found")
+            if record.get("status") == "cancelled":
+                return {
+                    "run_id": record["run_id"],
+                    "status": "cancelled",
+                    "artifact": None,
+                    "resumed": False,
+                }
+            if record.get("status") == "completed":
+                return {
+                    "run_id": record["run_id"],
+                    "status": "completed",
+                    "artifact": record.get("artifact"),
+                    "duplicate": True,
+                    "resumed": False,
+                }
+            deadline = _parse_now(str(record["deadline_utc"]))
+            if now_dt > deadline:
+                raise HTTPException(409, "routine_deadline_expired")
+            if routine.status != RoutineStatus.ACTIVE:
+                raise HTTPException(409, "routine_not_active")
+            if record.get("status") != "prepared":
+                raise HTTPException(409, "routine_run_not_prepared")
+            finished = _finish_routine_run(record)
+            _save_routine_runs()
+            return {
+                "run_id": finished["run_id"],
+                "status": finished["status"],
+                "artifact": finished.get("artifact"),
+                "duplicate": finished.get("duplicate"),
+                "resumed": True,
+            }
 
     @app.get("/permissions")
     def list_permissions(request: Request) -> list[dict[str, Any]]:
