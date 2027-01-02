@@ -7242,20 +7242,49 @@ const cases = {
     await t.signIn("a");
     const skip = t.page.getByRole("button", { name: "Skip onboarding" });
     if (await skip.isVisible()) await skip.click();
-    for (const name of ["Ask", "Plan", "Agent", "Dictate"]) {
-      const control = name === "Dictate"
-        ? t.page.getByRole("button", { name: "Dictate", exact: true })
-        : t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name, exact: true });
+    const sized = [
+      ["Ask", t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Ask", exact: true })],
+      ["Plan", t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Plan", exact: true })],
+      ["Agent", t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Agent", exact: true })],
+      ["Research", t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Research", exact: true })],
+      ["Dictate", t.page.getByRole("button", { name: "Dictate", exact: true })],
+      ["Send", t.page.getByRole("button", { name: "Send", exact: true })],
+      ["Attach file", t.page.locator("label.attach")],
+      ["Assistant", t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true })],
+      ["Inspector", t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Inspector", exact: true })],
+      ["Open command palette", t.page.getByRole("button", { name: "Open command palette", exact: true })],
+      ["Refresh", t.page.getByRole("button", { name: "Refresh", exact: true })],
+      ["Switch theme", t.page.getByRole("button", { name: "Switch theme", exact: true })],
+    ];
+    for (const [name, control] of sized) {
       const box = await control.boundingBox();
       assert.ok(box && box.width >= 44 && box.height >= 44, name);
     }
-    const ask = await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Ask", exact: true }).boundingBox();
-    const plan = await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Plan", exact: true }).boundingBox();
-    assert.ok(ask && plan);
-    const pressedBefore = await t.page.getByRole("group", { name: "Agent mode" }).locator("[aria-pressed='true']").innerText();
-    if (ask.x + ask.width + 1 < plan.x) {
-      await t.page.touchscreen.tap((ask.x + ask.width + plan.x) / 2, ask.y + ask.height / 2);
-      assert.equal(await t.page.getByRole("group", { name: "Agent mode" }).locator("[aria-pressed='true']").innerText(), pressedBefore);
+    const mode = t.page.getByRole("group", { name: "Agent mode" });
+    const pressedBefore = await mode.locator("[aria-pressed='true']").innerText();
+    for (const [leftName, rightName] of [["Ask", "Plan"], ["Plan", "Agent"], ["Agent", "Research"]]) {
+      const left = await mode.getByRole("button", { name: leftName, exact: true }).boundingBox();
+      const right = await mode.getByRole("button", { name: rightName, exact: true }).boundingBox();
+      assert.ok(left && right);
+      assert.ok(left.x + left.width + 1 < right.x, `${leftName}/${rightName} gap`);
+      await t.page.touchscreen.tap((left.x + left.width + right.x) / 2, left.y + left.height / 2);
+      assert.equal(await mode.locator("[aria-pressed='true']").innerText(), pressedBefore, `${leftName}/${rightName}`);
+    }
+    const dictateBox = await t.page.getByRole("button", { name: "Dictate", exact: true }).boundingBox();
+    const sendBox = await t.page.getByRole("button", { name: "Send", exact: true }).boundingBox();
+    assert.ok(dictateBox && sendBox);
+    if (dictateBox.x + dictateBox.width + 1 < sendBox.x) {
+      await t.page.touchscreen.tap((dictateBox.x + dictateBox.width + sendBox.x) / 2, dictateBox.y + dictateBox.height / 2);
+      assert.equal(await t.page.getByRole("heading", { name: "Listening" }).count(), 0);
+      assert.equal((t.state.streams ?? []).length, 0);
+    }
+    const nav = t.page.getByRole("navigation", { name: "Primary navigation" });
+    const assistantNav = await nav.getByRole("button", { name: "Assistant", exact: true }).boundingBox();
+    const inspectorNav = await nav.getByRole("button", { name: "Inspector", exact: true }).boundingBox();
+    assert.ok(assistantNav && inspectorNav);
+    if (assistantNav.x + assistantNav.width + 1 < inspectorNav.x) {
+      await t.page.touchscreen.tap((assistantNav.x + assistantNav.width + inspectorNav.x) / 2, assistantNav.y + assistantNav.height / 2);
+      assert.equal(await nav.getByRole("button", { name: "Assistant", exact: true }).getAttribute("aria-current"), "page");
     }
     await t.page.getByRole("button", { name: "Dictate", exact: true }).tap();
     await t.page.getByRole("heading", { name: "Listening" }).waitFor();
@@ -7266,6 +7295,17 @@ const cases = {
 
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
     await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    const contrast = t.page.getByLabel("High contrast", { exact: true });
+    const motionToggle = t.page.getByLabel("Reduced motion", { exact: true });
+    const contrastBox = await contrast.boundingBox();
+    const motionBox = await motionToggle.boundingBox();
+    assert.ok(contrastBox && motionBox && contrastBox.width >= 44 && contrastBox.height >= 44 && motionBox.width >= 44 && motionBox.height >= 44);
+    const contrastBefore = await contrast.isChecked();
+    if (contrastBox.y + contrastBox.height + 1 < motionBox.y) {
+      await t.page.touchscreen.tap(contrastBox.x + 8, (contrastBox.y + contrastBox.height + motionBox.y) / 2);
+      assert.equal(await contrast.isChecked(), contrastBefore);
+      assert.equal(await motionToggle.isChecked(), false);
+    }
     await t.page.getByLabel("Reduced motion", { exact: true }).click();
     const filter = await t.page.locator("button.primary").first().evaluate((node) => getComputedStyle(node).filter);
     assert.equal(filter, "none");
