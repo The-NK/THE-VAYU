@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `30bff22a88f8dcbdad0d508597b36a7aad67edc7`. Permissions list data sources, integrations, tools, and devices, and each permission shows its source, scope, writes, and external communication. Review does not change a grant. Session-state passed 128. Security-client passed 45. R118.01, R118.02, R118.03, and R118.08 are `IMPLEMENTED_NOT_VERIFIED`. R118.04 stays `NOT_RUN` until disconnect is shown to have a real effect in this inventory. Agent A now has 1032 `NOT_RUN`, 346 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `3794c5278b0fd775530d2bc35cf11d7ef1c42965`. Task notices omit private titles on shared presentation, stay quiet under do-not-disturb and muted completions, say OS delivery is not verifiable, and can reopen the exact task. Session-state passed 127. Security-client passed 45. R117.03, R117.05, R117.07, R117.08, and R117.09 are `IMPLEMENTED_NOT_VERIFIED`. R117.04 stays `NOT_RUN` because OS permission settings were not observed. R117.06 stays `NOT_RUN` because cross-device synchronization was not observed. Agent A now has 1036 `NOT_RUN`, 342 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

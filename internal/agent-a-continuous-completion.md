@@ -374,6 +374,10 @@ Product `d57be69b385b4fab4ba42804d70ad03addab8c3d` does not raise another in-app
 
 Product `3794c5278b0fd775530d2bc35cf11d7ef1c42965` keeps private and presentation notices free of the task title, honors do-not-disturb and muted completions, labels OS delivery as not verifiable, and reopens the exact task. Session-state passed 127. Security-client passed 45. R117.03, R117.05, R117.07, R117.08, and R117.09 moved to `IMPLEMENTED_NOT_VERIFIED`. R117.04 and R117.06 stay `NOT_RUN`. Agent A: 1036 `NOT_RUN`, 342 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Permission inventory
+
+Product `30bff22a88f8dcbdad0d508597b36a7aad67edc7` lists data sources, integrations, tools, and devices, and shows each permission source, scope, writes, and external communication. Session-state passed 128. Security-client passed 45. R118.01, R118.02, R118.03, and R118.08 moved to `IMPLEMENTED_NOT_VERIFIED`. R118.04 stays `NOT_RUN`. Agent A: 1032 `NOT_RUN`, 346 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

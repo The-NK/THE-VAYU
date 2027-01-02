@@ -142,12 +142,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Task update notices | R117.01 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 125. R117.02 and R117.03 stay NOT_RUN. |
 | Unchanged failure notices | R117.02 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 126. R117.03 stays NOT_RUN. |
 | Private, quiet, and reopenable notices | R117.03, R117.05, R117.07, R117.08, R117.09 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 127. R117.04 and R117.06 stay NOT_RUN. |
+| Permission inventory | R118.01, R118.02, R118.03, R118.08 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 128. R118.04 stays NOT_RUN. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | R118.01, R118.02, R118.03, R118.04, R118.08, R34.03, then other Agent A lead rows that do not need a device | Notice privacy, reopen, delivery label, permission restraint, and notice tests are recorded. R117.04 stays open until OS permission settings are observed. R117.06 stays open until cross-device synchronization is observed. R34.03 stays open until the actual backend and scoped CORS are observed. R114.09 stays open until actual resulting state is observed. R64.07 still needs an in-flight research id from Agent B. R102 is Agent B lead and stays untouched. | Browser, unit, or build |
+| 1 | Remaining executable rows | R118.04, R34.03, then other Agent A lead rows that do not need a device | Permission inventory is recorded. R118.04 stays open until disconnect is shown to end the session from this inventory. R117.04 stays open until OS permission settings are observed. R117.06 stays open until cross-device synchronization is observed. R34.03 stays open until the actual backend and scoped CORS are observed. R114.09 stays open until actual resulting state is observed. R64.07 still needs an in-flight research id from Agent B. R102 is Agent B lead and stays untouched. | Browser, unit, or build |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
