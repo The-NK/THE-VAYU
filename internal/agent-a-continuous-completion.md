@@ -1,5 +1,21 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `d3c955cdd5b29a24703cf76061296fbf5ab61a70`. Product head `f2af80a4bcff6d00bff6f44fbf9415a4c9e5b261`.
+
+## Latest product change
+
+- AI settings list separate session measurements for UI response, first phase, speech recognition, text-to-speech start, and verified tool completion.
+- The panel says the figures come from commands in this window, that loopback or this browser session is not production latency, and that fewer than 20 samples are too small for a speed guarantee.
+- Session-state passed 131. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CwqHo1to.js` is 215.64 kB.
+- R121.01, R121.03, R121.04, and R121.09 are `IMPLEMENTED_NOT_VERIFIED`. R121.02, R121.05, R121.06, R121.07, and R121.08 stay `NOT_RUN`.
+- Agent A now has 1023 `NOT_RUN`, 355 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `cb17ecec60a1659fb274b2ffabbc1b3ff8f0eafe`. Product head `63afa8cd8f6c8deba7154c5c62c7bff347cbb67d`.
 
 ## Environmental blocker

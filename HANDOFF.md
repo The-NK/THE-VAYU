@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `f2af80a4bcff6d00bff6f44fbf9415a4c9e5b261`. AI settings show separate session measurements for UI response, first phase, speech recognition, text-to-speech start, and verified tool completion. The panel says these figures are not production latency and that a small sample is not a speed guarantee. Session-state passed 131. Security-client passed 45. R121.01, R121.03, R121.04, and R121.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1023 `NOT_RUN`, 355 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `85bf198aa797f90cc43720619cc84b052320ca03`. The first send asks before text goes to the engine, and that prompt is separate from microphone audio consent. A declined prompt keeps the draft. Session-state passed 130. Security-client passed 45. R134.03 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1027 `NOT_RUN`, 351 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

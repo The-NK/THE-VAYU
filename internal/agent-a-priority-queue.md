@@ -147,12 +147,13 @@ Product checkpoint: `3352b9c3a8cbe9328c8a7b563916f0135559b425`.
 | Microphone indicator and offline speech limit | R134.02, R134.09 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 128. A physical microphone was not observed. |
 | Local transcript deletion | R134.05 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 129. A physical microphone was not observed. |
 | Separate text reasoning consent | R134.03 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 130. A physical microphone and a live model were not observed. |
+| Separate session latency labels | R121.01, R121.03, R121.04, R121.09 | IMPLEMENTED_NOT_VERIFIED. Session-state passed 131 on `f2af80a`. Speech and text-to-speech samples were not collected. R121.02, R121.05, R121.06, R121.07, and R121.08 stay NOT_RUN. |
 
 ## Eligible now
 
 | Order | Module | Requirement IDs | Why this is next | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Remaining executable rows | R121.01, R121.03, R121.04, R121.06, R121.09, R34.03, then other Agent A lead rows that do not need a device | Separate text reasoning consent is recorded. R117.04 stays open until OS permission settings are observed. R117.06 stays open until cross-device synchronization is observed. R34.03 stays open until the actual backend and scoped CORS are observed. R114.09 stays open until actual resulting state is observed. R64.07 still needs an in-flight research id from Agent B. R102 is Agent B lead and stays untouched. Loopback timings are not production latency. | Browser, unit, or build |
+| 1 | Remaining executable rows | R134.01, R134.04, R134.06, R134.07, R134.08, R34.03, then other Agent A lead rows that do not need a device | Separate session latency labels are recorded. R121.02 stays open until cold, warm, and steady conditions are described. R121.06 stays open until backpressure is observed. R117.04 stays open until OS permission settings are observed. R117.06 stays open until cross-device synchronization is observed. R34.03 stays open until the actual backend and scoped CORS are observed. R114.09 stays open until actual resulting state is observed. R64.07 still needs an in-flight research id from Agent B. R102 is Agent B lead and stays untouched. Loopback timings are not production latency. | Browser, unit, or build |
 | 2 | Task pause | R73.03 | The client has no pause and resume control, and the engine exposes confirmation wait rather than a user pause command. | Agent B dependency |
 | 3 | Research cancel | R64.07 | Cancellation state needs an in-flight research id from Agent B. | Agent B dependency |
 | 4 | Readable task output | R08.09 | Task summary text can be selected. Screen-reader observation stays blocked, so the row stays NOT_RUN. | Browser session-state |
