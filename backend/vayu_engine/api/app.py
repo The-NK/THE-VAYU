@@ -28,6 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from vayu_engine.agent.orchestrator import (
     VAULT_CHAT_PATTERN,
+    AcknowledgementWithheld,
     AgentMode,
     AgentOrchestrator,
     TaskSession,
@@ -1146,6 +1147,7 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
 
     runtime.orchestrator.persist_hook = persist_state
     runtime.orchestrator.crash_after_checkpoint = os.getenv("VAYU_CRASH_AFTER_CHECKPOINT") == "1"
+    runtime.orchestrator.withhold_receipt = os.getenv("VAYU_WITHHOLD_RECEIPT") == "1"
 
     def emit_event(event_type: str, task_id: str, account_id: str, payload: dict[str, Any]) -> None:
         nonlocal event_seq
@@ -5237,6 +5239,13 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             emit_event("task.updated", task.task_id, acct, {"status": task.status.value})
             _record_command_outcome(task, acct)
             return task
+        except AcknowledgementWithheld:
+            # The local effect is saved. Do not deliver the task receipt on this connection.
+            persist_state()
+            deadline = time.monotonic() + 4
+            while time.monotonic() < deadline:
+                time.sleep(0.05)
+            return Response(status_code=204)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except PermissionError as exc:

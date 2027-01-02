@@ -88,6 +88,10 @@ class AgentMode(str, Enum):
     RESEARCH = "research"
 
 
+class AcknowledgementWithheld(Exception):
+    """Raised after a local effect commits and its receipt is withheld."""
+
+
 class TaskStatus(str, Enum):
     PLANNING = "planning"
     PLANNED = "planned"
@@ -352,6 +356,7 @@ class AgentOrchestrator:
         self.durable_store = None
         self.persist_hook = None
         self.crash_after_checkpoint = False
+        self.withhold_receipt = False
         self._lease_lock = threading.RLock()
         self.task_limits = {
             "max_steps": 5,
@@ -1588,6 +1593,28 @@ class AgentOrchestrator:
                         marker.write_text("checkpoint", encoding="utf-8")
                         while True:
                             time.sleep(1)
+                    if (
+                        self.withhold_receipt
+                        and step.proposal.action_type == "create_note"
+                    ):
+                        self.withhold_receipt = False
+                        step.status = "uncertain"
+                        step.result_summary = (
+                            "Acknowledgement was not received. Check the result before retrying."
+                        )
+                        task.status = TaskStatus.UNCERTAIN
+                        task.summary = step.result_summary
+                        task.execution_lease = None
+                        snapshot = dict(task.context_snapshot)
+                        snapshot["lost_acknowledgement"] = True
+                        task.context_snapshot = snapshot
+                        task.updated_at = datetime.now(UTC).isoformat()
+                        if self.persist_hook is not None:
+                            self.persist_hook()
+                        if self.tools.data_dir is not None:
+                            marker = Path(self.tools.data_dir) / "receipt_withheld"
+                            marker.write_text("withheld", encoding="utf-8")
+                        raise AcknowledgementWithheld(task.task_id)
                     if task.pause_after_verified_stage and any(
                         later.status not in {"completed", "skipped", "cancelled"}
                         for later in task.steps[index + 1 :]
