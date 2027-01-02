@@ -5445,7 +5445,7 @@ const cases = {
     }
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
     const display = await t.page.getByLabel("Display language", { exact: true }).locator("option").evaluateAll((nodes) => nodes.map((node) => node.value));
-    assert.deepEqual(display, ["en", "en-XA", "ar-XA"]);
+    assert.deepEqual(display, ["en", "en-XA", "ar-XA", "te"]);
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
     await t.page.getByRole("textbox", { name: "Command", exact: true }).fill(mixed);
     await t.page.getByText("Mixed-language text stays as typed. Recognition and translation depend on the selected language and the model.", { exact: true }).waitFor();
@@ -5453,6 +5453,21 @@ const cases = {
     await t.page.getByRole("button", { name: "Send", exact: true }).click();
     await t.page.getByRole("heading", { name: mixed, exact: true }).waitFor();
     assert.equal(t.state.streams.at(-1).text, mixed);
+    await t.context.close();
+  },
+
+  async "Telugu display language switches the catalog and stays left to right"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    const display = t.page.getByLabel("Display language", { exact: true });
+    const labels = await display.locator("option").allTextContents();
+    assert.ok(labels.some((label) => /Telugu|తెలుగు/.test(label)), labels.join(","));
+    await display.selectOption("te");
+    assert.equal(await t.page.evaluate(() => document.documentElement.lang), "te");
+    assert.equal(await t.page.evaluate(() => document.documentElement.dir), "ltr");
+    await t.page.getByRole("heading", { name: "సెట్టింగ్‌లు", exact: true }).waitFor();
+    await t.page.getByLabel("ప్రదర్శన భాష", { exact: true }).waitFor();
     await t.context.close();
   },
 

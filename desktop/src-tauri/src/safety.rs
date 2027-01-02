@@ -127,7 +127,7 @@ pub fn validate_sandbox_path(jail_root: &Path, requested: &str) -> Result<PathBu
 
 /// Display locales the tray command may store.
 pub fn allowed_tray_locale(locale: &str) -> bool {
-    matches!(locale, "en" | "en-XA" | "ar-XA")
+    matches!(locale, "en" | "en-XA" | "ar-XA" | "te")
 }
 
 /// Rejects empty, oversized, or control-character command text.
@@ -263,6 +263,7 @@ mod tests {
         assert!(allowed_tray_locale("en"));
         assert!(allowed_tray_locale("en-XA"));
         assert!(allowed_tray_locale("ar-XA"));
+        assert!(allowed_tray_locale("te"));
         assert!(!allowed_tray_locale("fr"));
         assert!(!allowed_tray_locale("en "));
         assert!(bounded_command_text("notepad", 80));

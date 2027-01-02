@@ -48,7 +48,7 @@ export interface OrbView {
   reducedMotion: boolean;
   textScale?: 100 | 115 | 130 | 200;
   highContrast?: boolean;
-  displayLocale?: "en" | "en-XA" | "ar-XA";
+  displayLocale?: "en" | "en-XA" | "ar-XA" | "te";
 }
 export type OrbAction =
   | { type: "ready" | "dictate" | "stop" | "seen" }

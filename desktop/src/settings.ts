@@ -112,6 +112,10 @@ function normalizeSettings(parsed: Partial<VayuSettings> | null | undefined): Va
       parsed.textScale === 115 || parsed.textScale === 130 || parsed.textScale === 200
         ? parsed.textScale
         : 100,
+    displayLocale:
+      parsed.displayLocale === "en-XA" || parsed.displayLocale === "ar-XA" || parsed.displayLocale === "te"
+        ? parsed.displayLocale
+        : "en",
     orbSnapEdge: parsed.orbSnapEdge === "left" ? "left" : "right",
     favoriteExamples: Array.isArray(parsed.favoriteExamples)
       ? parsed.favoriteExamples.filter((item) => typeof item === "string" && /^idea(Note|Event|Remind|Search)$/.test(item))

@@ -1146,6 +1146,12 @@ fn tray_labels(locale: &str) -> [&'static str; 4] {
             "إيقاف التحكم بالحاسوب وإطفاؤه",
             "إنهاء Vayu",
         ],
+        "te" => [
+            "Vayu తెరవండి",
+            "తేలియాడే నియంత్రణను చూపండి లేదా దాచండి",
+            "ఆపి PC నియంత్రణను ఆఫ్ చేయండి",
+            "Vayu నుంచి నిష్క్రమించండి",
+        ],
         _ => [
             "Open Vayu",
             "Show or hide floating control",
@@ -1161,6 +1167,8 @@ fn tray_activity(locale: &str, enabled: bool) -> &'static str {
         ("en-XA", false) => "[PC cöntröl öff]",
         ("ar-XA", true) => "التحكم بالحاسوب يعمل",
         ("ar-XA", false) => "التحكم بالحاسوب متوقف",
+        ("te", true) => "PC నియంత్రణ ఆన్",
+        ("te", false) => "PC నియంత్రణ ఆఫ్",
         (_, true) => "PC control on",
         (_, false) => "PC control off",
     }
@@ -1173,6 +1181,8 @@ fn tray_tooltip(locale: &str, enabled: bool, orb_visible: bool) -> String {
         ("en-XA", false) => "[Flöàtîng cöntröl hîddèn]",
         ("ar-XA", true) => "عنصر التحكم العائم ظاهر",
         ("ar-XA", false) => "عنصر التحكم العائم مخفي",
+        ("te", true) => "తేలియాడే నియంత్రణ కనిపిస్తోంది",
+        ("te", false) => "తేలియాడే నియంత్రణ దాచబడింది",
         (_, true) => "Floating control shown",
         (_, false) => "Floating control hidden",
     };
@@ -2002,6 +2012,7 @@ mod tests {
         );
         assert_ne!(tray_labels("en-XA")[0], "Open Vayu");
         assert_ne!(tray_labels("ar-XA")[0], "Open Vayu");
+        assert_ne!(tray_labels("te")[0], "Open Vayu");
         assert_eq!(tray_labels("unknown"), tray_labels("en"));
         assert_eq!(tray_activity("en", false), "PC control off");
         assert_eq!(tray_activity("en", true), "PC control on");

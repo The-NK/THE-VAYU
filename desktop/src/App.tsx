@@ -547,7 +547,8 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dir = settings.rtl ? "rtl" : "ltr";
-    document.documentElement.lang = settings.displayLocale === "ar-XA" ? "ar" : "en";
+    document.documentElement.lang =
+      settings.displayLocale === "ar-XA" ? "ar" : settings.displayLocale === "te" ? "te" : "en";
     document.documentElement.setAttribute("data-text-scale", String(settings.textScale));
     if (native) void pc.trayLocale(settings.displayLocale).catch(() => {});
   }, [settings.rtl, settings.displayLocale, settings.textScale]);

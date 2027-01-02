@@ -1,4 +1,6 @@
-export type DisplayLocale = "en" | "en-XA" | "ar-XA";
+import { te } from "./locales/te";
+
+export type DisplayLocale = "en" | "en-XA" | "ar-XA" | "te";
 
 export interface Copy {
   pairTitle: string;
@@ -247,6 +249,7 @@ export interface Copy {
   localeEnglish: string;
   localeLongStrings: string;
   localeArabicRtl: string;
+  localeTelugu: string;
   rtlHelp: string;
   defaultModeHelp: string;
   revisitOnboarding: string;
@@ -1167,6 +1170,7 @@ const en: Copy = {
   localeEnglish: "English (en)",
   localeLongStrings: "Long strings test (en-XA)",
   localeArabicRtl: "Arabic RTL test (ar-XA · partial)",
+  localeTelugu: "Telugu (te · తెలుగు)",
   rtlHelp: "Mirrors workspace flow for RTL languages.",
   defaultModeHelp: "Ask (read-only), Plan (proposal), or Agent (gated).",
   revisitOnboarding: "Revisit onboarding",
@@ -1844,7 +1848,7 @@ const en: Copy = {
   reminderMeta: "{when} · {status} · {deliveryLabel} {delivery}",
   reminderAlarm: "{when} · {title} · {scope}",
   reminderPreview: "Preview only · {title} · {when} ({tz}) · {target}. Nothing scheduled. Use Agent to schedule.",
-  untestedDisplayLanguages: "English is the checked display language. en-XA and ar-XA are layout tests, and ar-XA is partial. Other languages are not display-tested.",
+  untestedDisplayLanguages: "English is the checked display language. Telugu has a complete display catalog that has not had a native-speaker readability review. en-XA and ar-XA are layout tests, and ar-XA is partial. Other languages are not display-tested.",
   reminderPreviewTab: "this tab only",
   reminderPreviewAccount: "your paired account",
 };
@@ -2097,6 +2101,7 @@ const enXA: Copy = {
   localeEnglish: "[Ènglîsh (èn)]",
   localeLongStrings: "[Löng strîngs tèst (èn-XA)]",
   localeArabicRtl: "[Àràbîc RTL tèst (àr-XA · pàrtîàl)]",
+  localeTelugu: "[Tèlügü (tè · తెలుగు)]",
   rtlHelp: "[Mîrrörs wörkspàcè flöw för RTL làngüàgès.]",
   defaultModeHelp: "[Àsk (rèàd-ònlý), Plàn (pröpösàl), ör Àgènt (gàtèd).]",
   revisitOnboarding: "[Rèvîsît önböàrdîng]",
@@ -2775,7 +2780,7 @@ const enXA: Copy = {
   reminderMeta: "[{when} · {status} · {deliveryLabel} {delivery}]",
   reminderAlarm: "[{when} · {title} · {scope}]",
   reminderPreview: "[Prèvîèw önlý · {title} · {when} ({tz}) · {target}. Nöthîng schèdülèd. Üsè Àgènt tö schèdülè.]",
-  untestedDisplayLanguages: "[Ènglîsh îs thè chèckèd dîsplày làngüàgè. èn-XA ànd àr-XA àrè làýöüt tèsts, ànd àr-XA îs pàrtîàl. Öthèr làngüàgès àrè nöt dîsplày-tèstèd.]",
+  untestedDisplayLanguages: "[Ènglîsh îs thè chèckèd dîsplày làngüàgè. Tèlügü hàs à cömplètè dîsplày càtàlög thàt hàs nöt hàd à nàtîvè-spèàkèr rèàdàbîlîtý rèvîèw. èn-XA ànd àr-XA àrè làýöüt tèsts, ànd àr-XA îs pàrtîàl. Öthèr làngüàgès àrè nöt dîsplày-tèstèd.]",
   reminderPreviewTab: "[thîs tàb önlý]",
   reminderPreviewAccount: "[ýöür pàîrèd àccöünt]",
 };
@@ -3028,6 +3033,7 @@ const arXA: Copy = {
   localeEnglish: "الإنجليزية (en)",
   localeLongStrings: "اختبار النصوص الطويلة (en-XA)",
   localeArabicRtl: "اختبار العربية من اليمين (ar-XA · جزئي)",
+  localeTelugu: "తెలుగు (te)",
   rtlHelp: "يعكس تدفق مساحة العمل للغات من اليمين.",
   defaultModeHelp: "سؤال للقراءة فقط، أو خطة، أو وكيل مقيد.",
   revisitOnboarding: "إعادة عرض التعريف",
@@ -3702,7 +3708,7 @@ const arXA: Copy = {
   reminderMeta: "{when} · {status} · {deliveryLabel} {delivery}",
   reminderAlarm: "{when} · {title} · {scope}",
   reminderPreview: "معاينة فقط · {title} · {when} ({tz}) · {target}. لم يُجدول شيء. استخدم وضع الوكيل للجدولة.",
-  untestedDisplayLanguages: "الإنجليزية هي لغة العرض التي فُحصت. en-XA وar-XA اختبارا تخطيط، وar-XA جزئية. اللغات الأخرى غير مفحوصة للعرض.",
+  untestedDisplayLanguages: "الإنجليزية هي لغة العرض التي فُحصت. للتيلوغوية كتالوج عرض كامل لم تراجعه قراءة متحدث أصلي. en-XA وar-XA اختبارا تخطيط، وar-XA جزئية. اللغات الأخرى غير مفحوصة للعرض.",
   reminderPreviewTab: "هذا التبويب فقط",
   reminderPreviewAccount: "حسابك المقترن",
 };
@@ -3750,7 +3756,9 @@ export function navLabel(copy: Copy, tab: string) {
 
 
 export function displayFormatLocale(locale: DisplayLocale): string {
-  return locale === "ar-XA" ? "ar" : "en";
+  if (locale === "ar-XA") return "ar";
+  if (locale === "te") return "te-IN";
+  return "en";
 }
 
 export function formatDisplayDateTime(value: string | number | Date, locale: DisplayLocale, timeZone?: string) {
@@ -3858,10 +3866,11 @@ export const LOCALES: Record<DisplayLocale, Copy> = {
   en,
   "en-XA": enXA,
   "ar-XA": arXA,
+  te,
 };
 
 export function formatLocalTime(iso: string, locale: DisplayLocale): string {
-  const loc = locale === "ar-XA" ? "ar" : "en";
+  const loc = displayFormatLocale(locale);
   try {
     return new Intl.DateTimeFormat(loc, {
       hour: "2-digit",
@@ -3874,7 +3883,7 @@ export function formatLocalTime(iso: string, locale: DisplayLocale): string {
 }
 
 export function formatDateTime(iso: string, locale: DisplayLocale, timeZone?: string): string {
-  const loc = locale === "ar-XA" ? "ar" : "en";
+  const loc = displayFormatLocale(locale);
   try {
     return new Intl.DateTimeFormat(loc, {
       dateStyle: "medium",

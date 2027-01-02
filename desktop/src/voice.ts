@@ -35,7 +35,7 @@ export interface AudioDeviceOption {
   kind: MediaDeviceKind;
 }
 
-type DisplayLocale = "en" | "en-XA" | "ar-XA";
+type DisplayLocale = "en" | "en-XA" | "ar-XA" | "te";
 
 const SPEECH_LANGUAGE_EN: Array<[string, string]> = [
   ["quick", "Quick commands · EN"],
@@ -77,6 +77,18 @@ const SPEECH_LANGUAGE_LABELS: Record<DisplayLocale, Record<string, string>> = {
     "es-ES": "الإسبانية",
     "fr-FR": "الفرنسية",
     "de-DE": "الألمانية",
+  },
+  te: {
+    quick: "త్వరిత ఆదేశాలు · EN",
+    "en-US": "ఇంగ్లీష్ (US)",
+    "en-IN": "ఇంగ్లీష్ (భారతదేశం)",
+    "hi-IN": "హిందీ",
+    hinglish: "హింగ్లీష్",
+    "te-IN": "తెలుగు",
+    "ta-IN": "తమిళం",
+    "es-ES": "స్పానిష్",
+    "fr-FR": "ఫ్రెంచ్",
+    "de-DE": "జర్మన్",
   },
 };
 
@@ -212,6 +224,44 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     frameClock: "إطارات الميكروفون تستخدم مخزناً محدوداً. الطوابع الزمنية تتزايد.",
     recognitionInput: "دخل التعرف",
   },
+  te: {
+    audioMuted: "ఆడియో అవుట్‌పుట్ మ్యూట్‌లో ఉంది.",
+    noPlaybackVoice: "స్థానిక ప్లేబ్యాక్ వాయిస్ అందుబాటులో లేదు. వచనం చదవదగినదిగా ఉంటుంది.",
+    noLanguageVoice: "ఈ భాషకు స్థానిక ప్లేబ్యాక్ వాయిస్ లేదు.",
+    playbackInterrupted: "ప్లేబ్యాక్ అంతరాయం కలిగింది. వచనం అందుబాటులో ఉంటుంది.",
+    synthUnavailable: "ఈ బ్రౌజర్‌లో వాక్ సంశ్లేషణ అందుబాటులో లేదు.",
+    playbackError: "ప్లేబ్యాక్ అంతరాయం కలిగింది.",
+    testHidden: "పరీక్షించే ముందు Vayu తెరిచి మైక్రోఫోన్ అన్‌మ్యూట్ చేయండి.",
+    micApiMissing: "ఈ బ్రౌజర్‌లో మైక్రోఫోన్ API అందుబాటులో లేదు.",
+    micDenied: "మైక్రోఫోన్ ప్రాప్యత నిరాకరించబడింది. బ్రౌజర్ అనుమతులను తనిఖీ చేయండి.",
+    micTestFailed: "మైక్రోఫోన్ పరీక్ష విఫలమైంది. పరికరం అందుబాటులో ఉందో తనిఖీ చేయండి.",
+    micMuted: "వాయిస్ సెట్టింగ్‌లలో మైక్రోఫోన్ మ్యూట్‌లో ఉంది.",
+    backgroundListen: "ఈ విండో నేపథ్యంలో ఉన్నందున వినడం ప్రారంభం కాలేదు.",
+    recognitionMissing: "ఇక్కడ వాక్ గుర్తింపు అందుబాటులో లేదు. కీబోర్డ్ ఉపయోగించండి.",
+    micTimeout: "మైక్రోఫోన్ సమయం ముగిసింది. మళ్లీ ప్రయత్నించండి.",
+    quickNeedsEnglish: "త్వరిత ఆదేశాలకు స్థానిక ఇంగ్లీష్ మోడల్ కావాలి. మరో భాషను ఎంచుకోండి లేదా టైప్ చేయండి.",
+    modelMissing: "ఈ భాషకు వాక్ మోడల్ ఇన్‌స్టాల్ కాలేదు. ఆదేశాన్ని టైప్ చేయండి.",
+    wasmMissing: "స్థానిక వాక్ గుర్తింపుకు WebAssembly కావాలి. ఆదేశాన్ని టైప్ చేయండి లేదా మరో అందుబాటులో ఉన్న వాక్ మార్గాన్ని ఉపయోగించండి.",
+    packConsent: "స్థానిక ఇంగ్లీష్ వాక్ బ్రౌజర్ నిల్వను ఉపయోగిస్తుంది. ప్యాక్ సుమారు {size} బైట్‌లు, సుమారు {free} బైట్‌లు ఖాళీగా ఉన్నాయి. ఈ ప్యాక్‌ను అనుమతించాలా?",
+    speechUnavailable: "ఇక్కడ వాక్ అందుబాటులో లేదు. ఆదేశాన్ని టైప్ చేయండి.",
+    cloudConsent: "స్థానిక వాక్ గుర్తింపు అందుబాటులో లేదు. మీ బ్రౌజర్ ఆడియోను దాని వాక్ ప్రొవైడర్‌కు పంపవచ్చు. ఈ రికార్డింగ్‌ను ఒకసారి అనుమతించాలా?",
+    micLost: "మైక్రోఫోన్ డిస్‌కనెక్ట్ అయింది లేదా అనుమతి రద్దయింది. సేకరణ ఆగింది.",
+    micUnavailable: "మైక్రోఫోన్ అందుబాటులో లేదు. ఆదేశాన్ని టైప్ చేయండి లేదా పరికరాన్ని కనెక్ట్ చేయండి.",
+    recordLimit: "రికార్డింగ్ పరిమితి చేరింది. చిత్తును సమీక్షించండి.",
+    noFinalSpeech: "తుది వాక్ కనుగొనబడలేదు. చిత్తును తనిఖీ చేయండి.",
+    noFinalTranscript: "తుది లిపి లేదు. చిత్తును తనిఖీ చేయండి.",
+    voiceUnavailable: "వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు. మీ పరికరాన్ని తనిఖీ చేయండి లేదా టైప్ చేయండి.",
+    localFailed: "స్థానిక గుర్తింపు విఫలమైంది.",
+    pairAgain: "మీ ఇంజిన్ కీతో మళ్లీ జత చేయండి.",
+    updateEngine: "ఈ ఇంజిన్‌కు సరిపోలేలా Vayuను నవీకరించి, తర్వాత మళ్లీ జత చేయండి.",
+    engineUnavailable: "ఇంజిన్ అందుబాటులో లేదు",
+    sensitiveInput: "ఇది పాస్‌వర్డ్, కోడ్ లేదా ఇతర రహస్యంలా ఉంది, కాబట్టి Vayu దాన్ని ఉపయోగించలేదు లేదా సేవ్ చేయలేదు.",
+    originDenied: "ఈ Vayu విండో అనుమతించిన ఇంజిన్ మూలం కాదు.",
+    sessionLimit: "ఈ ఇంజిన్‌లో ఇప్పటికే గరిష్ట సైన్-ఇన్ సెషన్‌లు ఉన్నాయి. మరో సెషన్‌ను డిస్‌కనెక్ట్ చేసి మళ్లీ జత చేయండి.",
+    timingSuffix: " చివరిగా గుర్తించిన ధ్వని నుంచి తుది వచనం వరకు ms",
+    frameClock: "మైక్రోఫోన్ ఫ్రేమ్‌లు పరిమిత బఫర్‌ను ఉపయోగిస్తాయి. టైమ్‌స్టాంప్‌లు పెరుగుతున్నాయి.",
+    recognitionInput: "గుర్తింపు ఇన్‌పుట్",
+  },
 };
 
 /** Saved display locale. App does not pass it into useVoice. */
@@ -221,7 +271,7 @@ export function displayLocale(): DisplayLocale {
     const parsed = raw ? (JSON.parse(raw) as { displayLocale?: string; activeAccount?: string; accounts?: Record<string, { displayLocale?: string }> }) : null;
     const scoped = parsed?.activeAccount ? parsed.accounts?.[parsed.activeAccount]?.displayLocale : undefined;
     const loc = scoped || parsed?.displayLocale || "en";
-    return loc === "en-XA" || loc === "ar-XA" ? loc : "en";
+    return loc === "en-XA" || loc === "ar-XA" || loc === "te" ? loc : "en";
   } catch {
     return "en";
   }
@@ -237,10 +287,12 @@ function deviceFallback(kind: "audioinput" | "audiooutput", index: number) {
   if (kind === "audioinput") {
     if (locale === "en-XA") return `[Mîcröphönè ${index}]`;
     if (locale === "ar-XA") return `الميكروفون ${index}`;
+    if (locale === "te") return `మైక్రోఫోన్ ${index}`;
     return `Microphone ${index}`;
   }
   if (locale === "en-XA") return `[Spèàkèr ${index}]`;
   if (locale === "ar-XA") return `مكبر الصوت ${index}`;
+  if (locale === "te") return `స్పీకర్ ${index}`;
   return `Speaker ${index}`;
 }
 
@@ -256,6 +308,7 @@ function recognitionStopped(error: string) {
   if (locale === "en-XA")
     return `[Rècögnîtîön stöppèd · ${detail}. Tÿpè ör trÿ àgàîn.]`;
   if (locale === "ar-XA") return `توقف التعرف · ${detail}. اكتب أو حاول مرة أخرى.`;
+  if (locale === "te") return `గుర్తింపు ఆగింది · ${detail}. టైప్ చేయండి లేదా మళ్లీ ప్రయత్నించండి.`;
   return "Recognition stopped · " + detail + ". Type or try again.";
 }
 
@@ -284,6 +337,7 @@ function speechFailed(detail: string) {
   const shown = localizeSpeechDetail(detail).replace(/\.(\]?)$/, "$1");
   if (locale === "en-XA") return `[Spèèch fàîlèd: ${shown}.]`;
   if (locale === "ar-XA") return `فشل الكلام: ${shown}.`;
+  if (locale === "te") return `వాక్ విఫలమైంది: ${shown}.`;
   return `Speech failed: ${shown}.`;
 }
 

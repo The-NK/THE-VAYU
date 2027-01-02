@@ -124,7 +124,9 @@ function Orb() {
   }
 
   const locale: DisplayLocale =
-    view.displayLocale === "en-XA" || view.displayLocale === "ar-XA" ? view.displayLocale : "en";
+    view.displayLocale === "en-XA" || view.displayLocale === "ar-XA" || view.displayLocale === "te"
+      ? view.displayLocale
+      : "en";
   const copy = LOCALES[locale] || LOCALES.en;
   const composer = (rows: number, placeholder: string) => (
     <textarea
@@ -174,7 +176,7 @@ function Orb() {
       data-up={side.up}
       data-open={open}
       data-listening={view.micActive ? "true" : "false"}
-      lang={locale === "ar-XA" ? "ar" : "en"}
+      lang={locale === "ar-XA" ? "ar" : locale === "te" ? "te" : "en"}
       dir={locale === "ar-XA" ? "rtl" : "ltr"}
       onKeyDown={(e) => {
         if (e.key === "Escape" && !e.nativeEvent.isComposing && cancelDrag()) {

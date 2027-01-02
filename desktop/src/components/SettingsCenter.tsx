@@ -460,6 +460,7 @@ export function SettingsCenter({
                 <option value="en">{copy.localeEnglish}</option>
                 <option value="en-XA">{copy.localeLongStrings}</option>
                 <option value="ar-XA">{copy.localeArabicRtl}</option>
+                <option value="te">{copy.localeTelugu}</option>
               </select>
             </div>
             <div className="setting-row">
