@@ -1,5 +1,27 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `678e82eeef658866889b76ceedf29516192ecf49`. Product head `7318455f8e8e1faf05ac5b2ae43bf7670dcedb87`.
+
+## Recognition session and review package
+
+- Partial results show a recognition session and a rising sequence. A later partial replaces the earlier text.
+- A late recognition handler does not overwrite a newer draft.
+- Dictate stays closed without microphone permission. Stop releases the stand-in microphone tracks.
+- A recognition error that includes a driver path shows a hidden path.
+- Device rows show name, platform, and last seen, and hide device ids. Another account's device is not listed.
+- Settings search moves to the matched control. An empty pairing submit shows an inline error.
+- Session-state passed 142. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-Ddp7AZh_.js` is 222.37 kB.
+- Promoted to `IMPLEMENTED_NOT_VERIFIED`: R97.05, R97.06, R98.05, R124.05, R128.02, R128.09, R129.02, R129.03, R129.07, R129.08, R130.01, R130.06, R130.07, R130.08, R133.08, R140.03, R141.05, R141.07, R154.03, R155.05, R155.09.
+- Left `NOT_RUN`: R128.08, R129.05, R129.06, R129.09, R130.02, R130.05, R133.07, R133.09, R140.08, R140.09, R154.01, R154.07.
+- Agent A now has 994 `NOT_RUN`, 384 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+- Hardware families R09, R10, R32, R33, R75, R93, R131, R132, R137, R138, and R139 were not re-probed.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `d3c955cdd5b29a24703cf76061296fbf5ab61a70`. Product head `f2af80a4bcff6d00bff6f44fbf9415a4c9e5b261`.
 
 ## Latest product change
