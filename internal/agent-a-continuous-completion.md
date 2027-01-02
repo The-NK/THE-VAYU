@@ -1,5 +1,25 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `fc229009c9c1c1a18adb81c28eac96648cafcde6`. Product head `7f979f45056bff0a520f9da59ba70d7d89ce248f`.
+
+## Capture frames, resampling, and buffer limit
+
+- The 28 second engine listen limit had been ending capture before the 240-frame buffer could fill at 16 kHz. Engine capture now keeps listening long enough for that bound to stop a continuous tone.
+- Listening showed recognition input at 16000 Hz and 1 channel. The uploaded WAV header matched. The stand-in track reported 44100 Hz or 48000 Hz.
+- Listening said microphone frames use a bounded buffer and timestamps are increasing.
+- A stand-in stream of non-finite samples stopped with Malformed audio sample. Typing stayed available.
+- A held transcription upload stayed one request, and Switch theme still responded.
+- Session-state passed 161 on the immediate rerun after one privacy-withdrawal miss. The isolated privacy case passed, and the full rerun passed. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-BrOQ4joc.js` is 235.49 kB.
+- Promoted: R25.06, R128.03, R128.04, R128.05.
+- Left `NOT_RUN`: R98.02, R99.09, R158.04.
+- Agent A now has 920 `NOT_RUN`, 458 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `9c15d3171954712b4951ab2589c3dfafbf967b4f`. Product head `c857cab94cc831604300fa2dcc41865e36c095ff`.
 
 ## Pack size and reduced effects
