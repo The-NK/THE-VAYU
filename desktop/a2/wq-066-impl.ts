@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "HINDI RECOGNITION REMEDIATION / Plan and preview contract",
-    observed: "Local engine plan mode returned planned with step Transcribe a Hindi phrase asking for a note, compare reference and output.. Executed: false. The required fixture was not established, and the preview did not list permissions or postconditions.",
-    prerequisite: "The named fixture was not established, and the returned preview did not include scope, permissions, and postconditions.",
+    observed: "Local engine plan mode returned planned with step Transcribe a Hindi phrase asking for a note, compare reference and output. Executed: false. No pinned official Hindi model or consented Hindi sample with a VAD reference is available on this host.",
+    prerequisite: "Pinned official model and consented Hindi sample with VAD reference.",
     note: "The plan response is a local engine observation. It is not the full plan-contract result.",
   };
 }

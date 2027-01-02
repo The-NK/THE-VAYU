@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "FAIL",
     expected: "APP DISCOVERY AND DISAMBIGUATION / Plan and preview contract",
-    observed: "Local engine plan mode returned planned with step Open Specified app from the trusted installed catalog on your PC. Executed: false. The required fixture was not established, and the preview did not list permissions or postconditions.",
-    prerequisite: "The named fixture was not established, and the returned preview did not include scope, permissions, and postconditions.",
-    note: "The plan response is a local engine observation. It is not the full plan-contract result.",
+    observed: "Installed names ODBC Data Sources (32-bit) and ODBC Data Sources (64-bit) were present. Plan mode for opening the 32-bit name stayed planned. target_app was null, the hint asked for an app name, and neither candidate list nor postconditions were returned. No ODBC window opened.",
+    note: "Local engine plan mode was run against the fixture this Windows session could create. The preview did not meet the plan contract. A1 owns the preview repair.",
   };
 }

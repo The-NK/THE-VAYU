@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "TELUGU RECOGNITION REMEDIATION / Plan and preview contract",
-    observed: "Local engine plan mode returned planned with step Transcribe a Telugu command and confirm intended action text before execution.. Executed: false. The required fixture was not established, and the preview did not list permissions or postconditions.",
-    prerequisite: "The named fixture was not established, and the returned preview did not include scope, permissions, and postconditions.",
+    observed: "Local engine plan mode returned planned with step Transcribe a Telugu command and confirm intended action text before execution. Executed: false. No pinned Telugu pack or real-device consented sample is available on this host.",
+    prerequisite: "Pinned Telugu pack, bilingual synthetic commands and real-device consented sample.",
     note: "The plan response is a local engine observation. It is not the full plan-contract result.",
   };
 }

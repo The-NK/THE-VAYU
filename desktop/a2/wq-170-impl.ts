@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "FAIL",
     expected: "WINDOW SNAP AND LAYOUT UNDO / Plan and preview contract",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Notepad and Edge were open on this monitor. Plan mode returned Unsupported step for arranging the editor and browser side by side and restoring positions. No window was moved.",
+    note: "Local engine plan mode was run against the fixture this Windows session could create. The preview did not meet the plan contract. A1 owns the preview repair.",
   };
 }

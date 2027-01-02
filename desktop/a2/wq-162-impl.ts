@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "FAIL",
     expected: "FOCUS, CLOSE AND UNSAVED CHANGES / Plan and preview contract",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Two saved Notepad notes and one Untitled Notepad window containing unsaved scratch text were open. Plan mode echoed the switch-and-close request. target_app was null and the hint asked for an app name. No window closed. No postconditions were listed.",
+    note: "Local engine plan mode was run against the fixture this Windows session could create. The preview did not meet the plan contract. A1 owns the preview repair.",
   };
 }

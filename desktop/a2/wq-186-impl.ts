@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "FAIL",
     expected: "DESKTOP SCREEN AND VISUAL CONSENT / Plan and preview contract",
-    observed: "Local engine plan mode returned planned with step Capture only the selected region needed to answer the question.. Executed: false. The required fixture was not established, and the preview did not list permissions or postconditions.",
-    prerequisite: "The named fixture was not established, and the returned preview did not include scope, permissions, and postconditions.",
-    note: "The plan response is a local engine observation. It is not the full plan-contract result.",
+    observed: "A local test page and a screenshot containing SENSITIVE-MARKER-DO-NOT-CAPTURE were created. Plan mode echoed the capture request, targeted Vayu, and returned allow. No capture was dispatched. No postconditions were listed.",
+    note: "Local engine plan mode was run against the fixture this Windows session could create. The preview did not meet the plan contract. A1 owns the preview repair.",
   };
 }

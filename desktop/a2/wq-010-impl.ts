@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "TRAY AND FLOATING COMPACT BAR / Plan and preview contract",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
+    observed: "The Windows native Vayu shell is not installed. Three ordinary windows can be opened, but the tray and compact bar are absent.",
+    prerequisite: "Windows native shell with the tray and floating compact bar.",
     note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
   };
 }

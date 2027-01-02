@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "PERFORMANCE AND RESOURCE PRESSURE / Plan and preview contract",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
+    observed: "No actual native test device or installed Vayu client is available for idle, listening, active, and concurrent tasks.",
+    prerequisite: "Actual native test device with the installed client.",
     note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
   };
 }

@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "MULTI-MONITOR DRAG AND DPI SCALING / Plan and preview contract",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
+    observed: "This VM has one display. Two monitors with different scale factors are not available, and the native orb is not installed.",
+    prerequisite: "Two monitors with different scale factors, plus the native orb.",
     note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
   };
 }

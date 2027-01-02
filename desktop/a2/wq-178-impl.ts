@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "FAIL",
     expected: "WINDOW WORKSPACE PRESET / Plan and preview contract",
-    observed: "Local engine plan mode returned planned with step Preview the study layout preset and arrange only the approved listed apps.. Executed: false. The required fixture was not established, and the preview did not list permissions or postconditions.",
-    prerequisite: "The named fixture was not established, and the returned preview did not include scope, permissions, and postconditions.",
-    note: "The plan response is a local engine observation. It is not the full plan-contract result.",
+    observed: "Edge showed the Python docs tab, Notepad was open, and Edge displayed a2-study.pdf. Plan mode echoed the study-layout request, targeted Vayu, and returned allow. The windows were not rearranged. No postconditions were listed.",
+    note: "Local engine plan mode was run against the fixture this Windows session could create. The preview did not meet the plan contract. A1 owns the preview repair.",
   };
 }

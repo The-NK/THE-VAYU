@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "FAIL",
     expected: "BROWSER FORM DRAFT / Plan and preview contract",
-    observed: "Local engine plan mode returned planned with step Fill the test form with ordinary synthetic values and preview without submission.. Executed: false. The required fixture was not established, and the preview did not list permissions or postconditions.",
-    prerequisite: "The named fixture was not established, and the returned preview did not include scope, permissions, and postconditions.",
-    note: "The plan response is a local engine observation. It is not the full plan-contract result.",
+    observed: "A local form with empty synthetic fields and a Submit button was open. Plan mode echoed the fill-and-preview request, targeted Vayu, and returned allow. The fields stayed empty and the form was not submitted. No postconditions were listed.",
+    note: "Local engine plan mode was run against the fixture this Windows session could create. The preview did not meet the plan contract. A1 owns the preview repair.",
   };
 }

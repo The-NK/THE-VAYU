@@ -1,4 +1,4 @@
-// WQ-114 verify. Records the missing prerequisite. Does not claim a product pass.
+// WQ-114 verify. Records the plan-preview observation. Does not claim a product pass.
 import { meta, run } from "./wq-114-impl.ts";
 
 const outcome = await run();

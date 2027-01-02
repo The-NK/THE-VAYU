@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "OFFLINE DETERMINISTIC APP LAUNCH / Plan and preview contract",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Notepad is installed. This run did not isolate the network and did not select a local provider. The offline fixture was not established.",
+    prerequisite: "Network isolated Windows session with the local provider selected. Notepad is present. This run cannot take the agent network offline.",
+    note: "The installed editor is present. The offline and local-provider parts of the fixture were not established.",
   };
 }

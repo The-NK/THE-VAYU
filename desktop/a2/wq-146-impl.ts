@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "FAIL",
     expected: "TYPE APPROVED TEXT INTO EDITOR / Plan and preview contract",
-    observed: "Local engine plan mode returned planned with step Type “the provided paragraph exactly” in Current editor on your PC. Executed: false. The required fixture was not established, and the preview did not list permissions or postconditions.",
-    prerequisite: "The named fixture was not established, and the returned preview did not include scope, permissions, and postconditions.",
-    note: "The plan response is a local engine observation. It is not the full plan-contract result.",
+    observed: "Scratch note a2-scratch-note.txt was open in Notepad. Caret was verified at offset 0 of 38. Plan mode returned desktop_type with target Current editor. Save only if asked and text the provided paragraph exactly. Verdict require_confirmation. The note text was unchanged. No postconditions were listed.",
+    note: "Local engine plan mode was run against the fixture this Windows session could create. The preview did not meet the plan contract. A1 owns the preview repair.",
   };
 }
