@@ -1,5 +1,26 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `4883d5d39075ecf3d3857f6d98360f5ed6270f5f`. Product head `d8071398270aa6a789e41339ca0c8b4cc422239e`.
+
+## Verified English speech pack
+
+- Voice settings show `vosk-model-small-en-us-0.15`, Apache-2.0, and vosk-browser 0.0.8.
+- A wrong digest was rejected. The official zip and each model file were checked before the pack was marked ready.
+- A saved partial resumed with `Range: bytes=1024-`.
+- After install, pack downloads were blocked and local listening still started. The worker received 2048-sample chunks. A second listen reused the model.
+- A blob model URL did not load. The verified pack is served to the worker from `/verified-speech-pack.tar.gz`.
+- Reading pack status no longer creates an empty IndexedDB database. The storage case passed on the full rerun.
+- Session-state passed 164. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CNAluOKc.js` is 246.88 kB.
+- Promoted: R126.01, R126.03, R126.04, R127.03, R127.04, R127.05, R127.09, R133.02, R133.03, R134.01, R158.04.
+- Left `NOT_RUN`: R126.02, R126.05, R126.06, R126.07, R126.08, R126.09, R127.06, R133.05.
+- Agent A now has 906 `NOT_RUN`, 472 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. A physical microphone was not observed.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `627b418a6800b3864b5d016b0941b59a6baf60a3`. Product head `27b48f164b362dcec3541d79e216a90e6221a643`.
 
 ## Settings gap taps

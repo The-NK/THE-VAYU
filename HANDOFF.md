@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `d8071398270aa6a789e41339ca0c8b4cc422239e`. The English speech pack is pinned, digest-checked, resumable, and reused after load. Session-state passed 164. Security-client passed 45. Eleven rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 906 `NOT_RUN`, 472 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R133.05 stays `NOT_RUN` because native headers were not observed. R127.06 stays `NOT_RUN` because a failed update was not observed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `27b48f164b362dcec3541d79e216a90e6221a643`. Adjacent settings controls are spaced so a touch in the gap does not activate a neighbor. Mobile checks covered mode, composer, navigation, suggestions, settings, and the other main destinations. Session-state passed 162. Security-client passed 45. One row moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 917 `NOT_RUN`, 461 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R99.09 stays `NOT_RUN` because native clients were not observed. R141.02 stays `NOT_RUN`. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
