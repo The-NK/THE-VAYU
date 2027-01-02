@@ -1783,6 +1783,14 @@ Tested source SHA: 320066978e5736f59f0439206215c423cd7dbb78. Verification: ruff 
 
 AX-02.2 stays open for Agent C joint observation. The failing references are GitHub Actions run 53247005510 and the matching shallow-history failures on run 53244212868. The passing references are the depth-1 rerun and this skip-free regression. CE-139 stays open until the remote CI result for the pushed head is observed. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 210
+
+A restart before reminder fire kept the pending reminder. Cancel after that restart stopped the later tick. A second restart delivered the reminder once and did not repeat it. An ambiguous local time and a timezone-only edit were rejected, and the valid reminder still fired once. An owner routine stayed on the owner account and paused on request. The other account could not pause it. A selected memory entry was corrected and deleted, opt-out blocked a new save, and the other account could not delete the owner entry.
+
+Tested source SHA: 4be9cfa6005d52ce234a78027cde5ef55c282747. Verification: ruff clean; pytest **1053 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `4ebc73bf5e2a9739a440b8ae48c04eb2028fc793c0f87a6fbde78f5695127e01`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 907, IMPLEMENTED_NOT_VERIFIED 1440, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-285, WQ-286, WQ-287, WQ-289, WQ-292, WQ-297, and WQ-300 stay open for Agent C joint observation. WQ-288, WQ-296, and WQ-304 stay NOT_RUN because they need an independent evidence review. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
