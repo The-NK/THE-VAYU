@@ -1775,6 +1775,14 @@ Tested source SHA: 5b4f5e007b5169d8cd07f7857635e93e953599ef. Verification: ruff 
 
 AX-25.4 and AX-28.4 stay open for Agent C joint observation. AX-23.3 stays open because the missing speech pack is still an unresolved omission. A clean checkout of `f563f402ab13006504f70362d0d910e77a89a28c` installed all 37 locked backend packages and reported engine version 0.1.0. Installing only the package extras left `openpyxl` and `et_xmlfile` absent until the lockfile was installed. AX-01.1 stays open because cargo and rustc are absent, so the native desktop build was not run. AX-22.4 stays open because the Rust dependency scan is still missing. AX-30.1 stays open until every release claim is tied to one candidate SHA. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 209
+
+Backend CI on the shallow checkout failed four checks. Provenance lookup missed commit `5686961c2a3046403c96275213a8f3a005586d67`, and the verified-row check missed commit `e0f24ece3931e46fa3e39b11cb5ecd452e059778`. The recovery ancestry check missed the same shallow history. The desktop marker scan found no files because the backend job does not build `desktop/dist`. The shared repair fetches a missing commit before the history check and scans `desktop/src` when the bundle is absent. A depth-1 clone then passed those checks. Neighboring blocked-item and dependency-order checks stayed passing on the failed CI run.
+
+Tested source SHA: 320066978e5736f59f0439206215c423cd7dbb78. Verification: ruff clean; pytest **1046 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `f0e0d7695d2fb9a84edba4a63c35da23b3b7e0c37aaabb3a2328963f54d4410e`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 914, IMPLEMENTED_NOT_VERIFIED 1433, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+AX-02.2 stays open for Agent C joint observation. The failing references are GitHub Actions run 53247005510 and the matching shallow-history failures on run 53244212868. The passing references are the depth-1 rerun and this skip-free regression. CE-139 stays open until the remote CI result for the pushed head is observed. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
