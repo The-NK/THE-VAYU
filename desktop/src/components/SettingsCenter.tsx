@@ -1394,6 +1394,7 @@ export function SettingsCenter({
                 onChange={(e) => set("reducedMotion", e.target.checked)}
               />
             </div>
+            <p className="vayu-muted" role="status">{copy.switchControlsUnavailable}</p>
           </>
         )}
 

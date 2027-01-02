@@ -1710,6 +1710,9 @@ export function App() {
               {voice.clipping && (
                 <p className="vayu-muted" role="status">{copy.clippingDetected}</p>
               )}
+              {voice.captureFormat && (voice.phase === "Listening" || voice.micActive) && (
+                <p className="vayu-muted" role="status">{copy.captureFormat}: {voice.captureFormat}</p>
+              )}
               {(voice.phase === "Listening" || voice.micActive) && (
                 <div
                   className="meter-bar"

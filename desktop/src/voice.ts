@@ -399,10 +399,12 @@ export function useVoice(
   const [recognitionLocale, setRecognitionLocale] = useState("");
   const [engineLanguage, setEngineLanguage] = useState("");
   const [clipping, setClipping] = useState(false);
+  const [captureFormat, setCaptureFormat] = useState("");
   const recognitionSessionRef = useRef(0);
   const ttsGen = useRef(0);
   const listenSeq = useRef(0);
   const shownLocale = useRef(displayLocale());
+  const listenRef = useRef<() => void>(() => {});
   // App re-renders this hook when the display locale changes, then prints SPEECH_LANGUAGES.
   applySpeechLanguageLabels();
 
@@ -429,7 +431,11 @@ export function useVoice(
   useEffect(() => {
     void refreshDevices();
     const md = navigator.mediaDevices;
-    md?.addEventListener?.("devicechange", refreshDevices);
+    const routeChanged = () => {
+      void refreshDevices();
+      if (listeningNow.current) listenRef.current();
+    };
+    md?.addEventListener?.("devicechange", routeChanged);
     const loadVoices = () => {
       if (window.speechSynthesis) {
         setVoices(window.speechSynthesis.getVoices().filter((v) => v.localService));
@@ -438,7 +444,7 @@ export function useVoice(
     loadVoices();
     window.speechSynthesis?.addEventListener?.("voiceschanged", loadVoices);
     return () => {
-      md?.removeEventListener?.("devicechange", refreshDevices);
+      md?.removeEventListener?.("devicechange", routeChanged);
       window.speechSynthesis?.removeEventListener?.("voiceschanged", loadVoices);
     };
   }, []);
@@ -635,6 +641,7 @@ export function useVoice(
   }
 
   async function listen(useFallback = false) {
+    listenRef.current = () => { void listen(useFallback); };
     stop();
     setFallbackReady(false);
     setCaptureFailed(false);
@@ -778,6 +785,10 @@ export function useVoice(
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
+      const settings = stream.getAudioTracks()[0]?.getSettings?.() ?? {};
+      const rate = settings.sampleRate ? `${settings.sampleRate} Hz` : "sample rate not reported";
+      const channels = settings.channelCount ? `${settings.channelCount} channel` : "channel count not reported";
+      setCaptureFormat(`${rate}, ${channels}`);
       // Handle mid-capture disconnect or permission revocation (AT-020).
       // Some hosts mark a track ended without firing the event, so also watch readyState.
       let ending = false;
@@ -953,6 +964,7 @@ export function useVoice(
     recognitionLocale,
     engineLanguage,
     clipping,
+    captureFormat,
     pause: () => {
       if (phase === "Listening" || phase === "Testing mic" || micActive) {
         capturePaused.current = true;

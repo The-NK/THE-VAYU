@@ -7139,6 +7139,96 @@ const cases = {
     assert.ok(motion === "none" || motion === "");
     await t.context.close();
   },
+
+  async "device route capture format and accessibility controls stay usable"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const real = await t.page.evaluate(async () => (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === "audioinput" || device.kind === "audiooutput").map((device) => device.label || device.kind));
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByRole("button", { name: "Refresh audio devices", exact: true }).click();
+    if (real.length) {
+      const shown = await t.page.getByLabel("Microphone device", { exact: true }).locator("option").allTextContents();
+      assert.ok(shown.length >= 1);
+    }
+    await t.page.evaluate(() => {
+      navigator.mediaDevices.enumerateDevices = async () => [
+        { deviceId: "mic-route", kind: "audioinput", label: "Route mic", groupId: "r" },
+        { deviceId: "spk-route", kind: "audiooutput", label: "Route speaker", groupId: "r" },
+      ];
+      navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
+    });
+    await t.page.getByRole("button", { name: "Refresh audio devices", exact: true }).click();
+    await t.page.waitForFunction(() => [...document.querySelector('[aria-label="Microphone device"]')?.options || []].some((option) => option.textContent.includes("Route mic")));
+    await t.page.waitForFunction(() => [...document.querySelector('[aria-label="Output device"]')?.options || []].some((option) => option.textContent.includes("Route speaker")));
+
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Accessibility", exact: true }).click();
+    await t.page.getByText("Switch controls are not available in this browser.", { exact: true }).waitFor();
+    await t.page.getByLabel("Accessibility high contrast", { exact: true }).click();
+    assert.equal(await t.page.locator(".shell").getAttribute("data-contrast"), "high");
+    await t.page.getByLabel("Accessibility reduced motion", { exact: true }).click();
+    assert.equal(await t.page.locator(".shell").getAttribute("data-reduced-motion"), "true");
+    await t.page.getByLabel("Accessibility text scale", { exact: true }).selectOption("130");
+    assert.equal(await t.page.locator("html").getAttribute("data-text-scale"), "130");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).focus();
+    await t.page.keyboard.press("Tab");
+    assert.notEqual(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Dictate");
+
+    await t.page.evaluate(() => {
+      window.__tracks = [];
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      navigator.mediaDevices.getUserMedia = async () => {
+        const stream = dest.stream.clone();
+        const track = stream.getTracks()[0];
+        const stop = track.stop.bind(track);
+        const row = { stopped: false, live: true };
+        track.stop = () => { row.stopped = true; row.live = false; stop(); };
+        window.__tracks.push(row);
+        return stream;
+      };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByText("Capture format:", { exact: false }).waitFor();
+    const format = await t.page.getByText("Capture format:", { exact: false }).innerText();
+    assert.match(format, /Hz|sample rate not reported/);
+    assert.match(format, /channel/);
+    await t.page.evaluate(() => navigator.mediaDevices.dispatchEvent(new Event("devicechange")));
+    await t.page.waitForFunction(() => window.__tracks.length >= 2 && window.__tracks[0].stopped && window.__tracks.filter((row) => row.live).length === 1);
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.waitForFunction(() => window.__tracks.every((row) => row.stopped));
+    await t.context.close();
+
+    const orb = await open({ a: [] });
+    await orb.page.goto(new URL("orb.html", server.resolvedUrls.local[0]).href);
+    await orb.page.waitForFunction(() => window.actions?.some((a) => a.type === "ready"));
+    await orb.page.evaluate(() => window.fire("orb-view", {
+      paired: true, state: "idle", busy: false, micActive: false, text: "", approval: null,
+      choice: null, undo: null, pcEnabled: false, dark: true, reducedMotion: false,
+    }));
+    const button = orb.page.getByRole("button", { name: /Vayu,/ });
+    const box = await button.boundingBox();
+    assert.ok(box);
+    await orb.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await orb.page.mouse.down();
+    await orb.page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2 + 8);
+    await orb.page.keyboard.press("Escape");
+    await orb.page.mouse.up();
+    const collapse = orb.page.getByRole("button", { name: "Collapse", exact: true });
+    if (await collapse.count()) await collapse.click();
+    await button.focus();
+    await button.press("ArrowLeft");
+    const nudges = await orb.page.evaluate(() => (window.args || []).filter(([name]) => name === "orb_nudge"));
+    assert.ok(nudges.length >= 1);
+    await orb.context.close();
+  },
 };
 
 let failed = 0;

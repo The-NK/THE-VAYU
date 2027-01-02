@@ -278,6 +278,8 @@ export interface Copy {
   sampleCommand: string;
   speechTimingOnly: string;
   privateInputHidden: string;
+  captureFormat: string;
+  switchControlsUnavailable: string;
   speechLangHelp: string;
   muteHelp: string;
   handsFreeHelp: string;
@@ -1181,6 +1183,8 @@ const en: Copy = {
   sampleCommand: "Use sample command",
   speechTimingOnly: "Speech timing is local and does not keep the transcript.",
   privateInputHidden: "Private input hidden",
+  captureFormat: "Capture format",
+  switchControlsUnavailable: "Switch controls are not available in this browser.",
   speechLangHelp: "Independent of display language.",
   muteHelp: "Prevents listening and spoken output immediately.",
   handsFreeHelp: "Push-to-talk is default. Hands-free shows a persistent mic indicator when active.",
@@ -2094,6 +2098,8 @@ const enXA: Copy = {
   sampleCommand: "[Üsè sàmplè cömmànd]",
   speechTimingOnly: "[Spèèch tîmîng îs löcàl ànd döès nöt kèèp thè trànscript.]",
   privateInputHidden: "[Prîvàtè înpüt hîddèn]",
+  captureFormat: "[Càptürè förmàt]",
+  switchControlsUnavailable: "[Swîtch cöntröls àrè nöt àvàîlàblè în thîs bröwsèr.]",
   speechLangHelp: "[Îndèpèndènt öf dîsplày làngüàgè.]",
   muteHelp: "[Prèvènts lîstènîng ànd spökèn oütpüt îmmèdîàtèlý.]",
   handsFreeHelp: "[Püsh-tö-tàlk îs dèfàült. Hànds-frèè shöws à pèrsîstènt mîc îndîcàtör whèn àctîvè.]",
@@ -3008,6 +3014,8 @@ const arXA: Copy = {
   sampleCommand: "استخدم أمراً تجريبياً",
   speechTimingOnly: "توقيت الكلام محلي ولا يحتفظ بالنص.",
   privateInputHidden: "المدخل الخاص مخفي",
+  captureFormat: "تنسيق الالتقاط",
+  switchControlsUnavailable: "عناصر التحكم بالمفاتيح غير متاحة في هذا المتصفح.",
   speechLangHelp: "مستقلة عن لغة العرض.",
   muteHelp: "يمنع الاستماع والإخراج المنطوق فوراً.",
   handsFreeHelp: "الضغط للتحدث هو الافتراضي. اليدان الحرتان تظهران مؤشر ميكروفون مستمر عند التفعيل.",
