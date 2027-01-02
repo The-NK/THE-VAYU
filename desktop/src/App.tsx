@@ -1593,6 +1593,23 @@ export function App() {
                 </div>
               )}
 
+              <p className="vayu-muted" role="status">
+                {copy.captureState}: {
+                  voice.speechError || voice.captureFailed
+                    ? copy.captureError
+                    : voice.phase === "Paused"
+                      ? copy.capturePaused
+                      : voice.phase === "Understanding"
+                        ? copy.captureFinalizing
+                        : voice.decoding
+                          ? copy.captureDecoding
+                          : voice.phase === "Listening"
+                            ? copy.captureListening
+                            : voice.phase === "Checking microphone" || voice.phase === "Loading local speech"
+                              ? copy.captureStarting
+                              : copy.captureIdle
+                }
+              </p>
               {settings.micMuted && (
                 <p className="vayu-muted" role="status">{copy.micMutedStatus}</p>
               )}

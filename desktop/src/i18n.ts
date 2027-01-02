@@ -49,6 +49,14 @@ export interface Copy {
   phaseTestingMic: string;
   phaseCheckingMic: string;
   phaseLoadingSpeech: string;
+  captureState: string;
+  captureIdle: string;
+  captureStarting: string;
+  captureListening: string;
+  captureDecoding: string;
+  captureFinalizing: string;
+  capturePaused: string;
+  captureError: string;
   navAssistant: string;
   navInspector: string;
   navActivity: string;
@@ -873,6 +881,14 @@ const en: Copy = {
   phaseTestingMic: "Testing mic",
   phaseCheckingMic: "Checking microphone",
   phaseLoadingSpeech: "Loading local speech",
+  captureState: "Capture state",
+  captureIdle: "Idle",
+  captureStarting: "Starting",
+  captureListening: "Listening",
+  captureDecoding: "Decoding",
+  captureFinalizing: "Finalizing",
+  capturePaused: "Paused",
+  captureError: "Error",
   navAssistant: "Assistant",
   navInspector: "Inspector",
   navActivity: "Activity",
@@ -1707,6 +1723,14 @@ const enXA: Copy = {
   phaseTestingMic: "[Tèstîng thè mîcröphönè]",
   phaseCheckingMic: "[Chèckîng thè mîcröphönè]",
   phaseLoadingSpeech: "[Löàdîng löcàl spèèch]",
+  captureState: "[Càptürè stàtè]",
+  captureIdle: "[Îdlè]",
+  captureStarting: "[Stàrtîng]",
+  captureListening: "[Lîstènîng]",
+  captureDecoding: "[Dècödîng]",
+  captureFinalizing: "[Fînàlîzîng]",
+  capturePaused: "[Pàüsèd]",
+  captureError: "[Èrrör]",
   navAssistant: "[Àssîstànt wörkspàcè]",
   navInspector: "[Înspèctör plàn]",
   navActivity: "[Àctîvîtý lögs]",
@@ -2542,6 +2566,14 @@ const arXA: Copy = {
   phaseTestingMic: "اختبار الميكروفون",
   phaseCheckingMic: "التحقق من الميكروفون",
   phaseLoadingSpeech: "تحميل الكلام المحلي",
+  captureState: "حالة الالتقاط",
+  captureIdle: "خامل",
+  captureStarting: "بدء",
+  captureListening: "استماع",
+  captureDecoding: "فك الترميز",
+  captureFinalizing: "إنهاء",
+  capturePaused: "متوقف مؤقتاً",
+  captureError: "خطأ",
   navAssistant: "المساعد",
   navInspector: "المفتش",
   navActivity: "النشاط",

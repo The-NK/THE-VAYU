@@ -308,6 +308,8 @@ export function useVoice(
   const [partialMs, setPartialMs] = useState<number | null>(null);
   const [finalMs, setFinalMs] = useState<number | null>(null);
   const [fallbackReady, setFallbackReady] = useState(false);
+  const [decoding, setDecoding] = useState(false);
+  const [captureFailed, setCaptureFailed] = useState(false);
   const [level, setLevel] = useState(0);
   const [micActive, setMicActive] = useState(false);
   const [devices, setDevices] = useState<AudioDeviceOption[]>([]);
@@ -546,6 +548,7 @@ export function useVoice(
   async function listen(useFallback = false) {
     stop();
     setFallbackReady(false);
+    setCaptureFailed(false);
     const seq = listenSeq.current;
     const live = () => seq === listenSeq.current;
     if (document.hidden) return;
@@ -578,7 +581,11 @@ export function useVoice(
       setMicActive(false);
       setLevel(0);
       set("");
-      if (message && live()) notice(message);
+      setDecoding(false);
+      if (message && live()) {
+        setCaptureFailed(true);
+        notice(message);
+      }
     }
     const offerFallback = () => {
       if (live() && Provider) setFallbackReady(true);
@@ -676,6 +683,7 @@ export function useVoice(
       void refreshDevices();
       setMicActive(true);
       set("Listening");
+      setDecoding(true);
       clearTimeout(timer);
       timer = window.setTimeout(
         () =>
@@ -698,7 +706,10 @@ export function useVoice(
       let finalize = () => rec?.stop();
       function result(text: string, final: boolean, confidence?: number) {
         if (!active || !live()) return;
-        if (text) draft(text, final, confidence);
+        if (text) {
+          setDecoding(false);
+          draft(text, final, confidence);
+        }
         if (text && !final && !sawPartial) {
           sawPartial = true;
           setPartialMs(Math.max(0, Math.round(performance.now() - listenStarted)));
@@ -749,6 +760,7 @@ export function useVoice(
         if (!active || ending || !live()) return;
         ending = true;
         set("Understanding");
+        setDecoding(false);
         finalize();
         if (capture) stream?.getTracks().forEach((t) => t.stop());
         clearTimeout(timer);
@@ -813,6 +825,8 @@ export function useVoice(
     partialMs,
     finalMs,
     fallbackReady,
+    decoding,
+    captureFailed,
     pause: () => {
       if (phase === "Listening" || phase === "Testing mic" || micActive) {
         capturePaused.current = true;
