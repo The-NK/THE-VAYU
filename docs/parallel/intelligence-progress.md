@@ -1807,6 +1807,14 @@ Tested source SHA: 6b7d4f6e732cc2ff5fef978d61518da016452a56. Verification: ruff 
 
 The failing reference is pull-request run 53251559313. The push run for the same head succeeded and was not used as the pull-request result. CE-139 stays open until the remote result for the repair head is observed. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 213
+
+The desktop `Cargo.lock` was queried against OSV for 436 registry packages. The scan found medium advisory RUSTSEC-2026-0752 on zbus 5.19.2 and three unmaintained zbus companion crates. No critical or high advisory was returned. `pip-audit` and `npm audit --omit=dev` reported no known vulnerabilities. Cargo is absent, so the Windows target graph was not resolved and the native build was not run.
+
+Tested source SHA: c844b839004f1b26b7ee3c47f63c617a7a86918c. Verification: ruff clean; pytest **1058 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `3b840d93003f6625f7c1cc46aee512f5a08876c4d1524d681fbe2c88cb3f7b66`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 902, IMPLEMENTED_NOT_VERIFIED 1445, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-014 stays open for Agent C joint observation. The medium advisory stays an unresolved finding. AX-22.4 stays NOT_RUN because no confirmed critical or high bug received a reproducing test and a fix. AX-01.1 stays NOT_RUN because cargo and rustc are absent. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.

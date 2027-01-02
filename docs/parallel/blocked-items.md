@@ -13,5 +13,5 @@ Each item names the class, the dependency, the responsible party, and the next r
 | AT-094 | physical or container runner | Docker | Owner | Install Docker and rerun the container check |
 | EXEC-025 | missing live credential | Authorized Gemini key | Owner | Provide the key and rerun the Gemini check |
 | EXEC-236 | missing code environment | Isolated runner | Agent B | Keep coding execution disabled until a bounded runner exists |
-| CE-014 | missing code environment | cargo for the Rust lockfile scan | Agent B | Scan desktop/src-tauri/Cargo.lock when cargo is available |
+| CE-014 | missing code environment | Native confirmation of the zbus advisory | Agent B | Confirm on a Rust build whether zbus 5.19.2 is linked, then update past RUSTSEC-2026-0752 |
 | AX-01.1 | missing code environment | cargo and rustc for the native build | Agent B | Clone the candidate and build the desktop package when the Rust toolchain is present |
