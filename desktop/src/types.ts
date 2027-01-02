@@ -1,5 +1,15 @@
 export type AgentMode = "ask" | "plan" | "agent" | "research";
 
+export interface AttachmentInspectResult {
+  supported: boolean;
+  filename: string;
+  content_type?: string;
+  size_bytes?: number;
+  processing_destination?: string;
+  reason?: string;
+  message?: string;
+}
+
 export type TaskStatus =
   | "planning"
   | "planned"
@@ -29,6 +39,7 @@ export interface PlannedStep {
   };
   status: string;
   result_summary?: string | null;
+  audit_entry_id?: string | null;
 }
 
 export interface TaskSession {
@@ -60,6 +71,7 @@ export interface TaskSession {
   undoable?: boolean;
   /** The PC was asked about a move with no reply and hasn't answered yet. */
   checking?: boolean;
+  citations?: Array<string | { title?: string; url?: string; domain?: string }>;
 }
 
 export interface WindowChoice {
@@ -157,6 +169,7 @@ export interface ProviderStatus {
     egress: string;
     configured: boolean;
   }>;
+  checked_at?: string;
 }
 
 export interface ProviderCheckResult {
@@ -193,7 +206,7 @@ export interface ReminderItem {
 }
 
 export interface CapabilityTable {
-  modes: Array<{ id: string; label: string; status: string; side_effects: string }>;
+  modes: Array<{ id: string; label: string; status: string; side_effects: string; reason?: string | null }>;
   tools: Array<{
     id: string;
     label: string;
@@ -242,6 +255,7 @@ export interface CredentialMetadata {
   has_secret: boolean;
   reentry_required: boolean;
   overlap_until?: string | null;
+  health?: "healthy" | "untested" | "expired" | "limited" | "invalid";
   models: string[];
   created_at: string;
   updated_at: string;
@@ -278,6 +292,7 @@ export interface ModelSpec {
   provider?: string;
   enabled?: boolean;
   configured?: boolean;
+  validated_at?: string | null;
   est_cost_per_1k_tokens_usd?: number;
 }
 
@@ -305,6 +320,8 @@ export interface ResearchEvidence {
   published_at: string;
   retrieved_at?: string;
   retrieval_status?: string;
+  locator?: string;
+  section?: string;
   source_id: string;
   trust_tier: string;
   quarantined: boolean;

@@ -11,6 +11,8 @@
     "core:event:allow-emit-to",
     "allow-orb-expand",
     "allow-orb-drag",
+    "allow-orb-drag-cancel",
+    "allow-orb-nudge",
     "allow-pc-stop",
     "allow-main-show"
   ]

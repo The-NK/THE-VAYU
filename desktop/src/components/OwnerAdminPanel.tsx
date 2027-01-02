@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyRound, Lock, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import { vayuApi } from "../api/client";
+import { fillCopy, formatDisplayTime, type Copy, type DisplayLocale } from "../i18n";
 import type {
   CredentialImpact,
   CredentialMetadata,
@@ -10,12 +11,24 @@ import type {
 } from "../types";
 
 interface Props {
+  copy: Copy;
   session: SessionMe;
+  locale: DisplayLocale;
   onSessionRefresh: () => Promise<void>;
   onNotice: (msg: string) => void;
 }
 
-export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) {
+function credentialState(credential: CredentialMetadata, copy: Copy) {
+  if (credential.status === "revoked") return copy.credentialRevokedState;
+  if (credential.status === "disabled") return copy.credentialDisabledState;
+  if (credential.health === "expired") return copy.credentialExpired;
+  if (credential.health === "limited") return copy.credentialLimited;
+  if (credential.health === "invalid" || credential.reentry_required) return copy.credentialInvalid;
+  if (credential.health === "untested" || !credential.has_secret) return copy.credentialUntested;
+  return copy.credentialHealthy;
+}
+
+export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNotice }: Props) {
   const [reauthKey, setReauthKey] = useState("");
   const [creds, setCreds] = useState<CredentialMetadata[]>([]);
   const [total, setTotal] = useState(0);
@@ -32,16 +45,23 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
   const [usage, setUsage] = useState<UsageSummary | null>(null);
   const [monthlyLimit, setMonthlyLimit] = useState("25");
   const [perTaskLimit, setPerTaskLimit] = useState("0.5");
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [actionRetry, setActionRetry] = useState<null | (() => Promise<void>)>(null);
   const [auditEvents, setAuditEvents] = useState<
     Array<{ audit_id: string; timestamp: string; action: string; detail: string }>
   >([]);
   const [rotatingId, setRotatingId] = useState<string | null>(null);
   const [rotateSecret, setRotateSecret] = useState("");
   const [rotateVersion, setRotateVersion] = useState(1);
+  const [loadState, setLoadState] = useState<"pending" | "ready" | "failed">("pending");
+  const [advanced, setAdvanced] = useState(false);
 
   const limit = 10;
+  const refreshGeneration = useRef(0);
 
   async function refreshAll(nextOffset = offset) {
+    const generation = ++refreshGeneration.current;
+    setLoadState("pending");
     try {
       const [page, cat, u, aud] = await Promise.all([
         vayuApi.ownerListCredentials({
@@ -55,6 +75,10 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
         vayuApi.ownerGetUsage(),
         vayuApi.ownerGetAudit(),
       ]);
+      if (generation !== refreshGeneration.current) return;
+      if (!Array.isArray(page?.items) || !Array.isArray(cat) || !u?.budget || !Array.isArray(aud?.vault_events)) {
+        throw new Error(copy.vaultLoadFailed);
+      }
       setCreds(page.items);
       setTotal(page.total);
       setCatalog(cat);
@@ -62,8 +86,11 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
       setMonthlyLimit(String(u.budget.monthly_limit_usd));
       setPerTaskLimit(String(u.budget.per_task_limit_usd));
       setAuditEvents(aud.vault_events.slice(0, 12));
+      setLoadState("ready");
     } catch (err) {
-      onNotice(err instanceof Error ? err.message : "Failed to load owner vault.");
+      if (generation !== refreshGeneration.current) return;
+      setLoadState("failed");
+      onNotice(err instanceof Error ? err.message : copy.vaultLoadFailed);
     }
   }
 
@@ -84,9 +111,9 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
     try {
       await vayuApi.ownerReauth(val);
       await onSessionRefresh();
-      onNotice("Owner re-authentication verified.");
+      onNotice(copy.reauthVerified);
     } catch (err) {
-      onNotice(err instanceof Error ? err.message : "Re-authentication failed.");
+      onNotice(err instanceof Error ? err.message : copy.reauthFailed);
     }
   }
 
@@ -103,11 +130,13 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
       });
       setLabel("");
       setProjectGroup("default");
-      onNotice("Credential saved securely (write-only; raw value cleared from browser).");
+      setSaveFailed(false);
+      onNotice(copy.credentialSaved);
       await refreshAll(0);
       setOffset(0);
     } catch (err) {
-      onNotice(err instanceof Error ? err.message : "Could not add credential.");
+      setSaveFailed(true);
+      onNotice(err instanceof Error ? err.message : copy.couldNotAddCredential);
     }
   }
 
@@ -123,53 +152,55 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
         overlap_seconds: 300,
       });
       setRotatingId(null);
-      onNotice("Credential rotated with 300s overlap.");
+      onNotice(copy.rotatedOverlap);
       await refreshAll();
     } catch (err) {
-      onNotice(err instanceof Error ? err.message : "Rotation failed.");
+      onNotice(err instanceof Error ? err.message : copy.rotationFailed);
     }
   }
 
   return (
-    <div className="owner-vault" aria-label="Owner AI Vault">
+    <div className="owner-vault" aria-label={copy.settingsOwner}>
+      <p className="vayu-muted" role="status">
+        {loadState === "pending" ? copy.vaultLoading : loadState === "failed" ? copy.vaultLoadFailed : copy.vaultLoaded}
+      </p>
       <div className="review-box">
         <div className="row">
           <KeyRound aria-hidden="true" />
-          <strong>Owner AI Vault (Owner-Only)</strong>
+          <strong>{copy.vaultTitle}</strong>
           <span className="grow" />
           <span className="badge">
-            {session.reauth_fresh ? `Reauth fresh (${session.reauth_expires_in}s)` : "Reauth required"}
+            {session.reauth_fresh
+              ? fillCopy(copy.reauthFresh, { seconds: session.reauth_expires_in ?? 0 })
+              : copy.reauthRequired}
           </span>
         </div>
-        <p className="vayu-muted">
-          Write-only encrypted credential registry. Raw API keys are never returned by the server,
-          stored in localStorage, or exposed to the assistant chat.
-        </p>
+        <p className="vayu-muted">{copy.vaultHelp}</p>
 
         {!session.reauth_fresh && (
           <form className="row" onSubmit={handleReauth} style={{ marginTop: 8 }}>
             <Lock aria-hidden="true" />
             <input
               type="password"
-              aria-label="Owner re-authentication key"
+              aria-label={copy.reauthKeyLabel}
               autoComplete="off"
-              placeholder="Owner pairing key to re-authenticate"
+              placeholder={copy.reauthPlaceholder}
               value={reauthKey}
               onChange={(e) => setReauthKey(e.target.value)}
               required
             />
             <button type="submit" className="primary">
-              Re-authenticate
+              {copy.reauthenticate}
             </button>
           </form>
         )}
       </div>
 
-      <h3>Add provider credential (write-only)</h3>
+      <h3>{copy.addCredentialHeading}</h3>
       <form className="vault-form" onSubmit={handleAdd}>
         <div className="row">
           <select
-            aria-label="Vault provider"
+            aria-label={copy.vaultProvider}
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
           >
@@ -185,16 +216,16 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
           </select>
           <input
             type="text"
-            aria-label="Credential label"
-            placeholder="Label (e.g. Prod Key 1)"
+            aria-label={copy.credentialLabel}
+            placeholder={copy.credentialLabelPlaceholder}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             required
           />
           <input
             type="text"
-            aria-label="Project group"
-            placeholder="Project group"
+            aria-label={copy.projectGroup}
+            placeholder={copy.projectGroup}
             value={projectGroup}
             onChange={(e) => setProjectGroup(e.target.value)}
           />
@@ -202,41 +233,63 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
         <div className="row" style={{ marginTop: 8 }}>
           <input
             type="password"
-            aria-label="API secret value"
+            aria-label={copy.apiSecret}
             autoComplete="new-password"
-            placeholder="Paste API key (cleared on submit or cancel)"
+            placeholder={copy.apiSecretPlaceholder}
             value={secretValue}
             onChange={(e) => setSecretValue(e.target.value)}
             required
+            spellCheck={false}
             style={{ flex: 1 }}
           />
           <button type="submit" className="primary" disabled={!session.reauth_fresh}>
-            Save credential
+            {copy.saveCredential}
           </button>
           {secretValue && (
             <button type="button" onClick={() => setSecretValue("")}>
-              Clear
+              {copy.clear}
             </button>
           )}
         </div>
+        <p className="vayu-muted">{fillCopy(copy.providerInstruction, { provider })}</p>
+        {label.trim() && creds.some((item) => item.label.toLowerCase() === label.trim().toLowerCase()) && (
+          <p role="status">{fillCopy(copy.duplicateCredential, { label: label.trim() })}</p>
+        )}
+        {saveFailed && (
+          <div className="row">
+            <p role="status">{copy.credentialRetryHint}</p>
+            <button
+              type="button"
+              onClick={() => {
+                if (!secretValue) {
+                  document.querySelector<HTMLInputElement>(`input[aria-label="${copy.apiSecret}"]`)?.focus();
+                  return;
+                }
+                void handleAdd({ preventDefault() {} } as React.FormEvent);
+              }}
+            >
+              {copy.retryCredentialSave}
+            </button>
+          </div>
+        )}
       </form>
 
       <div className="row" style={{ marginTop: 16 }}>
-        <h3 style={{ margin: 0 }}>Stored credentials ({total})</h3>
+        <h3 style={{ margin: 0 }}>{fillCopy(copy.storedCredentials, { count: total })}</h3>
         <span className="grow" />
         <input
           type="search"
-          aria-label="Search vault credentials"
-          placeholder="Search label/group"
+          aria-label={copy.searchVault}
+          placeholder={copy.searchLabelGroup}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <select
-          aria-label="Filter vault provider"
+          aria-label={copy.filterProvider}
           value={providerFilter}
           onChange={(e) => setProviderFilter(e.target.value)}
         >
-          <option value="">All providers</option>
+          <option value="">{copy.allProviders}</option>
           <option value="openai">OpenAI</option>
           <option value="gemini">Gemini</option>
           <option value="anthropic">Anthropic</option>
@@ -245,14 +298,14 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
           <option value="custom">Custom</option>
         </select>
         <select
-          aria-label="Filter vault status"
+          aria-label={copy.filterStatus}
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
-          <option value="">All statuses</option>
-          <option value="enabled">Enabled</option>
-          <option value="disabled">Disabled</option>
-          <option value="revoked">Revoked</option>
+          <option value="">{copy.allStatuses}</option>
+          <option value="enabled">{copy.enabled}</option>
+          <option value="disabled">{copy.disabled}</option>
+          <option value="revoked">{copy.revoked}</option>
         </select>
         <button
           type="button"
@@ -261,12 +314,12 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
             void refreshAll(0);
           }}
         >
-          <RefreshCw aria-hidden="true" /> Refresh
+          <RefreshCw aria-hidden="true" /> {copy.refresh}
         </button>
       </div>
 
       {creds.length === 0 ? (
-        <p className="vayu-muted">No credentials match the current filter.</p>
+        <p className="vayu-muted">{copy.noCredentials}</p>
       ) : (
         <div className="vault-list">
           {creds.map((c) => (
@@ -274,22 +327,35 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
               <div>
                 <strong>
                   {c.label} <span className="badge">{c.provider}</span>{" "}
-                  <span className="badge">{c.status}</span>
+                  <span className="badge">{credentialState(c, copy)}</span>
                 </strong>
                 <div className="vayu-muted">
-                  Hint: {c.masked_hint} · Group: {c.project_group} · v{c.version}
-                  {c.reentry_required ? " · Re-entry required" : ""}
+                  {fillCopy(copy.hintGroup, {
+                    hint: c.masked_hint,
+                    group: c.project_group,
+                    version: c.version,
+                  })}
+                  {c.reentry_required ? copy.reentryRequired : ""}
                 </div>
               </div>
               <div className="row">
                 <button
                   type="button"
                   onClick={async () => {
-                    const res = await vayuApi.ownerTestCredential(c.credential_id);
-                    onNotice(res.message);
+                    const run = async () => {
+                      const res = await vayuApi.ownerTestCredential(c.credential_id);
+                      onNotice(res.message);
+                    };
+                    try {
+                      await run();
+                      setActionRetry(null);
+                    } catch (err) {
+                      setActionRetry(() => run);
+                      onNotice(err instanceof Error ? err.message : copy.couldNotUpdateCredential);
+                    }
                   }}
                 >
-                  Test
+                  {copy.test}
                 </button>
                 <button
                   type="button"
@@ -297,7 +363,7 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
                     setImpact(await vayuApi.ownerCredentialImpact(c.credential_id));
                   }}
                 >
-                  Impact
+                  {copy.impact}
                 </button>
                 <button
                   type="button"
@@ -308,38 +374,71 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
                     setRotateSecret("");
                   }}
                 >
-                  Rotate
+                  {copy.rotate}
                 </button>
                 <button
                   type="button"
                   disabled={!session.reauth_fresh || c.status === "revoked"}
                   onClick={async () => {
                     const next = c.status === "enabled" ? "disabled" : "enabled";
-                    await vayuApi.ownerSetCredentialStatus(c.credential_id, next, c.version);
-                    onNotice(`Credential ${next}.`);
-                    await refreshAll();
-                  }}
-                >
-                  {c.status === "enabled" ? "Disable" : "Enable"}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Revoke ${c.label}`}
-                  disabled={!session.reauth_fresh}
-                  onClick={async () => {
-                    if (confirm(`Revoke and remove '${c.label}' immediately?`)) {
-                      await vayuApi.ownerDeleteCredential(c.credential_id);
-                      onNotice("Credential revoked and deleted immediately.");
-                      setImpact(null);
+                    const run = async () => {
+                      await vayuApi.ownerSetCredentialStatus(c.credential_id, next, c.version);
+                      onNotice(fillCopy(copy.credentialStatus, { status: next }));
                       await refreshAll();
+                    };
+                    try {
+                      await run();
+                      setActionRetry(null);
+                    } catch (err) {
+                      setActionRetry(() => run);
+                      onNotice(err instanceof Error ? err.message : copy.couldNotUpdateCredential);
                     }
                   }}
                 >
-                  <Trash2 aria-hidden="true" /> Revoke
+                  {c.status === "enabled" ? copy.disable : copy.enable}
+                </button>
+                <button
+                  type="button"
+                  aria-label={fillCopy(copy.revokeNamed, { label: c.label })}
+                  disabled={!session.reauth_fresh}
+                  onClick={async () => {
+                    if (!confirm(fillCopy(copy.revokeConfirm, { label: c.label }))) return;
+                    const run = async () => {
+                      await vayuApi.ownerDeleteCredential(c.credential_id);
+                      onNotice(copy.revokedDeleted);
+                      setImpact(null);
+                      await refreshAll();
+                    };
+                    try {
+                      await run();
+                      setActionRetry(null);
+                    } catch (err) {
+                      setActionRetry(() => run);
+                      onNotice(err instanceof Error ? err.message : copy.couldNotUpdateCredential);
+                    }
+                  }}
+                >
+                  <Trash2 aria-hidden="true" /> {copy.revoke}
                 </button>
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {actionRetry && (
+        <div className="row">
+          <p role="status">{copy.credentialRetryHint}</p>
+          <button
+            type="button"
+            onClick={() => {
+              void actionRetry().then(() => setActionRetry(null)).catch((err) => {
+                onNotice(err instanceof Error ? err.message : copy.couldNotUpdateCredential);
+              });
+            }}
+          >
+            {copy.retryCredentialAction}
+          </button>
         </div>
       )}
 
@@ -354,10 +453,14 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
               void refreshAll(next);
             }}
           >
-            Previous
+            {copy.previous}
           </button>
           <span className="vayu-muted">
-            Showing {offset + 1}–{Math.min(offset + limit, total)} of {total}
+            {fillCopy(copy.showingRange, {
+              from: offset + 1,
+              to: Math.min(offset + limit, total),
+              total,
+            })}
           </span>
           <button
             type="button"
@@ -368,27 +471,29 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
               void refreshAll(next);
             }}
           >
-            Next
+            {copy.next}
           </button>
         </div>
       )}
 
       {rotatingId && (
         <form className="review-box" onSubmit={handleRotateSubmit} style={{ marginTop: 12 }}>
-          <strong>Rotate credential (v{rotateVersion} → v{rotateVersion + 1})</strong>
+          <strong>
+            {fillCopy(copy.rotateHeading, { from: rotateVersion, to: rotateVersion + 1 })}
+          </strong>
           <div className="row" style={{ marginTop: 8 }}>
             <input
               type="password"
-              aria-label="New rotated secret"
+              aria-label={copy.newRotatedSecret}
               autoComplete="new-password"
-              placeholder="New secret value"
+              placeholder={copy.newSecretValue}
               value={rotateSecret}
               onChange={(e) => setRotateSecret(e.target.value)}
               required
               style={{ flex: 1 }}
             />
             <button type="submit" className="primary">
-              Apply rotation
+              {copy.applyRotation}
             </button>
             <button
               type="button"
@@ -397,7 +502,7 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
                 setRotatingId(null);
               }}
             >
-              Cancel
+              {copy.cancel}
             </button>
           </div>
         </form>
@@ -407,31 +512,43 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
         <div className="review-box" style={{ marginTop: 12 }}>
           <div className="row">
             <ShieldAlert aria-hidden="true" />
-            <strong>Impact preview ({impact.provider})</strong>
+            <strong>{fillCopy(copy.impactPreview, { provider: impact.provider })}</strong>
             <span className="grow" />
             <button type="button" onClick={() => setImpact(null)}>
-              Close
+              {copy.close}
             </button>
           </div>
           <p className="vayu-muted">{impact.warning}</p>
         </div>
       )}
 
-      <h3 style={{ marginTop: 20 }}>Model catalog</h3>
+      <button type="button" onClick={() => setAdvanced((open) => !open)}>
+        {advanced ? copy.hideAdvancedInspection : copy.showAdvancedInspection}
+      </button>
+
+      {advanced && (
+      <>
+      <h3 style={{ marginTop: 20 }}>{copy.modelCatalog}</h3>
       <div className="vault-list">
         {catalog.map((m) => (
           <div key={m.model_id} className="setting-row">
             <div>
               <strong>{m.label}</strong>{" "}
-              <span className="badge">{m.configured ? "configured" : "not configured"}</span>{" "}
+              <span className="badge">{m.configured ? copy.configured : copy.notConfigured}</span>{" "}
               <span className="badge">{m.egress}</span>
               <div className="vayu-muted">
                 {m.model_id} · {m.capabilities.join(", ")}
+                {" · "}
+                {m.available ? copy.modelAvailable : copy.modelUnavailable}
+                {" · "}
+                {m.validated_at
+                  ? fillCopy(copy.lastValidated, { time: formatDisplayTime(m.validated_at, locale) })
+                  : copy.lastValidatedMissing}
               </div>
             </div>
             <input
               type="checkbox"
-              aria-label={`Enable model ${m.model_id}`}
+              aria-label={fillCopy(copy.enableModel, { id: m.model_id })}
               checked={Boolean(m.enabled)}
               disabled={!session.reauth_fresh || m.model_id === "vayu-local-rules-v1"}
               onChange={async (e) => {
@@ -439,7 +556,7 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
                   await vayuApi.ownerToggleModel(m.model_id, e.target.checked);
                   await refreshAll();
                 } catch (err) {
-                  onNotice(err instanceof Error ? err.message : "Could not toggle model.");
+                  onNotice(err instanceof Error ? err.message : copy.couldNotToggleModel);
                 }
               }}
             />
@@ -449,22 +566,25 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
 
       {usage && (
         <>
-          <h3 style={{ marginTop: 20 }}>Spend oversight (estimated)</h3>
+          <h3 style={{ marginTop: 20 }}>{copy.spendOversight}</h3>
           <div className="setting-row">
             <div>
               <strong>
                 ${usage.estimated_spend_usd.toFixed(4)} / ${usage.budget.monthly_limit_usd.toFixed(2)}{" "}
-                <span className="badge">estimate</span>
+                <span className="badge">{copy.estimate}</span>
               </strong>
               <div className="vayu-muted">
-                {usage.estimated_tokens} tokens · {usage.utilization_pct}% utilized · Hard stop:{" "}
-                {usage.budget.hard_stop ? "on" : "off"}
+                {fillCopy(copy.usageLine, {
+                  tokens: usage.estimated_tokens,
+                  pct: usage.utilization_pct,
+                  stop: usage.budget.hard_stop ? copy.hardStopOn : copy.hardStopOff,
+                })}
               </div>
             </div>
             <div className="row">
               <input
                 type="number"
-                aria-label="Monthly budget USD"
+                aria-label={copy.monthlyBudget}
                 value={monthlyLimit}
                 min={0}
                 step={1}
@@ -473,7 +593,7 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
               />
               <input
                 type="number"
-                aria-label="Per task budget USD"
+                aria-label={copy.perTaskBudget}
                 value={perTaskLimit}
                 min={0}
                 step={0.1}
@@ -488,11 +608,11 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
                     monthly_limit_usd: Number(monthlyLimit),
                     per_task_limit_usd: Number(perTaskLimit),
                   });
-                  onNotice("Budget caps updated.");
+                  onNotice(copy.budgetUpdated);
                   await refreshAll();
                 }}
               >
-                Update caps
+                {copy.updateCaps}
               </button>
             </div>
           </div>
@@ -501,15 +621,17 @@ export function OwnerAdminPanel({ session, onSessionRefresh, onNotice }: Props) 
 
       {auditEvents.length > 0 && (
         <>
-          <h3 style={{ marginTop: 20 }}>Sanitized vault audit</h3>
+          <h3 style={{ marginTop: 20 }}>{copy.vaultAudit}</h3>
           <div className="vault-list">
             {auditEvents.map((ev) => (
               <div key={ev.audit_id} className="vayu-muted" style={{ fontSize: 12, padding: "4px 0" }}>
-                <code>{ev.action}</code> — {ev.detail} ({new Date(ev.timestamp).toLocaleTimeString()})
+                <code>{ev.action}</code> — {ev.detail} ({formatDisplayTime(ev.timestamp, locale)})
               </div>
             ))}
           </div>
         </>
+      )}
+      </>
       )}
     </div>
   );

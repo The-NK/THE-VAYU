@@ -37,6 +37,7 @@ class VayuConfig:
         "http://127.0.0.1:8080",
         "tauri://localhost",
         "http://tauri.localhost",
+        "https://tauri.localhost",
     )
     batch_confirmation_threshold: int = 5
     voice_latency_budget_ms: int = 450
@@ -75,7 +76,7 @@ class VayuConfig:
 
         raw_cors = os.getenv(
             "VAYU_CORS_ORIGINS",
-            "http://localhost:1420,http://127.0.0.1:1420,http://localhost:8080,http://127.0.0.1:8080,tauri://localhost,http://tauri.localhost",
+            "http://localhost:1420,http://127.0.0.1:1420,http://localhost:8080,http://127.0.0.1:8080,tauri://localhost,http://tauri.localhost,https://tauri.localhost",
         )
         cors_origins = tuple(o.strip() for o in raw_cors.split(",") if o.strip())
 

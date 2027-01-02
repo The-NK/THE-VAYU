@@ -1,7 +1,15 @@
 import { Model } from "vosk-browser";
+import { FrameRing, readCaptureFrame } from "./captureFrames";
+import { activateBundledPack, noteSpeechModelLoad } from "./speechPack";
 
 let idle: Model | undefined;
 let expiry = 0;
+export function releaseIdle() {
+  if (!idle) return;
+  idle.terminate();
+  idle = undefined;
+  clearTimeout(expiry);
+}
 async function load(cancel: AbortSignal) {
   if (idle) {
     const model = idle;
@@ -9,7 +17,9 @@ async function load(cancel: AbortSignal) {
     clearTimeout(expiry);
     return model;
   }
-  const model = new Model(new URL("/english.tar.gz", location.href).href, -1);
+  const modelUrl = await activateBundledPack(cancel);
+  noteSpeechModelLoad();
+  const model = new Model(modelUrl, -1);
   if (cancel.aborted) {
     model.terminate();
     throw new Error("Cancelled");
@@ -53,9 +63,13 @@ export async function prepare(cancel: AbortSignal, quick: boolean) {
     source: MediaStreamAudioSourceNode,
     result: (text: string, final: boolean) => void,
     fail: () => void,
+    note?: () => void,
   ) {
     await audio.audioWorklet.addModule("/capture.js");
     if (cancel.aborted) throw new Error("Cancelled");
+    const ring = new FrameRing();
+    let lastAt: number | null = null;
+    let seen = 0;
     const phrases = [
       "list events",
       "show my calendar",
@@ -68,6 +82,9 @@ export async function prepare(cancel: AbortSignal, quick: boolean) {
     cancel.addEventListener("abort", () => recognizer.remove(), { once: true });
     const node = new AudioWorkletNode(audio, "vayu-capture", {
       numberOfOutputs: 0,
+      channelCount: 1,
+      channelCountMode: "explicit",
+      channelInterpretation: "speakers",
     });
     recognizer.on("partialresult", (m) => {
       if (
@@ -85,8 +102,20 @@ export async function prepare(cancel: AbortSignal, quick: boolean) {
     });
     recognizer.on("error", fail);
     node.port.onmessage = (e) => {
-      if (!cancel.aborted)
-        recognizer.acceptWaveformFloat(e.data, audio.sampleRate);
+      if (cancel.aborted) return;
+      const frame = readCaptureFrame(e.data, lastAt);
+      if ("error" in frame) {
+        fail();
+        return;
+      }
+      lastAt = frame.at;
+      if (!ring.push(frame.samples)) {
+        fail();
+        return;
+      }
+      seen += 1;
+      if (seen === 2) note?.();
+      recognizer.acceptWaveformFloat(frame.samples, audio.sampleRate);
     };
     source.connect(node);
     return () => {

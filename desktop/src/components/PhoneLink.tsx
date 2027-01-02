@@ -1,10 +1,11 @@
 import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useState } from "react";
 import { vayuApi } from "../api/client";
+import { fillCopy, type Copy } from "../i18n";
 
 const MARGIN = 4;
 
-function QrCode({ value }: { value: string }) {
+function QrCode({ value, label }: { value: string; label: string }) {
   const { size, path } = useMemo(() => {
     const code = qrcode(0, "M");
     code.addData(value);
@@ -21,7 +22,7 @@ function QrCode({ value }: { value: string }) {
       className="pair-qr"
       viewBox={`0 0 ${size} ${size}`}
       role="img"
-      aria-label="Pairing QR code for your phone"
+      aria-label={label}
       shapeRendering="crispEdges"
     >
       <rect width={size} height={size} fill="#fff" />
@@ -31,46 +32,52 @@ function QrCode({ value }: { value: string }) {
 }
 
 /** Shows a phone where this engine is. The one-time code is never in the QR code. */
-export function PhoneLink({ onNotice }: { onNotice: (text: string) => void }) {
+export function PhoneLink({ copy, onNotice }: { copy: Copy; onNotice: (text: string) => void }) {
   const [info, setInfo] = useState<{ address: string | null; link: string | null } | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
     vayuApi
       .getPairingLink()
-      .then((next) => live && setInfo(next))
-      .catch(() => {});
+      .then((next) => {
+        if (!live) return;
+        setInfo(next);
+        setFailed(false);
+      })
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
   }, []);
-  if (!info) return null;
-  if (!info.link)
+  if (!info && !failed) return null;
+  if (failed || !info?.link)
     return (
-      <p className="vayu-muted">
-        Phones can’t reach this engine yet. Restart it with the --lan option to pair one.
+      <p className="vayu-muted" role="status">
+        {failed ? copy.phoneStatusUnavailable : copy.phonesCantReach}
       </p>
     );
+  if (!info?.link) return null;
   const link = info.link;
   return (
     <div className="pair-phone">
-      <QrCode value={link} />
+      <QrCode value={link} label={copy.pairingQr} />
       <div>
-        <strong>Pair a phone</strong>
+        <strong>{copy.pairAPhone}</strong>
         <ol>
-          <li>Connect the phone to the same network as this PC.</li>
-          <li>Scan the QR code, or paste the copied link into Vayu on the phone.</li>
-          <li>Check that the phone shows {info.address}, then enter the one-time code.</li>
+          <li>{copy.phoneStepNetwork}</li>
+          <li>{copy.phoneStepScan}</li>
+          <li>{fillCopy(copy.phoneStepCode, { address: info.address ?? "" })}</li>
         </ol>
         <button
           type="button"
           onClick={() =>
             void navigator.clipboard.writeText(link).then(
-              () => onNotice("Pairing link copied."),
-              () => onNotice("Couldn’t copy the link."),
+              () => onNotice(copy.pairingLinkCopied),
+              () => onNotice(copy.couldntCopyLink),
             )
           }
         >
-          Copy link
+          {copy.copyLink}
         </button>
       </div>
     </div>

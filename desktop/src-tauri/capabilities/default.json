@@ -29,6 +29,10 @@
     "allow-pc-keys",
     "allow-orb-visible",
     "allow-orb-on-top",
-    "allow-orb-reset"
+    "allow-orb-reset",
+    "allow-tray-locale",
+    "allow-session-save",
+    "allow-session-load",
+    "allow-session-clear"
   ]
 }

@@ -1,4 +1,5 @@
 import { ApiError, vayuApi } from "./api/client";
+import { FrameRing, readCaptureFrame } from "./captureFrames";
 
 /** 16-bit mono WAV, the only format the engine accepts. */
 function wav(blocks: Float32Array[], rate: number) {
@@ -28,28 +29,51 @@ function wav(blocks: Float32Array[], rate: number) {
 }
 
 /** Record in memory, then have the paired engine recognise it. Same shape as the Vosk capture. */
-export function captureForEngine(language: string, cancel: AbortSignal) {
+export function captureForEngine(
+  language: string,
+  cancel: AbortSignal,
+  note?: () => void,
+) {
   return async (
     audio: AudioContext,
     source: MediaStreamAudioSourceNode,
-    result: (text: string, final: boolean) => void,
+    result: (text: string, final: boolean, confidence?: number, language?: string) => void,
     fail: (reason?: string) => void,
   ) => {
     await audio.audioWorklet.addModule("/capture.js");
     if (cancel.aborted) throw new Error("Cancelled");
-    const blocks: Float32Array[] = [];
-    const node = new AudioWorkletNode(audio, "vayu-capture", { numberOfOutputs: 0 });
+    const ring = new FrameRing();
+    let lastAt: number | null = null;
+    let seen = 0;
+    const node = new AudioWorkletNode(audio, "vayu-capture", {
+      numberOfOutputs: 0,
+      channelCount: 1,
+      channelCountMode: "explicit",
+      channelInterpretation: "speakers",
+    });
     node.port.onmessage = (e) => {
-      if (!cancel.aborted) blocks.push(e.data);
+      if (cancel.aborted) return;
+      const frame = readCaptureFrame(e.data, lastAt);
+      if ("error" in frame) {
+        fail(frame.error);
+        return;
+      }
+      lastAt = frame.at;
+      if (!ring.push(frame.samples)) {
+        fail("Audio buffer full");
+        return;
+      }
+      seen += 1;
+      if (seen === 2) note?.();
     };
-    cancel.addEventListener("abort", () => (blocks.length = 0), { once: true });
+    cancel.addEventListener("abort", () => ring.drain(), { once: true });
     source.connect(node);
     return () => {
       source.disconnect(node);
-      const recording = wav(blocks.splice(0), audio.sampleRate);
+      const recording = wav(ring.drain(), audio.sampleRate);
       vayuApi.transcribe(language, recording, cancel).then(
-        (text) => result(text, true),
-        (err) => fail(err instanceof ApiError ? `Speech failed: ${err.message}.` : undefined),
+        (answer) => result(answer.text, true, undefined, answer.language || undefined),
+        (err) => fail(err instanceof ApiError ? err.message : undefined),
       );
     };
   };

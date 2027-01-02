@@ -5,6 +5,7 @@ import type {
   CredentialImpact,
   CredentialMetadata,
   CredentialPage,
+  AttachmentInspectResult,
   DiagnosticsSnapshot,
   FetchedUrlResult,
   MemoryExport,
@@ -27,8 +28,21 @@ const BASE_URL =
   import.meta.env.VITE_VAYU_ENGINE_URL || "http://127.0.0.1:8420";
 
 let bearer = "";
+let accountId = "";
 let signedIn = new AbortController();
-let conversation = crypto.randomUUID();
+let conversation: string = crypto.randomUUID();
+/** Session id sent with the next command. A new topic starts a new id. */
+export function conversationId() {
+  return conversation;
+}
+export function startConversation() {
+  conversation = crypto.randomUUID();
+  return conversation;
+}
+export function selectConversation(id: string) {
+  conversation = id;
+}
+let generation = 0;
 export class ApiError extends Error {
   constructor(
     public code: number,
@@ -37,17 +51,60 @@ export class ApiError extends Error {
     super(message);
   }
 }
+const stale = () => new DOMException("Session ended.", "AbortError");
+const live = (epoch: number) => epoch === generation;
+function keep(epoch: number) {
+  if (!live(epoch)) throw stale();
+}
+function takeToken(value: unknown) {
+  if (typeof value !== "string" || !value || value.length > 256 || /\s/.test(value))
+    throw new ApiError(401, "Pair again with your engine key.");
+  return value;
+}
+function redact(message: string, ...secrets: string[]) {
+  let text = message.replace(/Bearer\s+\S+/gi, "Bearer [redacted]");
+  for (const secret of secrets) if (secret) text = text.split(secret).join("[redacted]");
+  if (bearer) text = text.split(bearer).join("[redacted]");
+  return text.replace(/\b[0-9a-f]{64}\b/gi, "[redacted]");
+}
 /** Drops the token and every unfinished request, so a late answer can't reach the next sign-in. */
 export function endSession() {
+  generation += 1;
   bearer = "";
+  accountId = "";
   signedIn.abort();
   signedIn = new AbortController();
 }
-const explain = (code: string) =>
-  code === "sensitive_input"
+/** Account bound by the last successful /session/me for this sign-in. */
+export function sessionAccount() {
+  return accountId || null;
+}
+/** Epoch of the current sign-in. Native work started under an older epoch must stop. */
+export function sessionEpoch() {
+  return generation;
+}
+export function sessionActive() {
+  return Boolean(bearer);
+}
+const explain = (code: string, ...secrets: string[]) => {
+  const safe = redact(code, ...secrets);
+  return safe === "sensitive_input"
     ? "That looks like a password, code or other secret, so Vayu didn’t use or save it."
-    : code.replaceAll("_", " ");
-async function send(path: string, init: RequestInit = {}, credential = bearer) {
+    : safe === "origin_denied"
+      ? "This Vayu window is not an allowed engine origin."
+      : safe === "session_limit"
+        ? "This engine already has the maximum number of signed-in sessions. Disconnect another session, then pair again."
+        : safe.replaceAll("_", " ");
+};
+async function send(
+  path: string,
+  init: RequestInit = {},
+  credential = bearer,
+  epoch = generation,
+  hidden = "",
+) {
+  keep(epoch);
+  if (!credential) throw new ApiError(401, "Pair again with your engine key.");
   const url = new URL(BASE_URL);
   if (
     url.protocol !== "https:" &&
@@ -58,23 +115,28 @@ async function send(path: string, init: RequestInit = {}, credential = bearer) {
     ...init,
     redirect: "error",
     cache: "no-store",
-    signal: AbortSignal.any([init.signal ?? AbortSignal.timeout(10000), signedIn.signal]),
+    signal: AbortSignal.any([
+      init.signal ?? AbortSignal.timeout(10000),
+      signedIn.signal,
+    ]),
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + credential,
       ...init.headers,
+      Authorization: "Bearer " + credential,
       "X-Vayu-Client-Version": "0.4.0",
     },
   });
+  keep(epoch);
   if (!response.ok) {
     if (response.status === 426)
       throw new ApiError(426, "Update Vayu to match this engine, then pair again.");
     const detail = await response.json().catch(() => ({}));
+    keep(epoch);
     throw new ApiError(
       response.status,
       response.status === 401
         ? "Pair again with your engine key."
-        : explain(String(detail.detail || "Engine unavailable")),
+        : explain(String(detail.detail || "Engine unavailable"), credential, hidden),
     );
   }
   return response;
@@ -95,19 +157,48 @@ export interface PcReport {
   code?: string;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, hidden = ""): Promise<T> {
+  const epoch = generation;
   try {
-    return await (await send(path, init)).json();
+    const body = await (await send(path, init, bearer, epoch, hidden)).json();
+    keep(epoch);
+    return body;
   } catch (err) {
-    if (!init && err instanceof TypeError) return (await send(path)).json();
+    if (!init && err instanceof TypeError && live(epoch) && bearer) {
+      const body = await (await send(path, undefined, bearer, epoch, hidden)).json();
+      keep(epoch);
+      return body;
+    }
     throw err;
   }
 }
 export async function pair(key: string) {
+  const secret = takeToken(key);
+  const epoch = generation;
+  const response = await send("/pair", { method: "POST" }, secret, epoch);
+  const returned = (await response.json()).token;
+  keep(epoch);
+  // Reject a bad engine token before ending the live session or its in-flight requests.
+  const token = takeToken(returned);
+  keep(epoch);
   endSession();
-  const response = await send("/pair", { method: "POST" }, key);
-  bearer = (await response.json()).token;
+  bearer = token;
   conversation = crypto.randomUUID();
+}
+/** Restores a session token already held by the native host. The pairing key stays unsaved. */
+export function adoptSession(token: string) {
+  const next = takeToken(token);
+  endSession();
+  bearer = next;
+  conversation = crypto.randomUUID();
+}
+export function sessionToken() {
+  return bearer;
+}
+/** Fail closed: never build an Authorization header without a live session token. */
+export function sessionAuthorization() {
+  if (!bearer) throw new ApiError(401, "Pair again with your engine key.");
+  return "Bearer " + bearer;
 }
 export async function stream(
   text: string,
@@ -115,48 +206,81 @@ export async function stream(
   signal: AbortSignal,
   phase: (s: string) => void,
   mode: AgentMode = "agent",
+  device = "desktop",
 ) {
   const start = performance.now();
-  const response = await send("/commands/stream", {
-    method: "POST",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-    headers: { "Idempotency-Key": key },
-    body: JSON.stringify({
-      text,
-      device: "desktop",
-      session_id: conversation,
-      mode,
-    }),
-  });
+  const epoch = generation;
+  const timed = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
+  const response = await send(
+    "/commands/stream",
+    {
+      method: "POST",
+      signal: timed,
+      headers: { "Idempotency-Key": key },
+      body: JSON.stringify({
+        text,
+        device,
+        session_id: conversation,
+        mode,
+      }),
+    },
+    bearer,
+    epoch,
+  );
+  const stopped = () => {
+    if (!timed.aborted) return;
+    if (timed.reason?.name === "TimeoutError" || (!signal.aborted && timed.aborted))
+      throw new DOMException("Request timed out.", "TimeoutError");
+    throw new DOMException("Request interrupted.", "AbortError");
+  };
+  stopped();
   const reader = response
     .body!.pipeThrough(new TextDecoderStream())
     .getReader();
   let buffer = "";
   while (true) {
+    stopped();
     const { value, done } = await reader.read();
+    keep(epoch);
+    stopped();
     if (done) throw new Error("Stream interrupted. Check history.");
     buffer += value;
+    if (buffer.length > 1_000_000)
+      throw new Error("The response was too large to keep reading.");
     const lines = buffer.split("\n");
     buffer = lines.pop()!;
     for (const line of lines) {
       const item = JSON.parse(line);
-      if (item.error) throw new Error(explain(item.error));
-      if (item.phase) phase(item.phase);
-      if (item.task)
+      if (item.error) {
+        keep(epoch);
+        throw new Error(explain(item.error));
+      }
+      if (item.phase) {
+        keep(epoch);
+        phase(item.phase);
+      }
+      if (item.task) {
+        keep(epoch);
+        stopped();
         return {
           task: item.task as TaskSession,
           engine: item.engine as number,
           total: performance.now() - start,
         };
+      }
     }
   }
 }
 export const vayuApi = {
   logout: async () => {
+    const epoch = generation;
     try {
       await request("/pairing", { method: "DELETE" });
+    } catch (err) {
+      if (live(epoch)) throw err;
     } finally {
-      endSession();
+      // A newer pair or restore must keep its session if this logout finished late.
+      if (live(epoch)) endSession();
     }
   },
   clear: () => request("/tasks", { method: "DELETE" }),
@@ -297,22 +421,52 @@ export const vayuApi = {
   deleteReminder: (id: string) =>
     request<{ deleted: boolean }>(`/reminders/${id}`, { method: "DELETE" }),
   transcribe: async (language: string, wav: Blob, signal: AbortSignal) => {
-    const response = await send(`/voice/transcribe?language=${language}`, {
-      method: "POST",
-      body: wav,
-      signal,
-      headers: { "Content-Type": "audio/wav" },
-    });
-    return ((await response.json()) as { text: string }).text;
+    const epoch = generation;
+    const response = await send(
+      `/voice/transcribe?language=${language}`,
+      {
+        method: "POST",
+        body: wav,
+        signal,
+        headers: { "Content-Type": "audio/wav" },
+      },
+      bearer,
+      epoch,
+    );
+    const body = (await response.json()) as { text: string; language?: string };
+    keep(epoch);
+    return {
+      text: body.text,
+      language: typeof body.language === "string" && body.language.trim() ? body.language.trim() : "",
+    };
   },
   getCapabilities: () => request<CapabilityTable>("/capabilities"),
   getDiagnostics: () => request<DiagnosticsSnapshot>("/diagnostics"),
-  getSessionMe: () => request<SessionMe>("/session/me"),
-  ownerReauth: (pairing_key: string) =>
-    request<{ reauth_fresh: boolean; reauth_expires_in: number }>("/owner/reauth", {
+  inspectAttachment: (payload: {
+    filename: string;
+    content_type: string;
+    size_bytes: number;
+  }) =>
+    request<AttachmentInspectResult>("/attachments/inspect", {
       method: "POST",
-      body: JSON.stringify({ pairing_key }),
+      body: JSON.stringify(payload),
     }),
+  getSessionMe: async () => {
+    const epoch = generation;
+    const me = await request<SessionMe>("/session/me");
+    keep(epoch);
+    accountId = typeof me.account_id === "string" ? me.account_id : "";
+    return me;
+  },
+  ownerReauth: (pairing_key: string) =>
+    request<{ reauth_fresh: boolean; reauth_expires_in: number }>(
+      "/owner/reauth",
+      {
+        method: "POST",
+        body: JSON.stringify({ pairing_key }),
+      },
+      pairing_key,
+    ),
   listModels: () => request<ModelSpec[]>("/models"),
   ownerListCredentials: (params?: { q?: string; provider?: string; status?: string; offset?: number; limit?: number }) => {
     const qs = new URLSearchParams();
@@ -330,18 +484,26 @@ export const vayuApi = {
     project_group?: string;
     quota_identity?: string;
   }) =>
-    request<CredentialMetadata>("/owner/credentials", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
+    request<CredentialMetadata>(
+      "/owner/credentials",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      payload.secret_value,
+    ),
   ownerRotateCredential: (
     credentialId: string,
     payload: { new_secret_value: string; expected_version: number; overlap_seconds?: number },
   ) =>
-    request<CredentialMetadata>(`/owner/credentials/${credentialId}`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    }),
+    request<CredentialMetadata>(
+      `/owner/credentials/${credentialId}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      },
+      payload.new_secret_value,
+    ),
   ownerSetCredentialStatus: (credentialId: string, status: "enabled" | "disabled" | "revoked", expected_version?: number) =>
     request<CredentialMetadata>(`/owner/credentials/${credentialId}/status`, {
       method: "PATCH",

@@ -58,6 +58,10 @@ jobs:
         working-directory: desktop
         run: npm run typecheck
 
+      - name: Frontend lint
+        working-directory: desktop
+        run: npm run lint
+
       - name: Production Vite build
         working-directory: desktop
         run: npm run build

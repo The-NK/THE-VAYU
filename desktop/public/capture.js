@@ -6,12 +6,25 @@ class Capture extends AudioWorkletProcessor {
     this.index = 0;
   }
   process(inputs) {
-    const input = inputs[0]?.[0];
-    if (!input) return true;
-    for (const sample of input) {
-      this.samples[this.index++] = sample;
+    const channels = inputs[0];
+    const first = channels?.[0];
+    if (!first) return true;
+    for (let i = 0; i < first.length; i++) {
+      let sum = 0;
+      let heard = 0;
+      for (const channel of channels) {
+        if (!channel) continue;
+        const sample = channel[i];
+        if (!Number.isFinite(sample)) {
+          this.port.postMessage({ bad: true });
+          return true;
+        }
+        sum += sample;
+        heard += 1;
+      }
+      this.samples[this.index++] = heard ? sum / heard : 0;
       if (this.index === this.samples.length) {
-        this.port.postMessage(this.samples);
+        this.port.postMessage({ samples: this.samples.slice(), at: currentTime });
         this.index = 0;
       }
     }

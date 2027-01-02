@@ -31,7 +31,13 @@ data class TaskStepUi(
     val summary: String,
     val status: String,
     val verdict: String,
-    val riskLevel: String
+    val riskLevel: String,
+    val targetApp: String = "",
+    val targetPath: String = "",
+    val recipient: String = "",
+    val payload: String = "",
+    val reason: String = "",
+    val resultSummary: String = ""
 )
 
 @Serializable

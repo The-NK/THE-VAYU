@@ -11,10 +11,11 @@ body,
   position: relative;
   height: 100%;
   min-height: 0;
+  min-width: 0;
   color: var(--ink);
   /* tokens.css paints a page background on [data-dark]; this window is see-through. */
   background: transparent;
-  font: 14px/1.4 "Segoe UI", system-ui, "Nirmala UI", sans-serif;
+  font: calc(14px * var(--text-scale)) / 1.4 "Segoe UI", system-ui, "Nirmala UI", sans-serif;
 }
 .orb-window button {
   font: inherit;
@@ -22,15 +23,20 @@ body,
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--card-elevated);
-  padding: 6px 10px;
-  min-height: 32px;
+  padding: 8px 10px;
+  min-height: 44px;
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.35;
 }
 .orb-window button:disabled {
-  opacity: 0.5;
+  color: var(--sub);
   cursor: default;
 }
 .orb-window button:focus-visible,
@@ -81,6 +87,38 @@ body,
   top: auto;
   bottom: 6px;
 }
+/* Collapsed listening keeps Stop inside the 72 px orb window. */
+.orb-window[data-listening="true"][data-open="false"] .orb {
+  width: 36px;
+  height: 36px;
+  left: 18px;
+  top: 2px;
+}
+.orb-window[data-listening="true"][data-open="false"][data-left="true"] .orb {
+  left: auto;
+  right: 18px;
+}
+.orb-window[data-listening="true"][data-open="false"][data-up="true"] .orb {
+  top: auto;
+  bottom: 34px;
+}
+.orb-window .orb-listen-stop {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 4px;
+  justify-content: center;
+  font-size: calc(11px * var(--text-scale));
+  gap: 4px;
+  z-index: 1;
+}
+.orb-window[data-up="true"] .orb-listen-stop {
+  bottom: auto;
+  top: 2px;
+}
 .orb-window section {
   position: absolute;
   inset: 76px 4px 4px;
@@ -100,6 +138,8 @@ body,
 .orb-window footer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  flex-shrink: 0;
   gap: 6px;
 }
 .orb-window header strong {
@@ -109,7 +149,7 @@ body,
   padding: 6px;
 }
 .orb-window .pc-on {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   color: var(--sub);
 }
 .orb-window p {
@@ -125,6 +165,12 @@ body,
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.orb-window .ask button {
+  display: block;
+  width: 100%;
+  flex-shrink: 0;
+  text-align: left;
 }
 .orb-window .ask p {
   flex: none;
@@ -154,6 +200,11 @@ body,
 }
 .orb-window[data-reduced-motion="true"] .spin {
   animation: none;
+}
+.orb-window[data-contrast="high"] {
+  --ink: #ffffff;
+  --sub: #dcebe7;
+  --border: #6a8a8d;
 }
 @keyframes orb-spin {
   to {

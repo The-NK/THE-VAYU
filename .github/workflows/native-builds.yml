@@ -33,6 +33,7 @@ jobs:
         working-directory: desktop
         run: |
           npm run typecheck
+          npm run lint
           npm run build
 
       - name: Run Tauri Rust unit tests

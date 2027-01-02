@@ -181,10 +181,10 @@ try {
   // 6. AT-015: Long synthetic string pseudo-locale en-XA
   await page.getByRole("button", { name: "General", exact: true }).click();
   await page.getByLabel("Display language").selectOption("en-XA");
-  await page.getByRole("button", { name: "Assistant", exact: true }).click();
+  await page.getByRole("button", { name: "[Àssîstànt wörkspàcè]", exact: true }).click();
   await scan(page, "assistant-en-XA");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByLabel("Display language").selectOption("en");
+  await page.getByRole("button", { name: "[Sèttîngs & prèfèrèncès]", exact: true }).click();
+  await page.getByLabel("[Dîsplày làngüàgè]").selectOption("en");
 
   // 7. AT-014: 320px narrow mobile viewport
   await page.setViewportSize({ width: 320, height: 640 });

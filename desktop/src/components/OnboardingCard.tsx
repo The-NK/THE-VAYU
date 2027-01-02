@@ -1,70 +1,83 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Mic, ShieldCheck, Wind, X } from "lucide-react";
+import { LOCALES, type DisplayLocale } from "../i18n";
+
+interface ProviderChoice {
+  id: string;
+  label: string;
+  model: string;
+  configured: boolean;
+}
 
 interface Props {
+  locale: DisplayLocale;
   onFinish: () => void;
   onSkip: () => void;
   onTestMic: () => void;
   micLevel: number;
   micActive: boolean;
   onTrySample: (text: string) => void;
+  providers: ProviderChoice[] | null;
 }
 
 export function OnboardingCard({
+  locale,
   onFinish,
   onSkip,
   onTestMic,
   micLevel,
   micActive,
   onTrySample,
+  providers,
 }: Props) {
+  const copy = LOCALES[locale] || LOCALES.en;
   const [step, setStep] = useState(0);
 
   return (
-    <section className="vayu-card onboarding-card" aria-label="Welcome to Vayu setup">
+    <section className="vayu-card onboarding-card" aria-label={copy.onboardingWelcome}>
       <div className="row">
         <span className="label">
-          <Wind aria-hidden="true" /> WELCOME · STEP {step + 1} OF 4
+          <Wind aria-hidden="true" /> {copy.onboardingStep.replace("{step}", String(step + 1))}
         </span>
         <span className="grow" />
-        <button type="button" onClick={onSkip} aria-label="Skip onboarding">
-          <X aria-hidden="true" /> Skip
+        <button type="button" onClick={onSkip} aria-label={copy.skipOnboarding}>
+          <X aria-hidden="true" /> {copy.onboardingSkip}
         </button>
       </div>
 
       {step === 0 && (
         <div className="onboarding-body">
-          <h2>Private, policy-gated action assistance</h2>
-          <p className="vayu-muted">
-            Vayu helps you ask questions, review step-by-step plans, and run approved actions
-            without touching banking, passwords, or 2FA apps. Basic text commands work immediately.
-          </p>
+          <h2>{copy.onboardingTitlePrivate}</h2>
+          <p className="vayu-muted">{copy.onboardingBodyPrivate}</p>
+          <p className="vayu-muted">{copy.onboardingWorkflow}</p>
         </div>
       )}
 
       {step === 1 && (
         <div className="onboarding-body">
-          <h2>Local vs. cloud speech processing</h2>
+          <h2>{copy.onboardingTitleSpeech}</h2>
           <p className="vayu-muted">
-            <ShieldCheck aria-hidden="true" /> When the local English model is installed, audio
-            stays inside this browser. If another language falls back to browser speech services,
-            Vayu asks your permission before every recording. Microphone access is requested only
-            when you choose voice.
+            <ShieldCheck aria-hidden="true" /> {copy.onboardingBodySpeech}
           </p>
         </div>
       )}
 
       {step === 2 && (
         <div className="onboarding-body">
-          <h2>Optional microphone check</h2>
-          <p className="vayu-muted">
-            Test your microphone signal live, or skip to continue with keyboard-only input.
-          </p>
+          <h2>{copy.onboardingTitleMic}</h2>
+          <p className="vayu-muted">{copy.onboardingBodyMic}</p>
           <div className="row">
             <button type="button" onClick={onTestMic}>
-              <Mic aria-hidden="true" /> {micActive ? "Listening…" : "Test microphone"}
+              <Mic aria-hidden="true" /> {micActive ? copy.onboardingListening : copy.testMicrophone}
             </button>
-            <div className="meter-bar grow" aria-label="Onboarding microphone level">
+            <div
+              className="meter-bar grow"
+              role="meter"
+              aria-label={copy.onboardingMicLevel}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(Math.min(1, micLevel) * 100)}
+            >
               <div
                 className="meter-fill"
                 style={{ width: `${Math.round(Math.min(1, micLevel) * 100)}%` }}
@@ -76,11 +89,29 @@ export function OnboardingCard({
 
       {step === 3 && (
         <div className="onboarding-body">
-          <h2>Try a safe synthetic command</h2>
-          <p className="vayu-muted">
-            Load a harmless preview command into the composer. You can revisit this guide anytime in
-            Settings → General.
-          </p>
+          <h2>{copy.onboardingTitleProviders}</h2>
+          <p className="vayu-muted">{copy.onboardingBodyProviders}</p>
+          {providers === null ? (
+            <p className="vayu-muted" role="status">{copy.onboardingProvidersUnavailable}</p>
+          ) : (
+            providers.map((provider) => (
+              <div className="setting-row" key={provider.id}>
+                <div>
+                  <strong>{provider.label}</strong>
+                  <div className="vayu-muted">
+                    {provider.model} · {provider.configured ? copy.configured : copy.notConfigured}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {step === 4 && (
+        <div className="onboarding-body">
+          <h2>{copy.onboardingTitleSample}</h2>
+          <p className="vayu-muted">{copy.onboardingBodySample}</p>
           <div className="row">
             <button
               type="button"
@@ -89,7 +120,7 @@ export function OnboardingCard({
                 onFinish();
               }}
             >
-              <CheckCircle2 aria-hidden="true" /> Try “List events”
+              <CheckCircle2 aria-hidden="true" /> {copy.onboardingTrySample}
             </button>
           </div>
         </div>
@@ -101,16 +132,16 @@ export function OnboardingCard({
           disabled={step === 0}
           onClick={() => setStep((s) => Math.max(0, s - 1))}
         >
-          <ArrowLeft aria-hidden="true" /> Back
+          <span className="dir-flip"><ArrowLeft aria-hidden="true" /></span> {copy.onboardingBack}
         </button>
         <span className="grow" />
-        {step < 3 ? (
+        {step < 4 ? (
           <button type="button" className="primary" onClick={() => setStep((s) => s + 1)}>
-            Next <ArrowRight aria-hidden="true" />
+            {copy.onboardingNext} <span className="dir-flip"><ArrowRight aria-hidden="true" /></span>
           </button>
         ) : (
           <button type="button" className="primary" onClick={onFinish}>
-            Finish
+            {copy.onboardingFinish}
           </button>
         )}
       </div>

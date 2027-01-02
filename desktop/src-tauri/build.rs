@@ -20,6 +20,12 @@ fn main() {
         "orb_reset",
         "orb_expand",
         "orb_drag",
+        "orb_drag_cancel",
+        "orb_nudge",
+        "tray_locale",
+        "session_save",
+        "session_load",
+        "session_clear",
     ];
     // Without this, a cached build keeps the previous icon in the exe.
     println!("cargo:rerun-if-changed=icons");

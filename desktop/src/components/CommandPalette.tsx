@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Command, X } from "lucide-react";
+import { LOCALES, type DisplayLocale } from "../i18n";
 
 export interface PaletteAction {
   id: string;
@@ -13,26 +14,37 @@ export interface PaletteAction {
 
 interface Props {
   open: boolean;
+  locale: DisplayLocale;
   actions: PaletteAction[];
   onClose: () => void;
 }
 
-export function CommandPalette({ open, actions, onClose }: Props) {
+export function CommandPalette({ open, locale, actions, onClose }: Props) {
+  const copy = LOCALES[locale] || LOCALES.en;
   const [filter, setFilter] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
+  const filteredRef = useRef<PaletteAction[]>([]);
+  const activeRef = useRef(0);
+  const [seenOpen, setSeenOpen] = useState(open);
+  if (open !== seenOpen) {
+    setSeenOpen(open);
+    if (open) {
+      setFilter("");
+      setActiveIdx(0);
+    }
+  }
 
   useEffect(() => {
     if (open) {
       prevFocusRef.current = document.activeElement as HTMLElement | null;
-      setFilter("");
-      setActiveIdx(0);
       window.setTimeout(() => inputRef.current?.focus(), 30);
     } else if (prevFocusRef.current) {
       const target = prevFocusRef.current;
       prevFocusRef.current = null;
-      window.setTimeout(() => target.focus?.(), 20);
+      if (target.isConnected) target.focus();
     }
   }, [open]);
 
@@ -43,6 +55,8 @@ export function CommandPalette({ open, actions, onClose }: Props) {
           a.label.toLowerCase().includes(q) || a.category.toLowerCase().includes(q),
       )
     : actions;
+  filteredRef.current = filtered;
+  activeRef.current = activeIdx;
 
   useEffect(() => {
     setActiveIdx(0);
@@ -55,14 +69,29 @@ export function CommandPalette({ open, actions, onClose }: Props) {
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
+      } else if (e.key === "Tab") {
+        const root = cardRef.current;
+        if (!root) return;
+        const items = [...root.querySelectorAll<HTMLElement>("input, button:not(:disabled)")];
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey && (active === first || !root.contains(active))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+          e.preventDefault();
+          first.focus();
+        }
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
-        setActiveIdx((i) => Math.min(Math.max(0, filtered.length - 1), i + 1));
+        setActiveIdx((i) => Math.min(Math.max(0, filteredRef.current.length - 1), i + 1));
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setActiveIdx((i) => Math.max(0, i - 1));
-      } else if (e.key === "Enter" && filtered[activeIdx]) {
-        const chosen = filtered[activeIdx];
+      } else if (e.key === "Enter" && filteredRef.current[activeRef.current]) {
+        const chosen = filteredRef.current[activeRef.current];
         if (!chosen.disabled) {
           e.preventDefault();
           onClose();
@@ -72,7 +101,7 @@ export function CommandPalette({ open, actions, onClose }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose, filtered, activeIdx]);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -81,28 +110,28 @@ export function CommandPalette({ open, actions, onClose }: Props) {
       className="palette-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Command palette"
+      aria-label={copy.paletteTitle}
       onClick={onClose}
     >
-      <div className="palette-card" onClick={(e) => e.stopPropagation()}>
+      <div ref={cardRef} className="palette-card" onClick={(e) => e.stopPropagation()}>
         <div className="row" style={{ marginBottom: 8 }}>
           <Command aria-hidden="true" />
           <input
             ref={inputRef}
             type="search"
-            aria-label="Filter commands"
-            placeholder="Jump to mode, tab, or setting… (↑↓ Enter Esc)"
+            aria-label={copy.filterCommands}
+            placeholder={copy.palettePlaceholder}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             style={{ flex: 1 }}
           />
-          <button type="button" aria-label="Close command palette" onClick={onClose}>
+          <button type="button" aria-label={copy.paletteClose} onClick={onClose}>
             <X aria-hidden="true" />
           </button>
         </div>
-        <div className="palette-list" role="listbox" aria-label="Palette commands">
+        <div className="palette-list" role="listbox" aria-label={copy.paletteCommands}>
           {filtered.length === 0 ? (
-            <p className="vayu-muted">No matching commands.</p>
+            <p className="vayu-muted">{copy.paletteNoMatch}</p>
           ) : (
             filtered.map((a, idx) => (
               <button
@@ -129,7 +158,7 @@ export function CommandPalette({ open, actions, onClose }: Props) {
                 </span>
                 <span className="row" style={{ gap: 6 }}>
                   {a.shortcut && <kbd>{a.shortcut}</kbd>}
-                  <span className="badge">{a.disabled ? "unavailable" : a.category}</span>
+                  <span className="badge">{a.disabled ? copy.paletteUnavailable : a.category}</span>
                 </span>
               </button>
             ))

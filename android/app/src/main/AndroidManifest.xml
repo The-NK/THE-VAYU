@@ -35,7 +35,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Optional floating assistant orb service: checks canDrawOverlays on start and stops on revoke -->
+        <!-- Optional floating assistant orb service: checks canDrawOverlays on start, watches AppOps, and stops on revoke -->
         <service
             android:name=".service.VayuFloatingOrbService"
             android:exported="false"

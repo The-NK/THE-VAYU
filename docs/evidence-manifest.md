@@ -1,3 +1,36 @@
+# Agent A product evidence · 2 January 2027
+
+Product head `914b4ed684754414d077bc048a60488f242d03ae`. Release stays NOT READY. No row is marked verified.
+
+| Check | Current observation |
+|---|---|
+| Session-state | 220 passed on `914b4ed` |
+| Security-client | 45 passed |
+| Lint | 0 errors, 11 exhaustive-deps warnings |
+| Production build | CSS `index-jM1U9inX.css` 18.18 kB, JS `index-B-NHfapJ.js` 270.61 kB |
+| A2 stand-in scripts | EXEC-205, EXEC-189, and AX-25.2 passed on `914b4ed` using A2 head `19d1d5a` |
+| AX-11.1 | Lowest labeled-text ratio was 6.11 across two light and dark passes. Spin contrast stayed 10.61 |
+| AX-11.2 | Tab reached Stop, Enter returned focus to Command, and the listed essential controls were reached |
+| R124.03 | Expanded orb stayed visible, Tab left the panel, and Settings, Send, Dictate, and Command stayed hittable |
+| Native window | Not observed. R99.09, R141.02, and R141.06 stay NOT_RUN |
+
+The previous record remains below.
+
+# Agent A product evidence · 2 January 2027
+
+Product head `ed5a513eb56f831f2439c4d152b35bf55486ddea`. Release stays NOT READY. No row is marked verified.
+
+| Check | Current observation |
+|---|---|
+| Session-state | 218 passed on `ed5a513` |
+| A2 stand-in scripts | EXEC-205, EXEC-189, and AX-25.2 passed on `ed5a513` using A2 head `eb0a455` |
+| AX-11.3 | At 200 percent text and 390 by 844, approval labels stayed unclipped, Research stayed whole, Memory and Send scrolled into view |
+| Speech format | An incompatible model header showed Unsupported speech model format and the command field stayed usable |
+| EXEC-100 / EXEC-102 | Stay NOT_RUN. The decoder was not initialized with the bad header, and a failed smoke decode of a hash-valid new pack was not observed |
+| R51.05 | Stays NOT_RUN. Packaged builds were not captured |
+
+The previous record remains below.
+
 # Pause checkpoint · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No product code changed in this record. Work is paused. Nothing was merged and nothing was deployed.

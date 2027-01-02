@@ -74,7 +74,11 @@ import com.vayu.agent.ui.theme.VayuSurface
 import com.vayu.agent.ui.theme.VayuSurfaceElevated
 import com.vayu.agent.ui.theme.VayuTealSafe
 import com.vayu.agent.ui.theme.VayuTextMuted
+import com.vayu.agent.ui.displayKnown
+import com.vayu.agent.ui.displayStatus
+import com.vayu.agent.ui.fillUi
 import com.vayu.agent.ui.theme.VayuTextSecondary
+import com.vayu.agent.ui.uiCopy
 
 @Composable
 fun CommandScreen(
@@ -83,6 +87,7 @@ fun CommandScreen(
     onOpenTaskDetail: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val copy = uiCopy(uiState.displayLocale)
     val voiceState = viewModel.voiceState?.collectAsState()?.value
 
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -96,7 +101,7 @@ fun CommandScreen(
     }
     if (showCalendar.value) androidx.compose.material3.AlertDialog(
         onDismissRequest = { showCalendar.value = false },
-        title = { Text(if (calendarGranted) "Open the device calendar?" else "Enable Calendar Management in Safety first.") },
+        title = { Text(if (calendarGranted) copy.openCalendarGranted else copy.openCalendarDenied) },
         confirmButton = {
             Button(onClick = {
                 showCalendar.value = false
@@ -106,18 +111,18 @@ fun CommandScreen(
                     )
                     runCatching { context.startActivity(intent) }
                         .onSuccess { viewModel.updateCommandInput("") }
-                        .onFailure { android.widget.Toast.makeText(context, "Calendar unavailable", android.widget.Toast.LENGTH_SHORT).show() }
+                        .onFailure { android.widget.Toast.makeText(context, copy.calendarUnavailable, android.widget.Toast.LENGTH_SHORT).show() }
                 }
-            }) { Text(if (calendarGranted) "Open" else "OK") }
+            }) { Text(if (calendarGranted) copy.open else copy.ok) }
         },
-        dismissButton = { TextButton(onClick = { showCalendar.value = false }) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { showCalendar.value = false }) { Text(copy.cancel) } }
     )
 
     val isListening = voiceState?.isListening == true
     val amplitude = voiceState?.normalizedAmplitude ?: 0f
     val permission = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { allowed -> if (allowed) viewModel.toggleVoiceListening() }
+    ) { allowed -> viewModel.onOsMicrophonePermission(allowed) }
     val voiceEnabled = uiState.permissions.any { it.permissionId == "voice.microphone" && it.granted }
 
     Column(
@@ -134,13 +139,13 @@ fun CommandScreen(
         ) {
             Column {
                 Text(
-                    text = "VAYU",
+                    text = copy.appName,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "The unseen force that moves the world",
+                    text = copy.tagline,
                     style = MaterialTheme.typography.bodyMedium,
                     color = VayuTextMuted
                 )
@@ -148,6 +153,7 @@ fun CommandScreen(
 
             SecurityStatusPill(
                 sandboxActive = uiState.securityStatus.sandboxActive,
+                copy = copy,
                 onClick = onOpenSecurityDashboard
             )
         }
@@ -167,12 +173,12 @@ fun CommandScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Private assistant: text works right away; voice & overlay are optional.",
+                        text = copy.onboardingHelp,
                         style = MaterialTheme.typography.bodyMedium,
                         color = VayuTextSecondary,
                         modifier = Modifier.weight(1f)
                     )
-                    TextButton(onClick = viewModel::dismissOnboarding) { Text("Skip") }
+                    TextButton(onClick = viewModel::dismissOnboarding) { Text(copy.skip) }
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -198,7 +204,12 @@ fun CommandScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = mode.label,
+                            text = when (mode) {
+                                com.vayu.agent.domain.model.AgentMode.ASK -> copy.modeAsk
+                                com.vayu.agent.domain.model.AgentMode.PLAN -> copy.modePlan
+                                com.vayu.agent.domain.model.AgentMode.RESEARCH -> copy.modeResearch
+                                else -> copy.modeAgent
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = if (selected) VayuObsidian else VayuTextSecondary,
                             fontWeight = FontWeight.SemiBold
@@ -217,15 +228,19 @@ fun CommandScreen(
             reducedMotion = uiState.reducedMotion,
             amplitude = amplitude,
             partialTranscript = voiceState?.partialTranscript.orEmpty(),
+            copy = copy,
             onOrbClick = {
                 if (isListening) viewModel.stopVoice()
-                else if (voiceEnabled) permission.launch(android.Manifest.permission.RECORD_AUDIO)
+                else if (viewModel.requestVoiceCapture()) {
+                    permission.launch(android.Manifest.permission.RECORD_AUDIO)
+                }
             }
         )
-        if (!voiceEnabled) Text("Enable microphone access in Safety to dictate.")
-        voiceState?.lastError?.let { Text(it) }
+        if (!voiceEnabled) Text(copy.enableMicToDictate)
+        uiState.statusBanner?.let { Text(displayKnown(uiState.displayLocale, it) ?: it) }
+        voiceState?.lastError?.let { Text(displayKnown(uiState.displayLocale, it) ?: it) }
         Text(
-            text = assistantStatus(uiState, isListening),
+            text = displayStatus(copy, assistantStatus(uiState, isListening)),
             style = MaterialTheme.typography.labelLarge,
             color = VayuTextSecondary
         )
@@ -239,7 +254,7 @@ fun CommandScreen(
             modifier = Modifier.fillMaxWidth(),
             placeholder = {
                 Text(
-                    text = "Tell Vayu what to handle...",
+                    text = copy.commandPlaceholder,
                     color = VayuTextMuted
                 )
             },
@@ -262,7 +277,7 @@ fun CommandScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ArrowUpward,
-                        contentDescription = "Send command",
+                        contentDescription = copy.sendCommand,
                         tint = if (uiState.commandInput.isNotBlank()) VayuMistAccent else VayuTextMuted
                     )
                 }
@@ -289,7 +304,7 @@ fun CommandScreen(
                     modifier = Modifier.clickable { viewModel.updateCommandInput(prompt) }
                 ) {
                     Text(
-                        text = prompt,
+                        text = displayKnown(uiState.displayLocale, prompt) ?: prompt,
                         style = MaterialTheme.typography.bodyMedium,
                         color = VayuTextSecondary,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -302,7 +317,7 @@ fun CommandScreen(
 
         // 5. Recent Activity & Action Confirmation Feed
         Text(
-            text = "RECENT ACTIVITY",
+            text = copy.recentActivity,
             style = MaterialTheme.typography.labelMedium,
             color = VayuTextMuted
         )
@@ -317,7 +332,7 @@ fun CommandScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Ready. Tap the orb or type an outcome — Vayu will verify safety policies before acting.",
+                    text = copy.emptyFeed,
                     style = MaterialTheme.typography.bodyLarge,
                     color = VayuTextSecondary,
                     modifier = Modifier.padding(20.dp)
@@ -331,6 +346,7 @@ fun CommandScreen(
                 items(uiState.recentTasks, key = { it.taskId }) { task ->
                     TaskActivityCard(
                         task = task,
+                        copy = copy,
                         onApprove = { viewModel.resolveConfirmation(task.taskId, true) },
                         onDecline = { viewModel.resolveConfirmation(task.taskId, false) },
                         onExecutePlan = { viewModel.executePlan(task.taskId) },
@@ -339,7 +355,11 @@ fun CommandScreen(
                         onCheck = { viewModel.checkTask(task.taskId) },
                         onUndoTask = { viewModel.undoTask(task.taskId) },
                         onUndo = { revId -> viewModel.reverseAuditAction(revId) },
-                        onInspect = { onOpenTaskDetail(task.taskId) }
+                        onInspect = { onOpenTaskDetail(task.taskId) },
+                        isLatest = task.taskId == uiState.recentTasks.firstOrNull()?.taskId,
+                        onEdit = { viewModel.editTaskDraft(task.userInput) },
+                        onRetry = { viewModel.retryReadOnlyTask(task.taskId) },
+                        onBranch = { viewModel.editTaskDraft(task.userInput) }
                     )
                 }
             }
@@ -350,6 +370,7 @@ fun CommandScreen(
 @Composable
 private fun SecurityStatusPill(
     sandboxActive: Boolean,
+    copy: com.vayu.agent.ui.UiCopy,
     onClick: () -> Unit
 ) {
     Surface(
@@ -364,13 +385,13 @@ private fun SecurityStatusPill(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Shield,
-                contentDescription = "Security dashboard",
+                contentDescription = copy.securityDashboard,
                 tint = if (sandboxActive) VayuTealSafe else VayuConfirmAmber,
                 modifier = Modifier.size(15.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = if (sandboxActive) "Sandbox Armed" else "Check Safety",
+                text = if (sandboxActive) copy.sandboxArmed else copy.checkSafety,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -385,6 +406,7 @@ private fun VoiceCommandHero(
     isThinking: Boolean,
     amplitude: Float,
     partialTranscript: String,
+    copy: com.vayu.agent.ui.UiCopy,
     onOrbClick: () -> Unit
 ) {
     val activeScale = if (reducedMotion) {
@@ -435,14 +457,14 @@ private fun VoiceCommandHero(
                 ),
                 modifier = Modifier
                     .size(92.dp)
-                    .semantics { contentDescription = "Voice command button" }
+                    .semantics { contentDescription = copy.voiceCommandButton }
                     .clickable(onClick = onOrbClick)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     when {
                         isThinking && reducedMotion -> Icon(
                             imageVector = Icons.Rounded.Shield,
-                            contentDescription = "Checking safety",
+                            contentDescription = copy.checkingSafety,
                             tint = VayuMistAccent
                         )
                         isThinking -> CircularProgressIndicator(
@@ -452,13 +474,13 @@ private fun VoiceCommandHero(
                         )
                         isListening -> Icon(
                             imageVector = Icons.Rounded.GraphicEq,
-                            contentDescription = "Listening",
+                            contentDescription = copy.listening,
                             tint = VayuObsidian,
                             modifier = Modifier.size(36.dp)
                         )
                         else -> Icon(
                             imageVector = Icons.Rounded.Mic,
-                            contentDescription = "Speak to Vayu",
+                            contentDescription = copy.speakToVayu,
                             tint = VayuMistAccent,
                             modifier = Modifier.size(34.dp)
                         )
@@ -473,8 +495,8 @@ private fun VoiceCommandHero(
             Text(
                 text = when {
                     isListening && partialTranscript.isNotBlank() -> "\"$partialTranscript\""
-                    isListening -> "Listening quietly..."
-                    isThinking -> "Planning & verifying safety policy..."
+                    isListening -> copy.listeningQuiet
+                    isThinking -> copy.planningSafety
                     else -> partialTranscript
                 },
                 style = MaterialTheme.typography.bodyMedium,
@@ -487,6 +509,7 @@ private fun VoiceCommandHero(
 @Composable
 private fun TaskActivityCard(
     task: TaskFeedItem,
+    copy: com.vayu.agent.ui.UiCopy,
     onApprove: () -> Unit,
     onDecline: () -> Unit,
     onExecutePlan: () -> Unit,
@@ -495,7 +518,11 @@ private fun TaskActivityCard(
     onCheck: () -> Unit,
     onUndoTask: () -> Unit,
     onUndo: (String) -> Unit,
-    onInspect: () -> Unit
+    onInspect: () -> Unit,
+    isLatest: Boolean,
+    onEdit: () -> Unit,
+    onRetry: () -> Unit,
+    onBranch: () -> Unit
 ) {
     val borderColor = when (task.status) {
         TaskStage.BLOCKED -> VayuBlockCrimson.copy(alpha = 0.55f)
@@ -516,7 +543,16 @@ private fun TaskActivityCard(
         Column(modifier = Modifier.padding(16.dp)) {
             if (task.userInput.isNotBlank()) {
                 Text(
-                    text = "YOU · ${task.originDevice.uppercase()} · ${task.mode.label.uppercase()}",
+                    text = fillUi(
+                        copy.youDeviceMode,
+                        "device" to task.originDevice.uppercase(),
+                        "mode" to when (task.mode) {
+                            com.vayu.agent.domain.model.AgentMode.ASK -> copy.modeAsk
+                            com.vayu.agent.domain.model.AgentMode.PLAN -> copy.modePlan
+                            com.vayu.agent.domain.model.AgentMode.RESEARCH -> copy.modeResearch
+                            else -> copy.modeAgent
+                        }.uppercase()
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = VayuTextMuted
                 )
@@ -531,10 +567,10 @@ private fun TaskActivityCard(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val (icon, tint, label) = when (task.status) {
-                    TaskStage.BLOCKED -> Triple(Icons.Rounded.WarningAmber, VayuBlockCrimson, "SAFETY BLOCKED")
-                    TaskStage.AWAITING_CONFIRMATION -> Triple(Icons.Rounded.WarningAmber, VayuConfirmAmber, "CONFIRMATION REQUIRED")
-                    TaskStage.PLANNED -> Triple(Icons.Rounded.Shield, VayuMistAccent, "PLANNED (NOT EXECUTED)")
-                    TaskStage.COMPLETED -> Triple(Icons.Rounded.CheckCircle, VayuTealSafe, "COMPLETED")
+                    TaskStage.BLOCKED -> Triple(Icons.Rounded.WarningAmber, VayuBlockCrimson, copy.safetyBlocked)
+                    TaskStage.AWAITING_CONFIRMATION -> Triple(Icons.Rounded.WarningAmber, VayuConfirmAmber, copy.confirmationRequired)
+                    TaskStage.PLANNED -> Triple(Icons.Rounded.Shield, VayuMistAccent, copy.plannedNotExecuted)
+                    TaskStage.COMPLETED -> Triple(Icons.Rounded.CheckCircle, VayuTealSafe, copy.completed)
                     else -> Triple(Icons.Rounded.Shield, VayuMistAccent, task.status.name)
                 }
                 Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(16.dp))
@@ -544,11 +580,7 @@ private fun TaskActivityCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Text(
-                text = task.summary,
-                style = MaterialTheme.typography.bodyLarge,
-                color = VayuTextSecondary
-            )
+            com.vayu.agent.ui.AnswerBody(task.summary, copy)
 
             task.note?.let {
                 Spacer(modifier = Modifier.height(6.dp))
@@ -567,21 +599,21 @@ private fun TaskActivityCard(
                 }
             }
 
-            if (task.status == TaskStage.UNCERTAIN) {
+            if (task.status == TaskStage.UNCERTAIN && !task.taskId.startsWith("offline_")) {
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = onCheck,
                     border = BorderStroke(1.dp, VayuBorder),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Check what happened")
+                    Text(copy.checkWhatHappened)
                 }
             }
 
             if (task.undoable) {
                 Spacer(modifier = Modifier.height(8.dp))
                 TextButton(onClick = onUndoTask) {
-                    Text("Put windows back", color = VayuMistAccent)
+                    Text(copy.putWindowsBack, color = VayuMistAccent)
                 }
             }
 
@@ -592,7 +624,7 @@ private fun TaskActivityCard(
                     border = BorderStroke(1.dp, VayuBorder),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Stop", color = VayuTextSecondary)
+                    Text(copy.stop, color = VayuTextSecondary)
                 }
             }
 
@@ -607,19 +639,41 @@ private fun TaskActivityCard(
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Run in Agent mode")
+                        Text(copy.runInAgentMode)
                     }
                     OutlinedButton(
                         onClick = onCancel,
                         border = BorderStroke(1.dp, VayuBorder),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Cancel", color = VayuTextSecondary)
+                        Text(copy.cancel, color = VayuTextSecondary)
                     }
                 }
             }
 
             if (task.status == TaskStage.AWAITING_CONFIRMATION) {
+                task.steps.forEach { step ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = step.summary.ifBlank { step.actionType }, style = MaterialTheme.typography.bodyMedium)
+                    if (step.targetApp.isNotBlank()) {
+                        Text(text = fillUi(copy.confirmationTarget, "target" to step.targetApp), color = VayuTextMuted)
+                    }
+                    if (step.targetPath.isNotBlank()) {
+                        Text(text = fillUi(copy.confirmationTarget, "target" to step.targetPath), color = VayuTextMuted)
+                    }
+                    if (step.recipient.isNotBlank()) {
+                        Text(text = fillUi(copy.confirmationTarget, "target" to step.recipient), color = VayuTextMuted)
+                    }
+                    if (step.payload.isNotBlank()) {
+                        Text(text = fillUi(copy.confirmationPayload, "payload" to step.payload), color = VayuTextMuted)
+                    }
+                    if (step.reason.isNotBlank()) {
+                        Text(text = fillUi(copy.confirmationConsequence, "reason" to step.reason), color = VayuTextMuted)
+                    }
+                    if (step.actionType == "send_message") {
+                        Text(text = copy.confirmationExternal, color = VayuConfirmAmber)
+                    }
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (task.choices.isEmpty()) {
@@ -631,7 +685,7 @@ private fun TaskActivityCard(
                             ),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Approve & Execute")
+                            Text(copy.approveAndExecute)
                         }
                     }
                     OutlinedButton(
@@ -639,8 +693,22 @@ private fun TaskActivityCard(
                         border = BorderStroke(1.dp, VayuBorder),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Cancel", color = VayuTextSecondary)
+                        Text(copy.cancel, color = VayuTextSecondary)
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onEdit) { Text(copy.editRequest) }
+                TextButton(onClick = onBranch) { Text(copy.branchRequest) }
+                val readOnly = task.mode == com.vayu.agent.domain.model.AgentMode.ASK ||
+                    task.mode == com.vayu.agent.domain.model.AgentMode.RESEARCH
+                val failed = task.status == TaskStage.FAILED || task.status == TaskStage.CANCELLED
+                if (isLatest && failed && readOnly) {
+                    TextButton(onClick = onRetry) { Text(copy.retryRequest) }
+                } else if (isLatest && failed) {
+                    Text(copy.retryNeedsReview, color = VayuTextMuted, style = MaterialTheme.typography.bodySmall)
                 }
             }
 
@@ -649,12 +717,12 @@ private fun TaskActivityCard(
                 TextButton(onClick = { onUndo(revId) }) {
                     Icon(
                         imageVector = Icons.Rounded.Undo,
-                        contentDescription = "Undo action",
+                        contentDescription = copy.undoAction,
                         tint = VayuMistAccent,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Reverse Action", color = VayuMistAccent)
+                    Text(copy.reverseAction, color = VayuMistAccent)
                 }
             }
         }

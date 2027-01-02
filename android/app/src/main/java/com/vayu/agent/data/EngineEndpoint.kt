@@ -31,6 +31,7 @@ class EngineEndpoint internal constructor(
             val fields = uri.rawQuery.split("&").map { it.split("=", limit = 2) }
             require(fields.map { it[0] }.toSet().size == fields.size)
             val query = fields.associate { (name, value) -> name to URLDecoder.decode(value, "UTF-8") }
+            require(query.keys == setOf("engine", "ca", "account"))
             val (host, port) = query.getValue("engine").split(":").also { require(it.size == 2) }
             require(isPrivate(host) && port.toInt() in 1..65535)
             val pin = Base64.getUrlDecoder().decode(query.getValue("ca"))

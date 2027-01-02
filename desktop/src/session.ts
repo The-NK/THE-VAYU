@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from "react";
+import { sessionAccount } from "./api/client";
 import type { TaskSession } from "./types";
 
 /** The account's tasks, and which of them this sign-in has already accounted for. */
@@ -6,9 +7,23 @@ export interface Work {
   tasks: TaskSession[];
   /** Task ID to the status it had when it became history. Null until the first list arrives. */
   seen: ReadonlyMap<string, string> | null;
+  /** Account that owns this list. Null until a task or caller names one. */
+  account: string | null;
 }
 
-export const NO_WORK: Work = { tasks: [], seen: null };
+export const NO_WORK: Work = { tasks: [], seen: null, account: null };
+
+const accountsOf = (tasks: TaskSession[]) => [
+  ...new Set(tasks.map((task) => task.account_id).filter(Boolean)),
+];
+
+const accountOf = (tasks: TaskSession[]) => {
+  const ids = accountsOf(tasks);
+  return ids.length === 1 ? ids[0]! : null;
+};
+
+const scoped = (tasks: TaskSession[], account: string | null) =>
+  account ? tasks.filter((task) => !task.account_id || task.account_id === account) : tasks;
 
 export type Focus =
   | { kind: "running" | "review" | "result"; task: TaskSession }
@@ -20,19 +35,45 @@ const isRunning = (task: TaskSession) =>
 const statuses = (tasks: TaskSession[]) =>
   new Map(tasks.filter((task) => !isRunning(task)).map((task) => [task.task_id, task.status]));
 
+const heldAccount = (work: Work) =>
+  sessionAccount() ?? work.account ?? accountOf(work.tasks);
+
 /** The first list after sign-in is history, except for commands already sent from here. */
 export function listed(work: Work, tasks: TaskSession[]): Work {
+  const held = heldAccount(work);
+  // A list that names more than one account is untrusted. Keep the current account only.
+  const incomingTasks =
+    accountsOf(tasks).length > 1
+      ? held
+        ? tasks.filter((task) => task.account_id === held)
+        : []
+      : tasks;
+  const incoming = accountOf(incomingTasks);
+  // A later list that names a different account is untrusted. Keep the current account.
+  if (held && incoming && held !== incoming) {
+    return {
+      tasks: scoped(work.tasks, held),
+      seen: work.seen,
+      account: held,
+    };
+  }
+  const account = held ?? incoming;
+  const visible = scoped(incomingTasks, account);
   const own = new Set(work.tasks.map((task) => task.task_id));
   return {
-    tasks,
-    seen: work.seen ?? statuses(tasks.filter((task) => !own.has(task.task_id))),
+    tasks: visible,
+    seen: work.seen ?? statuses(visible.filter((task) => !own.has(task.task_id))),
+    account,
   };
 }
 
 export function answered(work: Work, task: TaskSession): Work {
+  const held = heldAccount(work);
+  if (held && task.account_id && held !== task.account_id) return work;
   return {
     ...work,
-    tasks: [task, ...work.tasks.filter((old) => old.task_id !== task.task_id)],
+    tasks: [task, ...scoped(work.tasks, held).filter((old) => old.task_id !== task.task_id)],
+    account: task.account_id ?? held,
   };
 }
 

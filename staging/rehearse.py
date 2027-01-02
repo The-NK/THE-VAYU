@@ -30,7 +30,7 @@ os.umask(0o077)
 os.environ.update(
     STAGE_HOST="localhost",
     STAGE_IP="10.0.0.8",
-    VAYU_CORS_ORIGINS="http://tauri.localhost",
+    VAYU_CORS_ORIGINS="http://tauri.localhost,https://tauri.localhost",
     VAYU_ALLOWED_HOSTS="",
 )
 key = ec.generate_private_key(ec.SECP256R1())
@@ -76,7 +76,7 @@ def request(path, expected=200, token="", body=None, method="GET", extra=None):
     client.close()
     assert res.status == expected, (path, res.status)
     if method == "OPTIONS":
-        assert res.getheader("access-control-allow-origin") == "http://tauri.localhost"
+        assert res.getheader("access-control-allow-origin") == headers.get("Origin")
         return
     return json.loads(raw)
 
@@ -148,6 +148,15 @@ for phase in ("baseline", "restart", "restore"):
             method="OPTIONS",
             extra={
                 "Origin": "http://tauri.localhost",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            },
+        )
+        request(
+            "/pair",
+            method="OPTIONS",
+            extra={
+                "Origin": "https://tauri.localhost",
                 "Access-Control-Request-Method": "POST",
                 "Access-Control-Request-Headers": "authorization,content-type",
             },

@@ -20,14 +20,16 @@ private val VayuDarkScheme = darkColorScheme(
 )
 
 private val VayuLightScheme = lightColorScheme(
-    primary = VayuMistAccent,
+    primary = VayuLightAccent,
     secondary = VayuTealSafe,
     tertiary = VayuConfirmAmber,
     error = VayuBlockCrimson,
     background = VayuLightBg,
     surface = VayuLightSurface,
+    outline = VayuLightBorder,
     onBackground = VayuLightText,
-    onSurface = VayuLightText
+    onSurface = VayuLightText,
+    onSurfaceVariant = VayuLightSecondary
 )
 
 @Composable

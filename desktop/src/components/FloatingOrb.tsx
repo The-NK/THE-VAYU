@@ -16,7 +16,14 @@ import {
   X,
 } from "lucide-react";
 import type { AgentMode } from "../types";
-import { clampOrbPosition } from "../settings";
+import {
+  clampFloatingOrbPosition,
+  defaultFloatingOrbPosition,
+  snapFloatingOrbAfterDrag,
+  snapFloatingOrbPosition,
+  type OrbSnapEdge,
+} from "../settings";
+import { LOCALES, fillCopy, orbStateLabel, type DisplayLocale } from "../i18n";
 import { sendsOnEnter } from "../session";
 
 export type OrbState =
@@ -49,11 +56,13 @@ interface Props {
   muted: boolean;
   onHide: () => void;
   position: { x: number; y: number } | null;
-  onPositionChange: (p: { x: number; y: number }) => void;
+  snapEdge: OrbSnapEdge;
+  onPlacementChange: (position: { x: number; y: number }, snapEdge: OrbSnapEdge) => void;
   reducedMotion: boolean;
   busy: boolean;
   micActive: boolean;
   noticeText: string;
+  locale: DisplayLocale;
 }
 
 export const STATE_META: Record<OrbState, { label: string; tone: string }> = {
@@ -115,12 +124,15 @@ export function FloatingOrb({
   muted,
   onHide,
   position,
-  onPositionChange,
+  snapEdge,
+  onPlacementChange,
   reducedMotion,
   busy,
   micActive,
   noticeText,
+  locale,
 }: Props) {
+  const copy = LOCALES[locale] || LOCALES.en;
   const [expanded, expand] = useState(false);
   const setExpanded = (next: boolean) => {
     expand(next);
@@ -134,36 +146,64 @@ export function FloatingOrb({
   }>({ dx: 0, dy: 0, moved: false, active: false });
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const orbBtnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   const [viewport, setViewport] = useState(() => ({
     w: window.innerWidth,
     h: window.innerHeight,
   }));
 
-  const pos = position ?? {
-    x: Math.max(16, viewport.w - 84),
-    y: Math.max(16, viewport.h - 92),
-  };
-  const safePos = clampOrbPosition(pos);
+  const pos = position ?? defaultFloatingOrbPosition(snapEdge);
+  const safePos = clampFloatingOrbPosition(pos);
+  const latestPosRef = useRef(safePos);
+  latestPosRef.current = safePos;
 
   useEffect(() => {
     const onResize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
       setViewport({ w, h });
-      if (position) {
-        onPositionChange(clampOrbPosition(position));
-      }
+      if (!position) return;
+      const clamped = clampFloatingOrbPosition(position);
+      const snapped = snapFloatingOrbPosition(clamped, snapEdge);
+      const docked = Math.abs(clamped.x - snapped.x) <= 2;
+      onPlacementChange(docked ? snapped : clamped, snapEdge);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [position]);
+  }, [position, snapEdge]);
+
+  const collapse = () => {
+    setExpanded(false);
+    requestAnimationFrame(() => orbBtnRef.current?.focus());
+  };
 
   useEffect(() => {
     if (expanded) requestAnimationFrame(() => inputRef.current?.focus());
   }, [expanded]);
 
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        collapse();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expanded]);
+
   const meta = STATE_META[state];
+  const stateLabel = orbStateLabel(copy, state);
+  const canStop =
+    micActive ||
+    state === "listening" ||
+    state === "transcribing" ||
+    state === "thinking" ||
+    state === "planning" ||
+    state === "executing";
   const ringScale =
     state === "listening" && !reducedMotion
       ? 1 + Math.min(0.45, Math.max(0.06, level * 0.48))
@@ -174,48 +214,54 @@ export function FloatingOrb({
   const panelRight = safePos.x > window.innerWidth / 2 ? "0" : "auto";
   const panelBottom = safePos.y > window.innerHeight / 2 ? "76px" : "auto";
   const panelTop = safePos.y > window.innerHeight / 2 ? "auto" : "76px";
+  const narrow = viewport.w <= 960;
+  const panelStyle = narrow
+    ? undefined
+    : { left: panelLeft, right: panelRight, bottom: panelBottom, top: panelTop };
 
   return (
     <div
       className="orb-root"
       style={{ left: safePos.x, top: safePos.y }}
       data-orb-state={state}
+      data-orb-motion={reducedMotion ? "reduced" : "full"}
       data-orb-tone={meta.tone}
+      data-expanded={expanded ? "true" : "false"}
+      data-snap-edge={snapEdge}
     >
       {expanded && (
         <section
+          ref={panelRef}
           className="orb-panel"
           role="dialog"
-          aria-label="Vayu floating assistant"
-          style={{ left: panelLeft, right: panelRight, bottom: panelBottom, top: panelTop }}
+          aria-modal="false"
+          aria-label={copy.orbDialog}
+          style={panelStyle}
         >
           <div className="row orb-panel-head">
             <span className="orb-status-pill" aria-live="polite">
               <OrbIcon state={state} />
-              {meta.label}
-              {micActive && " · Mic ON"}
+              {stateLabel}
+              {micActive && copy.orbMicOn}
             </span>
             <span className="grow" />
             <button
               type="button"
-              aria-label={muted ? "Unmute microphone" : "Mute microphone"}
+              aria-label={muted ? copy.orbUnmute : copy.orbMute}
               onClick={onMuteToggle}
             >
               {muted ? <MicOff /> : <Mic />}
             </button>
             <button
               type="button"
-              aria-label="Collapse floating panel"
-              onClick={() => {
-                setExpanded(false);
-                requestAnimationFrame(() => orbBtnRef.current?.focus());
-              }}
+              aria-label={copy.orbCollapse}
+              onClick={collapse}
             >
               <X />
             </button>
           </div>
 
-          <div className="mode-switch compact" role="group" aria-label="Floating mode selector">
+          <div className="mode-switch compact" role="group" aria-label={copy.orbModeSelector}>
             {(["ask", "plan", "agent", "research"] as AgentMode[]).map((m) => (
               <button
                 key={m}
@@ -224,13 +270,26 @@ export function FloatingOrb({
                 className={mode === m ? "active" : ""}
                 onClick={() => onModeChange(m)}
               >
-                {m[0].toUpperCase() + m.slice(1)}
+                {m === "ask"
+                  ? copy.modeAsk
+                  : m === "plan"
+                    ? copy.modePlan
+                    : m === "research"
+                      ? copy.modeResearch
+                      : copy.modeAgent}
               </button>
             ))}
           </div>
 
           {micActive && (
-            <div className="meter-bar" aria-label="Live microphone signal level">
+            <div
+              className="meter-bar"
+              role="meter"
+              aria-label={copy.orbLiveMic}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(Math.min(1, level) * 100)}
+            >
               <div
                 className="meter-fill"
                 style={{ width: `${Math.round(Math.min(1, level) * 100)}%` }}
@@ -242,32 +301,37 @@ export function FloatingOrb({
 
           <textarea
             ref={inputRef}
-            aria-label="Floating command draft"
+            aria-label={copy.orbDraft}
             rows={2}
-            placeholder={`Type a ${mode} command…`}
+            placeholder={fillCopy(copy.orbPlaceholder, {
+              mode:
+                mode === "ask"
+                  ? copy.modeAsk
+                  : mode === "plan"
+                    ? copy.modePlan
+                    : mode === "research"
+                      ? copy.modeResearch
+                      : copy.modeAgent,
+            })}
             value={draft}
             disabled={busy}
             onChange={(e) => onDraftChange(e.target.value)}
             onKeyDown={(e) => {
               if (sendsOnEnter(e)) onSubmit();
-              if (e.key === "Escape" && !e.nativeEvent.isComposing) {
-                setExpanded(false);
-                orbBtnRef.current?.focus();
-              }
             }}
           />
 
           <div className="row orb-actions">
             <button
               type="button"
-              onClick={micActive ? onStop : onDictate}
-              disabled={busy && !micActive}
+              onClick={canStop ? onStop : onDictate}
+              disabled={busy && !canStop}
             >
-              {micActive ? <Square /> : <Mic />}
-              {micActive ? "Stop" : "Voice"}
+              {canStop ? <Square /> : <Mic />}
+              {canStop ? copy.stop : copy.orbVoice}
             </button>
             <button type="button" onClick={onHide}>
-              Hide orb
+              {copy.hideOrb}
             </button>
             <span className="grow" />
             <button
@@ -277,12 +341,10 @@ export function FloatingOrb({
               onClick={onSubmit}
             >
               <ArrowUp />
-              Send
+              {copy.send}
             </button>
           </div>
-          <small className="orb-hint">
-            Stays inside this page. The Windows and Android apps float over other apps.
-          </small>
+          <small className="orb-hint">{copy.orbHint}</small>
         </section>
       )}
 
@@ -297,7 +359,31 @@ export function FloatingOrb({
           type="button"
           className="orb-btn"
           aria-expanded={expanded}
-          aria-label={`Vayu floating orb: ${meta.label}${micActive ? ", microphone active" : ""}. Drag to move or press to ${expanded ? "collapse" : "expand"}.`}
+          aria-label={fillCopy(copy.orbButton, {
+            state: stateLabel,
+            mic: micActive ? copy.orbMicActiveSuffix : "",
+            action: expanded ? copy.orbCollapseAction : copy.orbExpandAction,
+          })}
+          onKeyDown={(e) => {
+            if (expanded) return;
+            const step = e.shiftKey ? 32 : 16;
+            const delta =
+              e.key === "ArrowLeft"
+                ? [-step, 0]
+                : e.key === "ArrowRight"
+                  ? [step, 0]
+                  : e.key === "ArrowUp"
+                    ? [0, -step]
+                    : e.key === "ArrowDown"
+                      ? [0, step]
+                      : null;
+            if (!delta) return;
+            e.preventDefault();
+            onPlacementChange(
+              clampFloatingOrbPosition({ x: safePos.x + delta[0], y: safePos.y + delta[1] }),
+              snapEdge,
+            );
+          }}
           onPointerDown={(e) => {
             dragRef.current = {
               dx: e.clientX - safePos.x,
@@ -314,11 +400,24 @@ export function FloatingOrb({
             if (Math.abs(nx - safePos.x) > 4 || Math.abs(ny - safePos.y) > 4) {
               dragRef.current.moved = true;
             }
-            onPositionChange(clampOrbPosition({ x: nx, y: ny }));
+            const next = clampFloatingOrbPosition({ x: nx, y: ny });
+            latestPosRef.current = next;
+            onPlacementChange(next, snapEdge);
           }}
           onPointerUp={() => {
-            const wasMove = dragRef.current.moved;
+            const wasDrag = dragRef.current.moved;
             dragRef.current.active = false;
+            if (!wasDrag) return;
+            const snapped = snapFloatingOrbAfterDrag(latestPosRef.current);
+            if (!snapped.edge) return;
+            onPlacementChange(snapped.position, snapped.edge);
+          }}
+          onPointerCancel={() => {
+            dragRef.current.active = false;
+            dragRef.current.moved = false;
+          }}
+          onClick={() => {
+            const wasMove = dragRef.current.moved;
             dragRef.current.moved = false;
             if (!wasMove) setExpanded(!expanded);
           }}

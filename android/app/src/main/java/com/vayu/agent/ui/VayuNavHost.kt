@@ -29,6 +29,7 @@ import com.vayu.agent.ui.screens.RoutinesScreen
 import com.vayu.agent.ui.screens.SecurityPermissionsScreen
 import com.vayu.agent.ui.theme.VayuObsidian
 import com.vayu.agent.ui.theme.VayuSurface
+import androidx.compose.runtime.collectAsState
 
 sealed class VayuRoute(val route: String, val label: String, val icon: ImageVector) {
     data object Command : VayuRoute("command", "Vayu", Icons.Rounded.Mic)
@@ -43,6 +44,14 @@ fun VayuNavHost(viewModel: CommandViewModel) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
+    val copy = uiCopy(viewModel.uiState.collectAsState().value.displayLocale)
+    fun routeLabel(item: VayuRoute) = when (item) {
+        VayuRoute.Command -> copy.navVayu
+        VayuRoute.Audit -> copy.navAudit
+        VayuRoute.Memory -> copy.navMemory
+        VayuRoute.Routines -> copy.navRoutines
+        VayuRoute.Security -> copy.navSafety
+    }
 
     val navItems = listOf(
         VayuRoute.Command,
@@ -66,8 +75,8 @@ fun VayuNavHost(viewModel: CommandViewModel) {
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label) }
+                        icon = { Icon(item.icon, contentDescription = routeLabel(item)) },
+                        label = { Text(routeLabel(item)) }
                     )
                 }
             }

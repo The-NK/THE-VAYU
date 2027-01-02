@@ -41,8 +41,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
 use windows::Win32::UI::Shell::{
     BHID_EnumItems, FOLDERID_AppsFolder, IEnumShellItems, IShellItem, IShellItem2,
-    SHGetKnownFolderItem, ShellExecuteW, KF_FLAG_DEFAULT, SIGDN_NORMALDISPLAY,
-    SIGDN_PARENTRELATIVEPARSING,
+    SHGetKnownFolderItem, SHQueryUserNotificationState, ShellExecuteW, KF_FLAG_DEFAULT,
+    QUNS_PRESENTATION_MODE, SIGDN_NORMALDISPLAY, SIGDN_PARENTRELATIVEPARSING,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumWindows, GetClassNameW, GetCursorPos, GetForegroundWindow,
@@ -404,6 +404,16 @@ pub fn wait_until(limit: Duration, mut ready: impl FnMut() -> bool) -> bool {
     ready()
 }
 
+/// True only while Windows reports presentation mode.
+pub fn presentation_mode() -> bool {
+    unsafe {
+        matches!(
+            SHQueryUserNotificationState(),
+            Ok(state) if state == QUNS_PRESENTATION_MODE
+        )
+    }
+}
+
 /// False on the lock screen, sign-in screen and UAC prompt.
 pub fn on_user_desktop() -> bool {
     unsafe {
@@ -471,6 +481,9 @@ fn bring_to_front(app: &App, hwnd: HWND) -> Step<()> {
 }
 
 fn open_app(app: &App, stop: &Stop) -> Step<Report> {
+    if !on_user_desktop() {
+        return fail("The PC is locked or showing a Windows security prompt. Nothing ran.");
+    }
     let (before, _) = app_windows(app);
     let before: Vec<HWND> = before.iter().map(|w| w.hwnd).collect();
     let target = HSTRING::from(format!("shell:AppsFolder\\{}", app.id));
