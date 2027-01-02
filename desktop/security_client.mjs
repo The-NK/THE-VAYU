@@ -784,7 +784,7 @@ const cases = {
       wait.resolve(late[path]);
       await assert.rejects(pending, (err) => err.name === "AbortError");
       assert.equal(client.sessionToken(), "token-b");
-      if (path === "/voice/transcribe") assert.equal(await start(), current[path].text);
+      if (path === "/voice/transcribe") assert.deepEqual(await start(), { text: current[path].text, language: "" });
       else assert.deepEqual(await start(), current[path]);
     }
     const wait = deferred();

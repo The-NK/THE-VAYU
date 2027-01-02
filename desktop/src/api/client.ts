@@ -199,11 +199,12 @@ export async function stream(
 ) {
   const start = performance.now();
   const epoch = generation;
+  const timed = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
   const response = await send(
     "/commands/stream",
     {
       method: "POST",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      signal: timed,
       headers: { "Idempotency-Key": key },
       body: JSON.stringify({
         text,
@@ -216,7 +217,10 @@ export async function stream(
     epoch,
   );
   const stopped = () => {
-    if (signal.aborted) throw new DOMException("Request interrupted.", "AbortError");
+    if (!timed.aborted) return;
+    if (timed.reason?.name === "TimeoutError" || (!signal.aborted && timed.aborted))
+      throw new DOMException("Request timed out.", "TimeoutError");
+    throw new DOMException("Request interrupted.", "AbortError");
   };
   stopped();
   const reader = response
@@ -230,6 +234,8 @@ export async function stream(
     stopped();
     if (done) throw new Error("Stream interrupted. Check history.");
     buffer += value;
+    if (buffer.length > 1_000_000)
+      throw new Error("The response was too large to keep reading.");
     const lines = buffer.split("\n");
     buffer = lines.pop()!;
     for (const line of lines) {
@@ -416,9 +422,12 @@ export const vayuApi = {
       bearer,
       epoch,
     );
-    const text = ((await response.json()) as { text: string }).text;
+    const body = (await response.json()) as { text: string; language?: string };
     keep(epoch);
-    return text;
+    return {
+      text: body.text,
+      language: typeof body.language === "string" && body.language.trim() ? body.language.trim() : "",
+    };
   },
   getCapabilities: () => request<CapabilityTable>("/capabilities"),
   getDiagnostics: () => request<DiagnosticsSnapshot>("/diagnostics"),

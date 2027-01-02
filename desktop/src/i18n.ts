@@ -155,6 +155,8 @@ export interface Copy {
   mixedLanguageNote: string;
   speechLanguageSelected: string;
   recognitionLanguage: string;
+  engineLanguageSelected: string;
+  engineLanguageNotReported: string;
   languageIdUnverified: string;
   recognitionNotPerfect: string;
   recognitionSessionLabel: string;
@@ -562,6 +564,11 @@ export interface Copy {
   sessionExpiredNotice: string;
   engineUnreachableNotice: string;
   requestInterruptedNotice: string;
+  requestTimedOutNotice: string;
+  requestAlreadyRunning: string;
+  settingsLastWrite: string;
+  permissionGrantConfirm: string;
+  dictateListeningStatus: string;
   requestFailedNotice: string;
   enableMicNotice: string;
   secretNotSaved: string;
@@ -1033,6 +1040,8 @@ const en: Copy = {
   mixedLanguageNote: "Mixed-language text stays as typed. Recognition and translation depend on the selected language and the model.",
   speechLanguageSelected: "Speech language selected",
   recognitionLanguage: "Recognition language",
+  engineLanguageSelected: "Engine selected language",
+  engineLanguageNotReported: "The engine has not reported a selected language.",
   languageIdUnverified: "Language identification is not verified.",
   recognitionNotPerfect: "Recognition is not claimed to be perfect.",
   recognitionSessionLabel: "Recognition session",
@@ -1449,6 +1458,11 @@ const en: Copy = {
   sessionExpiredNotice: "Session expired. Pair again.",
   engineUnreachableNotice: "Engine unreachable. Check the connection and refresh history.",
   requestInterruptedNotice: "Request interrupted. Check history before retrying.",
+  requestTimedOutNotice: "Request timed out. Check history before retrying.",
+  requestAlreadyRunning: "A request is already running. Cancel it or wait for it to finish.",
+  settingsLastWrite: "Settings used the latest write. This window does not merge two edits.",
+  permissionGrantConfirm: "Grant {title} on this device?",
+  dictateListeningStatus: "Dictate status: listening.",
   requestFailedNotice: "Request failed",
   enableMicNotice: "Enable Microphone & Voice in Permissions first.",
   secretNotSaved: "That looks like a password, code or other secret, so Vayu didn’t use or save it.",
@@ -1921,6 +1935,8 @@ const enXA: Copy = {
   mixedLanguageNote: "[Mîxèd-làngüàgè tèxt stàýs às týpèd. Rècögnîtîön ànd trànsàtîön dèpènd ön thè sèlèctèd làngüàgè ànd thè mödèl.]",
   speechLanguageSelected: "[Spèèch làngüàgè sèlèctèd]",
   recognitionLanguage: "[Rècögnîtîön làngüàgè]",
+  engineLanguageSelected: "[Èngînè sèlèctèd làngüàgè]",
+  engineLanguageNotReported: "[Thè èngînè hàs nöt rèpörtèd à sèlèctèd làngüàgè.]",
   languageIdUnverified: "[Làngüàgè îdèntîfîcàtîön îs nöt vèrîfîèd.]",
   recognitionNotPerfect: "[Rècögnîtîön îs nöt clàîmèd tö bè pèrfèct.]",
   recognitionSessionLabel: "[Rècögnîtîön sèssîön]",
@@ -2338,6 +2354,11 @@ const enXA: Copy = {
   sessionExpiredNotice: "[Sèssîön èxpîrèd. Pàîr àgàîn.]",
   engineUnreachableNotice: "[Èngînè ünrèàchàblè. Chèck thè cönnèctîön ànd rèfrèsh hîstòrý.]",
   requestInterruptedNotice: "[Rèqüèst întèrrüptèd. Chèck hîstòrý bèförè rètrýîng.]",
+  requestTimedOutNotice: "[Rèqüèst tîmèd öüt. Chèck hîstòrý bèförè rètrýîng.]",
+  requestAlreadyRunning: "[À rèqüèst îs àlrèàdý rünnîng. Càncèl ìt ör wàît för ìt tö fînîsh.]",
+  settingsLastWrite: "[Sèttîngs üsèd thè làtèst wrîtè. Thîs wîndöw döès nöt mèrgè twö èdîts.]",
+  permissionGrantConfirm: "[Grànt {title} ön thîs dèvîcè?]",
+  dictateListeningStatus: "[Dîctàtè stàtüs: lîstènîng.]",
   requestFailedNotice: "[Rèqüèst fàîlèd]",
   enableMicNotice: "[Ènàblè Mîcröphönè & Vöîcè în Pèrmîssîöns fîrst.]",
   secretNotSaved: "[Thàt lööks lîkè à pàsswörd, cödè ör öthèr sècrèt, sö Vàýü dîdn’t üsè ör sàvè ìt.]",
@@ -2810,6 +2831,8 @@ const arXA: Copy = {
   mixedLanguageNote: "يبقى النص متعدد اللغات كما كُتب. يعتمد التعرف والترجمة على اللغة المختارة والنموذج.",
   speechLanguageSelected: "لغة الكلام المحددة",
   recognitionLanguage: "لغة التعرّف",
+  engineLanguageSelected: "اللغة التي اختارها المحرك",
+  engineLanguageNotReported: "لم يبلّغ المحرك عن لغة مختارة.",
   languageIdUnverified: "تحديد اللغة غير موثّق.",
   recognitionNotPerfect: "لا يُدّعى أن التعرّف كامل.",
   recognitionSessionLabel: "جلسة التعرّف",
@@ -3223,6 +3246,11 @@ const arXA: Copy = {
   sessionExpiredNotice: "انتهت الجلسة. اربط مرة أخرى.",
   engineUnreachableNotice: "المحرك غير متاح. تحقق من الاتصال وحدّث السجل.",
   requestInterruptedNotice: "انقطع الطلب. راجع السجل قبل إعادة المحاولة.",
+  requestTimedOutNotice: "انتهت مهلة الطلب. راجع السجل قبل إعادة المحاولة.",
+  requestAlreadyRunning: "هناك طلب قيد التشغيل. ألغه أو انتظر حتى ينتهي.",
+  settingsLastWrite: "استخدمت الإعدادات آخر كتابة. لا تدمج هذه النافذة تعديلين.",
+  permissionGrantConfirm: "منح {title} على هذا الجهاز؟",
+  dictateListeningStatus: "حالة الإملاء: يستمع.",
   requestFailedNotice: "فشل الطلب",
   enableMicNotice: "فعّل الميكروفون والصوت في الأذونات أولاً.",
   secretNotSaved: "يبدو هذا كلمة مرور أو رمزاً أو سراً آخر، لذلك لم يستخدمه Vayu ولم يحفظه.",

@@ -32,7 +32,7 @@ export function captureForEngine(language: string, cancel: AbortSignal) {
   return async (
     audio: AudioContext,
     source: MediaStreamAudioSourceNode,
-    result: (text: string, final: boolean) => void,
+    result: (text: string, final: boolean, confidence?: number, language?: string) => void,
     fail: (reason?: string) => void,
   ) => {
     await audio.audioWorklet.addModule("/capture.js");
@@ -48,7 +48,7 @@ export function captureForEngine(language: string, cancel: AbortSignal) {
       source.disconnect(node);
       const recording = wav(blocks.splice(0), audio.sampleRate);
       vayuApi.transcribe(language, recording, cancel).then(
-        (text) => result(text, true),
+        (answer) => result(answer.text, true, undefined, answer.language || undefined),
         (err) => fail(err instanceof ApiError ? err.message : undefined),
       );
     };

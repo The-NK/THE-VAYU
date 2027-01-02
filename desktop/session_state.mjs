@@ -57,6 +57,8 @@ function fakeEngine(state) {
     else if (path === "/commands/stream") {
       (state.streams ??= []).push(request.postData() ? request.postDataJSON() : {});
       if (state.streamFail) return route.fulfill({ status: 503, headers: CORS, contentType: "application/json", body: JSON.stringify({ detail: "unavailable" }) });
+      if (state.dropStream) return route.abort("connectionfailed");
+      if (state.streamHuge) return route.fulfill({ status: 200, headers: CORS, contentType: "application/x-ndjson", body: "x".repeat(1_100_000) });
       if (state.streamPartial) {
         partial.phase = state.streamPhase || "Executing";
         partial.task = state.next();
@@ -158,6 +160,10 @@ function fakeEngine(state) {
       state.permissions = (state.permissions ?? []).map((permission) => permission.permission_id === id ? { ...permission, granted: sent.granted } : permission);
       state.sent.push(["permission", id, sent.granted]);
       body = (state.permissions ?? []).find((permission) => permission.permission_id === id) ?? {};
+    }
+    else if (path.startsWith("/voice/transcribe")) {
+      state.sent.push(["transcribe", request.url(), request.headers()["content-type"] || ""]);
+      body = { text: state.transcribeText || "engine transcript", ...(state.transcribeLanguage ? { language: state.transcribeLanguage } : {}) };
     }
     else if (path === "/attachments/inspect") {
       const sent = request.postDataJSON();
@@ -2722,6 +2728,7 @@ const cases = {
     if (await skip.isVisible()) await skip.click();
     await t.page.getByText("Speech language selected: English (US)", { exact: false }).waitFor();
     await t.page.getByText("Recognition language: en-US", { exact: false }).waitFor();
+    await t.page.getByText("The engine has not reported a selected language.", { exact: false }).waitFor();
     await t.page.getByText("Language identification is not verified.", { exact: false }).waitFor();
     await t.page.getByText("Recognition is not claimed to be perfect.", { exact: false }).waitFor();
     await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
@@ -6582,6 +6589,218 @@ const cases = {
     const arabicElapsed = await t.page.evaluate(() => new Intl.NumberFormat("ar", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(42.5));
     await t.page.locator("article.task-card").filter({ hasText: "show elapsed" }).getByText(arabicElapsed, { exact: false }).waitFor();
     assert.ok(hovered);
+    await t.context.close();
+  },
+
+  async "keyboard reaches navigation dictation and the command palette"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const dictate = t.page.getByRole("button", { name: "Dictate", exact: true });
+    await dictate.focus();
+    await t.page.waitForTimeout(120);
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Dictate");
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByRole("button", { name: "Finish dictation", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await dictate.waitFor();
+    const nav = t.page.getByRole("navigation", { name: "Primary navigation" });
+    for (const name of ["Inspector", "Activity", "Memory", "Permissions", "Settings", "Assistant"]) {
+      const button = nav.getByRole("button", { name, exact: true });
+      for (let i = 0; i < 100 && await button.isDisabled(); i++) await t.page.waitForTimeout(50);
+      await button.focus();
+      await t.page.keyboard.press("Enter");
+      for (let i = 0; i < 100 && await button.getAttribute("aria-current") !== "page"; i++) await t.page.waitForTimeout(50);
+      assert.equal(await button.getAttribute("aria-current"), "page", name);
+    }
+    await t.page.getByRole("button", { name: "Open command palette", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    const dialog = t.page.getByRole("dialog", { name: "Command palette" });
+    await dialog.waitFor();
+    await t.page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Open command palette");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    t.state.next = () => task("keyboard-send", "completed", { normalized_input: "list notes", summary: "Notes listed." });
+    await t.page.getByRole("button", { name: "Send", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByText("Notes listed.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "timeout connection loss and a large stream keep the draft"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const slow = gate();
+    t.state.hold["/commands/stream"] = slow.wait;
+    t.state.next = () => task("slow-1", "completed", { normalized_input: "slow command", summary: "Slow command finished." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("slow command");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await t.page.getByText("Working…", { exact: true }).waitFor();
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 1);
+    assert.equal(await t.page.getByRole("button", { name: "Send", exact: true }).count(), 0);
+    slow.open();
+    await t.page.getByText("Slow command finished.", { exact: true }).waitFor();
+
+    t.state.dropStream = true;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("lost command");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Engine unreachable. Check the connection and refresh history.", { exact: true }).waitFor();
+    await t.page.getByText("Offline", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "lost command");
+    t.state.dropStream = false;
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByText("Paired", { exact: true }).waitFor();
+    t.state.next = () => task("back-1", "completed", { normalized_input: "lost command", summary: "Connection returned." });
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Connection returned.", { exact: true }).waitFor();
+
+    const held = gate();
+    t.state.hold["/commands/stream"] = held.wait;
+    t.state.next = () => task("late-timeout", "completed", { normalized_input: "timeout command", summary: "Timeout landed." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("timeout command");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await t.page.clock.fastForward(15001);
+    await t.page.getByText("Request timed out. Check history before retrying.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "timeout command");
+    held.open();
+    await t.page.waitForTimeout(200);
+    assert.equal(await t.page.getByText("Timeout landed.", { exact: true }).count(), 0);
+
+    t.state.streamHuge = true;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("large stream");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("The response was too large to keep reading.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "large stream");
+    t.state.streamHuge = false;
+    await t.context.close();
+  },
+
+  async "capture audio transcripts and permission grants stay local and confirmed"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [
+      { permission_id: "voice.microphone", title: "Microphone", description: "", scope: "device", granted: true },
+      { permission_id: "calendar.events", title: "Calendar", description: "", scope: "account", granted: false },
+    ];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.evaluate(() => {
+      window.__tracks = [];
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      navigator.mediaDevices.getUserMedia = async () => {
+        const stream = dest.stream.clone();
+        const track = stream.getTracks()[0];
+        const stop = track.stop.bind(track);
+        const row = { stopped: false };
+        track.stop = () => { row.stopped = true; stop(); };
+        window.__tracks.push(row);
+        return stream;
+      };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByText("Dictate status: listening.", { exact: true }).waitFor();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "private transcript" }], { isFinal: true })],
+      });
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    await t.page.waitForFunction(() => document.querySelector("textarea")?.value === "private transcript");
+    assert.equal(t.state.calls.some((call) => call.includes("/voice/transcribe")), false);
+    assert.equal((t.state.streams ?? []).some((body) => JSON.stringify(body).includes("private transcript")), false);
+    const stored = await t.page.evaluate(() => localStorage.getItem("vayu.settings.v1") || "");
+    assert.equal(stored.includes("private transcript"), false);
+    t.state.permissions = t.state.permissions.map((row) => row.permission_id === "voice.microphone" ? { ...row, granted: false } : row);
+    await t.page.getByLabel("Refresh").click();
+    await t.page.waitForFunction(() => window.__tracks.length > 0 && window.__tracks.every((row) => row.stopped));
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor({ state: "hidden" });
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Permissions", exact: true }).click();
+    let grantAsk = "";
+    t.page.once("dialog", (dialog) => { grantAsk = dialog.message(); });
+    await t.page.getByText("Calendar", { exact: true }).locator("xpath=ancestor::div[./button]").getByRole("button", { name: "Revoked", exact: true }).click();
+    for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "permission" && row[2] === true); i++) await t.page.waitForTimeout(50);
+    assert.match(grantAsk, /Grant Calendar on this device/);
+    assert.deepEqual(t.state.sent.find((row) => row[0] === "permission" && row[1] === "calendar.events"), ["permission", "calendar.events", true]);
+
+    t.state.capabilities = { modes: [], tools: [], speech_languages: ["en"] };
+    t.state.permissions = t.state.permissions.map((row) => row.permission_id === "voice.microphone" ? { ...row, granted: true } : row);
+    t.state.transcribeText = "engine words";
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByRole("button", { name: "Finish dictation", exact: true }).click();
+    await t.page.waitForFunction(() => (window.__tracks || []).length > 0);
+    for (let i = 0; i < 80 && !t.state.sent.some((row) => row[0] === "transcribe"); i++) await t.page.waitForTimeout(50);
+    const transcribed = t.state.sent.find((row) => row[0] === "transcribe");
+    assert.ok(transcribed, t.state.calls.join("|"));
+    assert.match(transcribed[1], /language=en/);
+    assert.match(transcribed[2], /audio\/wav/);
+    await t.page.getByText("The engine has not reported a selected language.", { exact: false }).waitFor();
+    await t.page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+    await t.page.waitForFunction(() => window.__tracks.every((row) => row.stopped));
+    await t.context.close();
+  },
+
+  async "keyboard focus touch targets secrets and the latest settings write stay distinct"() {
+    const t = await open({ a: [] });
+    await t.page.setViewportSize({ width: 390, height: 800 });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const dictate = t.page.getByRole("button", { name: "Dictate", exact: true });
+    await dictate.focus();
+    await t.page.clock.runFor(2000);
+    assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Dictate");
+    const dictateBox = await dictate.boundingBox();
+    assert.ok(dictateBox && dictateBox.width >= 44 && dictateBox.height >= 44);
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("touch target");
+    const send = t.page.getByRole("button", { name: "Send", exact: true });
+    const sendBox = await send.boundingBox();
+    assert.ok(sendBox && sendBox.width >= 44 && sendBox.height >= 44);
+    assert.ok(dictateBox.x + dictateBox.width <= sendBox.x + 1 || dictateBox.y + dictateBox.height <= sendBox.y + 1 || sendBox.x + sendBox.width <= dictateBox.x + 1);
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Reduced motion", { exact: true }).click();
+    assert.equal(await t.page.locator(".shell").getAttribute("data-reduced-motion"), "true");
+    const motion = await t.page.getByRole("button", { name: "Reset appearance only", exact: true }).evaluate((node) => getComputedStyle(node).transitionDuration);
+    assert.equal(motion, "0s");
+    await t.page.getByRole("button", { name: "Disconnect", exact: true }).click();
+    const pairing = t.page.getByLabel("Pairing key");
+    await pairing.waitFor();
+    assert.equal(await pairing.getAttribute("type"), "password");
+    await pairing.fill("secret-pairing-value");
+    assert.equal(await t.page.getByText("secret-pairing-value", { exact: false }).count(), 0);
+
+    await t.signIn("a");
+    const other = await t.context.newPage();
+    await other.goto(t.page.url());
+    const current = await t.page.evaluate(() => JSON.parse(localStorage.getItem("vayu.settings.v1") || "{}"));
+    await other.evaluate((blob) => {
+      localStorage.setItem("vayu.settings.v1", JSON.stringify({
+        ...blob,
+        theme: "dark",
+        updatedAt: Date.now() + 5000,
+      }));
+    }, current);
+    await t.page.getByText("Settings used the latest write. This window does not merge two edits.", { exact: true }).waitFor();
+    await t.page.waitForFunction(() => document.querySelector(".shell")?.getAttribute("data-dark") === "true");
+    await other.close();
     await t.context.close();
   },
 };

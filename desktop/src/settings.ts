@@ -165,7 +165,11 @@ export function loadSettings(): VayuSettings {
   const stored = readStore();
   if (!stored) return defaultSettings();
   const scoped = activeAccount && stored.accounts?.[activeAccount];
-  return normalizeSettings(scoped || stored);
+  // The flat blob is the latest write for the active account. A scoped copy is
+  // used only when that account is not the one currently signed in.
+  if (scoped && stored.activeAccount && stored.activeAccount !== activeAccount)
+    return normalizeSettings(scoped);
+  return normalizeSettings(stored);
 }
 
 export function saveSettings(next: VayuSettings): void {
@@ -176,6 +180,7 @@ export function saveSettings(next: VayuSettings): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       ...next,
       version: 1,
+      updatedAt: Date.now(),
       deviceId: deviceIdOf(stored),
       activeAccount: activeAccount || stored?.activeAccount || "",
       accounts,

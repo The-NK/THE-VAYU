@@ -447,6 +447,16 @@ export function App() {
   }
 
   useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== "vayu.settings.v1" || !event.newValue) return;
+      setSettings(loadSettings());
+      notice(copy.settingsLastWrite);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [copy.settingsLastWrite]);
+
+  useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const listener = (e: MediaQueryListEvent) => setSystemDark(e.matches);
     mq.addEventListener?.("change", listener);
@@ -532,6 +542,8 @@ export function App() {
   useEffect(() => {
     if (!paired) return;
     const id = window.setTimeout(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active !== document.documentElement) return;
       const skip = document.querySelector<HTMLButtonElement>(`[aria-label='${copy.skipOnboarding}']`);
       if (skip) skip.focus();
       else field.current?.focus();
@@ -648,11 +660,13 @@ export function App() {
       notice(
         e instanceof TypeError
           ? copy.engineUnreachableNotice
-          : e instanceof DOMException
-            ? copy.requestInterruptedNotice
-            : e instanceof Error
-              ? e.message
-              : copy.requestFailedNotice,
+          : e instanceof DOMException && e.name === "TimeoutError"
+            ? copy.requestTimedOutNotice
+            : e instanceof DOMException
+              ? copy.requestInterruptedNotice
+              : e instanceof Error
+                ? e.message
+                : copy.requestFailedNotice,
       );
       // A failed pair disables Connect, which drops keyboard focus onto the page.
       if (!paired) window.setTimeout(() => pairKey.current?.focus(), 0);
@@ -936,9 +950,12 @@ export function App() {
       return;
     }
     const text = (command ?? input).trim();
+    if (busy) {
+      notice(copy.requestAlreadyRunning);
+      return;
+    }
     if (
       !text ||
-      busy ||
       voice.phase === "Listening" ||
       voice.phase === "Understanding" ||
       [
@@ -1546,12 +1563,20 @@ export function App() {
                 onFinish={() => {
                   setShowOnboarding(false);
                   updateSettings({ ...settings, onboardingCompleted: true });
-                  window.setTimeout(() => field.current?.focus(), 0);
+                  window.setTimeout(() => {
+                    const active = document.activeElement;
+                    if (active && active !== document.body && active !== document.documentElement) return;
+                    field.current?.focus();
+                  }, 0);
                 }}
                 onSkip={() => {
                   setShowOnboarding(false);
                   updateSettings({ ...settings, onboardingCompleted: true });
-                  window.setTimeout(() => field.current?.focus(), 0);
+                  window.setTimeout(() => {
+                    const active = document.activeElement;
+                    if (active && active !== document.body && active !== document.documentElement) return;
+                    field.current?.focus();
+                  }, 0);
                 }}
                 onTestMic={() => void voice.testMicrophone()}
                 micLevel={voice.level}
@@ -1774,6 +1799,9 @@ export function App() {
                 >
                   <Mic aria-hidden="true" />
                 </button>
+                {(voice.phase === "Listening" || voice.micActive) && (
+                  <small role="status">{copy.dictateListeningStatus}</small>
+                )}
                 <textarea
                   ref={field}
                   rows={1}
@@ -1900,6 +1928,10 @@ export function App() {
                   {copy.speechLanguageSelected}: {SPEECH_LANGUAGES.find(([value]) => value === voice.lang)?.[1] || voice.lang}
                   {" · "}
                   {copy.recognitionLanguage}: {voice.recognitionLocale || recognitionLang(voice.lang)}
+                  {" · "}
+                  {voice.engineLanguage
+                    ? `${copy.engineLanguageSelected}: ${voice.engineLanguage}`
+                    : copy.engineLanguageNotReported}
                   {" · "}
                   {copy.languageIdUnverified} {copy.recognitionNotPerfect}
                 </small>
@@ -2704,10 +2736,13 @@ export function App() {
                     <button
                       className={`vayu-btn ${perm.granted ? "safe" : ""}`}
                       onClick={async () => {
+                        const next = !perm.granted;
+                        const title = perm.permission_id === "browser.research" ? copy.browserLinks : perm.title;
+                        if (next && !confirm(fillCopy(copy.permissionGrantConfirm, { title }))) return;
                         change(() =>
                           vayuApi.updatePermission(
                             perm.permission_id,
-                            !perm.granted,
+                            next,
                           ),
                         );
                       }}

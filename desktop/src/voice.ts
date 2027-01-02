@@ -335,6 +335,7 @@ export function useVoice(
   const [recognitionSession, setRecognitionSession] = useState(0);
   const [recognitionSeq, setRecognitionSeq] = useState(0);
   const [recognitionLocale, setRecognitionLocale] = useState("");
+  const [engineLanguage, setEngineLanguage] = useState("");
   const recognitionSessionRef = useRef(0);
   const ttsGen = useRef(0);
   const listenSeq = useRef(0);
@@ -619,6 +620,7 @@ export function useVoice(
     setRecognitionSession(recognitionSessionRef.current);
     setRecognitionSeq(0);
     setRecognitionLocale(recognitionLang(lang));
+    setEngineLanguage("");
     time("");
     setPartialMs(null);
     setFinalMs(null);
@@ -731,8 +733,9 @@ export function useVoice(
         first = 0,
         floor = 0.006;
       let finalize = () => rec?.stop();
-      function result(text: string, final: boolean, confidence?: number) {
+      function result(text: string, final: boolean, confidence?: number, language?: string) {
         if (!active || !live()) return;
+        if (language) setEngineLanguage(language);
         if (text) {
           setDecoding(false);
           setRecognitionSeq((seq) => seq + 1);
@@ -864,6 +867,7 @@ export function useVoice(
     recognitionSession,
     recognitionSeq,
     recognitionLocale,
+    engineLanguage,
     pause: () => {
       if (phase === "Listening" || phase === "Testing mic" || micActive) {
         capturePaused.current = true;
