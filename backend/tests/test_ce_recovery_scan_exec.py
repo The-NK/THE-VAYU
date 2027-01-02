@@ -6,6 +6,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from ci_history import ensure_commit
+
 ROOT = Path(__file__).resolve().parents[2]
 RECOVERY = (
     "cd6cbd12568c217c5f9b99ceb625d77dd5caa04f",
@@ -35,6 +37,7 @@ def _git(*args: str) -> str:
 def test_ce001_five_recovery_commits_are_reachable():
     head = _git("rev-parse", "HEAD")
     for sha in RECOVERY:
+        ensure_commit(sha)
         subprocess.run(
             ["git", "merge-base", "--is-ancestor", sha, head],
             cwd=ROOT,
@@ -54,7 +57,12 @@ def test_ce002_recovery_commit_is_an_ancestor_of_private_voice():
     )
     if missing.returncode != 0:
         subprocess.run(
-            ["git", "fetch", "--deepen", "200", "origin", "vayu/private-voice"],
+            [
+                "git",
+                "fetch",
+                "origin",
+                "+refs/heads/vayu/private-voice:refs/remotes/origin/vayu/private-voice",
+            ],
             cwd=ROOT,
             check=True,
             capture_output=True,
@@ -124,6 +132,7 @@ def test_ce004_tracked_source_has_no_untriaged_credential_or_audio():
 
 
 def test_ax012_baseline_diff_lists_paths_and_keeps_evidence_free_of_tokens():
+    ensure_commit(BASELINE)
     paths = _git("diff", "--name-only", BASELINE, "HEAD").splitlines()
     assert paths
     assert "backend/vayu_engine/api/app.py" in paths

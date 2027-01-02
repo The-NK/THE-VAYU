@@ -7,6 +7,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from ci_history import ensure_commit
+
 ROOT = Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "docs" / "parallel" / "intelligence-ledger.csv"
 BASELINE = "caf5fb63cc7f546c77072e76631d86d7ad40d736"
@@ -26,11 +28,7 @@ def test_ce007_verified_rows_keep_commit_platform_and_result():
         assert SHA.fullmatch(row["tested_sha"])
         assert row["platform"] == "windows-server-2022-vm"
         assert row["observed"]
-        subprocess.run(
-            ["git", "cat-file", "-e", row["tested_sha"]],
-            cwd=ROOT,
-            check=True,
-        )
+        ensure_commit(row["tested_sha"])
         assert row["id"] in evidence
         assert row["tested_sha"] in evidence
 
@@ -62,6 +60,7 @@ def test_ce009_dependency_order_keeps_packaging_after_provider_gates():
 
 
 def test_ax014_baseline_tests_remain_and_none_were_removed():
+    ensure_commit(BASELINE)
     baseline = subprocess.check_output(
         ["git", "ls-tree", "-r", "--name-only", BASELINE, "--", "backend/tests"],
         cwd=ROOT,

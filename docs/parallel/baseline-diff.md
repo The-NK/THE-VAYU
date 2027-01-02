@@ -10,6 +10,7 @@ The exported list contains path names only.
 - backend/pyproject.toml
 - backend/requirements.lock
 - backend/tests/fixtures/calculations.json
+- backend/tests/ci_history.py
 - backend/tests/fixtures/exec014_broken_fixture.py
 - backend/tests/test_account_isolation.py
 - backend/tests/test_approval_exec.py

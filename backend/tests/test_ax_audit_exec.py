@@ -47,11 +47,16 @@ def test_ax232_server_marker_is_absent_from_the_desktop_bundle(tmp_path, monkeyp
     health = client.get("/health")
     assert health.status_code == 200
     assert MARKER not in health.text
+    roots = [ROOT / "desktop" / "src"]
     dist = ROOT / "desktop" / "dist"
+    if dist.is_dir():
+        roots.append(dist)
     hits = []
     scanned = 0
-    if dist.is_dir():
-        for path in dist.rglob("*"):
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for path in root.rglob("*"):
             if not path.is_file():
                 continue
             scanned += 1

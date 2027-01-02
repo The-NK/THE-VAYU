@@ -25,7 +25,40 @@ OBSERVED_LINE = re.compile(
 DIGEST_LINE = re.compile(r"Pytest log digest:\s*`([0-9a-f]{64})`")
 
 
+def _ensure_commit(sha: str) -> None:
+    probe = subprocess.run(
+        ["git", "cat-file", "-e", sha],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+    )
+    if probe.returncode == 0:
+        return
+    subprocess.run(
+        ["git", "fetch", "--unshallow", "origin"],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    probe = subprocess.run(
+        ["git", "cat-file", "-e", sha],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+    )
+    if probe.returncode != 0:
+        subprocess.run(
+            ["git", "fetch", "origin", sha],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+
 def _commit_date(sha: str) -> str:
+    _ensure_commit(sha)
     result = subprocess.run(
         ["git", "show", "-s", "--format=%cI", sha],
         cwd=ROOT,
