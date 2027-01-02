@@ -53,6 +53,7 @@ The exported list contains path names only.
 - backend/tests/test_ce_provider_export_exec.py
 - backend/tests/test_ce_reconcile_exec.py
 - backend/tests/test_ce_recovery_scan_exec.py
+- backend/tests/test_ce_rust_scan_exec.py
 - backend/tests/test_ce_registry_workflow_exec.py
 - backend/tests/test_ce_research_files_exec.py
 - backend/tests/test_ce_restart_exec.py
@@ -250,6 +251,7 @@ The exported list contains path names only.
 - docs/parallel/release-gates.md
 - docs/parallel/restart-load.md
 - docs/parallel/remaining-work.md
+- docs/parallel/rust-dependency-scan.md
 - docs/parallel/secret-setup.md
 - docs/parallel/staging-design-review.md
 - docs/parallel/staging-preflight.md
