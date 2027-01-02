@@ -6803,6 +6803,89 @@ const cases = {
     await other.close();
     await t.context.close();
   },
+
+  async "clipping packs barge-in and keyboard cancel stay distinct"() {
+    const t = await open({ a: [task("spoken", "completed", { normalized_input: "read this", raw_input: "read this", summary: "First sentence. Second sentence." })] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    t.state.capabilities = { modes: [], tools: [], speech_languages: ["en"] };
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Engine speech packs: en", { exact: true }).waitFor();
+    await t.page.getByText("Last used speech language: en-US", { exact: true }).waitFor();
+    await t.page.getByLabel("Voice language setting", { exact: true }).selectOption("te-IN");
+    await t.page.getByText("Last used speech language: te-IN", { exact: true }).waitFor();
+    await t.page.getByText("The speech model for this language is not installed. Type a command.", { exact: true }).waitFor();
+    t.state.capabilities = { modes: [], tools: [], speech_languages: [] };
+    await t.page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await t.page.getByLabel("Voice language setting", { exact: true }).selectOption("en-US");
+    await t.page.evaluate(() => { window.WebAssembly = undefined; });
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "General", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Local speech recognition needs WebAssembly. Typing stays available.", { exact: true }).waitFor();
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.waitForFunction(() => speechSynthesis.getVoices().some((voice) => voice.localService && voice.lang.toLowerCase().startsWith("en")));
+    await t.page.evaluate(() => {
+      window.__cancelled = 0;
+      const cancel = window.speechSynthesis.cancel.bind(window.speechSynthesis);
+      window.speechSynthesis.speak = () => {};
+      window.speechSynthesis.cancel = () => {
+        window.__cancelled += 1;
+        return cancel();
+      };
+    });
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Speaking" }).waitFor();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    assert.ok((await t.page.evaluate(() => window.__cancelled || 0)) >= 1);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "  list   notes  " }], { isFinal: true })],
+      });
+    });
+    await t.page.waitForFunction(() => document.querySelector("textarea")?.value === "list notes");
+    const finish = t.page.getByRole("button", { name: "Finish dictation", exact: true });
+    if (await finish.count()) await finish.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).waitFor();
+
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      gain.gain.value = 8;
+      osc.connect(gain).connect(dest);
+      osc.start();
+      navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Input is clipping. Transcription quality is not claimed.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+
+    const slow = gate();
+    t.state.hold["/commands/stream"] = slow.wait;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("keyboard cancel");
+    await t.page.getByRole("button", { name: "Send", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByText("Request interrupted. Check history before retrying.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "keyboard cancel");
+    slow.open();
+    await t.page.getByRole("button", { name: "Switch theme", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByLabel("Refresh").focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByText("Paired", { exact: true }).waitFor();
+    await t.context.close();
+  },
 };
 
 let failed = 0;

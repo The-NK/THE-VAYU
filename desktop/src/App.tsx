@@ -309,13 +309,14 @@ export function App() {
   const [recognitionConfidence, setRecognitionConfidence] = useState<number | null>(null);
   const acceptRecognized = (text: string, final = true, confidence?: number) => {
     if (editingCorrection.current) return;
-    recognized.current = text;
+    const normalized = text.replace(/\s+/g, " ").trim();
+    recognized.current = normalized;
     setReviewingCorrection(true);
     setRecognitionFinal(final);
     setRecognitionConfidence(
       typeof confidence === "number" && confidence >= 0 && confidence <= 1 ? confidence : null,
     );
-    setInput(text);
+    setInput(normalized);
   };
   const voice = useVoice(acceptRecognized, notice, {
     engineLanguages,
@@ -1705,6 +1706,9 @@ export function App() {
               </p>
               {(voice.phase === "Listening" || voice.decoding) && (
                 <p className="vayu-muted" role="status">{copy.silencePolicy}</p>
+              )}
+              {voice.clipping && (
+                <p className="vayu-muted" role="status">{copy.clippingDetected}</p>
               )}
               {voice.lastEnd === "manual" && (
                 <p className="vayu-muted" role="status">{copy.endManual}</p>

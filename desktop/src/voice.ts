@@ -103,6 +103,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     quickNeedsEnglish:
       "Quick commands require the local English model. Select another language or type.",
     modelMissing: "The speech model for this language is not installed. Type a command.",
+    wasmMissing: "Local speech recognition needs WebAssembly. Type a command or use another available speech path.",
     speechUnavailable: "Speech unavailable here. Type a command.",
     cloudConsent:
       "Local speech recognition is unavailable. Your browser may send audio to its speech provider. Allow this recording once?",
@@ -141,6 +142,8 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
       "[Qüìck cömmànds rèqüîrè thè löcàl Ènglîsh mödèl. Sèlèct ànöthèr làngüàgè ör tÿpè.]",
     modelMissing:
       "[Thè spèèch mödèl för thîs làngüàgè îs nöt înstàllèd. Tÿpè à cömmànd.]",
+    wasmMissing:
+      "[Löcàl spèèch rècögnîtîön nèèds WèbÀssèmblý. Týpè à cömmànd ör üsè ànöthèr àvàîlàblè spèèch pàth.]",
     speechUnavailable: "[Spèèch ünàvàîlàblè hèrè. Tÿpè à cömmànd.]",
     cloudConsent:
       "[Löcàl spèèch rècögnîtîön îs ünàvàîlàblè. Ýöür bröwsèr màÿ sènd àüdîö tö îts spèèch prövîdèr. Àllöw thîs rècördîng öncè?]",
@@ -178,6 +181,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     micTimeout: "انتهت مهلة الميكروفون. حاول مرة أخرى.",
     quickNeedsEnglish: "الأوامر السريعة تحتاج نموذج الإنجليزية المحلي. اختر لغة أخرى أو اكتب.",
     modelMissing: "نموذج الكلام لهذه اللغة غير مثبت. اكتب أمراً.",
+    wasmMissing: "التعرّف المحلي يحتاج WebAssembly. اكتب أمراً أو استخدم مسار كلام آخر متاح.",
     speechUnavailable: "الكلام غير متاح هنا. اكتب أمراً.",
     cloudConsent:
       "التعرف المحلي على الكلام غير متاح. قد يرسل المتصفح الصوت إلى مزود الكلام. هل تسمح بهذا التسجيل مرة واحدة؟",
@@ -313,7 +317,21 @@ export function useVoice(
   notice: (s: string) => void,
   options: VoiceOptions = {},
 ) {
-  const [lang, setLang] = useState("en-US");
+  const [lang, setLangState] = useState(() => {
+    try {
+      return localStorage.getItem("vayu.speech.lang") || "en-US";
+    } catch {
+      return "en-US";
+    }
+  });
+  const setLang = (next: string) => {
+    setLangState(next);
+    try {
+      localStorage.setItem("vayu.speech.lang", next);
+    } catch {
+      // Storage unavailable; keep the in-memory language.
+    }
+  };
   const quick = lang === "quick";
   const [phase, set] = useState("");
   const [timing, time] = useState("");
@@ -336,6 +354,7 @@ export function useVoice(
   const [recognitionSeq, setRecognitionSeq] = useState(0);
   const [recognitionLocale, setRecognitionLocale] = useState("");
   const [engineLanguage, setEngineLanguage] = useState("");
+  const [clipping, setClipping] = useState(false);
   const recognitionSessionRef = useRef(0);
   const ttsGen = useRef(0);
   const listenSeq = useRef(0);
@@ -401,6 +420,7 @@ export function useVoice(
     window.speechSynthesis?.cancel();
     setLevel(0);
     setMicActive(false);
+    setClipping(false);
     set("");
   }
 
@@ -621,6 +641,7 @@ export function useVoice(
     setRecognitionSeq(0);
     setRecognitionLocale(recognitionLang(lang));
     setEngineLanguage("");
+    setClipping(false);
     time("");
     setPartialMs(null);
     setFinalMs(null);
@@ -646,6 +667,8 @@ export function useVoice(
       if (!active || !live()) return;
       if (quick && !installed)
         return finish(voiceText("quickNeedsEnglish"));
+      if (installed && typeof WebAssembly === "undefined")
+        return finish(voiceText("wasmMissing"));
       if (installed) set("Loading local speech");
       const language = engineSpeechCode(lang);
       const offered =
@@ -811,6 +834,7 @@ export function useVoice(
           samples.reduce((a, x) => a + x * x, 0) / samples.length,
         );
         setLevel(Math.min(1, rms * 5.2));
+        if (samples.some((sample) => Math.abs(sample) >= 0.98)) setClipping(true);
         const now = performance.now();
         if (rms > Math.max(0.012, floor * 2.6)) {
           last = now;
@@ -868,6 +892,7 @@ export function useVoice(
     recognitionSeq,
     recognitionLocale,
     engineLanguage,
+    clipping,
     pause: () => {
       if (phase === "Listening" || phase === "Testing mic" || micActive) {
         capturePaused.current = true;

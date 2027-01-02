@@ -507,12 +507,16 @@ export function SettingsCenter({
                   ? copy.processingEngine
                   : engineLanguages.length > 0
                     ? copy.processingModelMissing
-                    : speechLang === "quick" || speechLang === "en-US"
-                      ? copy.processingVosk
-                      : copy.processingBrowser}
+                    : (speechLang === "quick" || speechLang === "en-US") && typeof WebAssembly === "undefined"
+                      ? copy.processingWasmMissing
+                      : speechLang === "quick" || speechLang === "en-US"
+                        ? copy.processingVosk
+                        : copy.processingBrowser}
               </strong>
             </p>
             <p className="vayu-muted">{copy.offlineSpeechLimit}</p>
+            <p className="vayu-muted" role="status">{copy.lastUsedSpeechLanguage}: {speechLang}</p>
+            <p className="vayu-muted" role="status">{copy.engineSpeechPacks}: {engineLanguages.length ? engineLanguages.join(", ") : copy.engineSpeechPacksUnknown}</p>
             <p className="vayu-muted">{copy.browserLocalSpeechUnavailable}</p>
             <div className="setting-row">
               <div>

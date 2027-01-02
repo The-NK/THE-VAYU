@@ -252,6 +252,11 @@ export interface Copy {
   processingEngine: string;
   processingModelMissing: string;
   processingVosk: string;
+  processingWasmMissing: string;
+  lastUsedSpeechLanguage: string;
+  engineSpeechPacks: string;
+  engineSpeechPacksUnknown: string;
+  clippingDetected: string;
   processingBrowser: string;
   offlineSpeechLimit: string;
   micInputHelp: string;
@@ -1138,6 +1143,11 @@ const en: Copy = {
   offlineSpeechLimit: "Offline transcription does not mean offline reasoning or offline text-to-speech.",
   processingModelMissing: "The speech model for this language is not installed. Type a command.",
   processingVosk: "Local Vosk WASM when model installed (browser fallback asks consent).",
+  processingWasmMissing: "Local speech recognition needs WebAssembly. Typing stays available.",
+  lastUsedSpeechLanguage: "Last used speech language",
+  engineSpeechPacks: "Engine speech packs",
+  engineSpeechPacksUnknown: "not reported",
+  clippingDetected: "Input is clipping. Transcription quality is not claimed.",
   processingBrowser: "Browser speech recognition (explicit consent required if cloud).",
   micInputHelp: "Switch input cleanly without stale streams.",
   systemDefault: "System default",
@@ -2032,6 +2042,11 @@ const enXA: Copy = {
   processingEngine: "[Bý ýöür pàîrèd Vàýü èngînè. Thîs pàth döès nöt kèèp thè rècördîng. Bröwsèr spèèch, whèn üsèd, àsks bèförè àüdîö màý gö tö îts spèèch prövîdèr.]",
   processingModelMissing: "[Thè spèèch mödèl för thîs làngüàgè îs nöt înstàllèd. Týpè à cömmànd.]",
   processingVosk: "[Löcàl Vösk WASM whèn mödèl înstàllèd (bröwsèr fàllbàck àsks cönsènt).]",
+  processingWasmMissing: "[Löcàl spèèch rècögnîtîön nèèds WèbÀssèmblý. Týpîng stàýs àvàîlàblè.]",
+  lastUsedSpeechLanguage: "[Làst üsèd spèèch làngüàgè]",
+  engineSpeechPacks: "[Èngînè spèèch pàcks]",
+  engineSpeechPacksUnknown: "[nöt rèpörtèd]",
+  clippingDetected: "[Înpüt îs clîppîng. Trànscrîptîön qüàlîtý îs nöt clàîmèd.]",
   processingBrowser: "[Bröwsèr spèèch rècögnîtîön (èxplîcît cönsènt rèqüîrèd îf clöüd).]",
   offlineSpeechLimit: "[Öfflînè trànscripîön döès nöt mèàn öfflînè rèàsönîng ör öfflînè tèxt-tö-spèèch.]",
   micInputHelp: "[Swîtch înpüt clèànlý wîthöüt stàlè strèàms.]",
@@ -2928,6 +2943,11 @@ const arXA: Copy = {
   processingEngine: "بواسطة محرك Vayu المقترن. هذا المسار لا يحتفظ بالتسجيل. كلام المتصفح، عند استخدامه، يطلب الموافقة قبل أن يذهب الصوت إلى مزود الكلام.",
   processingModelMissing: "نموذج الكلام لهذه اللغة غير مثبت. اكتب أمراً.",
   processingVosk: "Vosk المحلي عند تثبيت النموذج (المتصفح يطلب موافقة).",
+  processingWasmMissing: "التعرّف المحلي يحتاج WebAssembly. تبقى الكتابة متاحة.",
+  lastUsedSpeechLanguage: "آخر لغة كلام مستخدمة",
+  engineSpeechPacks: "حزم كلام المحرك",
+  engineSpeechPacksUnknown: "غير مبلّغ عنها",
+  clippingDetected: "المدخلات مقطوعة. لا يُدّعى أن جودة التفريغ مضمونة.",
   processingBrowser: "تعرف كلام المتصفح (موافقة صريحة مطلوبة إن كان سحابياً).",
   offlineSpeechLimit: "النسخ دون اتصال لا يعني استدلالًا دون اتصال أو تحويل النص إلى كلام دون اتصال.",
   micInputHelp: "بدّل الدخل دون تدفقات قديمة.",
