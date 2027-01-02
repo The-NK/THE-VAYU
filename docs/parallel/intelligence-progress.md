@@ -1847,6 +1847,14 @@ Tested source SHA: 8aea889a0b5e1e6fb890350bac23c81a613f2a84. Verification: ruff 
 
 WQ-369, WQ-370, WQ-371, WQ-372, and WQ-375 stay open for Agent C joint observation. WQ-373 and WQ-374 stay NOT_RUN because a reserved amount has no cancel path that releases the unused reservation. WQ-376 stays NOT_RUN because it needs an independent evidence review. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 218
+
+A matching approval renamed the file once, and a second submit was refused. The preview left the source in place. A mismatched hash, an expired approval, and a changed target refused execution. The other account could not use the approval. Cancel before execute left the source in place. A restart after cancel kept the source and dropped the old plan. A fresh preview renamed the file after an expired approval.
+
+Tested source SHA: 256e0500b0b2e4138aa1fdc06de8d1d1685aa509. Verification: ruff clean; pytest **1088 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `91d250e89812ed3034d6620ad9a2bc176be0a1ddf9f9f6b0a7a22ef4d4b1866e`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 872, IMPLEMENTED_NOT_VERIFIED 1475, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-377, WQ-378, WQ-379, WQ-380, WQ-381, WQ-382, and WQ-383 stay open for Agent C joint observation. WQ-384 stays NOT_RUN because it needs an independent evidence review. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
