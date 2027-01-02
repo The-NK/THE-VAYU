@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `409d283769907ccb70614c8d97898586315eba69`. Local English speech asks for consent with free storage bytes, WebAssembly and SIMD are reported before the local path, an unused pack can be removed only when idle, and silence ends dictation separately from a manual stop. An unsupported runtime still reaches listening. Session-state passed 156. Security-client passed 45. Nine rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 939 `NOT_RUN`, 439 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R98.02 stays `NOT_RUN` because accidental activation of every adjacent control was not observed. R25.06 and R128.05 stay `NOT_RUN` because buffer bounds and malformed samples were not observed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `0a33d9d58de67c974b853ff627b416f4aea6b2d7`. Clipping is reported without a quality claim, engine speech packs are listed, extra recognition spaces are collapsed, and dictation interrupts playback. Session-state passed 154 on the immediate rerun. R26.01, R28.05, and R127.01 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 948 `NOT_RUN`, 430 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R25.05 stays `NOT_RUN` because silence finalization was not observed. R127.07 stays `NOT_RUN` because pack uninstall was not offered. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

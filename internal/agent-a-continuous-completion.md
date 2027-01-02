@@ -1,5 +1,26 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `6451f3d182029da371a9abde4687cc1dbdc79e68`. Product head `409d283769907ccb70614c8d97898586315eba69`.
+
+## Speech packs, silence, and unsupported runtime
+
+- Voice settings report WebAssembly and SIMD, and local English speech is offered only when both are available.
+- Local English speech asks for consent and names the free browser storage bytes.
+- An unused English pack can be removed after confirmation, and removal is refused while that pack is loading.
+- A quiet tone ended dictation after silence. Stop still says dictation stopped manually.
+- With WebAssembly removed, dictation still reached Listening and typing stayed available.
+- Capture requests one audio channel. Non-finite samples are rejected, and the engine recording buffer is capped. Those bounds were not observed in the session suite.
+- Session-state passed 156. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-B6CXo33N.js` is 231.08 kB.
+- Promoted: R25.05, R98.04, R127.07, R127.08, R129.05, R129.06, R133.01, R133.06, R133.09.
+- Left `NOT_RUN`: R25.04, R25.06, R98.02, R128.05, R158.04.
+- Agent A now has 939 `NOT_RUN`, 439 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `46d79f9c5717a9bc7036ee33b81d5ccca6218543`. Product head `0a33d9d58de67c974b853ff627b416f4aea6b2d7`.
 
 ## Speech packs, clipping, and barge-in
