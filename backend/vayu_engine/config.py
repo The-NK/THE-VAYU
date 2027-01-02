@@ -12,6 +12,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from cryptography.fernet import Fernet
+
 
 @dataclass(frozen=True)
 class VayuConfig:
@@ -38,11 +40,14 @@ class VayuConfig:
         "tauri://localhost",
         "http://tauri.localhost",
     )
+    migrate_on_start: bool = True
     batch_confirmation_threshold: int = 5
     voice_latency_budget_ms: int = 450
     llm_provider: str = "deterministic_local"
     llm_model: str = ""
     llm_api_key: str = ""
+    storage_limit_bytes: int | None = None
+    max_tasks_per_account: int = 100
 
     @property
     def sandbox_workspace_dir(self) -> Path:
@@ -81,23 +86,46 @@ class VayuConfig:
 
         raw_key = os.getenv("VAYU_ENCRYPTION_KEY", "").strip() or None
         raw_speech = os.getenv("VAYU_SPEECH_DIR", "").strip()
+        env_name = os.getenv("VAYU_ENV", "development").strip() or "development"
+        if env_name not in {"development", "staging", "production"}:
+            raise ValueError("VAYU_ENV must be development, staging, or production")
+        port = _env_int("VAYU_PORT", "8420", minimum=1, maximum=65535)
+        batch = _env_int("VAYU_BATCH_CONFIRMATION_THRESHOLD", "5", minimum=1, maximum=1000)
+        latency = _env_int("VAYU_VOICE_LATENCY_BUDGET_MS", "450", minimum=1, maximum=60000)
+        if raw_key is not None:
+            try:
+                Fernet(raw_key.encode("ascii"))
+            except (ValueError, TypeError) as exc:
+                raise ValueError(
+                    "VAYU_ENCRYPTION_KEY must be a Fernet key; the value was not repeated"
+                ) from exc
 
         return cls(
-            env=os.getenv("VAYU_ENV", "development"),
+            env=env_name,
             host=os.getenv("VAYU_HOST", "127.0.0.1"),
-            port=int(os.getenv("VAYU_PORT", "8420")),
+            port=port,
             data_dir=data_dir,
             encryption_key=raw_key,
             speech_dir=Path(raw_speech).expanduser().resolve() if raw_speech else None,
             allowed_hosts=allowed_hosts,
             cors_origins=cors_origins,
-            batch_confirmation_threshold=int(
-                os.getenv("VAYU_BATCH_CONFIRMATION_THRESHOLD", "5")
-            ),
-            voice_latency_budget_ms=int(
-                os.getenv("VAYU_VOICE_LATENCY_BUDGET_MS", "450")
-            ),
+            batch_confirmation_threshold=batch,
+            voice_latency_budget_ms=latency,
             llm_provider=os.getenv("VAYU_LLM_PROVIDER", "deterministic_local"),
             llm_model=os.getenv("VAYU_LLM_MODEL", ""),
             llm_api_key=os.getenv("VAYU_LLM_API_KEY", ""),
+            max_tasks_per_account=_env_int(
+                "VAYU_MAX_TASKS_PER_ACCOUNT", "100", minimum=1, maximum=1000
+            ),
         )
+
+
+def _env_int(name: str, default: str, *, minimum: int, maximum: int) -> int:
+    raw = os.getenv(name, default).strip() or default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be an integer from {minimum} to {maximum}") from exc
+    if value < minimum or value > maximum:
+        raise ValueError(f"{name} must be an integer from {minimum} to {maximum}")
+    return value

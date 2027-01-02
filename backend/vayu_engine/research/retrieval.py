@@ -31,6 +31,24 @@ from vayu_engine.research.search import (
     validate_research_url,
 )
 
+_CAPTCHA_MARKERS = ("g-recaptcha", "hcaptcha", "cf-challenge", "captcha-form", "please complete the captcha")
+_PAYWALL_MARKERS = ("subscribe to continue reading", "this article is behind a paywall")
+
+
+def access_gate_reason(text: str) -> str | None:
+    visible = re.sub(r"<script[\s\S]*?</script>", " ", text, flags=re.IGNORECASE)
+    visible = re.sub(r"<style[\s\S]*?</style>", " ", visible, flags=re.IGNORECASE)
+    visible = re.sub(r"<[^>]+>", " ", visible)
+    lowered = " ".join(visible.split()).lower()
+    if len(lowered) > 1500:
+        return None
+    if any(marker in lowered for marker in _CAPTCHA_MARKERS):
+        return "The source presented a CAPTCHA. The gate was not bypassed."
+    if any(marker in lowered for marker in _PAYWALL_MARKERS):
+        return "The source presented a paywall. The gate was not bypassed."
+    return None
+
+
 ALLOWED_CONTENT_TYPES = frozenset(
     {
         "text/html",
@@ -103,7 +121,7 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
         if self.redirect_count > self.max_redirects:
             raise ResearchSecurityError(f"Too many redirects (>{self.max_redirects}).")
         resolved = urllib.parse.urljoin(req.full_url, newurl)
-        validate_research_url(resolved, resolve_dns=False)
+        validate_research_url(resolved, resolve_dns=True)
         self.redirect_chain.append(resolved)
         return super().redirect_request(req, fp, code, msg, headers, resolved)
 
@@ -154,7 +172,7 @@ class _StructuredHTMLParser(HTMLParser):
         elif t in self._HEADING_TAGS:
             self._in_heading = True
             self._cur_buf = []
-        elif t in {"p", "li"}:
+        elif t in {"p", "li", "dt"}:
             self._in_para = True
             self._cur_buf = []
         elif t == "a":
@@ -182,7 +200,7 @@ class _StructuredHTMLParser(HTMLParser):
                 self.sections.append(
                     {"locator": f"sec_{self._sec_idx}", "heading": self._cur_heading, "text": ""}
                 )
-        elif t in {"p", "li"} and self._in_para:
+        elif t in {"p", "li", "dt"} and self._in_para:
             self._in_para = False
             para = sanitize_html_text(" ".join(self._cur_buf))
             if para and len(para) >= 12:
@@ -222,12 +240,12 @@ def parse_html_document(raw_html: str, base_url: str = "https://example.org") ->
     # Short lines are usually navigation. A citation needs a paragraph from the page.
     prose = [text for text in text_blocks if len(text) >= 80]
     main_text = " ".join(prose or text_blocks)[:4000]
-    inj = detect_prompt_injection(f"{title} {main_text}")
+    inj = detect_prompt_injection(f"{title} {main_text} {' '.join(text_blocks)}")
     return {
         "title": title,
         "published_at": parser.published_at,
         "modified_at": parser.modified_at,
-        "sections": [s for s in parser.sections if s.get("text")][:80],
+        "sections": [s for s in parser.sections if s.get("text")][:2000],
         "main_text": main_text,
         "links": parser.links,
         "quarantined": bool(inj),
@@ -276,17 +294,46 @@ def _pdf_tounicode_map(decoded: bytes) -> dict[int, str]:
     return mapping
 
 
-def _decode_pdf_hex(raw: bytes, mapping: dict[int, str]) -> str | None:
-    if len(raw) % 2:
+def _decode_pdf_hex_width(raw: bytes, mapping: dict[int, str], width: int) -> str | None:
+    if len(raw) % width:
         return None
     chars: list[str] = []
-    for index in range(0, len(raw), 2):
-        code = int(raw[index : index + 2], 16)
+    for index in range(0, len(raw), width):
+        code = int(raw[index : index + width], 16)
         letter = mapping.get(code)
         if letter is None:
             return None
         chars.append(letter)
     return "".join(chars)
+
+
+def _decode_pdf_hex(raw: bytes, mapping: dict[int, str]) -> str | None:
+    if len(raw) % 2:
+        return None
+    if mapping and max(mapping) <= 255:
+        single = _decode_pdf_hex_width(raw, mapping, 2)
+        if single is not None:
+            return single
+    if len(raw) % 4 == 0:
+        return _decode_pdf_hex_width(raw, mapping, 4)
+    return None
+
+
+def _iter_pdf_streams(raw_bytes: bytes) -> list[tuple[bytes, bytes]]:
+    found: list[tuple[bytes, bytes]] = []
+    for match in re.finditer(rb"stream\r?\n", raw_bytes):
+        prefix = raw_bytes[max(0, match.start() - 800) : match.start()]
+        if not prefix.rstrip().endswith(b">>"):
+            continue
+        start = prefix.rfind(b"<<")
+        if start < 0:
+            continue
+        dictionary = prefix[start:]
+        if b"/Length" not in dictionary or b"endstream" in dictionary:
+            continue
+        payload = _pdf_stream_bytes(raw_bytes, dictionary, match.end())
+        found.append((dictionary, payload))
+    return found
 
 
 def _readable_pdf_text(text: str) -> bool:
@@ -302,7 +349,7 @@ def extract_pdf_pages(raw_bytes: bytes, *, max_bytes: int = MAX_DECOMPRESSED_BYT
 
     pages: list[dict[str, Any]] = []
     unreadable_pages: list[int] = []
-    streams = list(_PDF_STREAM_RE.finditer(raw_bytes))
+    streams = _iter_pdf_streams(raw_bytes)
     if not streams:
         return {
             "page_count": 0,
@@ -313,9 +360,7 @@ def extract_pdf_pages(raw_bytes: bytes, *, max_bytes: int = MAX_DECOMPRESSED_BYT
 
     decoded_streams: list[tuple[bytes, bytes]] = []
     mapping: dict[int, str] = {}
-    for match in streams:
-        dictionary = match.group(1)
-        payload = _pdf_stream_bytes(raw_bytes, dictionary, match.end())
+    for dictionary, payload in streams:
         decoded = payload
         if b"/FlateDecode" in dictionary:
             try:
@@ -329,7 +374,12 @@ def extract_pdf_pages(raw_bytes: bytes, *, max_bytes: int = MAX_DECOMPRESSED_BYT
 
     content_index = 0
     for dictionary, decoded in decoded_streams:
-        if b"/Length1" in dictionary or b"/FontFile" in dictionary or b"begincmap" in decoded:
+        if (
+            b"/Length1" in dictionary
+            or b"/FontFile" in dictionary
+            or b"begincmap" in decoded
+            or (b"Tj" not in decoded and b"TJ" not in decoded)
+        ):
             continue
         content_index += 1
         if b"/Subtype /Image" in dictionary or b"/Subtype/Image" in dictionary or not decoded:
@@ -381,7 +431,7 @@ class PublicSourceRetriever:
 
     def fetch(self, raw_url: str, *, max_bytes_override: int | None = None) -> dict[str, Any]:
         """Fetch and safely parse an HTTPS public URL with strict SSRF and size guards."""
-        target = validate_research_url(raw_url, resolve_dns=False)
+        target = validate_research_url(raw_url, resolve_dns=True)
         cap = max_bytes_override if max_bytes_override is not None else self.max_bytes
         retrieved_at = datetime.now(UTC).isoformat()
         redir_handler = _SafeRedirectHandler(max_redirects=self.max_redirects)
@@ -395,7 +445,7 @@ class PublicSourceRetriever:
         )
         try:
             with opener.open(req, timeout=self.timeout_seconds) as resp:
-                final_url = validate_research_url(resp.geturl() or target, resolve_dns=False)
+                final_url = validate_research_url(resp.geturl() or target, resolve_dns=True)
                 raw_ct = (resp.headers.get("Content-Type") or "text/plain").split(";")[0].strip().lower()
                 if raw_ct not in ALLOWED_CONTENT_TYPES:
                     return {
@@ -413,6 +463,7 @@ class PublicSourceRetriever:
                         "final_url": final_url,
                         "retrieval_status": "oversized",
                         "content_type": raw_ct,
+                        "bytes_read": 0,
                         "error": f"Document exceeds safe limit ({cap} bytes).",
                         "retrieved_at": retrieved_at,
                     }
@@ -423,6 +474,7 @@ class PublicSourceRetriever:
                         "final_url": final_url,
                         "retrieval_status": "oversized",
                         "content_type": raw_ct,
+                        "bytes_read": len(raw),
                         "error": f"Response stream exceeded safe limit ({cap} bytes).",
                         "retrieved_at": retrieved_at,
                     }
@@ -433,6 +485,8 @@ class PublicSourceRetriever:
                         out = dobj.decompress(raw, max_length=MAX_DECOMPRESSED_BYTES + 1)
                         if len(out) > MAX_DECOMPRESSED_BYTES:
                             raise RetrievalError("decompression_size_limit_exceeded")
+                        if len(out) > 4096 and len(out) / max(1, len(raw)) > MAX_DECOMPRESS_RATIO:
+                            raise RetrievalError("decompression_ratio_limit_exceeded")
                         raw = out
                     else:
                         raw = check_decompression_bounds(raw)
@@ -482,6 +536,16 @@ class PublicSourceRetriever:
             )
             return base
         text = raw.decode("utf-8", errors="replace")
+        gate = access_gate_reason(text)
+        if gate:
+            return {
+                "url": target,
+                "final_url": final_url,
+                "retrieval_status": "blocked",
+                "content_type": raw_ct,
+                "error": gate,
+                "retrieved_at": retrieved_at,
+            }
         if raw_ct in {"text/html", "application/xhtml+xml"}:
             parsed = parse_html_document(text, base_url=final_url)
             base.update(parsed)

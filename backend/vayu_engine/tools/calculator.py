@@ -86,17 +86,63 @@ def _eval_node(node: ast.AST) -> Decimal:
     raise CalculatorError("unsupported_syntax")
 
 
+_CONVERSIONS = {
+    ("km", "m"): lambda value: value * Decimal(1000),
+    ("m", "km"): lambda value: value / Decimal(1000),
+    ("c", "f"): lambda value: (value * Decimal(9) / Decimal(5)) + Decimal(32),
+    ("f", "c"): lambda value: (value - Decimal(32)) * Decimal(5) / Decimal(9),
+}
+
+
+def convert_units(prompt: str) -> dict[str, str] | None:
+    """Convert one supported unit pair. Return None when the prompt is not a conversion."""
+    text = (prompt or "").strip()
+    if not re.match(r"convert\b", text, flags=re.IGNORECASE):
+        return None
+    match = re.fullmatch(
+        r"convert\s+(-?[0-9]+(?:\.[0-9]+)?)\s*([a-z]+)\s+to\s+([a-z]+)",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        raise CalculatorError("missing_conversion_inputs")
+    value = _to_decimal(match.group(1))
+    source = match.group(2).lower()
+    target = match.group(3).lower()
+    fn = _CONVERSIONS.get((source, target))
+    if fn is None:
+        raise CalculatorError("unsupported_conversion")
+    result = fn(value)
+    normalized = format(result.normalize(), "f") if result != 0 else "0"
+    if "." in normalized:
+        normalized = normalized.rstrip("0").rstrip(".")
+    return {
+        "expression": text,
+        "result": normalized,
+        "engine": "unit_conversion",
+        "from_unit": source,
+        "to_unit": target,
+    }
+
+
 def safe_calculate(expression: str) -> dict[str, str]:
     """Evaluate a pure mathematical expression using exact Decimal arithmetic."""
     expr = (expression or "").strip()
     if not expr or len(expr) > MAX_EXPR_LEN:
         raise CalculatorError("invalid_expression_length")
+    phrase = re.fullmatch(
+        r"(?:what\s+is|calculate|compute|calc)\s+(.+?)\??",
+        expr,
+        flags=re.IGNORECASE,
+    )
+    if phrase:
+        expr = phrase.group(1).strip()
     percent = re.fullmatch(
         r"([0-9]+(?:\.[0-9]+)?)\s*(?:%|percent)\s+of\s+([0-9]+(?:\.[0-9]+)?)",
         expr,
         flags=re.IGNORECASE,
     )
-    shown = expr
+    shown = (expression or "").strip()
     if percent:
         expr = f"({percent.group(1)}/100)*{percent.group(2)}"
     try:

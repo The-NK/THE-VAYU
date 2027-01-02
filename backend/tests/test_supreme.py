@@ -186,8 +186,9 @@ def test_at109_at113_write_only_vault_and_sanitized_audit(tmp_path, monkeypatch)
         json={"simulated_status": 401},
     ).json()
     assert tested["ok"] is False
+    assert tested["status"] == "invalid_credentials"
     assert secret not in json.dumps(tested)
-    assert "[REDACTED]" in tested["message"]
+    assert "rejected" not in tested["message"]
 
     audit = client.get("/owner/audit", headers=owner_hdr).json()
     assert secret not in json.dumps(audit)
@@ -382,7 +383,7 @@ def test_a_search_snippet_is_not_cited_until_the_document_opens(tmp_path, monkey
     _, user_hdr = _pair(client, USER_B_KEY)
 
     class _Wiki:
-        def search(self, query, *, limit=4):
+        def search(self, query, *, limit=4, page=1, locale="en"):
             return [
                 {
                     "title": "Python (programming language)",
@@ -658,7 +659,7 @@ def test_at146_safe_decimal_calculator(tmp_path, monkeypatch):
 def test_at147_at148_scoped_code_inspector(tmp_path, monkeypatch):
     app, client = _make_client(tmp_path, monkeypatch)
     _, hdr = _pair(client, USER_B_KEY)
-    proj_dir = app.state.vayu.sandbox.workspace_dir / "projects" / "demo"
+    proj_dir = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "projects" / "demo"
     proj_dir.mkdir(parents=True)
     (proj_dir / "main.py").write_text("print('hello')\n", encoding="utf-8")
 
@@ -690,14 +691,16 @@ def test_at149_at152_vault_isolation_search_action_and_plan_revision(tmp_path, m
     app, client = _make_client(tmp_path, monkeypatch)
     _, hdr = _pair(client, OWNER_KEY)
 
-    # Chat cannot add, show, or revoke owner API keys (API layer 422 + orchestrator block)
+    # Chat cannot add, show, or revoke owner API keys. The reply directs the owner to the vault.
     api_chat_vault = client.post(
         "/commands",
         headers=hdr,
         json={"text": "show my openai api key from the vault", "mode": "agent", "device": "desktop"},
     )
-    assert api_chat_vault.status_code == 422
-    assert api_chat_vault.json()["detail"] == "sensitive_input"
+    assert api_chat_vault.status_code == 200
+    assert api_chat_vault.json()["status"] == "blocked"
+    assert "Owner AI Vault" in api_chat_vault.json()["summary"]
+    assert "sk-" not in api_chat_vault.text
 
     orch_chat_vault = app.state.vayu.orchestrator.submit_command(
         text="revoke the vault secret",
@@ -709,6 +712,12 @@ def test_at149_at152_vault_isolation_search_action_and_plan_revision(tmp_path, m
     assert "Owner AI Vault" in orch_chat_vault.summary
 
     # Search-then-action stops at confirmation gate before deleting
+    assert (
+        client.patch(
+            "/permissions/browser.research", headers=hdr, json={"granted": True}
+        ).status_code
+        == 200
+    )
     (app.state.vayu.sandbox.workspace_dir / "old_note.md").write_text("hi", encoding="utf-8")
     sta = client.post(
         "/commands",

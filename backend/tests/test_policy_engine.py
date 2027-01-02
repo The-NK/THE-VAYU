@@ -155,9 +155,17 @@ def test_allows_safe_low_impact_actions() -> None:
     engine = PolicyEngine()
     decision = engine.evaluate(
         ActionProposal(
+            action_type="list_events",
+            target_app="Calendar",
+            summary="List calendar events",
+        )
+    )
+    assert decision.verdict == PolicyVerdict.ALLOW
+    personal_event = engine.evaluate(
+        ActionProposal(
             action_type="create_event",
             target_app="Calendar",
             summary="Personal focus block at 2pm",
         )
     )
-    assert decision.verdict == PolicyVerdict.ALLOW
+    assert personal_event.verdict == PolicyVerdict.ALLOW

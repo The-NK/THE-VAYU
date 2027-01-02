@@ -54,6 +54,7 @@ class UserPreference(BaseModel):
     account_id: str = "owner"
     key: str
     value: str
+    purpose: str = "user_requested"
     is_sensitive: bool = False
     updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
@@ -75,6 +76,9 @@ class ProjectState(BaseModel):
     status: str = "active"
     workspace_folder: str = ""
     summary: str = ""
+    previous_summary: str = ""
+    summary_fallible: bool = True
+    summary_corrected: bool = False
     updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
@@ -101,6 +105,8 @@ class PermissionGrant(BaseModel):
     scope: str  # e.g. "android.microphone", "calendar.read_write", "files.sandbox"
     granted: bool = False
     updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    expires_at: str | None = None
+    device_id: str | None = None
 
 
 class RoutineSuggestion(BaseModel):
@@ -124,6 +130,8 @@ class MemoryStore:
         self.projects: dict[str, ProjectState] = {}
         self.routines: dict[str, Routine] = {}
         self.permissions: dict[str, PermissionGrant] = self._default_permissions()
+        # Owner grants stay in `permissions`. Other accounts start denied and never inherit them.
+        self.account_permissions: dict[str, dict[str, PermissionGrant]] = {}
         self.pattern_counts: dict[str, int] = {}
         self.memory_flags: dict[str, bool] = {"owner": True}
 
@@ -241,13 +249,27 @@ class MemoryStore:
         return self.memory_flags[account_id]
 
     def set_preference(
-        self, key: str, value: str, is_sensitive: bool = False, account_id: str = "owner"
+        self,
+        key: str,
+        value: str,
+        is_sensitive: bool = False,
+        account_id: str = "owner",
+        purpose: str = "user_requested",
     ) -> UserPreference:
-        assert_no_credentials(f"{key} {value}")
+        assert_no_credentials(f"{key} {value} {purpose}")
+        clean_purpose = (purpose or "").strip()
+        if not clean_purpose:
+            raise ValueError("preference_purpose_required")
         slot = self._slot(account_id, key.strip().lower())
-        if not self.enabled_for(account_id) and slot not in self.preferences:
+        if not self.enabled_for(account_id):
             raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new preferences.")
-        pref = UserPreference(account_id=account_id, key=key.strip(), value=value.strip(), is_sensitive=is_sensitive)
+        pref = UserPreference(
+            account_id=account_id,
+            key=key.strip(),
+            value=value.strip(),
+            purpose=clean_purpose[:120],
+            is_sensitive=is_sensitive,
+        )
         self.preferences[slot] = pref
         self._save()
         return pref
@@ -342,6 +364,8 @@ class MemoryStore:
         account_id: str = "owner",
     ) -> ProjectState:
         assert_no_credentials(f"{name} {status} {workspace_folder} {summary}")
+        if not self.enabled_for(account_id):
+            raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new projects.")
         proj = ProjectState(
             account_id=account_id,
             name=name.strip(),
@@ -352,6 +376,27 @@ class MemoryStore:
         self.projects[self._slot(account_id, proj.name.lower())] = proj
         self._save()
         return proj
+
+    def correct_project_summary(self, name: str, correction: str, account_id: str = "owner") -> ProjectState:
+        assert_no_credentials(correction)
+        if not self.enabled_for(account_id):
+            raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new projects.")
+        slot = self._slot(account_id, name.strip().lower())
+        current = self.projects.get(slot)
+        if current is None or current.account_id != account_id:
+            raise KeyError("project_not_found")
+        updated = current.model_copy(
+            update={
+                "previous_summary": current.summary,
+                "summary": correction.strip(),
+                "summary_fallible": True,
+                "summary_corrected": True,
+                "updated_at": datetime.now(UTC).isoformat(),
+            }
+        )
+        self.projects[slot] = updated
+        self._save()
+        return updated
 
     def delete_project(self, name: str, account_id: str = "owner") -> bool:
         removed = self.projects.pop(self._slot(account_id, name.strip().lower()), None)
@@ -371,6 +416,8 @@ class MemoryStore:
         account_id: str = "owner",
     ) -> Routine:
         assert_no_credentials(f"{name} {trigger} {command_template}")
+        if not self.enabled_for(account_id):
+            raise ValueError("Memory collection is disabled. Enable it in Privacy settings to save new routines.")
         routine = Routine(
             account_id=account_id,
             name=name.strip(),
@@ -399,11 +446,63 @@ class MemoryStore:
         return True
 
     # --- Permissions ---
-    def set_permission(self, permission_id: str, granted: bool) -> PermissionGrant:
-        if permission_id not in self.permissions:
+    def grants_for(self, account_id: str = "owner") -> dict[str, PermissionGrant]:
+        account = (account_id or "owner").strip() or "owner"
+        if account == "owner":
+            return self.permissions
+        existing = self.account_permissions.get(account)
+        if existing is None:
+            existing = self._default_permissions()
+            self.account_permissions[account] = existing
+        return existing
+
+    def permission_granted(
+        self, permission_id: str, account_id: str = "owner", device_id: str | None = None
+    ) -> bool:
+        grant = self.grants_for(account_id).get(permission_id)
+        if not grant or not grant.granted:
+            return False
+        if grant.expires_at:
+            try:
+                expires = datetime.fromisoformat(grant.expires_at)
+            except ValueError:
+                return False
+            if expires.tzinfo is None:
+                expires = expires.replace(tzinfo=UTC)
+            if datetime.now(UTC) >= expires:
+                return False
+        return not (grant.device_id and grant.device_id != device_id)
+
+    def set_permission(
+        self,
+        permission_id: str,
+        granted: bool,
+        account_id: str = "owner",
+        expires_at: str | None = None,
+        device_id: str | None = None,
+        *,
+        set_expiry: bool = False,
+        set_device: bool = False,
+    ) -> PermissionGrant:
+        grants = self.grants_for(account_id)
+        if permission_id not in grants:
             raise KeyError(f"Unknown permission '{permission_id}'.")
-        perm = self.permissions[permission_id]
+        perm = grants[permission_id]
         perm.granted = granted
+        if not granted:
+            perm.expires_at = None
+            perm.device_id = None
+        else:
+            if set_expiry:
+                if expires_at:
+                    parsed = datetime.fromisoformat(expires_at)
+                    if parsed.tzinfo is None:
+                        parsed = parsed.replace(tzinfo=UTC)
+                    perm.expires_at = parsed.isoformat()
+                else:
+                    perm.expires_at = None
+            if set_device:
+                perm.device_id = device_id or None
         perm.updated_at = datetime.now(UTC).isoformat()
         self._save()
         return perm
@@ -411,7 +510,7 @@ class MemoryStore:
     # --- Proactive Pattern Detection ---
     def record_pattern(self, normalized_intent: str, account_id: str = "owner") -> RoutineSuggestion | None:
         key = self._slot(account_id, normalized_intent.strip().lower())
-        if not normalized_intent.strip():
+        if not normalized_intent.strip() or not self.enabled_for(account_id):
             return None
         count = self.pattern_counts.get(key, 0) + 1
         self.pattern_counts[key] = count
@@ -435,7 +534,7 @@ class MemoryStore:
             "contacts": [c.model_dump() for c in self.contacts.values() if c.account_id == account_id],
             "projects": [p.model_dump() for p in self.projects.values() if p.account_id == account_id],
             "routines": [r.model_dump() for r in self.routines.values() if r.account_id == account_id],
-            "permissions": [p.model_dump() for p in self.permissions.values()] if account_id == "owner" else [],
+            "permissions": [p.model_dump() for p in self.grants_for(account_id).values()],
         }
 
     def delete_all_memory(self, account_id: str = "owner") -> None:
@@ -471,11 +570,16 @@ class MemoryStore:
                 k: {
                     **v.model_dump(),
                     "summary": self._encrypt(v.summary),
+                    "previous_summary": self._encrypt(v.previous_summary),
                 }
                 for k, v in self.projects.items()
             },
             "routines": {k: v.model_dump() for k, v in self.routines.items()},
             "permissions": {k: v.model_dump() for k, v in self.permissions.items()},
+            "account_permissions": {
+                account: {k: v.model_dump() for k, v in grants.items()}
+                for account, grants in self.account_permissions.items()
+            },
             "pattern_counts": self.pattern_counts,
         }
         temp = self.db_path.with_suffix(".tmp")
@@ -512,6 +616,7 @@ class MemoryStore:
             item = dict(v)
             item["account_id"] = item.get("account_id") or "owner"
             item["summary"] = self._decrypt(item.get("summary", ""))
+            item["previous_summary"] = self._decrypt(item.get("previous_summary", ""))
             project = ProjectState.model_validate(item)
             self.projects[self._slot(project.account_id, project.name.lower())] = project
 
@@ -522,6 +627,16 @@ class MemoryStore:
 
         for k, v in raw.get("permissions", {}).items():
             self.permissions[k] = PermissionGrant.model_validate(v)
+        loaded_accounts = raw.get("account_permissions")
+        if isinstance(loaded_accounts, dict):
+            for account, grants in loaded_accounts.items():
+                if not isinstance(grants, dict) or str(account) == "owner":
+                    continue
+                restored = self._default_permissions()
+                for key, value in grants.items():
+                    if key in restored:
+                        restored[key] = PermissionGrant.model_validate(value)
+                self.account_permissions[str(account)] = restored
 
         self.pattern_counts = {
             (key if "\n" in key else self._slot("owner", key)): count

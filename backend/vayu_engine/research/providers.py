@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Protocol
 
 from vayu_engine.research.search import (
     ResearchSecurityError,
@@ -44,6 +44,7 @@ class SearchRequest:
     freshness_days: int | None = None
     limit: int = 4
     page: int = 1
+    cancel: bool = False
 
     def effective_limit(self) -> int:
         cap = PRESET_BUDGETS.get(self.preset, PRESET_BUDGETS["standard"])["max_results"]
@@ -106,6 +107,15 @@ def normalize_search_results(
             }
         )
     return {"items": valid, "rejected_malformed": rejected}
+
+
+class SearchProvider(Protocol):
+    provider_id: str
+    scope: str
+
+    def search(self, req: SearchRequest, *, api_key: str, timeout_seconds: float = 8.0) -> list[dict[str, Any]]:
+        """Return normalized search records from one documented provider API."""
+        ...
 
 
 class TavilySearchAdapter:
@@ -222,7 +232,7 @@ def provider_capabilities(vault: Any = None) -> dict[str, Any]:
             "configured": tavily_ready,
             "general_web_search": True,
             "notes": (
-                "Configured via owner vault."
+                "A vault key is present. Authentication was not checked and no live search ran."
                 if tavily_ready
                 else "Not configured. Owner must add TAVILY_API_KEY in Settings -> Owner AI Vault."
             ),
@@ -234,7 +244,7 @@ def provider_capabilities(vault: Any = None) -> dict[str, Any]:
             "configured": brave_ready,
             "general_web_search": True,
             "notes": (
-                "Configured via owner vault."
+                "A vault key is present. Authentication was not checked and no live search ran."
                 if brave_ready
                 else "Not configured. Owner must add BRAVE_API_KEY in Settings -> Owner AI Vault."
             ),

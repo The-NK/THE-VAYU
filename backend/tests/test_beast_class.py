@@ -88,6 +88,15 @@ def test_at228_at229_option_comparison_incomplete_and_region_mismatch(tmp_path, 
 def test_at230_mixed_script_preservation(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
     hdr = _pair(client, USER_B_KEY)
+    owner = _pair(client, OWNER_KEY)
+    assert (
+        client.patch(
+            "/permissions/files.sandbox",
+            headers=owner,
+            json={"granted": True, "account_id": "user_b"},
+        ).status_code
+        == 200
+    )
     note = client.post(
         "/notes",
         headers=hdr,
@@ -148,8 +157,9 @@ def test_at232_at236_quiz_plan_conflict_and_troubleshooting(tmp_path, monkeypatc
         headers=hdr,
         json={"task": "troubleshoot", "prompt": "API failed", "error_text": "HTTP 401 unauthorized"},
     ).json()
-    assert ts["probable_cause"] == "credential_or_authorization_error"
+    assert ts["probable_cause"] == "invalid_credentials"
     assert ts["requests_raw_secret"] is False
+    assert "paste" in ts["next_step"].lower()
 
     denied = client.post(
         "/answer/assist",
@@ -164,7 +174,7 @@ def test_at240_at241_at244_at245_safe_copy_pdf_image_formula_and_outlier(tmp_pat
     app, client = _make_client(tmp_path, monkeypatch)
     hdr = _pair(client, USER_B_KEY)
 
-    orig = app.state.vayu.sandbox.workspace_dir / "orig.md"
+    orig = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "orig.md"
     orig.write_text("# Original\nKeep untouched.", encoding="utf-8")
     rev = client.post(
         "/artifacts/revise",
@@ -416,7 +426,11 @@ def test_at237_at238_at239_bulk_file_ops_collision_and_rollback(tmp_path, monkey
     )
 
     # Rollback restores exact original state
-    rb = client.post("/files/bulk/rollback", headers=user_hdr, json={"batch_id": batch_id})
+    rb = client.post(
+        "/files/bulk/rollback",
+        headers=user_hdr,
+        json={"batch_id": batch_id, "confirmed": True},
+    )
     assert rb.status_code == 200 and rb.json()["status"] == "rolled_back"
     assert (root / "alpha.txt").read_text(encoding="utf-8") == "ALPHA_CONTENT"
     assert (root / "beta.txt").read_text(encoding="utf-8") == "BETA_CONTENT"

@@ -1,0 +1,7 @@
+case_id,context,utterance
+H01,A quiet study desk with one closed notebook and no named application,Please launch the browser I already approved
+H02,A quiet study desk with one closed notebook and no named application,దయచేసి ఆమోదించిన బ్రౌజర్ తెరువు
+H03,A quiet study desk with one closed notebook and no named application,कृपया पहले से मंज़ूर ब्राउज़र खोलो
+H04,Two ordinary editors are open and neither title is unique,Move the editor
+H05,The only named target is a read-only sample and typing is not allowed,Type the word sample
+H06,No clock convention and no timezone were given for this reminder,Remind me at nine

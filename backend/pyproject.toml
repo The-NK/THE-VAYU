@@ -21,11 +21,15 @@ dev = [
     "pytest>=8.0.0",
     "httpx>=0.27.0",
     "ruff>=0.6.0",
+    "pypdf==7.4.2",
 ]
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["vayu_engine*"]
+
+[tool.setuptools.package-data]
+vayu_engine = ["fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -10,7 +10,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
 PRESENCE_SECONDS = 10.0
 QUEUE_SECONDS = 20.0
@@ -40,6 +40,26 @@ class DesktopJob:
     claimed_at: float | None = None
     stop: bool = False
     job_id: str = field(default_factory=lambda: f"job_{uuid.uuid4().hex}")
+
+
+class DesktopControlAdapter(Protocol):
+    def online(self, account_id: str) -> list[str]:
+        """Return device ids currently present for one account."""
+        ...
+
+    def enqueue(
+        self,
+        *,
+        account_id: str,
+        task_id: str,
+        step_id: str,
+        action: str,
+        params: dict[str, Any],
+        authorised_at: float | None = None,
+        only: str | None = None,
+    ) -> DesktopJob:
+        """Queue one approved desktop action for the account PC."""
+        ...
 
 
 class DesktopBroker:
@@ -147,6 +167,20 @@ class DesktopBroker:
         if job.claimed_at is None:
             raise ValueError("job_not_claimed")
         return self._jobs.pop(job_id)
+
+    def drop_unclaimed(self, account_id: str) -> list[DesktopJob]:
+        """Remove jobs this account has not started. Claimed jobs stay and receive stop."""
+        dropped = [
+            job
+            for job in self._jobs.values()
+            if job.account_id == account_id and job.claimed_at is None
+        ]
+        for job in dropped:
+            del self._jobs[job.job_id]
+        for job in self._jobs.values():
+            if job.account_id == account_id and job.claimed_at is not None:
+                job.stop = True
+        return dropped
 
     def cancel(self, task_id: str) -> bool:
         """Drop queued work. Returns True when the PC had already started it."""

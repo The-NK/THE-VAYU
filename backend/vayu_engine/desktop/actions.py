@@ -167,6 +167,7 @@ _PATTERNS: tuple[tuple[str, str], ...] = (
     ("restore", r"(?:restore|unmaximi[sz]e)\s+(?P<app>.+)"),
     ("focus", r"(?:focus|switch\s+to|bring\s+up)\s+(?:on\s+)?(?P<app>.+)"),
     ("side", r"(?:snap|move)\s+(?P<app>.+?)\s+(?:to\s+)?(?:the\s+)?(?P<side>left|right)(?:\s+(?:side|half))?"),
+    ("move_unplaced", r"(?:move|reposition)\s+(?P<app>.+)"),
     (
         "desktop_scroll",
         (r"scroll\s+(?P<dir>up|down)(?:\s+(?P<amount>\d{1,2})(?:\s+(?:steps?|times?|lines?))?"
@@ -206,6 +207,18 @@ def parse(text: str, ctx: dict[str, Any], raw: str) -> ActionProposal | None:
                 summary=text,
                 raw_utterance=raw,
                 parameters={"hint": "Say which app to use, for example “scroll down in Notepad”."},
+            )
+        if kind == "move_unplaced":
+            return ActionProposal(
+                action_type="assistant_plan",
+                summary=text,
+                raw_utterance=raw,
+                parameters={
+                    "hint": (
+                        "Say which window to move and where, for example "
+                        "“Move Notepad to the left”. Nothing ran."
+                    )
+                },
             )
         if kind in WINDOW_OPS:
             action, params["op"] = "desktop_window", kind

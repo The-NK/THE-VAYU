@@ -293,6 +293,7 @@ CONFIRM_DESTRUCTIVE_ACTIONS: frozenset[str] = frozenset(
         "overwrite_file",
         "delete_event",
         "clear_data",
+        "update_personal_note",
     }
 )
 
@@ -350,6 +351,59 @@ FINANCIAL_ACTION_TYPES: frozenset[str] = frozenset(
         "crypto_trade",
         "checkout_purchase",
     }
+)
+
+KNOWN_ACTION_TYPES: frozenset[str] = (
+    FINANCIAL_ACTION_TYPES
+    | SYSTEM_SECURITY_ACTION_TYPES
+    | INSTALL_ACTION_TYPES
+    | CONFIRM_MESSAGING_ACTIONS
+    | CONFIRM_DESTRUCTIVE_ACTIONS
+    | CONFIRM_SHARED_EXTERNAL_ACTIONS
+    | DESKTOP_ACTIONS
+    | frozenset(
+        {
+            "assistant_plan",
+            "browse_research",
+            "calculate",
+            "cancel_task",
+            "cancel_reminder",
+            "clarify_personal_note",
+            "clarify_referent",
+            "clarify_reminder",
+            "create_event",
+            "create_note",
+            "create_reminder",
+            "draft_event",
+            "draft_message",
+            "edit_reminder",
+            "files.list",
+            "generate_artifact",
+            "inspect_code",
+            "list_events",
+            "list_files",
+            "list_reminders",
+            "organize_files",
+            "permission.update",
+            "provider.error",
+            "read_file",
+            "read_personal_note",
+            "render_video",
+            "save_note_summary",
+            "search_personal_notes",
+            "select_personal_note",
+            "speech.recognition_failed",
+            "speech.scope",
+            "state.restore",
+            "summarize_personal_note",
+            "tutor_reply",
+            "unverified_answer",
+            "vault_admin_denied",
+            "write_file",
+            "move_file",
+            "rename_file",
+        }
+    )
 )
 
 
@@ -494,7 +548,7 @@ class PolicyEngine:
                 rule_id="CONFIRM_DESKTOP_INPUT",
             )
 
-        # --- 2B. Confirmation Gate: Deleting or overwriting user data ---
+        # --- 2C. Confirmation Gate: Deleting or overwriting user data ---
         if action in CONFIRM_DESTRUCTIVE_ACTIONS:
             return PolicyDecision(
                 verdict=PolicyVerdict.REQUIRE_CONFIRMATION,
@@ -508,7 +562,7 @@ class PolicyEngine:
                 rule_id="CONFIRM_DATA_MUTATION",
             )
 
-        # --- 2C. Confirmation Gate: Shared or external resource mutations ---
+        # --- 2D. Confirmation Gate: Shared or external resource mutations ---
         if proposal.is_shared_or_external or action in CONFIRM_SHARED_EXTERNAL_ACTIONS:
             return PolicyDecision(
                 verdict=PolicyVerdict.REQUIRE_CONFIRMATION,
@@ -519,7 +573,7 @@ class PolicyEngine:
                 rule_id="CONFIRM_SHARED_EXTERNAL",
             )
 
-        # --- 2D. Confirmation Gate: High-volume operations ---
+        # --- 2E. Confirmation Gate: High-volume operations ---
         if proposal.item_count >= self.batch_confirmation_threshold:
             return PolicyDecision(
                 verdict=PolicyVerdict.REQUIRE_CONFIRMATION,
@@ -534,6 +588,16 @@ class PolicyEngine:
                 ),
                 requires_reversibility=True,
                 rule_id="CONFIRM_HIGH_VOLUME",
+            )
+
+        # --- 2F. Unknown operations stay blocked ---
+        if action not in KNOWN_ACTION_TYPES:
+            return PolicyDecision(
+                verdict=PolicyVerdict.HARD_BLOCK,
+                risk_level=RiskLevel.HIGH,
+                block_category=BlockCategory.NONE,
+                reason="Unknown operations are blocked until they are added to the action registry.",
+                rule_id="BLOCK_UNKNOWN_ACTION",
             )
 
         # --- 3. Safe Allow ---

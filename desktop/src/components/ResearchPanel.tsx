@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { vayuApi } from "../api/client";
+import { safeSourceHref } from "../safeSource";
 import type {
   FetchedUrlResult,
   ResearchProviderCapabilities,
@@ -361,9 +362,13 @@ export function ResearchPanel({ initialQuery = "", onNotice }: Props) {
                           <XCircle aria-hidden="true" /> {isExcluded ? "Include" : "Exclude"}
                         </button>
                         <span className="grow" />
-                        <a href={ev.url} target="_blank" rel="noreferrer">
-                          Source <ExternalLink aria-hidden="true" />
-                        </a>
+                        {safeSourceHref(ev.url) ? (
+                          <a href={safeSourceHref(ev.url) ?? undefined} target="_blank" rel="noreferrer">
+                            Source <ExternalLink aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <span className="vayu-muted">{ev.url}</span>
+                        )}
                       </div>
                     </article>
                   );

@@ -1,3 +1,204 @@
+# Agent B continuation after transfer · NOT READY
+
+Work continued on `cursor/intelligence-backend-3fc5` after the explicit continue instruction. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
+## Latest observation wave
+
+Product code did not change. Tested source stays `865201322d599d0ebc0ad94c0a7271469c2d99fc`. The earlier local regression remains pytest **1149 passed**, 0 skipped, digest `da20c5a185bc6daf7f6a1b65f427183078c111e0e922f61f9bf796ca3dede1e8`. A skip is not a pass.
+
+LAN HTTPS on this host used TLS 1.3. Bearer tokens were required and no cookie was set. A saved vault file stayed encrypted. Edge cleared the owner credential field after Clear and after Save. Official Tavily and Brave search documentation and terms were read. The adapters already use the documented endpoints and auth headers. No live search query was sent.
+
+A Slack send stayed awaiting confirmation. Open Bitwarden returned blocked. An expired pairing challenge returned 410. A challenge issued to the owner was refused for the other account. A revoked session returned 401. A reminder was created, edited, and deleted. A recipient change invalidated the prior approval.
+
+A later client check hid Owner AI Vault for the ordinary account while credential list and write stayed 403. The built client streamed a calculation and showed 13. A negative sample of five tests passed with 0 skipped. Approval expiry, pairing replay, reminder tick dedupe, and ambiguous-contact clarification were observed on the same product revision.
+
+Working ledger: NOT_RUN 758, IMPLEMENTED_NOT_VERIFIED 1589, VERIFIED 27, BLOCKED 6. Lead rows: NOT_RUN 174, IMPLEMENTED_NOT_VERIFIED 1530, VERIFIED 27, BLOCKED 6. Support rows: NOT_RUN 584, IMPLEMENTED_NOT_VERIFIED 59. VERIFIED stays 27. Agent C retest stays open. BX-144 stays NOT_RUN while two dockerbuild artifacts contain signed registry URLs. CE-139 stays NOT_RUN until the pushed head has a skip-free remote backend result. AT-166 stays NOT_RUN because authorized search was not used. R160.04 stays NOT_RUN because requirements R126 through R160 are not yet mapped to specific tests. R58.07 stays NOT_RUN because catalog refresh stayed offline and did not call a provider. R35.09 stays NOT_RUN because an offline device was not observed. R125.06 stays open because native and Android client paths were not observed.
+
+## Current revision
+
+- Branch tip before this record: `82f1cdf8c6a11b38eef8532ea06fecff27cfd5bc`
+- Tested product revision: `865201322d599d0ebc0ad94c0a7271469c2d99fc`
+- Previous compatible tip: `9d66cc9298c6a7e37a546b3356bdaa9cc73787af`
+- Transfer checkpoint: `09aff8bd463d6a683bd7a3b199625aa919f95d8a`
+- Pull request: https://github.com/The-NK/THE-VAYU/pull/2
+- Pull request title, which must stay unchanged: `Agent B: notes, account isolation, reminder commands`
+
+## Tested result on `865201322d599d0ebc0ad94c0a7271469c2d99fc`
+
+Local counted regression on this Windows server, with Gemini keys unset and `desktop/dist` present:
+
+- ruff clean
+- contract check 1125/1125 and 280/280
+- pytest **1149 passed**, 0 skipped
+- pytest digest `da20c5a185bc6daf7f6a1b65f427183078c111e0e922f61f9bf796ca3dede1e8`
+
+A skip is not a pass. The earlier remote failure of `test_exec285_disconnect_resume_matches_the_stored_task` on `09aff8b` is not erased by this local run. The stream id is now recorded before the first event, and a resume during an unfinished stream returns `stream_in_progress`.
+
+Edge opened the built client and displayed a malformed research title and snippet as text. The javascript source link was not activated. AT-140 stays open for Agent C retest. Commands and streams accepted multiline text, a voice hint, and an authorized attachment. A foreign attachment returned 404. A cancelled attachment was refused. R07.02 stays open for Agent A composer controls and Agent C retest.
+
+## Ledger counts
+
+Working ledger `docs/parallel/intelligence-ledger.csv` has 2380 rows.
+
+All rows: NOT_RUN 758, IMPLEMENTED_NOT_VERIFIED 1589, VERIFIED 27, BLOCKED 6, FAILED 0.
+
+Lead rows: NOT_RUN 174, IMPLEMENTED_NOT_VERIFIED 1530, VERIFIED 27, BLOCKED 6.
+
+Support rows: NOT_RUN 584, IMPLEMENTED_NOT_VERIFIED 59.
+
+VERIFIED stays 27. Do not mark a joint row VERIFIED from backend evidence alone. Agent C retest stays open.
+
+## BX-144 scan
+
+The release scan finished without printing secret values. The current tree, `desktop/dist`, 5517 history blobs from the earlier history pass, 500 branch CI logs, and 1175 Actions artifacts were scanned. No GitHub release exists. Configured provider keys were absent. Two dockerbuild artifacts contain signed registry URLs. The pattern hits were inside those signatures. BX-144 stays NOT_RUN while those signed artifact URLs remain. CE-139 stays NOT_RUN until the pushed head has a skip-free remote backend result. Backend CI now builds `desktop/dist` before pytest. That change is not yet a remote result.
+
+## Still open
+
+AT-166 stays NOT_RUN because authorized search was not used. Live search, NVIDIA, Gemini paid checks, Docker, staging, native UI, missing master rows, independent review, and Agent C retest stay open. BLOCKED stay R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06.
+
+Shared interface for Agent A: `POST /commands` and `POST /commands/stream` accept optional `attachment_ids`. The desktop client `stream()` accepts an optional attachment id list. Agent A branches were not modified.
+
+---
+
+# Agent B transfer checkpoint · NOT READY
+
+This is a safe transfer checkpoint. Work is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Do not restart the project. Do not start another package until an authorized agent is told to continue.
+
+## Exact revision
+
+- Branch: `cursor/intelligence-backend-3fc5`
+- Pull request: https://github.com/The-NK/THE-VAYU/pull/2
+- Pull request title, which must stay unchanged: `Agent B: notes, account isolation, reminder commands`
+- Base branch: `cursor/native-desktop-control-31a3` at `caf5fb63cc7f546c77072e76631d86d7ad40d736`
+- Tested revision: `17d9e355872d07bc63d279f0d801c2c403cbb9f3`
+- Transfer record commit: `38a7e1875aee57b93f84cf5e44afb76daa46399b`. A later commit only names that SHA. Confirm the branch tip with `git rev-parse HEAD` after fetch. The working tree was clean before the transfer record. There were no uncommitted product changes to save.
+- Last recorded product wave before the later documentation commit: wave 236 tested source `929678839d47511747383b7c1d3c91c21ee3d3b6`, evidence head `569d98b0899243908bcd262aeb8afee7c18b7136`
+
+## Tested result on `17d9e355872d07bc63d279f0d801c2c403cbb9f3`
+
+Local counted regression on this Windows server, with `GEMINI_API_KEY` and `GEMINI_API_KEY_1` unset and `desktop/dist` present:
+
+- ruff clean
+- contract check 1125/1125 and 280/280
+- pytest **1146 passed**, 0 skipped
+- pytest digest `6ec9f376ea6b4c9fb31f4dc6371a92a26586389b7f0708ea50df8bdf4c7aeaeb`
+
+The digest is the SHA-256 of the raw pytest stdout plus stderr bytes. A skip is not a pass.
+
+Remote CI on the same revision concluded success on both backend jobs. Each job reported **1145 passed and 1 skipped**. The skip was `tests/test_release_gates.py::test_desktop_bundle_omits_server_secrets` because the backend job does not build `desktop/dist`. A skip is not a pass. CE-139 stays NOT_RUN.
+
+The transfer tip `09aff8bd463d6a683bd7a3b199625aa919f95d8a` is not a clean remote result. The pull-request backend job reported **1145 passed and 1 skipped**. The push backend job reported **1 failed, 1144 passed, and 1 skipped**. The failure was `tests/test_recovery_resource_exec.py::test_exec285_disconnect_resume_matches_the_stored_task` with `stream_not_found` after the disconnect resume lookup. The skip on both jobs was `test_desktop_bundle_omits_server_secrets`. A later local rerun of that one test passed. That rerun does not erase the remote failure. A skip is not a pass. CE-139 stays NOT_RUN. The transfer pause was left in place, and the stream test was not changed.
+
+Focused local check of `tests/test_at166_exec.py` and `tests/test_ce048_exec.py` reported 3 passed. That focused run is not the ledger gate.
+
+## Ledger counts
+
+Working ledger `docs/parallel/intelligence-ledger.csv` has 2380 rows. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten.
+
+All rows: NOT_RUN 808, IMPLEMENTED_NOT_VERIFIED 1539, VERIFIED 27, BLOCKED 6, FAILED 0.
+
+Lead rows, 1737: NOT_RUN 185, IMPLEMENTED_NOT_VERIFIED 1519, VERIFIED 27, BLOCKED 6.
+
+Support rows, 643: NOT_RUN 623, IMPLEMENTED_NOT_VERIFIED 20, VERIFIED 0, BLOCKED 0.
+
+BLOCKED stay R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. VERIFIED stays 27. Original denominators stay R 1440, AT 385, EXEC 342. Do not mark a joint row VERIFIED from backend evidence alone. Agent C retest stays open.
+
+## What the later commits did and did not close
+
+Commit `fc687d218fce4195a04ad8a590a606daa02ea6c9` opens a named Python library documentation page and can state the version from the opened title, or state that the page did not name a version. AT-166 stays NOT_RUN. The acceptance text requires authorized search and finding the official documentation. The new path sets `general_web_search_used` to false and builds the `docs.python.org` URL from the question. That is not authorized search.
+
+Commit `17d9e355872d07bc63d279f0d801c2c403cbb9f3` recorded a pause. The working ledger was not updated for AT-166.
+
+CE-048 stays IMPLEMENTED_NOT_VERIFIED and open for Agent C retest.
+
+## Unfinished package
+
+BX-144 stayed NOT_RUN. A partial scan was started and was not recorded as evidence. Public branch tips scanned before the later commits had no untriaged credential pattern. A history scan of 5282 text blobs from the public branches fetched at that time also had no untriaged credential pattern. The current branch tip, 463 files, had no untriaged credential pattern. `desktop/dist` and one earlier backend CI log had no untriaged credential pattern. A configured provider key was absent from tracked files, `desktop/dist`, and the inspected CI logs. The value was not printed. The historical binary-blob scan did not finish. Logs and release artifacts were not fully scanned. Do not convert BX-144 from this partial scan.
+
+## Remaining lead NOT_RUN queue
+
+185 lead rows remain NOT_RUN:
+
+R02.05, R36.04, R46.04, R52.03, R52.08, R53.06, R55.06, R56.01, R56.06, R56.08, R58.07, R72.06, R75.09, R78.01, R78.02, R78.07, R86.09, R89.05, R91.06, R94.06, R95.04, R95.07, R96.04, R104.04, R109.08, R125.01, R125.03, R125.04, R125.05, R125.06, R125.08, R125.09, R160.04, AT-094, AT-102, AT-140, AT-160, AT-161, AT-163, AT-164, AT-166, AT-167, AT-168, AT-169, AT-204, AT-210, AT-214, AT-270, AT-277, AT-280, AT-307, AT-329, AT-367, AT-381, AT-382, AT-385, EXEC-025, EXEC-068, EXEC-236, EXEC-296, EXEC-297, EXEC-300, EXEC-307, EXEC-308, EXEC-309, EXEC-310, EXEC-313, EXEC-314, EXEC-315, EXEC-316, EXEC-317, EXEC-318, EXEC-325, EXEC-335, EXEC-342, CE-003, CE-005, CE-006, CE-027, CE-028, CE-029, CE-042, CE-077, CE-080, CE-118, CE-120, CE-129, CE-136, CE-137, CE-139, CE-140, BX-003, BX-004, BX-006, BX-008, BX-009, BX-011, BX-012, BX-042, BX-043, BX-067, BX-075, BX-085, BX-096, BX-097, BX-109, BX-112, BX-144, BX-145, BX-147, BX-151, BX-153, BX-154, BX-157, BX-158, BX-159, BX-160, BX-161, WQ-224, WQ-225, WQ-226, WQ-227, WQ-228, WQ-229, WQ-230, WQ-231, WQ-232, WQ-240, WQ-248, WQ-256, WQ-264, WQ-272, WQ-280, WQ-288, WQ-296, WQ-304, WQ-312, WQ-320, WQ-328, WQ-336, WQ-344, WQ-345, WQ-346, WQ-347, WQ-348, WQ-349, WQ-350, WQ-351, WQ-352, WQ-360, WQ-368, WQ-376, WQ-384, WQ-392, WQ-480, WQ-488, WQ-489, WQ-490, WQ-491, WQ-492, WQ-493, WQ-494, WQ-495, WQ-496, WQ-504, WQ-513, WQ-514, WQ-515, WQ-516, WQ-517, WQ-518, WQ-519, WQ-520, WQ-521, WQ-522, WQ-523, WQ-524, WQ-525, WQ-526, WQ-527, WQ-528, AX-01.1, AX-22.4, AX-23.3, AX-30.1.
+
+Keep these honest until their own evidence exists:
+
+- AT-166 needs authorized search, an opened official page, and a matching version or a stated unknown.
+- AT-164, AT-167, AT-168, AT-169, CE-042, BX-067, BX-109, EXEC-068, and EXEC-325 need authorized live search. Wikipedia-only search is not general search. Tavily and Brave keys were not configured for this checkpoint.
+- CE-139 needs a skip-free remote result for the pushed head.
+- AT-140 needs a frontend sanitization check. AT-141 stays open for UI evidence.
+- R55.06 needs browser routing and frontend visibility that do not replace server authorization. A backend 403 alone is not that row.
+- R36.04, R46.04, and R56.08 need secure transport or encryption in transit observed. A cookie-only 401 is not enough.
+- R52.03 needs stable acceptance IDs in both the tests and the evidence manifest. Do not invent IDs.
+- R52.08 must not invent a calendar ETA.
+- BX-003 and BX-157 need the complete master and the original denominators. The complete master is not in this checkout. CE-006 stays open for the same missing master.
+- BX-008 needs copied-code and license provenance. The product LICENSE file is absent.
+- BX-145 needs an owner-approved region and branch. Staging is not authorized.
+- BX-112, WQ-224, and the other reviewer rows need an independent reviewer.
+- EXEC-236 and CE-077 stay NOT_RUN while coding execution is disabled and no isolated runner exists.
+- EXEC-307 through EXEC-318 stay open until staging is authorized.
+- AT-094 stays open because Docker is not installed.
+- AX-01.1 stays open because the native desktop build was not run. cargo and rustc were absent earlier.
+- CE-027, CE-028, and BX-096 need an authorized NVIDIA key.
+- EXEC-025 needs an authorized Gemini check. Do not spend paid quota.
+- R75.09 and final review rows stay open while required blockers remain.
+
+The next independently executable package, only after an explicit continue instruction, is the unfinished BX-144 release scan if it can be finished without exposing secret values. Do not treat the partial scan above as a pass.
+
+## Dependencies
+
+Coordinate only through the shared GitHub repository. Do not overwrite another agent's branch.
+
+- Agent A baseline branch `cursor/native-desktop-control-31a3` remains `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not modify it.
+- Agent A product branch `cursor/native-product-agent-a-3c3f` was `4b458602cf602110efeb434aeb7ed0cbe46b52da`.
+- Agent A product branch `cursor/native-product-agent-a-be14` was `565e89338234d72db7475333c348bc9fdefd59db`.
+- Agent A2 branch `cursor/vayu-d11-a2-balanced-6d7a` was `40ef54396f5bbdf8ba454ef99c2505217d76ce2c`.
+- Agent C retest items already left open include CE-043, CE-048, EXEC-283, R52.01, and the joint observation rows named in `docs/parallel/intelligence-progress.md`.
+
+## Setup for a counted regression
+
+1. Stay on `cursor/intelligence-backend-3fc5`. Fetch first. If the remote moved, integrate without overwriting pushed commits. Do not force-push.
+2. From `backend`, install with `pip install -c requirements.lock -e ".[dev]"` if pytest or the locked packages are missing.
+3. Unset `GEMINI_API_KEY` and `GEMINI_API_KEY_1` before a counted regression. Do not print credential values.
+4. Build `desktop/dist` if it is missing. Otherwise `test_desktop_bundle_omits_server_secrets` skips, and a skip is not a pass.
+5. Run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of raw pytest stdout plus stderr. Do not use PowerShell redirection for that digest.
+6. Treat a Wikipedia skip as a non-pass. Retry only when the public API was unavailable, and record the skip-free run.
+7. Ledger observed text must not contain an unquoted comma. Keep the ledger CRLF. A product commit is the tested source SHA. A later docs commit records that SHA.
+8. Push only `cursor/intelligence-backend-3fc5` with `git push -u origin cursor/intelligence-backend-3fc5`. Update PR #2 without changing the title.
+9. Do not merge, deploy, publish, or rewrite `docs/ax-current.csv` or `docs/strict-verification.csv`.
+
+## Pause
+
+The transfer checkpoint is saved. Do not continue ledger work until an explicit continue instruction. Release stays **NOT READY**.
+
+---
+
+# Agent B continuation · NOT READY
+
+Work on `cursor/intelligence-backend-3fc5` continued after the pause. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
+Wave 236 tested source `929678839d47511747383b7c1d3c91c21ee3d3b6`. Pytest **1144 passed**, 0 skipped. Digest `b83081c8df55950c3b912dee7578245a914daaec62904e10c6dffe277b92173e`.
+
+Working ledger after wave 236: NOT_RUN 808, IMPLEMENTED_NOT_VERIFIED 1539, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
+
+## Latest backend evidence
+
+Wave 236 opened the official Python documentation page through the safe fetcher. The answer used the opened page and did not keep the search snippet. CE-048 stays open for Agent C retest. Wave 235 previewed a synthetic external form, refused an unauthorized submit, wrote one approved test receipt, rejected a stale or expired confirmation, and kept a cancel across restart. WQ-217 through WQ-223 stay open for Agent C joint observation. WQ-224 stays NOT_RUN for independent evidence review. Wave 234 retried a transient Wikipedia error, opened the selected returned page, and refused a private redirect. Health stayed responsive during the 600 ms research delay. CE-043 stays open for Agent C retest. EXEC-283 stays open for Agent C retest. Remote CI for `c007892` failed CE-043 on one backend job and EXEC-283 on the other. Wave 233 opened a selected returned page through the safe fetcher and refused a private redirect. CE-043 stays open for Agent C retest. HANDOFF names the branch, tested source, completed gate, and blockers. R52.01 stays open for Agent C joint observation. A first full regression skipped one Wikipedia check. A skip is not a pass. The recorded run is the later skip-free regression. Wave 230 remote backend jobs reported 1127 passed and 1 skipped. The skip was `test_desktop_bundle_omits_server_secrets`. CE-139 stays open. Remote backend jobs for `0c16fbaed19d0b9519b551364242bcbfdaa8da84` were still in progress when this wave started. A skip is not a pass. CE-139 stays open. Wave 232 stopped a local reasoning stage before review, reused that stage on resume, and refused a history rewrite. WQ-357 and WQ-358 stay open for Agent C retest. WQ-501 and WQ-502 stay open for Agent C joint observation. Wave 231 ran a local routine draft, saved a missing-source failure, stopped before the artifact, and resumed only within the original deadline. WQ-291, WQ-293, WQ-294, and WQ-295 stay open for Agent C joint observation. Wave 230 refused a stale memory delete after a concurrent edit, stopped an unfinished delete, and resumed that stop without deleting the preference. WQ-299, WQ-301, WQ-302, and WQ-303 stay open for Agent C joint observation. Wave 229 previewed a routine and a selected memory change without applying either. WQ-290 and WQ-298 stay open for Agent C joint observation. Wave 228 persisted a parsed attachment and resumed it after restart only when the integrity check passed. WQ-334 stays open for Agent C joint observation. Wave 227 previewed routing and hygiene scope without exercising either workflow. WQ-354 stays open for Agent C retest. WQ-498 stays open for Agent C joint observation. Wave 226 cancelled a bulk rename after the first destination was placed, kept the second source, and restored only the completed rename after restart. WQ-309 and WQ-310 stay open for Agent C joint observation. Wave 225 cancelled a pending vault rotation and kept the prior credential after restart. An unused spend reservation was cancelled, a later complete was refused, and restart kept the released reservation and a consumed cost. WQ-341, WQ-342, WQ-373, and WQ-374 stay open for Agent C joint observation. Wave 224 crashed a disposable worker after copy staging and before placement. Recovery kept the source and the kept file, and a later copy succeeded. WQ-317 and WQ-318 stay open for Agent C joint observation. Wave 223 added bulk copy, previewed a move and a copy without changing files, kept copied sources in place, rolled back a write-denied destination, and repeated the move after access returned. Fast and tool routes stayed local, reasoning refused a cheap model, a simulated timeout fell back without a paid call, and paid dispatch without permission was denied. WQ-311, WQ-313, WQ-314, WQ-315, and WQ-319 stay open for Agent C joint observation. WQ-353, WQ-355, WQ-356, and WQ-359 stay open for Agent C retest. WQ-354 was later previewed and stays open for Agent C retest. WQ-357 and WQ-358 were later stopped and resumed and stay open for Agent C retest. Push run 53273272072 and pull-request run 53273275568 for `99f38b59b490e2fb13f051230f6b702cf67ef707` concluded success. The push backend job reported 1108 passed and 2 skipped. The pull-request backend job reported 1109 passed and 1 skipped. A skip is not a pass. CE-139 stays open. Wave 222 checked a move preview, a scope denial, a collision repeat, and a rollback review. WQ-316 and WQ-321 stay open for Agent C joint observation. WQ-309 and WQ-310 were later cancelled mid-batch and stay open for Agent C joint observation. Push and pull-request CI for `5ab2495` concluded success with 1 skipped backend check. A skip is not a pass. CE-139 stays open. Wave 221 scanned the tracked tree, reported a synthetic history finding by path only, and kept credential reads free of the raw secret. WQ-497, WQ-499, WQ-500, and WQ-503 stay open for Agent C joint observation. WQ-498 was later previewed and stays open for Agent C joint observation. WQ-501 and WQ-502 were later stopped before a history rewrite and stay open for Agent C joint observation. WQ-504 stays open for independent evidence review. Push and pull-request CI for `6930537` concluded success with skipped backend checks. A skip is not a pass. CE-139 stays open. Wave 220 checked a killed worker, a plan preview, a wrong-key restart, foreign checkpoint denial, cancel after checkpoint, resume after pause, and restore after a corrupt file. WQ-473 through WQ-479 stay open for Agent C joint observation. WQ-480 stays open for independent evidence review. Wave 219 checked account and device isolation for notes, tasks, files, revoke, re-pair, and stale tokens. WQ-385 through WQ-391 stay open for Agent C joint observation. WQ-392 stays open for independent evidence review. Push and pull-request CI for `a57936b3bec92f81162d2edb373cfa6afa98034e` concluded success, and each backend job reported 1 skipped. A skip is not a pass. CE-139 stays open. Wave 218 checked approval digest, expiry, replay, foreign use, cancel, and restart after cancel. WQ-377 through WQ-383 stay open for Agent C joint observation. WQ-384 stays open for independent evidence review. Wave 217 checked two concurrent budget reservations, a spend preview, usage above the reservation, non-owner budget denial, and a local answer after the daily hard stop. WQ-369, WQ-370, WQ-371, WQ-372, and WQ-375 stay open for Agent C joint observation. WQ-373 and WQ-374 were later cancelled and stay open for Agent C joint observation. WQ-376 stays open for independent evidence review. Wave 216 checked typed rename approval, plan preview, missing parameters, shell refusal, and cancel after a typed proposal. WQ-361 through WQ-367 stay open for Agent C joint observation. WQ-368 stays open for independent evidence review. No paid model call was made. Wave 215 checked owner vault add, mask, disable, rotate, revoke, impact preview, wrong-key restart, and non-owner denial. WQ-337, WQ-338, WQ-339, WQ-340, and WQ-343 stay open for Agent C joint observation. WQ-341 and WQ-342 were later cancelled before promotion and stay open for Agent C joint observation. WQ-344 stays open for independent evidence review. Wave 214 checked PDF, CSV, and image attachment inspection, a decompression bomb, a malformed PDF, embedded instructions, and cancel before summary. WQ-329, WQ-330, WQ-331, WQ-332, WQ-333, and WQ-335 stay open for Agent C joint observation. WQ-334 was later resumed after restart and stays open for Agent C joint observation. WQ-336 stays open for independent evidence review. Wave 213 scanned `desktop/src-tauri/Cargo.lock` and recorded medium advisory RUSTSEC-2026-0752. CE-014 stays open for Agent C joint observation. AX-01.1 stays open because cargo and rustc are absent. AX-22.4 stays open because no confirmed critical or high bug was reproduced and fixed. AX-23.3 stays open because the missing speech pack is still an unresolved omission. WQ-309 was later cancelled mid-batch and stays open for Agent C joint observation. WQ-313 was later exercised as an approved bulk copy and stays open for Agent C joint observation. Push and pull-request CI for `ddedb0615d43c0e5a8b5dc77b3667275273f7fbe` concluded success, and each backend job reported 1 skipped. A skip is not a pass. CE-139 stays open.
+
+## Blockers that stay open
+
+BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, R159.06. Live search, NVIDIA live inference, Gemini, Docker, staging, native UI, speech pack, visual review, spreadsheet recalculation, human review, and Agent C retest stay open. CE-136, CE-137, CE-139, and CE-140 stay open.
+
+## Resume instructions
+
+1. Stay on `cursor/intelligence-backend-3fc5`. Do not merge, deploy, or modify Agent A's branch.
+2. Read `docs/parallel/intelligence-progress.md` and `docs/parallel/intelligence-ledger.csv`.
+3. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
+4. Next offline package is the next independently executable Agent B row. CE-048 still needs Agent C retest. AX-01.1 still needs the native desktop build. AX-22.4 still needs the confirmed critical and high finding review. AX-23.3 still needs the speech pack reconciled. AX-30.1 still needs every release claim tied to one candidate SHA. CE-014 still needs Agent C joint observation of the lockfile scan. CE-139 still needs the remote CI result for the pushed head. WQ-309 and WQ-310 still need Agent C joint observation. WQ-317 and WQ-318 still need Agent C joint observation. WQ-334 still needs Agent C joint observation. WQ-336 still needs an independent evidence review. WQ-341, WQ-342, WQ-373, and WQ-374 still need Agent C joint observation. WQ-344 still needs an independent evidence review. WQ-354 still needs Agent C retest. WQ-357 and WQ-358 still need Agent C retest. WQ-360 still needs an independent evidence review. WQ-368 still needs an independent evidence review. WQ-376 still needs an independent evidence review. WQ-384 still needs an independent evidence review. WQ-392 still needs an independent evidence review. WQ-480 still needs an independent evidence review. WQ-504 still needs an independent evidence review. CE-139 still needs a skip-free remote result for the pushed head.
+5. Keep PR #2 title `Agent B: notes, account isolation, reminder commands`. Release stays NOT READY.
+
+---
+
 # Pause checkpoint · NOT READY
 
 Work is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. BX-024 stays PARTIAL.

@@ -194,6 +194,10 @@ def test_at190_at191_math_and_education(tmp_path, monkeypatch):
 
     math_res = client.post("/answer/assist", headers=hdr, json={"task": "math", "prompt": "0.1 + 0.2"}).json()
     assert math_res["exact"] is True and math_res["result"] == "0.3"
+    phrase = client.post(
+        "/answer/assist", headers=hdr, json={"task": "math", "prompt": "What is 2 + 2?"}
+    ).json()
+    assert phrase["exact"] is True and phrase["result"] == "4"
 
     edu = client.post("/answer/assist", headers=hdr, json={"task": "education", "prompt": "Linear equations"}).json()
     assert edu["style"] == "step_by_step" and edu["illustrative_only"] is True
@@ -239,7 +243,7 @@ def test_at172_at194_at195_at196_at197_real_exporters(tmp_path, monkeypatch):
         },
     ).json()
     assert pdf_res["verified"] is True and pdf_res["page_count"] >= 1
-    raw_pdf = (app.state.vayu.sandbox.workspace_dir / "out/brief.pdf").read_bytes()
+    raw_pdf = (app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/brief.pdf").read_bytes()
     parsed = extract_pdf_pages(raw_pdf)
     assert "Verified PDF paragraph" in parsed["pages"][0]["text"]
     assert parsed["pages"][0]["locator"] == "page_1"
@@ -259,7 +263,7 @@ def test_at172_at194_at195_at196_at197_real_exporters(tmp_path, monkeypatch):
     assert xlsx_res["verified"] is True
     assert "SUM(B2:B3)" in xlsx_res["formulas"]
     assert xlsx_res["totals"]["Cost"] == "35.5"
-    raw_xlsx = (app.state.vayu.sandbox.workspace_dir / "out/totals.xlsx").read_bytes()
+    raw_xlsx = (app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/totals.xlsx").read_bytes()
     with zipfile.ZipFile(io.BytesIO(raw_xlsx), "r") as zf:
         sheet_xml = zf.read("xl/worksheets/sheet1.xml").decode("utf-8")
         assert "'=CMD" in sheet_xml
@@ -287,9 +291,9 @@ def test_at172_at194_at195_at196_at197_real_exporters(tmp_path, monkeypatch):
         json={"format": "mp4", "relative_path": "out/video", "title": "Nope"},
     )
     assert bad.status_code == 422
-    assert not (app.state.vayu.sandbox.workspace_dir / "out/video.mp4").exists()
+    assert not (app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/video.mp4").exists()
 
-    kept = app.state.vayu.sandbox.workspace_dir / "out/totals.xlsx"
+    kept = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/totals.xlsx"
     before = kept.read_bytes()
     mixed = client.post(
         "/artifacts/export",
@@ -303,7 +307,7 @@ def test_at172_at194_at195_at196_at197_real_exporters(tmp_path, monkeypatch):
     )
     assert mixed.status_code == 422
     assert "Cost" in mixed.json()["detail"] and "row 3" in mixed.json()["detail"]
-    assert not (app.state.vayu.sandbox.workspace_dir / "out/mixed.xlsx").exists()
+    assert not (app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "out/mixed.xlsx").exists()
     assert kept.read_bytes() == before
 
 
@@ -311,6 +315,15 @@ def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     _, client = _make_client(tmp_path, monkeypatch)
     b_hdr = _pair(client, USER_B_KEY)
     c_hdr = _pair(client, USER_C_KEY)
+    owner_hdr = _pair(client, OWNER_KEY)
+    assert (
+        client.patch(
+            "/permissions/files.sandbox",
+            headers=owner_hdr,
+            json={"granted": True, "account_id": "user_b"},
+        ).status_code
+        == 200
+    )
 
     created = client.post(
         "/notes", headers=b_hdr, json={"title": "Private B", "content": "alpha private project note", "tags": ["work"]}
@@ -319,8 +332,12 @@ def test_at202_at205_notes_acl_and_no_vision_honesty(tmp_path, monkeypatch):
     created_id = created.json()["note_id"]
     assert len(client.get("/notes?q=alpha", headers=b_hdr).json()) == 1
     assert len(client.get("/notes?q=alpha", headers=c_hdr).json()) == 0
-    foreign = client.patch(f"/notes/{created_id}", headers=c_hdr, json={"title": "Hack"})
-    missing = client.patch("/notes/note_missing", headers=c_hdr, json={"title": "Hack"})
+    foreign = client.patch(
+        f"/notes/{created_id}", headers=c_hdr, json={"title": "Hack", "expected_revision": 1}
+    )
+    missing = client.patch(
+        "/notes/note_missing", headers=c_hdr, json={"title": "Hack", "expected_revision": 1}
+    )
     assert foreign.status_code == 404
     assert missing.status_code == 404
     assert foreign.json()["detail"] == missing.json()["detail"]
@@ -408,7 +425,7 @@ def test_general_search_adapter_failover_and_honest_fallback(tmp_path, monkeypat
             ]
 
     class _StubWiki:
-        def search(self, query, *, limit=4):
+        def search(self, query, *, limit=4, page=1, locale="en"):
             return [
                 {
                     "title": "Fallback Wiki",
@@ -482,15 +499,25 @@ def test_pdf_paginates_without_clipping_or_substituting(tmp_path, monkeypatch):
     }
     response = client.post("/artifacts/export", headers=headers, json=payload).json()
     assert response["verified"] and response["page_count"] == 3
-    path = app.state.vayu.sandbox.workspace_dir / "report.pdf"
+    path = app.state.vayu.tools.sandbox_for_account("user_b").workspace_dir / "report.pdf"
     raw = path.read_bytes()
     lines = [line[1:-7] for line in raw.splitlines() if line.endswith(b") Tj T*")]
     assert b" ".join(lines).strip().endswith(b"Last marker") and b"Page 3 of 3" in raw
     for fragment in raw.splitlines():
         if fragment.endswith(b"Tj T*"):
             assert len(fragment) <= 84
-    for invalid in ("తెలుగు", "हिन्दी", "line\n" * 500):
-        payload["sections"] = [{"body": invalid}]
-        rejected = client.post("/artifacts/export", headers=headers, json=payload)
-        assert rejected.status_code == 422
-        assert path.read_bytes() == raw
+    payload["sections"] = [{"body": "line\n" * 500}]
+    rejected = client.post("/artifacts/export", headers=headers, json=payload)
+    assert rejected.status_code == 422
+    assert path.read_bytes() == raw
+    for sample in ("తెలుగు", "हिन्दी"):
+        payload["relative_path"] = "indic-sample"
+        payload["sections"] = [{"body": sample}]
+        exported = client.post("/artifacts/export", headers=headers, json=payload)
+        assert exported.status_code == 200, exported.text
+        assert exported.json()["verified"] is True
+    payload["relative_path"] = "indic-sample"
+    payload["sections"] = [{"body": "中文"}]
+    rejected_unicode = client.post("/artifacts/export", headers=headers, json=payload)
+    assert rejected_unicode.status_code == 422
+    assert "cannot render" in rejected_unicode.text

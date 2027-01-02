@@ -12,12 +12,14 @@ Security invariants:
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import hmac
 import json
 import os
 import re
 import secrets
+import threading
 import time
 import uuid
 from collections import deque
@@ -42,6 +44,7 @@ KNOWN_PROVIDERS = frozenset(
     }
 )
 VALID_STATUSES = frozenset({"enabled", "disabled", "revoked"})
+BACKUP_RECORD_LIMIT = 500
 ENV_KEY_PREFIXES: dict[str, str] = {
     "OPENAI_API_KEY": "openai",
     "GEMINI_API_KEY": "gemini",
@@ -119,6 +122,9 @@ class OwnerCredentialVault:
         self._records: dict[str, dict[str, Any]] = {}
         self._retired: set[str] = set()
         self._audit: deque[dict[str, Any]] = deque(maxlen=500)
+        self._inflight: dict[str, int] = {}
+        self._uncertain: set[str] = set()
+        self._lock = threading.RLock()
         self.load()
 
     def _require_owner(self, actor_role: str) -> None:
@@ -185,6 +191,40 @@ class OwnerCredentialVault:
         tmp.write_bytes(encrypted)
         os.replace(tmp, self.path)
 
+    def _snapshot(self) -> tuple[Any, ...]:
+        return (
+            copy.deepcopy(self._records),
+            set(self._retired),
+            deque(self._audit, maxlen=500),
+            set(self._uncertain),
+        )
+
+    def _persist(self, snapshot: tuple[Any, ...]) -> None:
+        try:
+            self.save()
+        except OSError as exc:
+            self._records, retired, audit, uncertain = snapshot
+            self._retired = retired
+            self._audit = audit
+            self._uncertain = uncertain
+            raise VaultError("storage_unavailable") from exc
+
+    def begin_authorized_use(self, credential_id: str, *, actor_role: str) -> None:
+        self._require_owner(actor_role)
+        rec = self._records.get(credential_id)
+        if not rec:
+            raise KeyError("credential_not_found")
+        if credential_id in self._uncertain:
+            raise VaultError("uncertain_external_effect")
+        if rec["status"] != "enabled" or not rec.get("secret"):
+            raise VaultError("credential_unavailable")
+        self._inflight[credential_id] = self._inflight.get(credential_id, 0) + 1
+
+    def finish_authorized_use(self, credential_id: str, *, actor_role: str) -> None:
+        self._require_owner(actor_role)
+        current = self._inflight.get(credential_id, 0)
+        self._inflight[credential_id] = max(0, current - 1)
+
     def _public_view(self, rec: dict[str, Any]) -> dict[str, Any]:
         # Intentionally excludes `secret` and `dedup_tag`.
         return {
@@ -200,7 +240,9 @@ class OwnerCredentialVault:
             "has_secret": bool(rec.get("secret")),
             "reentry_required": bool(rec.get("reentry_required", False)),
             "overlap_until": rec.get("overlap_until"),
+            "rotation_pending": bool(rec.get("pending_secret")),
             "models": list(rec.get("models") or []),
+            "endpoint": rec.get("endpoint"),
             "created_at": rec["created_at"],
             "updated_at": rec["updated_at"],
         }
@@ -211,15 +253,18 @@ class OwnerCredentialVault:
         """Dynamically scan env vars for base and arbitrarily numbered provider keys."""
         self._require_owner(actor_role)
         source_env = env if env is not None else os.environ
+        snapshot = self._snapshot()
         discovered = 0
         skipped_malformed = 0
+        skipped_empty = 0
         duplicates = 0
         for name in sorted(source_env, key=_env_order):
-            match = _NUMBERED_ENV_RE.match(name)
+            match = _NUMBERED_ENV_RE.fullmatch(name)
             if not match:
                 continue
             raw_val = (source_env.get(name) or "").strip()
             if not raw_val:
+                skipped_empty += 1
                 continue
             base_name, suffix = match.group(1), match.group(2)
             provider = ENV_KEY_PREFIXES[base_name]
@@ -262,10 +307,11 @@ class OwnerCredentialVault:
                 detail=f"Discovered from {name}",
             )
         if discovered:
-            self.save()
+            self._persist(snapshot)
         return {
             "discovered": discovered,
             "skipped_malformed": skipped_malformed,
+            "skipped_empty": skipped_empty,
             "duplicates": duplicates,
             "total_records": len(self._records),
         }
@@ -281,6 +327,7 @@ class OwnerCredentialVault:
         project_group: str = "default",
         quota_identity: str = "unknown",
         models: list[str] | None = None,
+        endpoint: str | None = None,
     ) -> dict[str, Any]:
         self._require_owner(actor_role)
         prov = _normalize_provider(provider)
@@ -288,6 +335,15 @@ class OwnerCredentialVault:
         if not clean_label:
             raise VaultError("Label is required.")
         clean_secret = _validate_secret_format(secret_value)
+        clean_endpoint = (endpoint or "").strip() or None
+        if clean_endpoint:
+            from vayu_engine.research.search import ResearchSecurityError, validate_research_url
+
+            try:
+                validate_research_url(clean_endpoint, resolve_dns=True)
+            except ResearchSecurityError as exc:
+                raise VaultError("private_endpoint_blocked") from exc
+        snapshot = self._snapshot()
         tag = self._dedup_tag(prov, clean_secret)
         for existing in self._records.values():
             if existing.get("dedup_tag") == tag and existing["status"] != "revoked":
@@ -309,6 +365,7 @@ class OwnerCredentialVault:
             "reentry_required": False,
             "overlap_until": None,
             "models": list(models or [])[:20],
+            "endpoint": clean_endpoint,
             "created_at": now,
             "updated_at": now,
         }
@@ -320,7 +377,7 @@ class OwnerCredentialVault:
             provider=prov,
             detail=f"Added credential '{clean_label}'",
         )
-        self.save()
+        self._persist(snapshot)
         return self._public_view(rec)
 
     def rotate_credential(
@@ -335,22 +392,41 @@ class OwnerCredentialVault:
         label: str | None = None,
     ) -> dict[str, Any]:
         self._require_owner(actor_role)
+        with self._lock:
+            return self._rotate_locked(
+                credential_id,
+                actor_principal=actor_principal,
+                new_secret_value=new_secret_value,
+                expected_version=expected_version,
+                overlap_seconds=overlap_seconds,
+                label=label,
+            )
+
+    def _rotate_locked(
+        self,
+        credential_id: str,
+        *,
+        actor_principal: str,
+        new_secret_value: str,
+        expected_version: int,
+        overlap_seconds: int,
+        label: str | None,
+    ) -> dict[str, Any]:
         rec = self._records.get(credential_id)
         if not rec:
             raise KeyError("credential_not_found")
         if rec["version"] != expected_version:
             raise VaultConflictError("version_conflict")
+        snapshot = self._snapshot()
         clean_secret = _validate_secret_format(new_secret_value)
         new_tag = self._dedup_tag(rec["provider"], clean_secret)
         for other_id, other in self._records.items():
             if other_id != credential_id and other.get("dedup_tag") == new_tag and other["status"] != "revoked":
                 raise VaultConflictError("duplicate_credential")
         now = _now_iso()
-        if rec.get("dedup_tag") and rec["dedup_tag"] != new_tag:
-            self._retired.add(rec["dedup_tag"])
-        rec["secret"] = clean_secret
-        rec["dedup_tag"] = new_tag
-        rec["masked_hint"] = _masked_hint(clean_secret)
+        rec["pending_secret"] = clean_secret
+        rec["pending_dedup_tag"] = new_tag
+        rec["pending_masked_hint"] = _masked_hint(clean_secret)
         rec["reentry_required"] = False
         rec["version"] = rec["version"] + 1
         rec["updated_at"] = now
@@ -362,17 +438,67 @@ class OwnerCredentialVault:
             ).isoformat()
         else:
             rec["overlap_until"] = None
-        if rec["status"] == "revoked":
-            rec["status"] = "enabled"
         self._log_admin(
             actor_principal=actor_principal,
-            action="credential.rotated",
+            action="credential.rotation_staged",
             credential_id=credential_id,
             provider=rec["provider"],
-            detail=f"Rotated to v{rec['version']} (overlap={overlap_seconds}s)",
+            detail=f"Staged rotation v{rec['version']} until validation (overlap={overlap_seconds}s)",
         )
-        self.save()
+        self._persist(snapshot)
         return self._public_view(rec)
+
+    def cancel_pending_rotation(
+        self,
+        credential_id: str,
+        *,
+        actor_role: str,
+        actor_principal: str = "prn_owner",
+        expected_version: int,
+    ) -> dict[str, Any]:
+        self._require_owner(actor_role)
+        with self._lock:
+            rec = self._records.get(credential_id)
+            if not rec:
+                raise KeyError("credential_not_found")
+            if rec["version"] != expected_version:
+                raise VaultConflictError("version_conflict")
+            if not rec.get("pending_secret"):
+                raise VaultConflictError("rotation_not_pending")
+            snapshot = self._snapshot()
+            self._clear_pending(rec)
+            rec["overlap_until"] = None
+            rec["version"] = rec["version"] + 1
+            rec["updated_at"] = _now_iso()
+            self._log_admin(
+                actor_principal=actor_principal,
+                action="credential.rotation_cancelled",
+                credential_id=credential_id,
+                provider=rec["provider"],
+                detail=f"Cancelled pending rotation; kept credential v{rec['version']}",
+            )
+            self._persist(snapshot)
+            view = self._public_view(rec)
+            view["cancelled"] = True
+            return view
+
+    def _clear_pending(self, rec: dict[str, Any]) -> None:
+        rec.pop("pending_secret", None)
+        rec.pop("pending_dedup_tag", None)
+        rec.pop("pending_masked_hint", None)
+
+    def _promote_pending(self, rec: dict[str, Any]) -> None:
+        pending = rec.get("pending_secret")
+        if not pending:
+            return
+        if rec.get("dedup_tag") and rec["dedup_tag"] != rec.get("pending_dedup_tag"):
+            self._retired.add(rec["dedup_tag"])
+        rec["secret"] = pending
+        rec["dedup_tag"] = rec.get("pending_dedup_tag") or self._dedup_tag(rec["provider"], pending)
+        rec["masked_hint"] = rec.get("pending_masked_hint") or _masked_hint(pending)
+        if rec["status"] == "revoked":
+            rec["status"] = "enabled"
+        self._clear_pending(rec)
 
     def set_status(
         self,
@@ -384,6 +510,22 @@ class OwnerCredentialVault:
         expected_version: int | None = None,
     ) -> dict[str, Any]:
         self._require_owner(actor_role)
+        with self._lock:
+            return self._set_status_locked(
+                credential_id,
+                actor_principal=actor_principal,
+                status=status,
+                expected_version=expected_version,
+            )
+
+    def _set_status_locked(
+        self,
+        credential_id: str,
+        *,
+        actor_principal: str,
+        status: str,
+        expected_version: int | None,
+    ) -> dict[str, Any]:
         if status not in VALID_STATUSES:
             raise VaultError("invalid_status")
         rec = self._records.get(credential_id)
@@ -391,6 +533,7 @@ class OwnerCredentialVault:
             raise KeyError("credential_not_found")
         if expected_version is not None and rec["version"] != expected_version:
             raise VaultConflictError("version_conflict")
+        snapshot = self._snapshot()
         rec["status"] = status
         if status == "revoked":
             if rec.get("dedup_tag"):
@@ -399,6 +542,9 @@ class OwnerCredentialVault:
             rec["dedup_tag"] = ""
             rec["masked_hint"] = "revoked"
             rec["overlap_until"] = None
+            if self._inflight.get(credential_id, 0) > 0:
+                self._uncertain.add(credential_id)
+                rec["uncertain_effect"] = True
         rec["version"] = rec["version"] + 1
         rec["updated_at"] = _now_iso()
         self._log_admin(
@@ -408,7 +554,7 @@ class OwnerCredentialVault:
             provider=rec["provider"],
             detail=f"Status changed to {status} (v{rec['version']})",
         )
-        self.save()
+        self._persist(snapshot)
         return self._public_view(rec)
 
     def delete_credential(
@@ -419,8 +565,11 @@ class OwnerCredentialVault:
         if not rec:
             raise KeyError("credential_not_found")
         provider = rec["provider"]
+        snapshot = self._snapshot()
         if rec.get("dedup_tag"):
             self._retired.add(rec["dedup_tag"])
+        if self._inflight.get(credential_id, 0) > 0:
+            self._uncertain.add(credential_id)
         del self._records[credential_id]
         self._log_admin(
             actor_principal=actor_principal,
@@ -429,8 +578,22 @@ class OwnerCredentialVault:
             provider=provider,
             detail="Credential removed immediately",
         )
-        self.save()
-        return {"deleted": True, "credential_id": credential_id, "revoked_immediately": True}
+        self._persist(snapshot)
+        return {
+            "deleted": True,
+            "credential_id": credential_id,
+            "revoked_immediately": True,
+            "uncertain_effect": credential_id in self._uncertain,
+            "retry_external_effect": False,
+        }
+
+    def get_metadata(self, credential_id: str, *, actor_role: str) -> dict[str, Any]:
+        """Return one credential's masked metadata. The raw secret is never included."""
+        self._require_owner(actor_role)
+        rec = self._records.get(credential_id)
+        if not rec:
+            raise KeyError("credential_not_found")
+        return self._public_view(rec)
 
     def impact_preview(self, credential_id: str, *, actor_role: str) -> dict[str, Any]:
         self._require_owner(actor_role)
@@ -507,26 +670,134 @@ class OwnerCredentialVault:
         actor_role: str,
         actor_principal: str = "prn_owner",
         simulated_status: int | None = None,
+        quota_exhausted: bool = False,
     ) -> dict[str, Any]:
         self._require_owner(actor_role)
         rec = self._records.get(credential_id)
         if not rec:
             raise KeyError("credential_not_found")
+        if credential_id in self._uncertain or rec.get("uncertain_effect"):
+            return {
+                "credential_id": credential_id,
+                "provider": rec["provider"],
+                "ok": False,
+                "status": "uncertain_external_effect",
+                "message": "The previous external effect is uncertain. It was not repeated.",
+                "latency_ms": 0,
+                "secrets_exposed": False,
+                "retry_external_effect": False,
+            }
+        snapshot = self._snapshot()
         started = time.perf_counter()
         raw_secret = rec.get("secret") or ""
-        if rec["status"] != "enabled" or not raw_secret:
+        pending_secret = rec.get("pending_secret") or ""
+        endpoint = str(rec.get("endpoint") or "").strip()
+        if endpoint:
+            from vayu_engine.research.search import ResearchSecurityError, validate_research_url
+
+            try:
+                validate_research_url(endpoint, resolve_dns=True)
+            except ResearchSecurityError:
+                msg = "Custom provider endpoint is blocked. The credential was not transmitted."
+                scrubbed = redact_secrets(msg, [raw_secret, pending_secret])
+                self._log_admin(
+                    actor_principal=actor_principal,
+                    action="credential.tested",
+                    credential_id=credential_id,
+                    provider=rec["provider"],
+                    detail=scrubbed,
+                )
+                return {
+                    "credential_id": credential_id,
+                    "provider": rec["provider"],
+                    "ok": False,
+                    "status": "private_endpoint_blocked",
+                    "message": scrubbed,
+                    "latency_ms": 0,
+                    "secrets_exposed": False,
+                    "retry_external_effect": False,
+                }
+        if rec["status"] not in {"enabled", "disabled"} or not raw_secret:
             msg = f"Credential {credential_id} is {rec['status']} and cannot be used."
             ok = False
             status = rec["status"]
-        elif simulated_status is not None and simulated_status >= 400:
-            msg = f"Provider check returned HTTP {simulated_status} for {rec['provider']} (secret {raw_secret} rejected)."
+        elif pending_secret and simulated_status is not None and simulated_status >= 400:
+            self._clear_pending(rec)
             ok = False
-            status = "auth_error" if simulated_status in (401, 403) else f"http_{simulated_status}"
+            status = "rotation_rejected"
+            msg = (
+                f"Replacement credential for {rec['provider']} failed validation. "
+                "The previous working credential was kept."
+            )
+        elif pending_secret and simulated_status == 200:
+            self._promote_pending(rec)
+            raw_secret = rec.get("secret") or ""
+            ok = False
+            status = "rotation_validated"
+            msg = (
+                f"Replacement credential for {rec['provider']} was accepted offline. "
+                "No paid API call executed."
+            )
+        elif pending_secret:
+            ok = False
+            status = "rotation_pending"
+            msg = (
+                f"Replacement credential for {rec['provider']} is waiting for validation. "
+                "The previous working credential remains active."
+            )
+        elif simulated_status is not None and simulated_status >= 400:
+            ok = False
+            if simulated_status == 401:
+                status = "invalid_credentials"
+                rec["status"] = "disabled"
+                msg = f"Provider authentication failed for {rec['provider']}. The credential was disabled."
+            elif simulated_status == 403:
+                status = "entitlement_denied"
+                msg = (
+                    f"Provider entitlement denied for {rec['provider']}. "
+                    "This is not a model failure or a routing success."
+                )
+            elif simulated_status == 404:
+                status = "unsupported_model"
+                msg = f"Provider reported an unsupported model for {rec['provider']}."
+            elif simulated_status == 429 and quota_exhausted:
+                status = "quota_exhausted"
+                msg = (
+                    f"Shared quota exhausted for {rec['provider']}. "
+                    "This is not an authentication failure."
+                )
+            elif simulated_status == 429:
+                status = "rate_limited"
+                msg = f"Provider rate limited the check for {rec['provider']}."
+            elif simulated_status in (502, 503, 504):
+                status = "service_unavailable"
+                msg = f"Provider unavailable for {rec['provider']}."
+            elif simulated_status == 408:
+                status = "timeout"
+                msg = f"Provider check timed out for {rec['provider']}."
+            elif simulated_status == 400:
+                status = "malformed_response"
+                msg = (
+                    f"Provider rejected the check as malformed for {rec['provider']}. "
+                    "This is not an authentication failure."
+                )
+            elif 500 <= simulated_status <= 599:
+                status = "service_unavailable"
+                msg = (
+                    f"Provider returned a server error for {rec['provider']}. "
+                    "This is not an authentication failure."
+                )
+            else:
+                status = "malformed_response"
+                msg = (
+                    f"Provider check returned an unclassified client error for {rec['provider']}. "
+                    "This is not an authentication failure."
+                )
         else:
             msg = f"Offline validation passed for {rec['provider']} ({rec['masked_hint']}); no paid API call executed."
-            ok = True
-            status = "ok_offline"
-        scrubbed = redact_secrets(msg, [raw_secret])
+            ok = False
+            status = "configured_unverified"
+        scrubbed = redact_secrets(msg, [raw_secret, pending_secret])
         self._log_admin(
             actor_principal=actor_principal,
             action="credential.tested",
@@ -534,7 +805,7 @@ class OwnerCredentialVault:
             provider=rec["provider"],
             detail=scrubbed,
         )
-        self.save()
+        self._persist(snapshot)
         return {
             "credential_id": credential_id,
             "provider": rec["provider"],
@@ -564,6 +835,9 @@ class OwnerCredentialVault:
         records = backup.get("records")
         if not isinstance(records, list):
             raise VaultError("invalid_backup_records")
+        if len(records) > BACKUP_RECORD_LIMIT:
+            raise VaultError("backup_too_large")
+        snapshot = self._snapshot()
         restored = 0
         for item in records:
             if not isinstance(item, dict):
@@ -599,13 +873,47 @@ class OwnerCredentialVault:
             action="vault.metadata_restored",
             detail=f"Restored {restored} metadata entries requiring secret re-entry",
         )
-        self.save()
+        self._persist(snapshot)
         return {"restored": restored, "reentry_required": True}
 
     def admin_audit(self, *, actor_role: str, limit: int = 100) -> list[dict[str, Any]]:
         self._require_owner(actor_role)
         safe_limit = max(1, min(limit, 500))
         return list(reversed(list(self._audit)[-safe_limit:]))
+
+    def quota_scope(self, provider: str) -> tuple[str, str]:
+        """Return the shared project group for enabled keys. Mixed groups stay unknown."""
+        names = {provider}
+        if provider in {"openai", "openai_compatible"}:
+            names.update({"openai", "openai_compatible"})
+        groups = {
+            str(rec.get("project_group") or "default")
+            for rec in self._records.values()
+            if rec["provider"] in names and rec["status"] == "enabled" and rec.get("secret")
+        }
+        if len(groups) == 1:
+            return next(iter(groups)), "known"
+        if not groups:
+            return "local", "known"
+        return f"unknown:{provider}", "unknown"
+
+    def disable_enabled_provider(self, provider: str) -> int:
+        """Disable enabled credentials for one provider after an authentication failure."""
+        prov = provider.strip().lower()
+        if prov in {"openai", "openai_compatible"}:
+            targets = {"openai", "openai_compatible"}
+        else:
+            targets = {prov}
+        changed = 0
+        with self._lock:
+            snapshot = self._snapshot()
+            for rec in self._records.values():
+                if rec["provider"] in targets and rec["status"] == "enabled":
+                    rec["status"] = "disabled"
+                    changed += 1
+            if changed:
+                self._persist(snapshot)
+        return changed
 
     def has_enabled_provider(self, provider: str) -> bool:
         return any(

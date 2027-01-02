@@ -115,6 +115,7 @@ export async function stream(
   signal: AbortSignal,
   phase: (s: string) => void,
   mode: AgentMode = "agent",
+  attachmentIds: string[] = [],
 ) {
   const start = performance.now();
   const response = await send("/commands/stream", {
@@ -126,6 +127,7 @@ export async function stream(
       device: "desktop",
       session_id: conversation,
       mode,
+      ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}),
     }),
   });
   const reader = response

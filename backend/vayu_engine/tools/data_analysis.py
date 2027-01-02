@@ -6,6 +6,7 @@ import csv
 import html
 import io
 import math
+import re
 import statistics
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
@@ -14,12 +15,16 @@ from typing import Any
 MAX_CSV_ROWS = 5000
 MAX_CSV_BYTES = 262_144
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_CURRENCY_RE = re.compile(r"^(?:(USD|EUR|INR)\s*)?\$?\s*(-?\d+(?:\.\d+)?)$")
 
 
 def sanitize_spreadsheet_cell(value: Any) -> str:
     """Neutralize spreadsheet formula injection (CSV/XLSX) by prefixing active leads."""
     text = "" if value is None else str(value)
     if text and text[0] in _FORMULA_PREFIXES:
+        if text[0] == "-" and re.fullmatch(r"-?\d+(?:\.\d+)?", text):
+            return text
         return "'" + text
     return text
 
@@ -62,6 +67,7 @@ def analyze_csv(
             "missing_counts": {},
             "mixed_type_columns": [],
             "duplicate_rows": 0,
+            "duplicate_ids": 0,
             "summaries": {},
             "warnings": ["CSV is empty."],
             "transformations": [],
@@ -78,6 +84,8 @@ def analyze_csv(
     missing: dict[str, int] = {h: 0 for h in headers}
     numeric_vals: dict[str, list[Decimal]] = {h: [] for h in headers}
     string_counts: dict[str, int] = {h: 0 for h in headers}
+    date_counts: dict[str, int] = {h: 0 for h in headers}
+    currency_codes: dict[str, set[str]] = {h: set() for h in headers}
     seen_rows: set[tuple[str, ...]] = set()
     duplicate_rows = 0
     malformed_rows = 0
@@ -86,6 +94,15 @@ def analyze_csv(
     for row in data_rows:
         if len(row) != len(headers):
             malformed_rows += 1
+            key = tuple(c.strip() for c in row)
+            if key in seen_rows:
+                duplicate_rows += 1
+            else:
+                seen_rows.add(key)
+            if not any(cell.strip() for cell in row):
+                for header in headers:
+                    missing[header] += 1
+            continue
         key = tuple(c.strip() for c in row)
         if key in seen_rows:
             duplicate_rows += 1
@@ -99,8 +116,18 @@ def analyze_csv(
             if "," in cell and any(c.isdigit() for c in cell):
                 ambiguous.add(h)
             num = _parse_decimal(cell)
+            currency = _CURRENCY_RE.match(cell) if num is None else None
+            if num is None and currency is not None:
+                num = _parse_decimal(currency.group(2))
+                if currency.group(1):
+                    currency_codes[h].add(currency.group(1))
+                elif "$" in cell:
+                    currency_codes[h].add("USD")
             if num is not None:
                 numeric_vals[h].append(num)
+            elif _DATE_RE.match(cell):
+                date_counts[h] += 1
+                string_counts[h] += 1
             else:
                 string_counts[h] += 1
 
@@ -121,6 +148,8 @@ def analyze_csv(
             warnings.append(f"Column '{h}' contains mixed numeric ({len(nums)}) and text ({strs}) values; text excluded from numeric totals.")
         elif nums:
             column_types[h] = "numeric"
+        elif strs and date_counts[h] == strs:
+            column_types[h] = "date"
         elif strs:
             column_types[h] = "text"
         else:
@@ -147,8 +176,27 @@ def analyze_csv(
 
     if malformed_rows:
         warnings.append(f"{malformed_rows} row(s) had inconsistent column counts.")
+        warnings.append(
+            "Malformed rows were excluded from numeric summaries. Unquoted thousands separators can split a row."
+        )
     if duplicate_rows:
         warnings.append(f"{duplicate_rows} duplicate row(s) detected.")
+    duplicate_ids = 0
+    id_index = next((index for index, header in enumerate(headers) if header.casefold() in {"id", "record_id"}), None)
+    if id_index is not None:
+        seen_ids: set[str] = set()
+        for row in data_rows:
+            if len(row) <= id_index:
+                continue
+            ident = row[id_index].strip()
+            if not ident:
+                continue
+            if ident in seen_ids:
+                duplicate_ids += 1
+            else:
+                seen_ids.add(ident)
+        if duplicate_ids:
+            warnings.append(f"{duplicate_ids} duplicate id(s) detected. Rows were kept.")
 
     grouped: dict[str, str] = {}
     if group_by and value_col and group_by in headers and value_col in headers:
@@ -163,6 +211,42 @@ def analyze_csv(
             if val is not None:
                 buckets[label] += val
         grouped = {k: _fmt_dec(v) for k, v in sorted(buckets.items())}
+    grouped_percentages: dict[str, str] = {}
+    if grouped:
+        total = sum((Decimal(value) for value in grouped.values()), Decimal(0))
+        if total != 0:
+            grouped_percentages = {
+                key: _fmt_dec((Decimal(value) / total) * Decimal(100)) for key, value in grouped.items()
+            }
+    units = {}
+    for header in headers:
+        if "_" in header:
+            units[header] = header.rsplit("_", 1)[-1]
+        if len(currency_codes[header]) == 1:
+            units[header] = next(iter(currency_codes[header]))
+        elif len(currency_codes[header]) > 1:
+            units[header] = "mixed"
+    raw_preview = [list(row) for row in data_rows[:5]]
+    zero_counts = {h: 0 for h in headers}
+    formula_cells: list[dict[str, str]] = []
+    type_uncertainty: dict[str, str] = {}
+    for row in data_rows:
+        for idx, h in enumerate(headers):
+            cell = row[idx].strip() if idx < len(row) else ""
+            if cell == "0" or cell == "0.0":
+                zero_counts[h] += 1
+            if cell[:1] in _FORMULA_PREFIXES:
+                formula_cells.append({"column": h, "value": cell, "treated_as": "data"})
+    for h in headers:
+        if h in mixed_cols or h in ambiguous:
+            type_uncertainty[h] = "uncertain"
+        elif column_types[h] in {"numeric", "date", "text", "empty"}:
+            type_uncertainty[h] = "inferred"
+        else:
+            type_uncertainty[h] = "uncertain"
+    recomputed = {
+        h: _fmt_dec(sum(numeric_vals[h], Decimal(0))) for h in headers if numeric_vals[h]
+    }
 
     return {
         "row_count": len(data_rows),
@@ -172,14 +256,40 @@ def analyze_csv(
         "mixed_type_columns": mixed_cols,
         "malformed_rows": malformed_rows,
         "duplicate_rows": duplicate_rows,
+        "duplicate_ids": duplicate_ids,
         "summaries": summaries,
         "outliers": outliers,
         "grouped_totals": grouped,
+        "grouped_percentages": grouped_percentages,
+        "units": units,
+        "raw_preview": raw_preview,
+        "corrected": False,
         "warnings": warnings,
         "transformations": [
             "Blank/null/NA cells counted in missing_counts and NOT imputed.",
             "Numeric aggregations computed with exact Decimal arithmetic.",
+            "Raw cell values were preserved. Missing values were not filled.",
         ],
+        "recipe": [
+            "Read the header row.",
+            "Count missing duplicate and malformed rows without filling them.",
+            "Sum numeric cells with Decimal arithmetic.",
+            "Group totals and percentages only from numeric cells.",
+        ],
+        "type_uncertainty": type_uncertainty,
+        "zero_counts": zero_counts,
+        "formula_like_cells": formula_cells,
+        "formulas_executed": False,
+        "recomputed_totals": recomputed,
+        "totals_match_recompute": all(
+            summaries[h]["total"] == recomputed[h] for h in recomputed
+        ),
+        "cleaning_summary": (
+            f"{sum(missing.values())} missing cells, {duplicate_rows} duplicate rows, "
+            f"{malformed_rows} malformed rows. No values were filled or rewritten."
+        ),
+        "provenance": "caller_supplied_csv",
+        "significance": "not_assessed",
     }
 
 
@@ -251,6 +361,7 @@ def generate_svg_chart(
     return {
         "svg": svg,
         "unit": unit,
+        "chart_type": "bar",
         "zero_baseline": True,
         "outliers": outliers,
         "bar_count": len(values),
