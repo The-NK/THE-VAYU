@@ -539,6 +539,8 @@ export function OwnerAdminPanel({ copy, session, locale, onSessionRefresh, onNot
               <div className="vayu-muted">
                 {m.model_id} · {m.capabilities.join(", ")}
                 {" · "}
+                {m.available ? copy.modelAvailable : copy.modelUnavailable}
+                {" · "}
                 {m.validated_at
                   ? fillCopy(copy.lastValidated, { time: formatDisplayTime(m.validated_at, locale) })
                   : copy.lastValidatedMissing}

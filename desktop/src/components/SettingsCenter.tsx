@@ -1041,7 +1041,13 @@ export function SettingsCenter({
                           : models.filter((model) => model.available && model.configured !== false).length
                             ? models
                                 .filter((model) => model.available && model.configured !== false)
-                                .map((model) => `${model.label} · ${(model.capabilities || []).join(", ")}`)
+                                .map((model) => {
+                                  const availability = model.available ? copy.modelAvailable : copy.modelUnavailable;
+                                  const validated = model.validated_at
+                                    ? fillCopy(copy.lastValidated, { time: formatDisplayDateTime(model.validated_at, settings.displayLocale) })
+                                    : copy.lastValidatedMissing;
+                                  return `${model.label} · ${(model.capabilities || []).join(", ")} · ${availability} · ${validated}`;
+                                })
                                 .join(" · ")
                             : copy.noConfiguredModels}
                     </div>
@@ -1067,6 +1073,10 @@ export function SettingsCenter({
                           ...res,
                           message: hideProviderText(res.message || ""),
                         });
+                        const [status, rows] = await Promise.all([vayuApi.getProviders(), vayuApi.listModels()]);
+                        setProviders(status);
+                        setModels(Array.isArray(rows) ? rows : []);
+                        setModelRead("ready");
                       } catch (error) {
                         setCheckResult({
                           provider: providers.active_provider,

@@ -13,6 +13,7 @@ import json
 import time
 from collections import deque
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -186,6 +187,8 @@ class ProviderRouter:
         self._estimated_spend_usd: float = 0.0
         self._estimated_tokens: int = 0
         self._usage_events: deque[dict[str, Any]] = deque(maxlen=200)
+        self.last_checked_at: str | None = None
+        self._validated_at: dict[str, str] = {}
 
     def _bucket_key(self, provider: str, model: str, project_id: str | None = None) -> str:
         return f"{project_id or self.project_id}:{provider}:{model}"
@@ -312,7 +315,28 @@ class ProviderRouter:
         """Perform a minimal, redacted connection check without logging secrets."""
         start = time.perf_counter()
         target = (provider or self.active_provider).strip().lower()
+        result = self._check_connection(
+            target,
+            start,
+            simulated_status=simulated_status,
+            retry_after=retry_after,
+            quota_exhausted=quota_exhausted,
+        )
+        checked_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+        self.last_checked_at = checked_at
+        if result.ok:
+            self._validated_at[result.model] = checked_at
+        return result
 
+    def _check_connection(
+        self,
+        target: str,
+        start: float,
+        *,
+        simulated_status: int | None,
+        retry_after: int | None,
+        quota_exhausted: bool,
+    ) -> ProviderCheckResult:
         if target == "deterministic_local" and simulated_status is None:
             latency = round((time.perf_counter() - start) * 1000, 2)
             self.record_latency(target, self.active_model, latency)
@@ -421,6 +445,7 @@ class ProviderRouter:
             "in_cooldown": cooling,
             "cooldown_remaining_seconds": rem,
             "latency": self.latency_summary(),
+            "checked_at": self.last_checked_at,
             "error_counts": dict(self.error_counts),
             "providers": [
                 {
@@ -472,6 +497,7 @@ class ProviderRouter:
             "supports_tools": spec.supports_tools,
             "max_context_tokens": spec.max_context_tokens,
             "available": bool(spec.enabled and spec.configured),
+            "validated_at": self._validated_at.get(spec.model_id),
         }
         if include_admin:
             item["provider"] = spec.provider

@@ -56,7 +56,7 @@ The in-page orb and the native always-on-top control are different. Always on to
 - The Android APK from this branch was not installed over an existing app.
 - Research cancel needs the engine to return a research id while the request is still running.
 - A command cannot carry an attachment. File inspection receives the name, type, and size only.
-- Display languages other than English are layout tests. English is the checked display language.
+- English is the checked display language. Telugu has a complete display catalog that has not had a native-speaker readability review. en-XA and ar-XA are layout tests.
 
 ## If something fails
 

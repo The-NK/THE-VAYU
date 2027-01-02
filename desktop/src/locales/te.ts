@@ -364,6 +364,8 @@ export const te: Copy = {
   statusPrefix: "స్థితి",
   loadingProvider: "ప్రొవైడర్ స్థితి లోడ్ అవుతోంది…",
   configuredModels: "కాన్ఫిగర్ చేసిన మోడల్‌లు",
+  modelAvailable: "అందుబాటులో ఉంది",
+  modelUnavailable: "అందుబాటులో లేదు",
   loadingModels: "మోడల్ ఎంపికలు లోడ్ అవుతున్నాయి…",
   modelsUnavailable: "మోడల్ ఎంపికలు అందుబాటులో లేవు.",
   noConfiguredModels: "కాన్ఫిగర్ చేసిన మోడల్ ఎంపికలు రాలేదు.",

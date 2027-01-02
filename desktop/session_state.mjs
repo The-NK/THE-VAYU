@@ -2439,7 +2439,7 @@ const cases = {
     await t.page.getByText("local · vayu-local-rules-v1", { exact: true }).waitFor();
     await t.page.getByText("vayu-local-rules-v1 · configured · ready", { exact: true }).waitFor();
     await t.page.getByText("cloud-1 · not configured · unavailable", { exact: true }).waitFor();
-    await t.page.getByText("Local rules · ask, plan", { exact: true }).waitFor();
+    await t.page.getByText("Local rules · ask, plan · available · Last validated time is not available.", { exact: true }).waitFor();
     assert.equal(await t.page.getByText("Cloud model · ask", { exact: true }).count(), 0);
     await t.page.getByText("Samples: 4 · p50: 18 ms · p95: 40 ms", { exact: true }).waitFor();
     await t.page.getByText("These figures are provider-check latency reported by this engine.", { exact: true }).waitFor();
@@ -2450,12 +2450,42 @@ const cases = {
     await t.page.getByText("Status: invalid_credentials", { exact: false }).waitFor();
     await t.page.getByText("token [hidden]", { exact: true }).waitFor();
     assert.equal(await t.page.getByText("super-secret-value", { exact: false }).count(), 0);
+    assert.equal(await t.page.getByText("Last validated", { exact: false }).count() > 0, true);
     const bundle = await t.page.evaluate(async () => {
       const urls = [...document.scripts].map((script) => script.src).filter(Boolean);
       const texts = await Promise.all(urls.map((url) => fetch(url).then((response) => response.text())));
       return texts.join("\n");
     });
     assert.equal(/sk-[A-Za-z0-9]{8,}|api[_-]?key\s*[:=]\s*['\"][^'\"]+['\"]/i.test(bundle), false);
+    await t.context.close();
+  },
+
+  async "model availability shows the last validated time from a check"() {
+    const t = await open({ a: [] });
+    const checked = "2026-12-30T10:15:00Z";
+    t.state.providers = {
+      active_provider: "local",
+      active_model: "vayu-local-rules-v1",
+      credentials_configured: false,
+      in_cooldown: false,
+      cooldown_remaining_seconds: 0,
+      latency: { samples: 1, p50_ms: 8, p95_ms: 8, calls: 1 },
+      error_counts: {},
+      checked_at: checked,
+      providers: [
+        { id: "local", label: "Local rules", model: "vayu-local-rules-v1", status: "ready", egress: "none", configured: true },
+      ],
+    };
+    t.state.models = [
+      { model_id: "vayu-local-rules-v1", label: "Local rules", capabilities: ["ask", "plan"], cost_tier: "local", egress: "none", supports_vision: false, supports_tools: false, max_context_tokens: 2048, available: true, configured: true, validated_at: checked },
+      { model_id: "cloud-1", label: "Cloud model", capabilities: ["ask"], cost_tier: "paid", egress: "remote", supports_vision: false, supports_tools: false, max_context_tokens: 2048, available: false, configured: true, validated_at: null },
+    ];
+    await t.signIn("a");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "AI", exact: true }).click();
+    await t.page.locator("time[datetime='2026-12-30T10:15:00Z']").first().waitFor();
+    await t.page.getByText(/Local rules · ask, plan · available · Last validated /).waitFor();
+    assert.equal(await t.page.getByText("Cloud model · ask", { exact: false }).count(), 0);
     await t.context.close();
   },
 

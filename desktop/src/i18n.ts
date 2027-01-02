@@ -365,6 +365,8 @@ export interface Copy {
   statusPrefix: string;
   loadingProvider: string;
   configuredModels: string;
+  modelAvailable: string;
+  modelUnavailable: string;
   loadingModels: string;
   modelsUnavailable: string;
   noConfiguredModels: string;
@@ -1286,6 +1288,8 @@ const en: Copy = {
   statusPrefix: "Status",
   loadingProvider: "Loading provider status…",
   configuredModels: "Configured models",
+  modelAvailable: "available",
+  modelUnavailable: "unavailable",
   loadingModels: "Loading model choices…",
   modelsUnavailable: "Model choices are unavailable.",
   noConfiguredModels: "No configured model choices were returned.",
@@ -2217,6 +2221,8 @@ const enXA: Copy = {
   statusPrefix: "[Stàtüs]",
   loadingProvider: "[Löàdîng prövîdèr stàtüs…]",
   configuredModels: "[Cönfîgürèd mödèls]",
+  modelAvailable: "[àvàîlàblè]",
+  modelUnavailable: "[ünàvàîlàblè]",
   loadingModels: "[Löàdîng mödèl chöîcès…]",
   modelsUnavailable: "[Mödèl chöîcès àrè ünàvàîlàblè.]",
   noConfiguredModels: "[Nö cönfîgürèd mödèl chöîcès wèrè rètürnèd.]",
@@ -3149,6 +3155,8 @@ const arXA: Copy = {
   statusPrefix: "الحالة",
   loadingProvider: "جارٍ تحميل حالة المزود…",
   configuredModels: "النماذج المهيأة",
+  modelAvailable: "متاح",
+  modelUnavailable: "غير متاح",
   loadingModels: "جارٍ تحميل خيارات النموذج…",
   modelsUnavailable: "خيارات النموذج غير متاحة.",
   noConfiguredModels: "لم تُرجع خيارات نموذج مهيأة.",

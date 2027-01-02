@@ -343,8 +343,17 @@ def test_expired_pairing_code_pairs_nothing(env_client, monkeypatch):
 def test_provider_error_classification_and_malformed_plan(env_client):
     """AT-006, AT-007, AT-085, AT-086, AT-087."""
     client, app, *_ = env_client
+    before = client.get("/providers/status").json()
+    assert before["checked_at"] is None
+    assert all(model["validated_at"] is None for model in client.get("/models").json())
+
     local_ok = client.post("/providers/check", json={}).json()
     assert local_ok["ok"] is True and local_ok["status"] == "ok"
+    checked = client.get("/providers/status").json()
+    local_model = next(model for model in client.get("/models").json() if model["model_id"] == "vayu-local-rules-v1")
+    assert checked["checked_at"]
+    assert local_model["available"] is True
+    assert local_model["validated_at"] == checked["checked_at"]
 
     auth_err = client.post("/providers/check", json={"provider": "gemini", "simulated_status": 401}).json()
     assert auth_err["error_kind"] == "invalid_credentials"
@@ -362,6 +371,10 @@ def test_provider_error_classification_and_malformed_plan(env_client):
 
     svc = client.post("/providers/check", json={"provider": "gemini", "simulated_status": 503}).json()
     assert svc["error_kind"] == "service_unavailable"
+    after_failure = client.get("/providers/status").json()
+    kept = next(model for model in client.get("/models").json() if model["model_id"] == "vayu-local-rules-v1")
+    assert after_failure["checked_at"]
+    assert kept["validated_at"] == local_model["validated_at"]
 
     with pytest.raises(ValueError):
         app.state.vayu.providers.validate_structured_plan('{"steps":[{"action_type":"rm_rf","summary":"bad"}]}')
