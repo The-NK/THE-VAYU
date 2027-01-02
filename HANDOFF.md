@@ -10,12 +10,15 @@ LAN HTTPS on this host used TLS 1.3. Bearer tokens were required and no cookie w
 
 A Slack send stayed awaiting confirmation. Open Bitwarden returned blocked. An expired pairing challenge returned 410. A challenge issued to the owner was refused for the other account. A revoked session returned 401. A reminder was created, edited, and deleted. A recipient change invalidated the prior approval.
 
-Working ledger: NOT_RUN 778, IMPLEMENTED_NOT_VERIFIED 1569, VERIFIED 27, BLOCKED 6. Lead rows: NOT_RUN 177, IMPLEMENTED_NOT_VERIFIED 1527, VERIFIED 27, BLOCKED 6. Support rows: NOT_RUN 601, IMPLEMENTED_NOT_VERIFIED 42. VERIFIED stays 27. Agent C retest stays open. BX-144 stays NOT_RUN while two dockerbuild artifacts contain signed registry URLs. CE-139 stays NOT_RUN until the pushed head has a skip-free remote backend result. AT-166 stays NOT_RUN because authorized search was not used. R160.04 stays NOT_RUN because requirements R126 through R160 are not yet mapped to specific tests. R58.07 stays NOT_RUN because catalog refresh stayed offline and did not call a provider. R35.09 stays NOT_RUN because an offline device was not observed.
+A later client check hid Owner AI Vault for the ordinary account while credential list and write stayed 403. The built client streamed a calculation and showed 13. A negative sample of five tests passed with 0 skipped. Approval expiry, pairing replay, reminder tick dedupe, and ambiguous-contact clarification were observed on the same product revision.
+
+Working ledger: NOT_RUN 758, IMPLEMENTED_NOT_VERIFIED 1589, VERIFIED 27, BLOCKED 6. Lead rows: NOT_RUN 174, IMPLEMENTED_NOT_VERIFIED 1530, VERIFIED 27, BLOCKED 6. Support rows: NOT_RUN 584, IMPLEMENTED_NOT_VERIFIED 59. VERIFIED stays 27. Agent C retest stays open. BX-144 stays NOT_RUN while two dockerbuild artifacts contain signed registry URLs. CE-139 stays NOT_RUN until the pushed head has a skip-free remote backend result. AT-166 stays NOT_RUN because authorized search was not used. R160.04 stays NOT_RUN because requirements R126 through R160 are not yet mapped to specific tests. R58.07 stays NOT_RUN because catalog refresh stayed offline and did not call a provider. R35.09 stays NOT_RUN because an offline device was not observed. R125.06 stays open because native and Android client paths were not observed.
 
 ## Current revision
 
-- Branch tip before this record: product commit `865201322d599d0ebc0ad94c0a7271469c2d99fc`
-- Previous compatible tip: `c6a7e3f727d74933203707979bb7071b53139439`
+- Branch tip before this record: `82f1cdf8c6a11b38eef8532ea06fecff27cfd5bc`
+- Tested product revision: `865201322d599d0ebc0ad94c0a7271469c2d99fc`
+- Previous compatible tip: `9d66cc9298c6a7e37a546b3356bdaa9cc73787af`
 - Transfer checkpoint: `09aff8bd463d6a683bd7a3b199625aa919f95d8a`
 - Pull request: https://github.com/The-NK/THE-VAYU/pull/2
 - Pull request title, which must stay unchanged: `Agent B: notes, account isolation, reminder commands`
@@ -37,11 +40,11 @@ Edge opened the built client and displayed a malformed research title and snippe
 
 Working ledger `docs/parallel/intelligence-ledger.csv` has 2380 rows.
 
-All rows: NOT_RUN 806, IMPLEMENTED_NOT_VERIFIED 1541, VERIFIED 27, BLOCKED 6, FAILED 0.
+All rows: NOT_RUN 758, IMPLEMENTED_NOT_VERIFIED 1589, VERIFIED 27, BLOCKED 6, FAILED 0.
 
-Lead rows: NOT_RUN 184, IMPLEMENTED_NOT_VERIFIED 1520, VERIFIED 27, BLOCKED 6.
+Lead rows: NOT_RUN 174, IMPLEMENTED_NOT_VERIFIED 1530, VERIFIED 27, BLOCKED 6.
 
-Support rows: NOT_RUN 622, IMPLEMENTED_NOT_VERIFIED 21.
+Support rows: NOT_RUN 584, IMPLEMENTED_NOT_VERIFIED 59.
 
 VERIFIED stays 27. Do not mark a joint row VERIFIED from backend evidence alone. Agent C retest stays open.
 
