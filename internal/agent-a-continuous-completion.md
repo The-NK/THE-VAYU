@@ -1,5 +1,22 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `9bcc1635e7885887a1722863b4de8a87d0c7bbd4`. Product head `28109ac1653a37ed961180c3e3d3a17b9ce6e4db`.
+
+## Locale answers and failed drafts
+
+- Telugu and Hindi answers wrap, and a failed command keeps the draft.
+- Duplicate device names stay separate, and another account does not see them.
+- Session-state passed 147. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-BL2P1k0Z.js` is 226.84 kB.
+- Promoted: R17.06, R27.09, R101.09, R105.09, R130.05, R140.09, R155.03, R155.08, R158.08.
+- An in-flight Cancel click did not show the interrupted notice, so R158.05 and R121.06 stayed `NOT_RUN`.
+- Agent A now has 962 `NOT_RUN`, 416 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `aeb758916456ab70554074c41dc3d453302c320f`. Product head `b47c1cbe122c5ea18cdd4f42de2058e0ce5c45a8`.
 
 ## Isolation and hidden capture
