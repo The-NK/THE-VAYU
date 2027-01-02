@@ -1760,6 +1760,25 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         app.state.require_owner(request, require_fresh_reauth=False)
         return runtime.providers.privacy_for(provider_id)
 
+    @app.post("/owner/hygiene/preview")
+    def owner_hygiene_preview(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        return {
+            "preview": True,
+            "dispatched": False,
+            "mutated": False,
+            "all_history_certified": False,
+            "secrets_absent_claim": False,
+            "scope": [
+                "tracked working tree",
+                "pending diff",
+                "history only where an authorized scan is later run",
+            ],
+            "explanation": (
+                "Preview only. This plan does not scan history and does not claim that no secret is exposed."
+            ),
+        }
+
     @app.get("/owner/catalog")
     def owner_get_catalog(request: Request) -> list[dict[str, Any]]:
         app.state.require_owner(request, require_fresh_reauth=False)
@@ -4253,6 +4272,29 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     @app.get("/providers/status")
     def providers_status() -> dict[str, Any]:
         return runtime.providers.status_snapshot()
+
+    @app.post("/providers/route/preview")
+    def providers_route_preview(req: TaskRouteRequest, request: Request) -> dict[str, Any]:
+        previous = runtime.providers.last_route_blocker
+        proposed = runtime.providers.route_task(
+            text=req.text,
+            require_vision=req.require_vision,
+            require_tools=req.require_tools,
+            critical=req.critical,
+            feature=req.feature,
+        )
+        runtime.providers.last_route_blocker = previous
+        return {
+            "preview": True,
+            "dispatched": False,
+            "exercised": False,
+            "paid_called": False,
+            "request_id": getattr(request.state, "request_id", ""),
+            "proposed": proposed,
+            "explanation": (
+                "Preview only. The route decision is not exercised and no model call was made."
+            ),
+        }
 
     @app.post("/providers/route")
     def providers_route(req: TaskRouteRequest, request: Request) -> dict[str, Any]:
