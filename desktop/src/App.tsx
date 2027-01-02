@@ -1610,6 +1610,18 @@ export function App() {
                               : copy.captureIdle
                 }
               </p>
+              {(voice.phase === "Listening" || voice.decoding) && (
+                <p className="vayu-muted" role="status">{copy.silencePolicy}</p>
+              )}
+              {voice.lastEnd === "manual" && (
+                <p className="vayu-muted" role="status">{copy.endManual}</p>
+              )}
+              {voice.lastEnd === "finish" && (
+                <p className="vayu-muted" role="status">{copy.endFinish}</p>
+              )}
+              {voice.lastEnd === "silence" && (
+                <p className="vayu-muted" role="status">{copy.endSilence}</p>
+              )}
               {settings.micMuted && (
                 <p className="vayu-muted" role="status">{copy.micMutedStatus}</p>
               )}

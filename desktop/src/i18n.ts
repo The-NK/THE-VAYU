@@ -57,6 +57,10 @@ export interface Copy {
   captureFinalizing: string;
   capturePaused: string;
   captureError: string;
+  silencePolicy: string;
+  endManual: string;
+  endFinish: string;
+  endSilence: string;
   navAssistant: string;
   navInspector: string;
   navActivity: string;
@@ -889,6 +893,10 @@ const en: Copy = {
   captureFinalizing: "Finalizing",
   capturePaused: "Paused",
   captureError: "Error",
+  silencePolicy: "After speech starts, listening ends after 1.5 seconds of silence.",
+  endManual: "Dictation stopped manually.",
+  endFinish: "Dictation finished manually.",
+  endSilence: "Dictation ended after silence.",
   navAssistant: "Assistant",
   navInspector: "Inspector",
   navActivity: "Activity",
@@ -1731,6 +1739,10 @@ const enXA: Copy = {
   captureFinalizing: "[Fînàlîzîng]",
   capturePaused: "[Pàüsèd]",
   captureError: "[Èrrör]",
+  silencePolicy: "[Àftèr spèèch stàrts, lîstènîng ènds àftèr 1.5 sècönds öf sîlèncè.]",
+  endManual: "[Dîctàtîön stöppèd mànüàllý.]",
+  endFinish: "[Dîctàtîön fînîshèd mànüàllý.]",
+  endSilence: "[Dîctàtîön èndèd àftèr sîlèncè.]",
   navAssistant: "[Àssîstànt wörkspàcè]",
   navInspector: "[Înspèctör plàn]",
   navActivity: "[Àctîvîtý lögs]",
@@ -2574,6 +2586,10 @@ const arXA: Copy = {
   captureFinalizing: "إنهاء",
   capturePaused: "متوقف مؤقتاً",
   captureError: "خطأ",
+  silencePolicy: "بعد بدء الكلام، ينتهي الاستماع بعد 1.5 ثانية من الصمت.",
+  endManual: "أُوقفت الإملاء يدويًا.",
+  endFinish: "أُنهيت الإملاء يدويًا.",
+  endSilence: "انتهت الإملاء بعد الصمت.",
   navAssistant: "المساعد",
   navInspector: "المفتش",
   navActivity: "النشاط",

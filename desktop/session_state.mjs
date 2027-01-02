@@ -2689,6 +2689,28 @@ const cases = {
     await t.context.close();
   },
 
+  async "manual dictation stop stays distinct from a finished dictation"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByText("After speech starts, listening ends after 1.5 seconds of silence.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByText("Dictation stopped manually.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Dictation ended after silence.", { exact: true }).count(), 0);
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByRole("button", { name: "Finish dictation", exact: true }).click();
+    await t.page.getByText("Dictation finished manually.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Dictation stopped manually.", { exact: true }).count(), 0);
+    await t.context.close();
+  },
+
   async "device and permission settings show link state, pairing, and scope"() {
     const t = await open({ a: [] });
     const now = new Date().toISOString();

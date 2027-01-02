@@ -318,6 +318,8 @@ export function useVoice(
   const canvas = useRef<HTMLCanvasElement>(null);
   const cleanup = useRef(() => {});
   const end = useRef(() => {});
+  const endReason = useRef("");
+  const [lastEnd, setLastEnd] = useState("");
   const ttsGen = useRef(0);
   const listenSeq = useRef(0);
   const shownLocale = useRef(displayLocale());
@@ -370,8 +372,11 @@ export function useVoice(
   });
 
   const capturePaused = useRef(false);
+  const listeningNow = useRef(false);
+  listeningNow.current = phase === "Listening" || micActive;
 
   function stop() {
+    if (!capturePaused.current && listeningNow.current) setLastEnd("manual");
     capturePaused.current = false;
     ttsGen.current += 1;
     listenSeq.current += 1;
@@ -592,6 +597,8 @@ export function useVoice(
     };
     cleanup.current = () => finish();
     set("Checking microphone");
+    endReason.current = "";
+    setLastEnd("");
     time("");
     setPartialMs(null);
     setFinalMs(null);
@@ -759,6 +766,8 @@ export function useVoice(
       end.current = () => {
         if (!active || ending || !live()) return;
         ending = true;
+        if (endReason.current !== "silence") endReason.current = "finish";
+        setLastEnd(endReason.current);
         set("Understanding");
         setDecoding(false);
         finalize();
@@ -783,7 +792,10 @@ export function useVoice(
           last = now;
           first ||= now;
         } else floor = 0.96 * floor + 0.04 * rms;
-        if (first && now - last > 1450) end.current();
+        if (first && now - last > 1450) {
+          endReason.current = "silence";
+          end.current();
+        }
         const ctx = canvas.current?.getContext("2d");
         if (ctx) {
           ctx.clearRect(0, 0, 480, 70);
@@ -827,6 +839,7 @@ export function useVoice(
     fallbackReady,
     decoding,
     captureFailed,
+    lastEnd,
     pause: () => {
       if (phase === "Listening" || phase === "Testing mic" || micActive) {
         capturePaused.current = true;
