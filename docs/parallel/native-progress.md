@@ -458,3 +458,7 @@ Product head `c3df8db8fc15f2a7a497871f5124a21cccff9a2f` keeps the microphone cap
 ## Local transcript deletion
 
 Product head `ab5434d24e1578f54131033de321eebbc423031c` deletes a recognized transcript without clearing conversation history. Session-state passed 129 after two recognition assertions failed because the new button changed the status text, then passed after the review sentence stayed in its own span. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-_MuhYhG1.js` is 212.96 kB. R134.05 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1028 `NOT_RUN`, 350 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. A physical microphone was not observed.
+
+## Separate text reasoning consent
+
+Product head `85bf198aa797f90cc43720619cc84b052320ca03` asks before the first send of text to the engine. Declining kept the draft and sent no command. The prompt said the consent is separate from microphone audio consent. Session-state passed 130. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-CmLLbEkO.js` is 213.08 kB. R134.03 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1027 `NOT_RUN`, 351 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. A physical microphone and a live model were not observed.

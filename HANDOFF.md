@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `85bf198aa797f90cc43720619cc84b052320ca03`. The first send asks before text goes to the engine, and that prompt is separate from microphone audio consent. A declined prompt keeps the draft. Session-state passed 130. Security-client passed 45. R134.03 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1027 `NOT_RUN`, 351 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `ab5434d24e1578f54131033de321eebbc423031c`. Delete transcript clears the recognized command and leaves conversation history. Session-state passed 129. Security-client passed 45. R134.05 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1028 `NOT_RUN`, 350 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

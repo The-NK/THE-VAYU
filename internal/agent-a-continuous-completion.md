@@ -390,6 +390,10 @@ Product `c3df8db8fc15f2a7a497871f5124a21cccff9a2f` shows the microphone capture 
 
 Product `ab5434d24e1578f54131033de321eebbc423031c` deletes a recognized transcript and leaves conversation history. Session-state passed 129. Security-client passed 45. R134.05 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1028 `NOT_RUN`, 350 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Separate text reasoning consent
+
+Product `85bf198aa797f90cc43720619cc84b052320ca03` asks before text is sent to the engine, separately from microphone audio consent. Session-state passed 130. Security-client passed 45. R134.03 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1027 `NOT_RUN`, 351 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
