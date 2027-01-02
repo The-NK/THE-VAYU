@@ -173,6 +173,20 @@ class ProviderStageCloseRequest(Input):
     task_id: str = Field(min_length=1, max_length=80)
 
 
+class ReasonStageRequest(Input):
+    task_id: str = Field(min_length=1, max_length=80)
+    text: str = Field(min_length=1, max_length=500)
+    dependencies: list[str] = Field(default_factory=list, max_length=8)
+
+
+class ReasonResumeRequest(Input):
+    dependencies: list[str] = Field(default_factory=list, max_length=8)
+
+
+class HygienePlanRequest(Input):
+    finding_path: str = Field(min_length=1, max_length=180)
+
+
 class QueueTaskRequest(Input):
     label: str = Field(min_length=1, max_length=80)
 
@@ -1147,6 +1161,40 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
         return parsed.astimezone(UTC)
 
     _load_routine_runs()
+    reason_stages: dict[str, dict[str, Any]] = {}
+    reason_stage_path = runtime.config.data_dir / "reason_stages.enc"
+    hygiene_plans: dict[str, dict[str, Any]] = {}
+    hygiene_plan_path = runtime.config.data_dir / "hygiene_plans.enc"
+
+    def _save_encrypted_items(path, items: list[dict[str, Any]]) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"schema_version": 1, "items": items}
+        encrypted = runtime.memory._fernet.encrypt(json.dumps(payload, sort_keys=True).encode("utf-8"))
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(encrypted)
+        os.replace(tmp, path)
+
+    def _load_encrypted_items(path, label: str) -> list[dict[str, Any]]:
+        if not path.exists():
+            return []
+        try:
+            raw = runtime.memory._fernet.decrypt(path.read_bytes())
+            payload = json.loads(raw.decode("utf-8"))
+        except (OSError, ValueError, json.JSONDecodeError, InvalidToken) as exc:
+            raise RuntimeError(label) from exc
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            raise RuntimeError(label)
+        items = payload.get("items") or []
+        if not isinstance(items, list):
+            raise TypeError(label)
+        return [item for item in items if isinstance(item, dict)]
+
+    for item in _load_encrypted_items(reason_stage_path, "reason_stage_store_unreadable"):
+        if item.get("task_id") and item.get("account_id"):
+            reason_stages[f"{item['account_id']}:{item['task_id']}"] = item
+    for item in _load_encrypted_items(hygiene_plan_path, "hygiene_plan_store_unreadable"):
+        if item.get("plan_id"):
+            hygiene_plans[str(item["plan_id"])] = item
     runtime.orchestrator.reminders = reminders
     event_log: deque[dict[str, Any]] = deque(maxlen=200)
     event_seq = 0
@@ -1932,6 +1980,70 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
                 "Preview only. This plan does not scan history and does not claim that no secret is exposed."
             ),
         }
+
+    @app.post("/owner/hygiene/plan")
+    def owner_hygiene_plan(req: HygienePlanRequest, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        if ".." in req.finding_path.replace("\\", "/").split("/"):
+            raise HTTPException(403, "finding_path_rejected")
+        plan_id = f"hyg_{uuid.uuid4().hex[:10]}"
+        record = {
+            "plan_id": plan_id,
+            "finding_path": req.finding_path,
+            "status": "planned",
+            "rewrite_started": False,
+            "force_push": False,
+            "owner_review_required": True,
+            "advice": "revoke and rotate the exposed credential",
+        }
+        hygiene_plans[plan_id] = record
+        _save_encrypted_items(hygiene_plan_path, list(hygiene_plans.values()))
+        return dict(record)
+
+    @app.post("/owner/hygiene/plan/{plan_id}/stop")
+    def owner_hygiene_stop(plan_id: str, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        record = hygiene_plans.get(plan_id)
+        if record is None:
+            raise HTTPException(404, "hygiene_plan_not_found")
+        record["status"] = "stopped"
+        record["rewrite_started"] = False
+        record["force_push"] = False
+        _save_encrypted_items(hygiene_plan_path, list(hygiene_plans.values()))
+        return {
+            "plan_id": plan_id,
+            "status": "stopped",
+            "rewrite_started": False,
+            "force_push": False,
+            "finding_path": record["finding_path"],
+        }
+
+    @app.post("/owner/hygiene/plan/{plan_id}/resume")
+    def owner_hygiene_resume(plan_id: str, request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        record = hygiene_plans.get(plan_id)
+        if record is None:
+            raise HTTPException(404, "hygiene_plan_not_found")
+        if record.get("status") != "stopped":
+            raise HTTPException(409, "hygiene_plan_not_stopped")
+        record["status"] = "owner_review"
+        record["rewrite_started"] = False
+        record["force_push"] = False
+        _save_encrypted_items(hygiene_plan_path, list(hygiene_plans.values()))
+        return {
+            "plan_id": plan_id,
+            "status": "owner_review",
+            "finding_path": record["finding_path"],
+            "advice": record["advice"],
+            "rewrite_started": False,
+            "force_push": False,
+            "owner_review_required": True,
+        }
+
+    @app.post("/owner/hygiene/rewrite")
+    def owner_hygiene_rewrite(request: Request) -> dict[str, Any]:
+        app.state.require_owner(request, require_fresh_reauth=False)
+        raise HTTPException(403, "history_rewrite_not_authorized")
 
     @app.get("/owner/catalog")
     def owner_get_catalog(request: Request) -> list[dict[str, Any]]:
@@ -4494,6 +4606,128 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
             )
         except KeyError as exc:
             raise HTTPException(404, "stage_not_found") from exc
+
+    def _reason_key(account_id: str, task_id: str) -> str:
+        return f"{account_id}:{task_id}"
+
+    @app.post("/providers/reason")
+    def providers_reason(req: ReasonStageRequest, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        key = _reason_key(account_id, req.task_id)
+        existing = reason_stages.get(key)
+        if existing and existing.get("status") in {"reasoned", "stopped", "reviewed"}:
+            return {
+                "task_id": req.task_id,
+                "status": existing["status"],
+                "reasoning_count": existing["reasoning_count"],
+                "review_applied": existing.get("review_applied", False),
+                "reused": True,
+                "paid_called": False,
+            }
+        record = {
+            "task_id": req.task_id,
+            "account_id": account_id,
+            "status": "reasoned",
+            "reasoning_digest": hashlib.sha256(req.text.encode("utf-8")).hexdigest(),
+            "dependencies": list(req.dependencies),
+            "reasoning_count": 1,
+            "review_applied": False,
+            "paid_called": False,
+        }
+        reason_stages[key] = record
+        _save_encrypted_items(reason_stage_path, list(reason_stages.values()))
+        return {
+            "task_id": req.task_id,
+            "status": "reasoned",
+            "reasoning_count": 1,
+            "review_applied": False,
+            "review_pending": True,
+            "reused": False,
+            "paid_called": False,
+        }
+
+    @app.post("/providers/reason/{task_id}/review")
+    def providers_reason_review(task_id: str, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        record = reason_stages.get(_reason_key(account_id, task_id))
+        if record is None:
+            raise HTTPException(404, "reason_stage_not_found")
+        if record.get("status") == "stopped":
+            raise HTTPException(409, "reason_review_stopped")
+        if record.get("review_applied"):
+            return {
+                "task_id": task_id,
+                "status": "reviewed",
+                "review_applied": True,
+                "duplicate": True,
+                "paid_called": False,
+            }
+        record["status"] = "reviewed"
+        record["review_applied"] = True
+        _save_encrypted_items(reason_stage_path, list(reason_stages.values()))
+        return {
+            "task_id": task_id,
+            "status": "reviewed",
+            "review_applied": True,
+            "duplicate": False,
+            "paid_called": False,
+        }
+
+    @app.post("/providers/reason/{task_id}/stop")
+    def providers_reason_stop(task_id: str, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        record = reason_stages.get(_reason_key(account_id, task_id))
+        if record is None:
+            raise HTTPException(404, "reason_stage_not_found")
+        if record.get("review_applied"):
+            return {
+                "task_id": task_id,
+                "status": "reviewed",
+                "reasoning_completed": True,
+                "review_applied": True,
+                "stopped": False,
+            }
+        record["status"] = "stopped"
+        record["review_applied"] = False
+        _save_encrypted_items(reason_stage_path, list(reason_stages.values()))
+        return {
+            "task_id": task_id,
+            "status": "stopped",
+            "reasoning_completed": True,
+            "review_applied": False,
+            "stopped": True,
+            "paid_called": False,
+        }
+
+    @app.post("/providers/reason/{task_id}/resume")
+    def providers_reason_resume(task_id: str, req: ReasonResumeRequest, request: Request) -> dict[str, Any]:
+        account_id = req_account(request)
+        record = reason_stages.get(_reason_key(account_id, task_id))
+        if record is None:
+            raise HTTPException(404, "reason_stage_not_found")
+        if list(req.dependencies) != list(record.get("dependencies") or []):
+            raise HTTPException(409, "reason_dependencies_changed")
+        if record.get("status") == "stopped":
+            record["status"] = "reviewed"
+            record["review_applied"] = True
+            _save_encrypted_items(reason_stage_path, list(reason_stages.values()))
+            return {
+                "task_id": task_id,
+                "status": "reviewed",
+                "reasoning_count": record["reasoning_count"],
+                "review_applied": True,
+                "reused": True,
+                "resumed_review": True,
+                "paid_called": False,
+            }
+        return {
+            "task_id": task_id,
+            "status": record["status"],
+            "reasoning_count": record["reasoning_count"],
+            "review_applied": record.get("review_applied", False),
+            "reused": True,
+            "paid_called": False,
+        }
 
     @app.post("/providers/check")
     def providers_check(req: ProviderCheckRequest) -> dict[str, Any]:
