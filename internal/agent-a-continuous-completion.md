@@ -1,5 +1,24 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `44e11042e425a6ce5c4a474abedf8ad1c51f6a0e`. Product head `856e9adeaff90d8e0d726d5464620026daf0d02a`.
+
+## Home, reset, and private speech
+
+- The assistant home lists recent tasks and keeps action examples and the command field reachable.
+- Appearance shows defaults. Reset local preferences lists its device-local effects before the confirm.
+- A non-owner session does not show Owner AI Vault.
+- With private previews hidden, auto-speak says Private previews hidden and does not speak the private summary.
+- Session-state passed 143. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-DADaebRZ.js` is 223.23 kB.
+- Promoted: R97.01, R97.03, R97.07, R97.09, R124.04, R141.08, R154.02, R154.04, R154.09.
+- Left `NOT_RUN`: R97.04, R155.02, R155.07, R155.08.
+- Agent A now has 985 `NOT_RUN`, 393 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `678e82eeef658866889b76ceedf29516192ecf49`. Product head `7318455f8e8e1faf05ac5b2ae43bf7670dcedb87`.
 
 ## Recognition session and review package

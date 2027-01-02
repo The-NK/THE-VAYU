@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `856e9adeaff90d8e0d726d5464620026daf0d02a`. The assistant home shows recent tasks, action examples, and the command field. Reset lists its device-local effects first. Private preview mode keeps a private summary out of speech. Session-state passed 143. Security-client passed 45. Nine more rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 985 `NOT_RUN`, 393 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `7318455f8e8e1faf05ac5b2ae43bf7670dcedb87`. Recognition results now show a session and sequence, later partials replace earlier text, and a late result cannot overwrite a newer draft. Capture stays closed without microphone permission and releases on Stop. Device rows hide identifiers. Settings search can move to the matched control. Session-state passed 142. Security-client passed 45. Twenty-one rows moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 994 `NOT_RUN`, 384 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. R129.05 and R129.06 stay `NOT_RUN` because silence finalization was not observed. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
