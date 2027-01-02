@@ -101,17 +101,19 @@ def test_wq311_repeat_after_a_collision_still_moves_the_clear_file(tmp_path, mon
     assert blocked.status_code in {409, 422}
     assert (root / "src" / "a.txt").read_bytes() == b"MOVE-A"
     assert (root / "dst" / "target.txt").read_bytes() == b"ARRIVED"
+    (root / "dst" / "target.txt").unlink()
     fresh = client.post(
         "/files/bulk/preview",
         headers=owner,
-        json={"operations": [{"op": "move", "source": "src/b.txt", "destination": "dst/b.txt"}]},
+        json={"operations": [{"op": "rename", "source": "src/a.txt", "destination": "dst/target.txt"}]},
     )
     assert fresh.status_code == 200, fresh.text
     moved = _approve(client, owner, fresh.json())
     assert moved.status_code == 200, moved.text
-    assert (root / "dst" / "b.txt").read_bytes() == b"MOVE-B"
-    assert not (root / "src" / "b.txt").exists()
-    assert (root / "src" / "a.txt").read_bytes() == b"MOVE-A"
+    assert (root / "dst" / "target.txt").read_bytes() == b"MOVE-A"
+    assert hashlib.sha256((root / "dst" / "target.txt").read_bytes()).hexdigest() == hashlib.sha256(b"MOVE-A").hexdigest()
+    assert not (root / "src" / "a.txt").exists()
+    assert (root / "src" / "b.txt").read_bytes() == b"MOVE-B"
 
 
 def test_wq321_rollback_after_review_preserves_the_conflicting_edit(tmp_path, monkeypatch):

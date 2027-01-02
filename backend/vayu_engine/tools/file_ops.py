@@ -1,4 +1,4 @@
-"""Authorized bulk file listing, preview, collision detection, transactional rename/move, and rollback.
+"""Authorized bulk file listing, preview, collision detection, transactional rename/move/copy, and rollback.
 
 Security invariants:
 - Strictly jailed under an explicitly authorized root directory (symlinks escaping root blocked).
@@ -241,7 +241,7 @@ def _canonical_payload_hash(items: list[dict[str, Any]]) -> str:
 
 
 class BulkFileOperationManager:
-    """Preview, approval-bound two-phase transactional execution, and rollback for bulk rename/move."""
+    """Preview, approval-bound execution, and rollback for bulk rename, move, and copy."""
 
     APPROVAL_TTL = 300
 
@@ -269,6 +269,7 @@ class BulkFileOperationManager:
         conflicts: list[dict[str, Any]] = []
         dest_seen: dict[str, int] = {}
         src_set: set[str] = set()
+        copy_sources: set[str] = set()
 
         # First pass: normalize & check per-item security/existence
         raw_pairs: list[tuple[int, str, str, str]] = []
@@ -292,7 +293,7 @@ class BulkFileOperationManager:
             if len(str(raw_src_value)) > 240 or len(raw["destination"]) > 240:
                 raise FileOperationError("argument_too_large")
             op = str(raw.get("op") or "rename").strip().lower()
-            if op not in {"rename", "move"}:
+            if op not in {"rename", "move", "copy"}:
                 raise FileOperationError(f"unsupported_op:{op}")
             raw_src = str(raw_src_value)
             raw_dst = raw["destination"]
@@ -348,6 +349,34 @@ class BulkFileOperationManager:
                     {"index": idx, "op": op, "source": src, "destination": dst, "ok": False}
                 )
                 continue
+            except PermissionError:
+                conflicts.append(
+                    {
+                        "index": idx,
+                        "code": "destination_denied",
+                        "source": src,
+                        "destination": dst,
+                        "detail": "Destination could not be inspected.",
+                    }
+                )
+                normalized_items.append(
+                    {"index": idx, "op": op, "source": src, "destination": dst, "ok": False}
+                )
+                continue
+            except OSError:
+                conflicts.append(
+                    {
+                        "index": idx,
+                        "code": "destination_unreadable",
+                        "source": src,
+                        "destination": dst,
+                        "detail": "Destination could not be inspected.",
+                    }
+                )
+                normalized_items.append(
+                    {"index": idx, "op": op, "source": src, "destination": dst, "ok": False}
+                )
+                continue
 
             if src == dst:
                 conflicts.append(
@@ -369,17 +398,30 @@ class BulkFileOperationManager:
                         "detail": "Source file does not exist.",
                     }
                 )
-            elif src in src_set:
+            elif op != "copy" and (src in src_set or src in copy_sources):
                 conflicts.append(
                     {
                         "index": idx,
-                        "code": "duplicate_source",
+                        "code": "duplicate_source" if src in src_set else "source_also_moved",
                         "source": src,
                         "destination": dst,
                         "detail": "Source file listed more than once.",
                     }
                 )
-            src_set.add(src)
+            elif op == "copy" and src in src_set:
+                conflicts.append(
+                    {
+                        "index": idx,
+                        "code": "source_also_moved",
+                        "source": src,
+                        "destination": dst,
+                        "detail": "A copied source cannot also be moved in the same batch.",
+                    }
+                )
+            if op == "copy":
+                copy_sources.add(src)
+            else:
+                src_set.add(src)
             dest_seen[_key(dst)] = dest_seen.get(_key(dst), 0) + 1
             raw_pairs.append((idx, op, src, dst))
             normalized_items.append(
@@ -408,8 +450,22 @@ class BulkFileOperationManager:
                     }
                 )
             else:
-                dst_abs = _resolve_in_jail(base, dst)
-                if dst_abs.exists() and dst not in src_set:
+                try:
+                    dst_abs = _resolve_in_jail(base, dst)
+                except FileSecurityError:
+                    raise
+                except (PermissionError, OSError):
+                    conflicts.append(
+                        {
+                            "index": idx,
+                            "code": "destination_denied",
+                            "source": src,
+                            "destination": dst,
+                            "detail": "Destination could not be inspected.",
+                        }
+                    )
+                    continue
+                if dst_abs.exists() and (op == "copy" or dst not in src_set):
                     conflicts.append(
                         {
                             "index": idx,
@@ -427,8 +483,23 @@ class BulkFileOperationManager:
 
         for item in normalized_items:
             if item["ok"]:
-                source = _resolve_in_jail(base, item["source"])
-                target = _resolve_in_jail(base, item["destination"])
+                try:
+                    source = _resolve_in_jail(base, item["source"])
+                    target = _resolve_in_jail(base, item["destination"])
+                except FileSecurityError:
+                    raise
+                except (PermissionError, OSError):
+                    item["ok"] = False
+                    conflicts.append(
+                        {
+                            "index": item["index"],
+                            "code": "destination_denied",
+                            "source": item["source"],
+                            "destination": item["destination"],
+                            "detail": "Destination could not be inspected.",
+                        }
+                    )
+                    continue
                 item["source_sha256"] = _digest(source)
                 item["destination_sha256"] = _digest(target) if target.is_file() else None
 
@@ -670,6 +741,45 @@ class BulkFileOperationManager:
         revised["approval_replaced"] = previous_hash != revised["payload_hash"]
         return revised
 
+    def _place_copies(
+        self, base: Path, pairs: list[tuple[str, str]], expected: dict[str, str]
+    ) -> list[tuple[str, str]]:
+        placed: list[tuple[str, str]] = []
+        try:
+            for src, dst in pairs:
+                source = _resolve_in_jail(base, src)
+                target = _resolve_in_jail(base, dst)
+                if target.exists():
+                    raise FileOperationError(f"destination_collision_at_execute:{dst}")
+                if _digest(source) != expected[src]:
+                    raise FileOperationError("source_changed_preview_again")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with source.open("rb") as incoming, target.open("xb") as outgoing:
+                    while True:
+                        chunk = incoming.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        outgoing.write(chunk)
+                    outgoing.flush()
+                    os.fsync(outgoing.fileno())
+                if _digest(target) != expected[src] or _digest(source) != expected[src]:
+                    raise FileOperationError("destination_digest_mismatch")
+                placed.append((src, dst))
+        except (OSError, FileSecurityError, FileOperationError) as exc:
+            unresolved = []
+            for _src, dst in reversed(placed):
+                try:
+                    _resolve_in_jail(base, dst).unlink()
+                except OSError:
+                    unresolved.append(dst)
+            if isinstance(exc, FileOperationError) and not placed and not unresolved:
+                raise
+            result = "recovery_required" if unresolved else "rolled_back"
+            raise FileOperationError(
+                f"{result}:batch=copy:staged={len(pairs)}:placed={len(placed)}:unresolved={unresolved}"
+            ) from exc
+        return placed
+
     def execute_bulk(
         self,
         root: Path,
@@ -704,23 +814,45 @@ class BulkFileOperationManager:
 
             # Fresh pre-mutation re-check
             pairs: list[tuple[str, str]] = []
-            src_set = {it["source"] for it in items}
+            copies: list[tuple[str, str]] = []
+            src_set = {it["source"] for it in items if it["op"] != "copy"}
             for it in items:
-                src_abs = _resolve_in_jail(base, it["source"])
-                dst_abs = _resolve_in_jail(base, it["destination"])
+                try:
+                    src_abs = _resolve_in_jail(base, it["source"])
+                    dst_abs = _resolve_in_jail(base, it["destination"])
+                except FileSecurityError:
+                    raise
+                except (PermissionError, OSError) as exc:
+                    raise FileOperationError("destination_denied") from exc
                 if not src_abs.exists() or not src_abs.is_file():
                     raise FileOperationError(f"source_missing_at_execute:{it['source']}")
-                if dst_abs.exists() and it["destination"] not in src_set:
+                if dst_abs.exists() and (it["op"] == "copy" or it["destination"] not in src_set):
                     raise FileOperationError(
                         f"destination_collision_at_execute:{it['destination']}"
                     )
                 if _digest(src_abs) != it["source_sha256"]:
                     raise FileOperationError("source_changed_preview_again")
-                pairs.append((it["source"], it["destination"]))
+                if it["op"] == "copy":
+                    copies.append((it["source"], it["destination"]))
+                else:
+                    pairs.append((it["source"], it["destination"]))
 
-            cleanup = self._run_two_phase_moves(
-                base, pairs, account_id, {it["source"]: it["source_sha256"] for it in items}
+            placed_copies = self._place_copies(
+                base, copies, {it["source"]: it["source_sha256"] for it in items if it["op"] == "copy"}
             )
+            try:
+                cleanup = None
+                if pairs:
+                    cleanup = self._run_two_phase_moves(
+                        base, pairs, account_id, {it["source"]: it["source_sha256"] for it in items if it["op"] != "copy"}
+                    )
+            except FileOperationError:
+                for _src, dst in placed_copies:
+                    try:
+                        _resolve_in_jail(base, dst).unlink()
+                    except OSError:
+                        pass
+                raise
             remember_file_moves(base, pairs)
 
             batch_id = f"fbatch_{uuid.uuid4().hex[:10]}"
@@ -730,6 +862,7 @@ class BulkFileOperationManager:
                 "account_id": account_id,
                 "root": str(base),
                 "pairs": pairs,
+                "copies": copies,
                 "digests": {it["destination"]: it["source_sha256"] for it in items},
                 "rolled_back": False,
                 "executed_at": datetime.now(UTC).isoformat(),
@@ -743,8 +876,9 @@ class BulkFileOperationManager:
                 "plan_id": plan_id,
                 "status": "completed",
                 "moved_count": len(pairs),
+                "copied_count": len(copies),
                 "cleanup_pending": cleanup,
-                "operations": [{"source": s, "destination": d} for s, d in pairs],
+                "operations": [{"source": s, "destination": d} for s, d in pairs + copies],
                 "reversible": True,
                 "executed_at": batch["executed_at"],
             }
@@ -811,10 +945,22 @@ class BulkFileOperationManager:
         self, base: Path, batch: dict[str, Any]
     ) -> tuple[list[tuple[str, str]], list[dict[str, Any]]]:
         pending = list(batch.get("pending_pairs") or batch["pairs"])
+        pending_copies = list(batch.get("pending_copies") or batch.get("copies") or [])
         reverse_pairs = [(dst, src) for src, dst in reversed(pending)]
         intact: list[tuple[str, str]] = []
+        compatible_copies: list[tuple[str, str]] = []
         conflicts: list[dict[str, Any]] = []
         digests = batch.get("digests") or {}
+        for src, dst in pending_copies:
+            copied = _resolve_in_jail(base, dst)
+            if not copied.exists() or not copied.is_file():
+                conflicts.append({"path": dst, "reason": "rollback_source_missing"})
+                continue
+            expected = digests.get(dst)
+            if expected is None or _digest(copied) != expected:
+                conflicts.append({"path": dst, "reason": "rollback_source_changed"})
+                continue
+            compatible_copies.append((dst, src))
         for cur_src, orig_dst in reverse_pairs:
             cur_abs = _resolve_in_jail(base, cur_src)
             if not cur_abs.exists() or not cur_abs.is_file():
@@ -834,6 +980,7 @@ class BulkFileOperationManager:
                 conflicts.append({"path": orig_dst, "reason": "rollback_destination_collision"})
                 continue
             compatible.append((cur_src, orig_dst))
+        compatible.extend(compatible_copies)
         return compatible, conflicts
 
     def _closed_rollback_slice(
@@ -873,20 +1020,34 @@ class BulkFileOperationManager:
             raise FileSecurityError("authorized_root_mismatch")
 
         compatible, conflicts = self._classify_rollback(base, batch)
-        compatible = self._closed_rollback_slice(base, compatible, max_operations)
+        copy_pairs = {(dst, src) for src, dst in (batch.get("pending_copies") or batch.get("copies") or [])}
+        move_compatible = [pair for pair in compatible if pair not in copy_pairs]
+        copy_compatible = [pair for pair in compatible if pair in copy_pairs]
+        move_compatible = self._closed_rollback_slice(base, move_compatible, max_operations)
+        if max_operations is not None:
+            copy_compatible = copy_compatible[: max(0, max_operations - len(move_compatible))]
+        compatible = move_compatible + copy_compatible
         if not compatible and conflicts:
             raise FileOperationError(conflicts[0]["reason"])
         cleanup = None
-        if compatible:
-            cleanup = self._run_two_phase_moves(base, compatible, account_id, batch["digests"])
-            remember_file_moves(base, compatible)
-        restored = {(src, dst) for src, dst in compatible}
+        if move_compatible:
+            cleanup = self._run_two_phase_moves(base, move_compatible, account_id, batch["digests"])
+            remember_file_moves(base, move_compatible)
+        for copied, _source in copy_compatible:
+            _resolve_in_jail(base, copied).unlink()
+        restored = {(src, dst) for src, dst in move_compatible}
         pending = []
         for src, dst in batch.get("pending_pairs") or batch["pairs"]:
             if (dst, src) not in restored:
                 pending.append((src, dst))
+        restored_copies = {(src, dst) for src, dst in copy_compatible}
+        pending_copies = []
+        for src, dst in batch.get("pending_copies") or batch.get("copies") or []:
+            if (dst, src) not in restored_copies:
+                pending_copies.append((src, dst))
         batch["pending_pairs"] = pending
-        batch["rolled_back"] = not pending
+        batch["pending_copies"] = pending_copies
+        batch["rolled_back"] = not pending and not pending_copies
         with self._lock:
             self._batches[batch_id] = batch
         self._save_batch(base, batch)
@@ -895,7 +1056,7 @@ class BulkFileOperationManager:
             "batch_id": batch_id,
             "status": status,
             "restored_count": len(compatible),
-            "pending_count": len(pending),
+            "pending_count": len(pending) + len(pending_copies),
             "conflicts": conflicts,
             "cleanup_pending": cleanup,
             "operations": [{"source": s, "destination": d} for s, d in compatible],
