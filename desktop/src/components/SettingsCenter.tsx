@@ -869,6 +869,7 @@ export function SettingsCenter({
                 <option value="100">{copy.scale100}</option>
                 <option value="115">{copy.scale115}</option>
                 <option value="130">{copy.scale130}</option>
+                <option value="200">{copy.scale200}</option>
               </select>
             </div>
             <div className="setting-row">
@@ -1405,6 +1406,7 @@ export function SettingsCenter({
                 <option value="100">{copy.scale100}</option>
                 <option value="115">{copy.scale115}</option>
                 <option value="130">{copy.scale130}</option>
+                <option value="200">{copy.scale200}</option>
               </select>
             </div>
             <div className="setting-row">

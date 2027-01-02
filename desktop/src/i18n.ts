@@ -318,6 +318,7 @@ export interface Copy {
   scale100: string;
   scale115: string;
   scale130: string;
+  scale200: string;
   highContrastHelp: string;
   reducedMotionHelp: string;
   appearanceResetNotice: string;
@@ -1237,6 +1238,7 @@ const en: Copy = {
   scale100: "100%",
   scale115: "115%",
   scale130: "130%",
+  scale200: "200%",
   highContrastHelp: "Strengthens borders and foreground contrast ratios.",
   reducedMotionHelp: "Disables continuous orb rings and transitions.",
   appearanceResetNotice: "Appearance reset. Privacy, voice, and permissions unchanged.",
@@ -2166,6 +2168,7 @@ const enXA: Copy = {
   scale100: "[100%]",
   scale115: "[115%]",
   scale130: "[130%]",
+  scale200: "[200%]",
   highContrastHelp: "[Strèngthèns bördèrs ànd förègröünd còntràst ràtîös.]",
   reducedMotionHelp: "[Dîsàblès cöntînüöüs örb rîngs ànd trànsîtîöns.]",
   appearanceResetNotice: "[Àppèàràncè rèsèt. Prîvàcý, vöîcè, ànd pèrmîssîöns ünchàngèd.]",
@@ -3096,6 +3099,7 @@ const arXA: Copy = {
   scale100: "100%",
   scale115: "115%",
   scale130: "130%",
+  scale200: "200%",
   highContrastHelp: "يقوي الحدود ونسب تباين المقدمة.",
   reducedMotionHelp: "يعطّل حلقات الكرة المستمرة والانتقالات.",
   appearanceResetNotice: "أُعيد ضبط المظهر. الخصوصية والصوت والأذونات دون تغيير.",

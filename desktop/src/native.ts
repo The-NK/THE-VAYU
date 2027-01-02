@@ -46,7 +46,7 @@ export interface OrbView {
   pcEnabled: boolean;
   dark: boolean;
   reducedMotion: boolean;
-  textScale?: 100 | 115 | 130;
+  textScale?: 100 | 115 | 130 | 200;
   highContrast?: boolean;
   displayLocale?: "en" | "en-XA" | "ar-XA";
 }

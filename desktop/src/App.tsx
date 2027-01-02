@@ -1864,20 +1864,22 @@ export function App() {
                     }}
                   />
                 </label>
-                <button
-                  className="mic"
-                  aria-label={
-                    voice.phase === "Listening" ? copy.finishDictation : copy.dictate
-                  }
-                  type="button"
-                  disabled={busy}
-                  onClick={startDictation}
-                >
-                  <Mic aria-hidden="true" />
-                </button>
-                {(voice.phase === "Listening" || voice.micActive) && (
-                  <small role="status">{copy.dictateListeningStatus}</small>
-                )}
+                <span className="dictate-control">
+                  <button
+                    className="mic"
+                    aria-label={
+                      voice.phase === "Listening" ? copy.finishDictation : copy.dictate
+                    }
+                    type="button"
+                    disabled={busy}
+                    onClick={startDictation}
+                  >
+                    <Mic aria-hidden="true" />
+                  </button>
+                  {(voice.phase === "Listening" || voice.micActive) && (
+                    <small role="status">{copy.dictateListeningStatus}</small>
+                  )}
+                </span>
                 <textarea
                   ref={field}
                   rows={1}

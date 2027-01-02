@@ -3,7 +3,7 @@ import type { DisplayLocale } from "./i18n";
 export type AgentMode = "ask" | "plan" | "agent" | "research";
 export type ThemeChoice = "light" | "dark" | "system";
 export type DensityChoice = "comfortable" | "compact";
-export type TextScaleChoice = 100 | 115 | 130;
+export type TextScaleChoice = 100 | 115 | 130 | 200;
 export type VoiceCaptureMode = "push_to_talk" | "hands_free";
 export type OrbSnapEdge = "left" | "right";
 
@@ -109,7 +109,9 @@ function normalizeSettings(parsed: Partial<VayuSettings> | null | undefined): Va
         ? Math.min(30000, Math.max(100, Math.round(parsed.recognitionBudgetMs)))
         : base.recognitionBudgetMs,
     textScale:
-      parsed.textScale === 115 || parsed.textScale === 130 ? parsed.textScale : 100,
+      parsed.textScale === 115 || parsed.textScale === 130 || parsed.textScale === 200
+        ? parsed.textScale
+        : 100,
     orbSnapEdge: parsed.orbSnapEdge === "left" ? "left" : "right",
     favoriteExamples: Array.isArray(parsed.favoriteExamples)
       ? parsed.favoriteExamples.filter((item) => typeof item === "string" && /^idea(Note|Event|Remind|Search)$/.test(item))

@@ -2260,7 +2260,10 @@ const cases = {
     const midSize = await t.page.locator("button", { hasText: "Reset appearance only" }).evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
     await t.page.getByLabel("Text scale", { exact: true }).selectOption("130");
     const largeSize = await t.page.locator("button", { hasText: "Reset appearance only" }).evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
-    assert.ok(midSize > baseSize && largeSize > midSize, `${baseSize} ${midSize} ${largeSize}`);
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("200");
+    const hugeSize = await t.page.locator("button", { hasText: "Reset appearance only" }).evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    assert.ok(midSize > baseSize && largeSize > midSize && hugeSize > largeSize, `${baseSize} ${midSize} ${largeSize} ${hugeSize}`);
+    assert.equal(await t.page.locator("html").getAttribute("data-text-scale"), "200");
     await t.page.getByLabel("Density", { exact: true }).selectOption("comfortable");
     const comfy = await t.page.locator(".settings-panel").evaluate((node) => getComputedStyle(node).paddingTop);
     await t.page.getByLabel("Density", { exact: true }).selectOption("compact");
@@ -9080,6 +9083,104 @@ const cases = {
     assert.equal(t.state.sent.some((item) => item[0] === "confirm"), false);
     await t.page.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
     await t.context.close();
+  },
+
+  async "text scale 200 keeps approval dismissal and stop controls reachable"() {
+    const t = await open({ a: [review("scale-1")] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("200");
+    assert.equal(await t.page.locator("html").getAttribute("data-text-scale"), "200");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    const speech = await t.page.getByLabel("Speech language", { exact: true }).locator("option").allTextContents();
+    assert.ok(speech.includes("हिन्दी") && speech.includes("తెలుగు"), speech.join(","));
+    const dialog = t.page.getByRole("dialog", { name: "Approval required" });
+    await dialog.waitFor();
+    const clipped = async () =>
+      t.page.evaluate(() => {
+        const names = ["Approve plan", "Cancel", "Close approval"];
+        const buttons = [...document.querySelectorAll("button")].filter((node) =>
+          names.includes(node.textContent?.trim() || ""),
+        );
+        const viewport = { width: window.innerWidth, height: window.innerHeight };
+        return buttons
+          .map((node) => {
+            const box = node.getBoundingClientRect();
+            return {
+              name: node.textContent?.trim(),
+              scroll: node.scrollWidth,
+              client: node.clientWidth,
+              top: box.top,
+              bottom: box.bottom,
+              left: box.left,
+              right: box.right,
+              viewport,
+            };
+          })
+          .filter(
+            (row) =>
+              row.scroll > row.client + 1 ||
+              row.left < -1 ||
+              row.right > row.viewport.width + 1 ||
+              row.bottom < 0 ||
+              row.top > row.viewport.height,
+          );
+      });
+    for (const name of ["Approve plan", "Cancel", "Close approval"]) {
+      await dialog.getByRole("button", { name, exact: true }).scrollIntoViewIfNeeded();
+    }
+    assert.deepEqual(await clipped(), []);
+    await t.page.setViewportSize({ width: 320, height: 720 });
+    await dialog.waitFor();
+    for (const name of ["Approve plan", "Cancel", "Close approval"]) {
+      const control = dialog.getByRole("button", { name, exact: true });
+      await control.scrollIntoViewIfNeeded();
+      assert.equal(await control.isVisible(), true);
+    }
+    const narrow = await clipped();
+    assert.deepEqual(narrow, [], JSON.stringify(narrow));
+    await t.page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await t.context.close();
+
+    const held = await open({ a: [] });
+    const slow = gate();
+    held.state.hold["/commands/stream"] = slow.wait;
+    await held.signIn("a");
+    const heldSkip = held.page.getByRole("button", { name: "Skip onboarding" });
+    if (await heldSkip.isVisible()) await heldSkip.click();
+    await held.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await held.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await held.page.getByLabel("Text scale", { exact: true }).selectOption("200");
+    await held.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await held.page.getByRole("textbox", { name: "Command", exact: true }).fill("held scale fixture");
+    await held.page.getByRole("button", { name: "Send", exact: true }).click();
+    const stop = held.page.getByRole("button", { name: "Stop", exact: true });
+    await stop.waitFor();
+    await held.page.setViewportSize({ width: 320, height: 720 });
+    await stop.scrollIntoViewIfNeeded();
+    const stopBox = await stop.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return {
+        scroll: node.scrollWidth,
+        client: node.clientWidth,
+        left: box.left,
+        right: box.right,
+        top: box.top,
+        bottom: box.bottom,
+        width: window.innerWidth,
+        height: window.innerHeight,
+      };
+    });
+    assert.ok(stopBox.scroll <= stopBox.client + 1, JSON.stringify(stopBox));
+    assert.ok(stopBox.left >= -1 && stopBox.right <= stopBox.width + 1, JSON.stringify(stopBox));
+    assert.ok(stopBox.top >= -1 && stopBox.bottom <= stopBox.height + 1, JSON.stringify(stopBox));
+    await stop.click();
+    slow.open();
+    await held.context.close();
   },
 };
 

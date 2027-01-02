@@ -257,6 +257,10 @@ form {
   border-radius: var(--radius-lg);
   padding: var(--space-2);
   box-shadow: var(--shadow-soft);
+  flex-wrap: wrap;
+}
+form button {
+  flex: 0 0 auto;
 }
 form input {
   flex: 1;
@@ -272,6 +276,15 @@ input::placeholder {
   border-radius: 50%;
   width: 48px;
   height: 48px;
+}
+.dictate-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.dictate-control small {
+  white-space: nowrap;
 }
 .primary,
 .primary:hover {
@@ -1076,11 +1089,19 @@ h1.page-title {
 .approval-dialog {
   pointer-events: auto;
   width: min(480px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 16px;
   box-shadow: var(--shadow-orb);
+}
+.approval-dialog .row {
+  flex-wrap: wrap;
+}
+.approval-dialog button {
+  white-space: normal;
 }
 .approval-dialog:focus-visible {
   outline: 2px solid var(--accent, #6ea8fe);
