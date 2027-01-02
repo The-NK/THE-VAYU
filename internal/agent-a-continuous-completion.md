@@ -1,5 +1,23 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `1fb576baa15fd44c928f51799a1434482068d2bb`. Product head `0ca1d484e5a148a605b2fd132f790e81a4898643`.
+
+## Orb states and speech isolation
+
+- The browser orb and the assistant page both showed Listening, Transcribing, Paused, and Speaking.
+- The native stand-in orb view reported listening and left that state after Stop. The native orb window was not observed.
+- Voice settings said local speech uses the pinned vosk-browser worker and does not require cross-origin isolation. The page reported `crossOriginIsolated` false.
+- Session-state passed 162. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-D_kn2Uf_.js` is 235.73 kB.
+- Promoted: R129.09, R133.04.
+- Left `NOT_RUN`: R98.02, R99.09, R133.02, R133.03, R133.05, R158.04.
+- Agent A now has 918 `NOT_RUN`, 460 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `fc229009c9c1c1a18adb81c28eac96648cafcde6`. Product head `7f979f45056bff0a520f9da59ba70d7d89ce248f`.
 
 ## Capture frames, resampling, and buffer limit

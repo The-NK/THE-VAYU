@@ -8,6 +8,8 @@ The development page can pair, send Ask, Plan, Agent, and Research commands, sho
 
 The page cannot prove always-on-top, tray commands, or system shortcuts. It cannot measure a microphone signal. It cannot complete phone pairing.
 
+Local English speech loads `vosk-browser` 0.0.8. That package starts a blob worker and does not use `SharedArrayBuffer`. Cross-origin isolation stays off. The native content security policy still allows `wasm-unsafe-eval` and `worker-src 'self' blob:`, and `connect-src` stays on the loopback engine. Those headers were not weakened to enable speech. A loaded speech model and a native header response were not observed on this continuation.
+
 ## Windows app
 
 The Windows app owns the native window, tray, floating control, and PC control. Those surfaces were not observed on the current rebuild because usable virtualization is unavailable. Do not treat a browser stand-in as tray or orb evidence.
