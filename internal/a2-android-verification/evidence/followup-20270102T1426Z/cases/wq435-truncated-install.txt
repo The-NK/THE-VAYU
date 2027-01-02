@@ -1,0 +1,9 @@
+stdout:
+Performing Incremental Install
+Performing Streamed Install
+
+stderr:
+adb: failed to install /agent/repos/THE-VAYU/internal/a2-android-verification/evidence/followup-20270102T1426Z/fixtures/truncated.apk: Failure [INSTALL_PARSE_FAILED_NOT_APK: Failed to parse /data/app/vmdl1709834407.tmp/base.apk: Failed to load asset path /data/app/vmdl1709834407.tmp/base.apk]
+
+
+exit=1

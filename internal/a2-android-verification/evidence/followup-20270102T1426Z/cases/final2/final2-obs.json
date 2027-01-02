@@ -1,0 +1,28 @@
+{
+  "stop_tapped": false,
+  "frames": [
+    {
+      "i": 0,
+      "has_stop": false,
+      "has_cancel": false,
+      "has_applying": false,
+      "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. T"
+    },
+    {
+      "i": 2,
+      "has_stop": false,
+      "has_cancel": false,
+      "has_applying": false,
+      "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. T"
+    }
+  ],
+  "final": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\nList events\nCOMPLETED\nCOMPLETED\nNo events in this Vayu session.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety",
+  "typed_has_list": true,
+  "miduse": {
+    "listening_before": false,
+    "before_sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDRO",
+    "after_sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\nList events\nCOMPLETED\nCOMPLETED\nNo events in this Vayu session.\nEdit\nBranch\nVayu\nAudit\nMe",
+    "pid_after": "19240",
+    "still_listening": false
+  }
+}

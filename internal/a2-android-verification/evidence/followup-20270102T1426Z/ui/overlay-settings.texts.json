@@ -1,0 +1,145 @@
+[
+  {
+    "text": "",
+    "desc": "Battery",
+    "bounds": "[0,128][1080,598]",
+    "class": "android.widget.FrameLayout",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Navigate up",
+    "bounds": "[0,128][147,275]",
+    "class": "android.widget.ImageButton",
+    "clickable": "true",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "100%",
+    "desc": "",
+    "bounds": "[63,598][372,822]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Charged",
+    "desc": "",
+    "bounds": "[63,890][1038,941]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Battery usage",
+    "desc": "",
+    "bounds": "[63,1025][387,1096]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "View usage since last full charge",
+    "desc": "",
+    "bounds": "[63,1096][600,1147]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Battery Saver",
+    "desc": "",
+    "bounds": "[63,1231][375,1302]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Off",
+    "desc": "",
+    "bounds": "[63,1302][114,1353]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Battery percentage",
+    "desc": "",
+    "bounds": "[63,1437][508,1508]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Show battery percentage in status bar",
+    "desc": "",
+    "bounds": "[63,1508][686,1559]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Battery widget",
+    "desc": "",
+    "bounds": "[63,1643][402,1714]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Add to home screen to see battery levels for your devices",
+    "desc": "",
+    "bounds": "[63,1714][1003,1765]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Remaining battery life is approximate and can change based on usage",
+    "desc": "",
+    "bounds": "[63,1923][1038,2080]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  }
+]

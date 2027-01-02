@@ -1,0 +1,177 @@
+{
+  "libs": {
+    "primaryCpuAbi_line": "primaryCpuAbi=x86_64",
+    "libdir_present": true,
+    "x86_64_listing": "total 0",
+    "graphics_path_mapped": false
+  },
+  "repair": {
+    "challenge_http": 200,
+    "link_http": 200,
+    "code_present": true,
+    "link_present": true,
+    "view_launched": true,
+    "continue_tapped": false,
+    "connect_tapped": true,
+    "home_has_composer": true,
+    "home_sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\nList events\nCOMPLETED\nCOMPLETED\nNo events in this Vayu session.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety"
+  },
+  "protected_bridge": {
+    "bridge_bound": true,
+    "start_stdout": "Starting service: Intent { act=com.vayu.agent.action.SHOW_ORB cmp=com.vayu.agent/.service.VayuFloatingOrbService }",
+    "home": {
+      "present": true,
+      "size_147": true,
+      "isVisible_true": false,
+      "isOnScreen_true": false,
+      "mViewVisibility_visible": true
+    },
+    "permissions": {
+      "present": true,
+      "size_147": true,
+      "isVisible_true": false,
+      "isOnScreen_true": false,
+      "mViewVisibility_visible": true
+    },
+    "banking_packages": [
+      "package:com.android.systemui.plugin.globalactions.wallet"
+    ]
+  },
+  "talkback": {
+    "trail": [
+      {
+        "i": 0,
+        "dumpsys_focus": "Accessibility Focused Window Id = 5602 ]",
+        "xml_focus": null,
+        "sample": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine"
+      },
+      {
+        "i": 1,
+        "dumpsys_focus": "Accessibility Focused Window Id = 5602 ]",
+        "xml_focus": null,
+        "sample": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine"
+      },
+      {
+        "i": 2,
+        "dumpsys_focus": "Accessibility Focused Window Id = 5602 ]",
+        "xml_focus": null,
+        "sample": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine"
+      },
+      {
+        "i": 3,
+        "dumpsys_focus": "Accessibility Focused Window Id = 5602 ]",
+        "xml_focus": null,
+        "sample": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine"
+      },
+      {
+        "i": 4,
+        "dumpsys_focus": "Accessibility Focused Window Id = 5602 ]",
+        "xml_focus": null,
+        "sample": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine"
+      },
+      {
+        "i": 5,
+        "dumpsys_focus": "Accessibility Focused Window Id = 5602 ]",
+        "xml_focus": null,
+        "sample": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine"
+      },
+      {
+        "i": 6,
+        "dumpsys_focus": "Accessibility Focused Window Id = 5602 ]",
+        "xml_focus": null,
+        "sample": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine"
+      },
+      {
+        "i": 7,
+        "dumpsys_focus": "Accessibility Focused Window Id = 5602 ]",
+        "xml_focus": null,
+        "sample": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine"
+      },
+      {
+        "i": 8,
+        "dumpsys_focus": "Accessibility Focused Window Id = 5602 ]",
+        "xml_focus": null,
+        "sample": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine"
+      },
+      {
+        "i": 9,
+        "dumpsys_focus": "Accessibility Focused Window Id = 5602 ]",
+        "xml_focus": null,
+        "sample": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine"
+      }
+    ],
+    "xml_labels": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "safety_has_grant": false,
+    "safety_blob": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine suggestions\nRemember repeated commands in encrypted storage.\nMicrophone & Voice\nUsed only while listening for your voice commands.\nCalendar Management\nSave temporary Vayu events or confirm opening the calendar app.\nSandbox File Organization\nOrganize files inside Vayu's isolated workspace.\nAllowlisted Web Research\nCheck allowlisted URLs only.\nPC control\nOpen apps, manage windows and scroll on your PC. Clicking, typing and closing always ask first.\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "accessibility_after": "0"
+  },
+  "task_stop": {
+    "chip_tapped": false,
+    "send_tapped": true,
+    "execute_tapped": false,
+    "stop_tapped": false,
+    "frames": [
+      {
+        "i": 0,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "has_thinking": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nIdle\nTell Vayu what to handle...\nSend command\nSc"
+      },
+      {
+        "i": 1,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "has_thinking": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nIdle\nTell Vayu what to handle...\nSend command\nSc"
+      },
+      {
+        "i": 2,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "has_thinking": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nIdle\nTell Vayu what to handle...\nSend command\nSc"
+      },
+      {
+        "i": 3,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "has_thinking": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nIdle\nTell Vayu what to handle...\nSend command\nSc"
+      }
+    ],
+    "final_blob": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\ncount from 1 to 30\nFAILED\nFAILED\nUnsupported command. Try \u201cWrite note buy coffee\u201d or \u201cList events\u201d.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety"
+  },
+  "miduse": {
+    "listening_before": false,
+    "pid_before": "19240",
+    "pid_after": "19240",
+    "process_alive": true,
+    "before_sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\ncount from 1 to 30\nFAILED\nFAILED\nUnsupported command. Try \u201cWrite note buy coffee\u201d or \u201cLis",
+    "after_blob": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\ncount from 1 to 30\nFAILED\nFAILED\nUnsupported command. Try \u201cWrite note buy coffee\u201d or \u201cList events\u201d.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "still_listening": false
+  },
+  "revoke_ui": {
+    "list_http": 200,
+    "android_active_before": 0,
+    "revoked": [],
+    "home_sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nList events\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nList events\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\ncount from 1 to 30\nFAILED\nFAILED\nUnsupported command. Try \u201cWrite note buy coffee\u201d or \u201cList ev",
+    "after_blob": "Pair with your PC\n172.30.0.2:8443 \u00b7 owner\nOne-time code\nSession expired. Pair again.\nUse pairing key\nUse a different PC\nConnect",
+    "shows_session_or_pair": true
+  }
+}

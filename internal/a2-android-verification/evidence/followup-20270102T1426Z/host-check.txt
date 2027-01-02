@@ -1,0 +1,26 @@
+=== date ===
+2027-01-02T14:25:54Z
+=== HEAD ===
+93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f
+=== kvm ===
+crw-rw-rw- 1 root 103 10, 232 Jan  2 13:26 /dev/kvm
+KVM_RW_OK
+=== accel-check ===
+accel:
+0
+KVM (version 12) is installed and usable.
+accel
+accel_exit=0
+=== adb ===
+List of devices attached
+emulator-5554          device product:sdk_gphone64_x86_64 model:sdk_gphone64_x86_64 device:emu64xa transport_id:2
+
+=== boot ===
+1
+15
+x86_64
+adb-ok
+=== package ===
+    versionCode=4 minSdk=26 targetSdk=35
+    versionName=0.4.0
+      firstInstallTime=2027-01-02 13:47:19

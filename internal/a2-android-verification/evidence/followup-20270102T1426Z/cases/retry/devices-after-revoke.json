@@ -1,0 +1,32 @@
+[
+  {
+    "device_id": "dev_ea73f0a92c",
+    "platform": "browser",
+    "revoked": false
+  },
+  {
+    "device_id": "dev_80be782a11",
+    "platform": "android",
+    "revoked": true
+  },
+  {
+    "device_id": "dev_b28b9ba717",
+    "platform": "android",
+    "revoked": true
+  },
+  {
+    "device_id": "dev_179430d7d2",
+    "platform": "android",
+    "revoked": true
+  },
+  {
+    "device_id": "dev_4f0c17332e",
+    "platform": "android",
+    "revoked": true
+  },
+  {
+    "device_id": "dev_476b21bdc0",
+    "platform": "browser",
+    "revoked": false
+  }
+]

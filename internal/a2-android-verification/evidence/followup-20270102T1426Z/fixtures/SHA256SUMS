@@ -1,0 +1,5 @@
+149ee669b058f460be60960593ebe0783b310e700a50da65eddd0efa185b6ef2  internal/a2-android-verification/evidence/followup-20270102T1426Z/fixtures/arm64-only-aligned.apk
+f2b4d227825b48328acf00e2af0f034031b5e51f8f18340a9c339fc6fe13d5a1  internal/a2-android-verification/evidence/followup-20270102T1426Z/fixtures/arm64-only.apk
+33672e03aca33db8caa547ba0ea69ca3ff5953f7cda41df8626973aa34cf22a2  internal/a2-android-verification/evidence/followup-20270102T1426Z/fixtures/arm64-only.apk.idsig
+fb724e0bd8110796337403baffafd570a7c2f466c0d71a81f0ddbb4c019e36ed  internal/a2-android-verification/evidence/followup-20270102T1426Z/fixtures/arm64-only-unsigned.apk
+ca7158878d95f1c2049fc28ba7e1d1f4c4497c7360e2735b6c07b34b89287faa  internal/a2-android-verification/evidence/followup-20270102T1426Z/fixtures/truncated.apk

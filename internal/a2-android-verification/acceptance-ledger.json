@@ -1,6 +1,6 @@
 {
   "assignment": "A2 Android verification",
-  "status": "NESTED_EMULATOR_RUN_RECORDED",
+  "status": "FOLLOWUP_EMULATOR_RUN_RECORDED",
   "branch": "cursor/vayu-a2-android-verification-ed5b",
   "source_branch": "cursor/vayu-d11-a2-balanced-6d7a",
   "a2_handoff_sha": "5e47abef44add20c32a08077a42d4a1f361af2b3",
@@ -12,11 +12,11 @@
   "counts": {
     "recorded": 91,
     "verified": 0,
-    "blocked": 17,
+    "blocked": 14,
     "fail_emulator": 11,
     "not_run_windows_scope": 1,
     "observed_emulator": 7,
-    "partial_emulator": 47,
+    "partial_emulator": 50,
     "unresolved_physical": 8
   },
   "rows": [
@@ -30,11 +30,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Listening was observed on the emulator (Listening quietly, status-bar mic indicator). OS RECORD_AUDIO revoke killed the process. Relaunch was Idle, not Listening. A live interruption banner while the process stayed alive was not captured.",
+      "emulator_evidence": "Follow-up recaptured Listening quietly and in-app Stop returning Idle. Notification shade still had no Vayu voice notice. Mid-listen RECORD_AUDIO appops ignore was retried; uiautomator dumps landed after listening had already ended, so a live interruption banner while the process stayed alive was still not captured. Nested OS revoke still killed the process.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Emulator observation only. AT-289 remains the physical-phone revoke row.",
-      "verified": false
+      "reason": "Listening lifecycle observed on emulator. Live mid-use interruption banner still missing. AT-289 remains physical.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-045",
@@ -46,11 +49,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "In-app Show orb is unreachable because Safety clips the Display and orb section. A stand-in adb-root start created VayuFloatingOrbService and a 147x147 APPLICATION_OVERLAY window. A later tap landed in Gmail. Expand/collapse of a Vayu draft panel was not observed.",
+      "emulator_evidence": "Fresh Safety dumps after four swipes still ended at PC control. Grant/Show/Hide/Stop orb stayed absent. Stand-in SHOW_ORB created a 147x147 APPLICATION_OVERLAY. Expand/collapse of a draft panel was not observed.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Orb expand/collapse draft preservation was not observed. See AND-SAFETY-OVERLAY-CLIP-001.",
-      "verified": false
+      "reason": "Orb expand/collapse remains blocked by AND-SAFETY-OVERLAY-CLIP-001.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-046",
@@ -62,11 +68,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "With overlay denied, the home screen showed 'Floating overlay permission not granted. Vayu stays usable inside this app without overlays.' No hidden overlay was present. The in-app Grant overlay control never appeared.",
+      "emulator_evidence": "Home still showed the overlay-denied fallback when overlay was denied. Fresh Safety search/scroll did not reveal Grant overlay access.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Main-app fallback was observed. The grant explanation dialog was not reachable. See AND-SAFETY-OVERLAY-CLIP-001.",
-      "verified": false
+      "reason": "Fallback observed. Grant explanation remains unreachable.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-047",
@@ -78,11 +87,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "stand-in",
-      "emulator_evidence": "After a stand-in start of VayuFloatingOrbService, appops ignore of SYSTEM_ALERT_WINDOW stopped the service. The app remained usable. This was not started from the in-app Show orb control.",
+      "emulator_evidence": "Stand-in overlay start and later stop were repeated. In-app overlay revoke controls stayed unreachable.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Stand-in revoke observation. In-app overlay start remains blocked by the Safety layout defect.",
-      "verified": false
+      "reason": "Stand-in revoke path only. In-app controls remain clipped.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-048",
@@ -94,11 +106,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "stand-in",
-      "emulator_evidence": "With the stand-in overlay service running, the lock-screen screenshot was black and did not show an overlay. The Settings splash screenshot showed a bottom-right overlay tile. dumpsys listed a 147x147 APPLICATION_OVERLAY window for com.vayu.agent. No protected banking/password fixture was available.",
+      "emulator_evidence": "Without VayuAccessibilityBridge, the stand-in 147x147 overlay stayed visible on permissioncontroller. With a settings-put bridge enable, Permission manager hid the overlay (isVisible=false, screenshot showed no orb). Home still showed the overlay. Lock screenshot was black while dumpsys still listed the overlay window. No banking app was installed.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Lock-screen hide observed on the emulator stand-in. Full protected-surface audit remains open.",
-      "verified": false
+      "reason": "Protected-surface hide observed only after stand-in bridge enable. Full protected-app audit remains open. See AND-OVERLAY-BRIDGE-001.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-098",
@@ -110,11 +125,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Debug APK installed and launched on API 35 x86_64. SHA-256 7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8. Text Ask/Plan/Agent commands ran. Listening was observed. Unit tests did not compile. Voice transcript was not captured.",
+      "emulator_evidence": "Same debug APK remained installed. Follow-up listening, Safety, packaging faults, and arm64 fixture launch ran. Unit tests still were not recompiled; AnswerFormatTest.kt was not patched.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Install and basic UI ran. Unit-test compile failed. Not a physical-device package result.",
-      "verified": false
+      "reason": "Install and UI ran. Unit-test compile gap remains. Not a physical package result.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-159",
@@ -126,11 +144,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "TalkBack was enabled on the emulator. Home labels included Voice command button, Speak to Vayu, and bottom navigation. Safety overlay controls were not discoverable. This is not a manual device audit.",
+      "emulator_evidence": "TalkBack was enabled (touch exploration on, TalkBack bound). Swipe navigation on Safety and home did not produce accessibility-focused labels in uiautomator dumps or a visible focus ring. Overlay controls stayed undiscoverable. This is not a manual device audit.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Emulator TalkBack tree only. Physical TalkBack audit still required.",
-      "verified": false
+      "reason": "Emulator TalkBack navigation still incomplete. Physical TalkBack audit required.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-274",
@@ -142,11 +163,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Font scale 1.3 clipped Sandbox Armed. Overlay/floating panel could not be opened from Safety. TalkBack plus large text floating flow was not completed.",
+      "emulator_evidence": "Font scale 1.3 again stacked Sandbox Armed at bounds [920,188][995,511] and clipped Open calendar. TalkBack plus floating flow stayed unreachable.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Required floating controls were unreachable. Large-text clip recorded.",
-      "verified": false
+      "reason": "Large-text clip and unreachable floating controls remain.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-287",
@@ -158,11 +182,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "none",
-      "emulator_evidence": "No 16/44.1/48 kHz fixture run was executed on this emulator.",
+      "emulator_evidence": "No 16/44.1/48 kHz fixture run was executed on this follow-up.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Needs audio fixture comparison. Not closed by emulator UI observation.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-288",
@@ -178,7 +205,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Hardware microphone change is unavailable on this host.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-289",
@@ -190,27 +220,33 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "none",
-      "emulator_evidence": "Emulator RECORD_AUDIO revoke is recorded under AT-020. This row requires a physical test record.",
+      "emulator_evidence": "Emulator RECORD_AUDIO observations remain under AT-020. This row still requires a physical test record.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Physical phone required. Emulator result is not a physical result.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-299",
       "title": "Android arm64 build",
-      "result": "BLOCKED",
+      "result": "PARTIAL_EMULATOR",
       "source_revision": "5e47abef44add20c32a08077a42d4a1f361af2b3",
       "verification_head_at_run": "78a192b82264224092bfcf48ac4eea573dc026bd",
       "android_tree": "8f05ee59c09034958e8cfe6099b8f72c9142678e",
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
-      "evidence_kind": "stand-in",
-      "emulator_evidence": "Local APK contains lib/arm64-v8a/libandroidx.graphics.path.so. This run used an x86_64 emulator. No arm64 device or emulator load was performed.",
+      "evidence_kind": "emulator",
+      "emulator_evidence": "This x86_64 image advertises arm64-v8a and libndk_translation.so. An arm64-only fixture of the same debug APK installed with primaryCpuAbi=arm64-v8a and launched the VAYU UI. Process maps showed /system/bin/arm64/linker64, arm64 libc, and libndk_translation.so. libandroidx.graphics.path.so was not mapped during launch. The original x86_64 APK was restored. No physical arm64 device was used.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "arm64 inspection of the debug APK is stand-in only. arm64 load still required.",
-      "verified": false
+      "reason": "arm64 translated load ran on this emulator. Native graphics.path mapping and a physical arm64 device remain open.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-300",
@@ -226,7 +262,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Physical phone required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-301",
@@ -238,11 +277,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "am force-stop cleared the process. Relaunch restored the paired session and recent activity. Listening was not active at kill time in this pass.",
+      "emulator_evidence": "Follow-up did not repeat force-stop. Nested force-stop relaunch remains the process-kill evidence.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Emulator process kill and relaunch observed. Not an arm64 physical service trace.",
-      "verified": false
+      "reason": "Emulator process kill and relaunch observed previously. Not an arm64 physical service trace.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-308",
@@ -258,7 +300,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Needs fixture engines and quality scores.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-309",
@@ -270,11 +315,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "send-trim-memory RUNNING_CRITICAL left the process alive and the typed UI usable. No transcription pack load or memory profile was recorded.",
+      "emulator_evidence": "dumpsys meminfo recorded TOTAL PSS 123501 kB before trim and 122250 kB after RUNNING_CRITICAL. Process stayed alive and the typed UI stayed usable. No on-device transcription pack was loaded.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Trim did not crash the app. Criterion memory profile was not collected.",
-      "verified": false
+      "reason": "Memory profile collected. Pack-load transcription under pressure was not demonstrated.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-310",
@@ -286,11 +334,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "With wifi/data disabled, a typed List events command showed 'Command unverified. Check activity before retrying. The typed command is still here.' and Interrupted. This is engine-offline handling, not an on-device model transcript save.",
+      "emulator_evidence": "Follow-up did not repeat the offline typed command. Nested offline List events handling remains the recorded observation.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Network-disabled typed path observed. Local speech-model workflow was not demonstrated.",
-      "verified": false
+      "reason": "Network-disabled typed path observed previously. Local speech-model workflow was not demonstrated.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-320",
@@ -302,11 +353,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Overlay remained denied. Home UI stayed usable and showed the overlay-not-granted fallback. Composer remained available.",
+      "emulator_evidence": "Overlay denial fallback remained visible on the home screen during follow-up.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator screenshot evidence only. Not a physical-device result.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-321",
@@ -318,11 +372,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "During in-app listening, the notification shade showed no Vayu voice notification and no Stop action. Overlay stand-in notification did show Hide and Stop.",
+      "emulator_evidence": "Follow-up listening showed Listening quietly. In-app Speak tap returned Idle. Shade still had no Vayu voice notification and no Stop.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Voice-service notification Stop was not observed. Overlay notification Stop is stand-in only.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-322",
@@ -334,11 +391,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "low_power=1 left the app usable. No battery-saver limitation message was shown. A later typed command result was obscured by keyboard and prior Failed state.",
+      "emulator_evidence": "Follow-up did not repeat battery saver. Nested battery-saver observation remains.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "No bypass observed. User-visible battery limitation text was not observed.",
-      "verified": false
+      "reason": "No bypass observed previously. User-visible battery limitation text was not observed.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-323",
@@ -350,11 +410,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "After a successful pair, a consumed one-time code submitted again from the Android UI showed 'That code was already used. Create a new one on your PC.' and did not create a session. Host API replay also returned HTTP 409 challenge_used.",
+      "emulator_evidence": "Nested replay rejection remains. Follow-up revoke then re-pair used a fresh challenge and later restored a paired session.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Android pairing observation recorded. Windows API replay is not treated as the Android install result. Not marked verified.",
-      "verified": false
+      "reason": "Android pairing observation recorded. Not marked verified.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-326",
@@ -366,11 +429,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "none",
-      "emulator_evidence": "Windows NVDA walkthrough is out of this Android emulator run.",
+      "emulator_evidence": "Windows NVDA was not run.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Do not duplicate Windows A2 checks.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-327",
@@ -382,11 +448,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "TalkBack was enabled, but the in-app orb Stop control was unreachable because Safety does not show Display and orb. Stand-in overlay notification exposed Stop, which is not a TalkBack overlay walkthrough.",
+      "emulator_evidence": "TalkBack Safety dump still ended at PC control. Grant/Show/Hide/Stop orb were absent.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Required overlay Stop was not reachable through the app UI.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-328",
@@ -398,11 +467,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "At font scale 1.3, Sandbox Armed clipped to stacked fragments. Open calendar chip was cut off. Pairing dialog was not rechecked at 130 percent after the later unpair.",
+      "emulator_evidence": "Regression test at font scale 1.3 failed: Sandbox Armed width 75 height 323; Open calendar missing from the dump.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Required header action clipped. See AND-LARGETEXT-SANDBOX-001.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AT-368",
@@ -414,11 +486,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Android render at enlarged text scale clipped required header/composer chrome. Telugu is not a display locale on this client. Long-string/Arabic locale buttons sit in the clipped Safety section.",
+      "emulator_evidence": "130 percent text still clipped Sandbox Armed and Open calendar. Telugu locale remains absent.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Android enlarged-text render failed. Telugu locale is absent.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "AX-27.3",
@@ -430,11 +505,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "OS mic deny showed 'Microphone access was denied. Type your command instead.' Safety mic off blocked listening and left typing available. Overlay deny left the app usable. Background/return kept the typed UI. Overlay grant UI was unreachable.",
+      "emulator_evidence": "Mic-off banner still appeared and typing remained available. Overlay grant UI stayed unreachable. Regression counted the mic-off banner twice.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Deny paths observed on emulator. Overlay grant path incomplete.",
-      "verified": false
+      "reason": "Deny paths observed. Overlay grant path incomplete.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-140",
@@ -446,11 +524,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "none",
-      "emulator_evidence": "No JNI bridge was found. Unit tests did not compile.",
+      "emulator_evidence": "No JNI bridge. Unit tests were not patched.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator does not create the missing JNI test.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-143",
@@ -462,11 +543,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "adb install -r of the same debug APK succeeded and kept the paired session. No older pack/version migration fixture was available.",
+      "emulator_evidence": "Follow-up reinstalled an arm64 fixture and restored the original APK. No old-pack upgrade fixture was used.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Same-version reinstall retain observed. Pack integrity migration not tested.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-154",
@@ -478,11 +562,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "none",
-      "emulator_evidence": "Physical Android telemetry under defined dictation load was not collected.",
+      "emulator_evidence": "Physical CPU/battery telemetry was not collected.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Physical phone required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-169",
@@ -494,11 +581,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "stand-in",
-      "emulator_evidence": "A local Gradle resolve is not a clean Android CI dependency report.",
+      "emulator_evidence": "Clean CI dependency report was not produced on this verification branch.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Clean CI dependency report still required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-173",
@@ -510,11 +600,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "none",
-      "emulator_evidence": "Emulator first launch showed Pair with your PC and did not prompt OS mic/notification permissions. Physical clean-install row stays unresolved.",
+      "emulator_evidence": "Physical clean install was not performed.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Physical phone required. Emulator first launch is recorded separately under AT-098.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-174",
@@ -526,11 +619,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "install -r kept pairing and recent activity. No previous-APK sample-notes fixture was installed first.",
+      "emulator_evidence": "Same-version reinstall during AT-299 restore kept the installed package. Cross-version upgrade was not run.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Same-version retain observed. Cross-version candidate upgrade not run.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-178",
@@ -542,11 +638,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "During Listening, the notification shade showed no Vayu speech notification and no Stop action. Status bar showed the system mic indicator.",
+      "emulator_evidence": "Follow-up listening and the regression shade dump showed no Vayu speech notification and no Stop.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Required accurate speech-service notification was not shown.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-181",
@@ -558,11 +657,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Unpaired emulator confirmed address 172.30.0.2:8443 account owner, redeemed a freshly generated one-time code, and reached the paired home UI. Engine listed an android device. Secrets were not printed.",
+      "emulator_evidence": "Follow-up revoke produced Session expired. Pair again. A later pair restored List events COMPLETED.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator pairing observation. Not a physical-device result.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-193",
@@ -574,11 +676,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "TalkBack dumps showed Vayu, Audit, Memory, Routines, Safety, Speak to Vayu, and mode chips. This is an accessibility-tree dump, not a swipe-through audio review.",
+      "emulator_evidence": "TalkBack swipe trail on this follow-up did not yield labeled accessibility focus. Nested dumps still show core labels. This is not an audio swipe review.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Labels present on emulator. Manual TalkBack swipe review still required.",
-      "verified": false
+      "reason": "Labels present in dumps. Manual TalkBack swipe review still required.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-197",
@@ -590,11 +695,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "TalkBack was enabled and the speak control remained labeled Speak to Vayu without an automatic Listening state in the dump. Focus-move without activation was not audio-audited.",
+      "emulator_evidence": "Speak control stayed labeled. Accidental Listening was not observed in idle dumps.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "No recording started from the dump alone. Manual TalkBack interaction still required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-311",
@@ -606,11 +714,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Pair succeeded on the emulator against a local engine. Device revoke from the owner UI was not exercised. No staging Windows client was used.",
+      "emulator_evidence": "Owner DELETE /devices/{id} revoked four android devices. The next List events command showed Session expired. Pair again. A later pair restored the command UI. No Windows staging client was used.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Pair observed. Revoke-device proof remains open.",
-      "verified": false
+      "reason": "Emulator pair and revoke observed. Not marked verified.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-330",
@@ -622,11 +733,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "none",
-      "emulator_evidence": "No Windows client was used. Android emulator alone cannot close this row.",
+      "emulator_evidence": "Windows client was not used.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Cross-device rows need a Windows client. Windows A2 checks were not duplicated.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "EXEC-334",
@@ -638,11 +752,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "A TalkBack emulator dump exists. Manual reviewer audio notes were not recorded. Row is not marked verified.",
+      "emulator_evidence": "Follow-up TalkBack dumps and screenshots stored. Not marked verified.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Evidence status recorded. Not falsely marked verified.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-097",
@@ -658,7 +775,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Physical phone required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-098",
@@ -674,7 +794,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Physical phone required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-099",
@@ -690,7 +813,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Physical phone required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-100",
@@ -706,7 +832,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Physical phone required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-393",
@@ -722,7 +851,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Windows client required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-394",
@@ -738,7 +870,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Windows client required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-395",
@@ -754,7 +889,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Windows client required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-396",
@@ -770,7 +908,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Windows client required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-397",
@@ -786,7 +927,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Windows client required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-398",
@@ -802,7 +946,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Windows client required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-399",
@@ -818,7 +965,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Windows client required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-400",
@@ -834,7 +984,10 @@
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Windows client required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-401",
@@ -846,11 +999,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Paired over pinned HTTPS to 172.30.0.2:8443 with account owner and opened the paired task UI. Token storage internals were not extracted.",
+      "emulator_evidence": "Follow-up revoke and re-pair reused the local HTTPS engine. Token-at-rest was not inspected.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator pairing observation. Token-at-rest inspection was not performed.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-402",
@@ -862,11 +1018,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Confirm dialog previewed address and account before Continue. No separate Plan-mode pairing preview exists.",
+      "emulator_evidence": "Follow-up pairing dialog showed Pair with your PC and the local address. Plan preview for List events was observed as Planning & verifying safety policy.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Confirm preview observed.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-403",
@@ -878,11 +1037,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Wrong CA fingerprint showed 'This isn't the PC you paired with. Scan a new QR code on your PC.' Public host 8.8.8.8 was rejected as not a private-network pairing link. No TLS bypass.",
+      "emulator_evidence": "Nested wrong-pin and public-host rejection remain. Follow-up did not repeat those faults.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator fault observation.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-404",
@@ -894,11 +1056,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Consumed challenge replay was rejected on the Android UI. Guessed/wrong pin was rejected. Rate-limit was not separately measured.",
+      "emulator_evidence": "Nested replay and pin mismatch rejection remain.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Replay and pin mismatch rejected on emulator.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-405",
@@ -910,11 +1075,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Cancel on the confirm dialog returned to Pair with your PC and left the app unpaired.",
+      "emulator_evidence": "Nested cancel-unpaired observation remains.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator cancel observation.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-406",
@@ -926,11 +1094,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "After Cancel, a later valid challenge paired successfully. Expired-challenge resume was not separately timed.",
+      "emulator_evidence": "After revoke, the app showed Session expired. Pair again. A later challenge restored pairing.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Cancel then new challenge observed.",
-      "verified": false
+      "reason": "Revoke then new challenge observed.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-407",
@@ -942,11 +1113,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "After wrong-pin failure, a valid pin and fresh code paired again.",
+      "emulator_evidence": "Nested wrong-pin recovery remains. Follow-up re-pair after revoke succeeded.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Recovery pair observed on emulator.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-408",
@@ -958,11 +1132,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Evidence manifest is this ledger plus nested screenshots. Token secure-storage inspection was not independently measured.",
+      "emulator_evidence": "Pairing and revoke evidence stored under the follow-up root. Token-at-rest not inspected.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Reviewer can locate emulator pairing evidence. Not marked verified.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-409",
@@ -974,11 +1151,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "OS overlay grant was possible in Settings, but in-app Grant overlay / Show orb never appeared. Criterion asks for a real supported device and physical video.",
+      "emulator_evidence": "Fresh Safety scroll/search still hid Grant overlay, Show orb, Hide orb, and Stop orb.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "In-app overlay workflow failed on this emulator. Physical video still required.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-410",
@@ -990,11 +1170,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Overlay grant prompt is coded but not reachable on the Safety screen.",
+      "emulator_evidence": "Overlay grant preview remained unreachable after Safety scroll and search.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Preview of overlay grant was not shown.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-411",
@@ -1006,11 +1189,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "With overlay denied, the foreground app remained usable and showed the fallback sentence. In-app instructions to grant overlay were unreachable.",
+      "emulator_evidence": "Overlay-denied fallback remained visible. Grant instructions stayed unreachable.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Usable fallback observed. Clear grant instructions missing from reachable UI.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-412",
@@ -1022,11 +1208,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Without overlay permission, no orb appeared. Unexported service start from shell was denied. adb root stand-in start is not a user grant path.",
+      "emulator_evidence": "Without the accessibility bridge, the stand-in overlay stayed visible on permissioncontroller. Shell start without overlay permission remained denied in the nested run.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Unauthorized shell start denied. In-app deny path incomplete.",
-      "verified": false
+      "reason": "Unauthorized overlay start denied previously. Protected hide depends on the bridge.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-413",
@@ -1038,11 +1227,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "stand-in",
-      "emulator_evidence": "Stand-in overlay notification Stop ended the service. Lock-screen screenshot did not show the orb.",
+      "emulator_evidence": "In-app Stop orb remained unreachable. Nested stand-in notification Stop remains the overlay-stop evidence.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Stand-in only. In-app Stop orb unreachable.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-414",
@@ -1054,11 +1246,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "stand-in",
-      "emulator_evidence": "After overlay revoke, relaunch showed the deny fallback and no orb.",
+      "emulator_evidence": "Stand-in overlay stop was repeated after protected-surface checks.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Stand-in resume observation.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-415",
@@ -1070,11 +1265,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "After Settings showed Vayu overlay Allowed, returning to Safety still did not reveal Show orb.",
+      "emulator_evidence": "SYSTEM_ALERT_WINDOW was allowed during stand-in overlay checks. Safety still hid Show orb.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Foreground app usable, but overlay controls remained unreachable.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-416",
@@ -1086,11 +1284,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Screenshots and dumps record the missing overlay section, the stand-in overlay service, and a 147x147 APPLICATION_OVERLAY window. Launcher screenshots did not clearly show a distinct orb. Physical video was not captured.",
+      "emulator_evidence": "Follow-up overlay screenshots and window dumps stored. No physical video.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator/stand-in evidence only.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-417",
@@ -1102,11 +1303,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Home then relaunch restored paired UI and recent activity. Invisible mic was not observed after return. In-flight task restore during execution was not captured.",
+      "emulator_evidence": "Paired session survived follow-up relaunches until owner revoke.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Background/restore of idle paired session observed.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-418",
@@ -1118,11 +1322,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Plan mode produced PLANNED (NOT EXECUTED) for List events with Run in Agent mode and Cancel.",
+      "emulator_evidence": "List events showed Planning & verifying safety policy / Thinking, then COMPLETED with No events in this Vayu session.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Plan preview observed for a local command, not a lifecycle script.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-419",
@@ -1134,11 +1341,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "force-stop and relaunch recovered the paired UI. Battery-optimization kill of a running service was not separately induced.",
+      "emulator_evidence": "Nested force-stop recovery remains. Follow-up relaunch restored the paired UI after overlay checks.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Process kill recovery observed.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-420",
@@ -1150,11 +1360,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "After Listening, the in-app voice control returned to Speak to Vayu / Idle. Residual capture after stop was not instrumented beyond UI state.",
+      "emulator_evidence": "Follow-up listening Stop via the in-app Speak control returned Idle. Capture release was not fully traced.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "UI left listening. Resource release not fully traced.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-421",
@@ -1166,11 +1379,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Plan Cancel was visible. Agent List events completed before a Stop control appeared. Task Stop during EXECUTING was not observed.",
+      "emulator_evidence": "Typed List events showed Thinking / Planning & verifying safety policy, then COMPLETED. No Stop control appeared. EXECUTING Stop was not observed.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Cancel observed. In-flight Stop not observed.",
-      "verified": false
+      "reason": "Cancel/plan path observed. In-flight EXECUTING Stop not observed.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-422",
@@ -1182,11 +1398,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Force-stop relaunch restored recent activity without an obvious duplicate command submit.",
+      "emulator_evidence": "Recent activity survived follow-up relaunches, including List events COMPLETED.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Durable UI restore observed on emulator.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-423",
@@ -1198,11 +1417,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "After force-stop, typed UI remained usable.",
+      "emulator_evidence": "Typed UI remained usable after follow-up relaunch and after session expiry.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Repeat recovery observed at idle.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-424",
@@ -1214,11 +1436,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Lifecycle screenshots and dumps are stored under the nested evidence root.",
+      "emulator_evidence": "Follow-up lifecycle evidence stored. Not marked verified.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator evidence only.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-433",
@@ -1230,11 +1455,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Debug APK installed, launched, reinstalled with -r, and uninstalled/reinstalled. Upgrade migration of sample notes was not a separate old-APK fixture.",
+      "emulator_evidence": "Follow-up kept the debug install, ran ABI and truncated-install faults, and restored the original APK after the arm64 fixture.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator install path observed. Not a physical approved-device row.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-434",
@@ -1246,27 +1474,33 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "stand-in",
-      "emulator_evidence": "APK checksum, versionName 0.4.0, versionCode 4, and debug signer were recorded before install.",
+      "emulator_evidence": "APK SHA-256 remained 7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Checksum recorded. Not a device install result by itself.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-435",
       "title": "ANDROID PACKAGING AND DEBUG APK / Fault injection and graceful outcome",
-      "result": "BLOCKED",
+      "result": "PARTIAL_EMULATOR",
       "source_revision": "5e47abef44add20c32a08077a42d4a1f361af2b3",
       "verification_head_at_run": "78a192b82264224092bfcf48ac4eea573dc026bd",
       "android_tree": "8f05ee59c09034958e8cfe6099b8f72c9142678e",
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
-      "evidence_kind": "none",
-      "emulator_evidence": "Unsupported ABI/SDK install was not attempted. x86_64 emulator matched the APK.",
+      "evidence_kind": "emulator",
+      "emulator_evidence": "adb install --abi armeabi-v7a failed with ABI armeabi-v7a not supported on this device. A truncated APK failed with INSTALL_PARSE_FAILED_NOT_APK. The previously installed package remained present and Safety stayed usable.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Unsupported-target fault not injected.",
-      "verified": false
+      "reason": "Unsupported-target and corrupt-APK faults classified on the emulator. Not a physical install result.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-436",
@@ -1278,27 +1512,33 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Install used normal adb install -r. No security-protection override was attempted.",
+      "emulator_evidence": "Follow-up installs used normal adb install. No security-protection override was attempted.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Normal install path used.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-437",
       "title": "ANDROID PACKAGING AND DEBUG APK / Stop, cancellation and safe pause",
-      "result": "BLOCKED",
+      "result": "PARTIAL_EMULATOR",
       "source_revision": "5e47abef44add20c32a08077a42d4a1f361af2b3",
       "verification_head_at_run": "78a192b82264224092bfcf48ac4eea573dc026bd",
       "android_tree": "8f05ee59c09034958e8cfe6099b8f72c9142678e",
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
-      "evidence_kind": "none",
-      "emulator_evidence": "Install was not interrupted mid-stream.",
+      "evidence_kind": "emulator",
+      "emulator_evidence": "pm install-create succeeded, streamed bytes, and install-abandon returned Success. A killed adb install -r returned -9. The existing package remained present and the UI launched.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "Interrupted install not executed.",
-      "verified": false
+      "reason": "Interrupted install observed on the emulator. Not a physical install result.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-438",
@@ -1310,11 +1550,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "After uninstall and reinstall, the app launched to pairing. After install -r, pairing was retained.",
+      "emulator_evidence": "After interrupted install and arm64 fixture restore, the original package launched.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Post-install state recorded.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-439",
@@ -1326,11 +1569,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Reinstall of the same debug APK succeeded on this x86_64 API 35 emulator.",
+      "emulator_evidence": "Unsupported ABI install was rejected. Matching x86_64 reinstall restored the original APK.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
-      "reason": "No unsupported-target fault was introduced.",
-      "verified": false
+      "reason": "Unsupported-target fault introduced and rejected.",
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-440",
@@ -1342,11 +1588,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "APK hash, install output, and dumpsys are stored. Secure data migration was only partially observed.",
+      "emulator_evidence": "Follow-up packaging fault and interrupt evidence stored. Not marked verified.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator packaging evidence. Not marked verified.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-449",
@@ -1358,11 +1607,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "TalkBack enabled on emulator. Primary labels were present. Overlay accessibility was not reachable. Criterion asks for a physical operator.",
+      "emulator_evidence": "TalkBack was enabled and swipes were sent. Accessibility-focused labels were not captured. Overlay remained unreachable. Physical operator still required.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator TalkBack is not a physical TalkBack result.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-450",
@@ -1374,11 +1626,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "TalkBack dumps recorded labels before any claim of overlay accessibility.",
+      "emulator_evidence": "TalkBack preview remains incomplete: swipes did not produce a labeled focus trail.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Preview of TalkBack coverage is incomplete.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-451",
@@ -1390,11 +1645,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Overlay could not be started from the app, so overlay intercept of other-app navigation was not a completed TalkBack fault run. A stand-in service start created an overlay window; launcher screenshots did not clearly show a distinct orb.",
+      "emulator_evidence": "In-app overlay fault path remained unreachable after Safety scroll.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "In-app overlay path failed.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-452",
@@ -1406,11 +1664,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "stand-in",
-      "emulator_evidence": "settings put enabled VayuAccessibilityBridge without the in-app consent UI. Continuous inspection of other apps was not observed. This is not a user-consent grant.",
+      "emulator_evidence": "settings put enabled VayuAccessibilityBridge for the protected-overlay check. This is not a user-consent grant. Safety still omits the android.accessibility row.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Stand-in enable only. Surveillance denial was not fully audited.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-453",
@@ -1422,11 +1683,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "TalkBack dumps did not include an overlay Stop control. Mic revoke killed the process.",
+      "emulator_evidence": "TalkBack Safety dump still lacked overlay Stop.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Accessible Stop during overlay use was not reached.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-454",
@@ -1438,11 +1702,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "After mic revoke kill, relaunch returned to Idle with typed UI. TalkBack was not left enabled for that relaunch.",
+      "emulator_evidence": "After TalkBack disable, accessibility_enabled returned 0. App remained usable.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Foreground return observed without TalkBack remaining on.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-455",
@@ -1454,11 +1721,14 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "Overlay intercept fault could not be exercised from the app because overlay controls are clipped.",
+      "emulator_evidence": "Overlay accessibility regression remains blocked by clipped Safety UI. Regression tests failed on the current APK.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "In-app overlay accessibility remains blocked by layout defect.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     },
     {
       "id": "WQ-456",
@@ -1470,11 +1740,26 @@
       "android_product_commit": "6b03321a041f64dbdff8e674fdc54d8d54505b74",
       "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
       "evidence_kind": "emulator",
-      "emulator_evidence": "TalkBack screenshots and dumps are stored. Physical operator evidence is absent.",
+      "emulator_evidence": "Follow-up TalkBack evidence stored. Not a physical audit.",
       "physical_device_evidence": "None. No physical Android device was attached or observed.",
       "evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
       "reason": "Emulator evidence only. Not marked verified.",
-      "verified": false
+      "verified": false,
+      "followup_evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+      "nested_evidence_root": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+      "followup_base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f"
     }
-  ]
+  ],
+  "followup": {
+    "base_sha": "93f0e0b5c4a3abb526339df2f62a6a3017e6cd6f",
+    "evidence_root": "internal/a2-android-verification/evidence/followup-20270102T1426Z",
+    "nested_evidence_root_kept": "internal/a2-android-verification/evidence/nested-20270102T1325Z",
+    "a2_tip_sha": "19d1d5ae31f13baa5b440830c95d841b6e73abc7",
+    "a2_android_tree": "8f05ee59c09034958e8cfe6099b8f72c9142678e",
+    "a1_be14_android_tree": "8f05ee59c09034958e8cfe6099b8f72c9142678e",
+    "a1_3c3f_android_tree": "3885d96ffb59fbfaa76e48fc73b6c9ff04c9e7fa",
+    "corrected_apk_available": false,
+    "apk_sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
+    "regression": "4 tests, 4 failures on the current APK"
+  }
 }
