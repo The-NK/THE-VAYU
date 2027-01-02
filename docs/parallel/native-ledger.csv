@@ -2274,7 +2274,7 @@ AX-10.3,AX,A,NO,37cdd777144a9f273ec88d914e786b51c32d02ec3783f26a5f44f7bfeb9155b6
 AX-10.4,AX,A,YES,3933cca70b91a08c4fd97997afa86be94342a45b55bfebf3994d45f0edcc4b0e,A,LEAD,NOT_RUN,,,,,,,,,,,,
 AX-11.1,AX,A,NO,d8d444b72a1c11113ed779240d549e05dc186c481e3e4949a8299d648cce1a24,A,LEAD,NOT_RUN,,,,,,,,,,,,
 AX-11.2,AX,A,YES,c44902a7ffc221560cb3dc06248ffcc8b656e91fd52b26d98f28ea54463cda12,A,LEAD,NOT_RUN,,,,,,,,,,,,
-AX-11.3,AX,A,NO,e971b901d2d492dff50a2439e834b2bc1bf6326d20012da77220c59a73b94130,A,LEAD,NOT_RUN,,,,,,,,,,,,
+AX-11.3,AX,A,NO,e971b901d2d492dff50a2439e834b2bc1bf6326d20012da77220c59a73b94130,A,LEAD,IMPLEMENTED_NOT_VERIFIED,4fb6a41ffa34ff45a080ed9c66f17b951160d30f,ed5a513eb56f831f2439c4d152b35bf55486ddea,windows-server-2022-vm-browser-stand-in,BROWSER,,,"At 200 percent text and 390 by 844, Approve plan, Cancel, and Close approval stayed unclipped and inside the viewport. Research stayed whole after the mode labels wrapped. Memory scrolled fully into view without a clipped label. Send scrolled into view.","Agent C still owns independent certification. Native windows and system text scaling were not observed.",,,,
 AX-11.4,AX,A,YES,f03fe3528bf6df60bf3a7752301635ff30dd107e75b89cc86f98a373c29be235,A,LEAD,NOT_RUN,,,,,,,,,,,,
 AX-12.4,AX,B,YES,8da88fc1f0845a506614ed234b781e7ab29c24499413552de61c68e1d4a9bde3,A,SUPPORT,NOT_RUN,,,,,,,,,,,,
 AX-13.1,AX,A,NO,746d190558f52144a751d0fc538ba8ad78a2ce58a2c9bde4b48952c7e26c982c,A,LEAD,NOT_RUN,,,,,,,,,,,,

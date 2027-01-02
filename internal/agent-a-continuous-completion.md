@@ -1,5 +1,23 @@
 # Agent A continuation
 
+Product head `ed5a513eb56f831f2439c4d152b35bf55486ddea`. At 200 percent text and a 390 pixel stand-in, approval labels, Research, Memory, and Send stayed unclipped or reachable by scrolling. Session-state passed 218. AX-11.3 moved to `IMPLEMENTED_NOT_VERIFIED`. Native windows and system text scaling were not observed. No row was marked verified.
+
+The previous record remains below.
+
+# Agent A continuation
+
+Product head `4fb6a41ffa34ff45a080ed9c66f17b951160d30f`. An incompatible speech model header showed Unsupported speech model format and the command field stayed usable. A verified pack is smoke-decoded before activation. The only hash-valid pack passed that smoke decode, so a failed smoke decode of a new pack was not observed. EXEC-100 and EXEC-102 stay `NOT_RUN`. Session-state passed 218. No row was marked verified.
+
+The previous record remains below.
+
+# Agent A continuation
+
+Product head `b44c7c569bf675210750e451e75e2cb2d01bcc85`. A missing tool grant is named Permission required. The narrow composer keeps the command field and attach control usable. Session-state passed 217. The unchanged A2 scripts passed EXEC-205, EXEC-189, and AX-25.2 on this head and on the later product heads. No row was marked verified.
+
+The previous record remains below.
+
+# Agent A continuation
+
 Product head `ee56b749cd4f04bcba91771acd8ac78fa706e242`. Settings and the owner catalog show model availability. Before a provider check, the last validated time is absent. After a real local Check connection, the time on the page matched the engine check time. A later failed check kept the earlier validation time. Session-state passed 214. Security-client passed. The provider regression passed. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. R62.04 moved to `IMPLEMENTED_NOT_VERIFIED`. No row was marked verified.
 
 The previous record remains below.

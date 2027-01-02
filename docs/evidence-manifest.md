@@ -1,3 +1,18 @@
+# Agent A product evidence · 2 January 2027
+
+Product head `ed5a513eb56f831f2439c4d152b35bf55486ddea`. Release stays NOT READY. No row is marked verified.
+
+| Check | Current observation |
+|---|---|
+| Session-state | 218 passed on `ed5a513` |
+| A2 stand-in scripts | EXEC-205, EXEC-189, and AX-25.2 passed on `ed5a513` using A2 head `eb0a455` |
+| AX-11.3 | At 200 percent text and 390 by 844, approval labels stayed unclipped, Research stayed whole, Memory and Send scrolled into view |
+| Speech format | An incompatible model header showed Unsupported speech model format and the command field stayed usable |
+| EXEC-100 / EXEC-102 | Stay NOT_RUN. The decoder was not initialized with the bad header, and a failed smoke decode of a hash-valid new pack was not observed |
+| R51.05 | Stays NOT_RUN. Packaged builds were not captured |
+
+The previous record remains below.
+
 # Pause checkpoint · 31 December 2026
 
 Windows Server 2022 virtual machine. Historical ledger labels were not changed. Release stays NOT READY. These observations do not change historical statuses. No product code changed in this record. Work is paused. Nothing was merged and nothing was deployed.

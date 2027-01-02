@@ -1,5 +1,23 @@
 # Agent A · Native product
 
+Product head `ed5a513eb56f831f2439c4d152b35bf55486ddea` keeps mode labels whole at 200 percent text on a 390 pixel stand-in. Session-state passed 218. AX-11.3 is `IMPLEMENTED_NOT_VERIFIED`. Release stays **NOT READY**.
+
+The previous progress record remains below.
+
+# Agent A · Native product
+
+Product head `4fb6a41ffa34ff45a080ed9c66f17b951160d30f` rejects an unsupported speech model format and smoke-decodes a verified pack before activation. Session-state passed 218. EXEC-100 and EXEC-102 stay `NOT_RUN`. Release stays **NOT READY**.
+
+The previous progress record remains below.
+
+# Agent A · Native product
+
+Product head `b44c7c569bf675210750e451e75e2cb2d01bcc85` names a missing tool grant as Permission required and keeps the narrow composer usable. Session-state passed 217. Release stays **NOT READY**.
+
+The previous progress record remains below.
+
+# Agent A · Native product
+
 Product head `ee56b749cd4f04bcba91771acd8ac78fa706e242` shows model availability and the last successful check time. Session-state passed 214. R62.04 is `IMPLEMENTED_NOT_VERIFIED`. Release stays **NOT READY**.
 
 The previous progress record remains below.
