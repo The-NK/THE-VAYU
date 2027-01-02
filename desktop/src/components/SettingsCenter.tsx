@@ -1045,6 +1045,18 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
+                <strong>{copy.notifyTaskUpdates}</strong>
+                <div className="vayu-muted">{copy.notifyTaskUpdatesHelp}</div>
+              </div>
+              <input
+                type="checkbox"
+                aria-label={copy.notifyTaskUpdates}
+                checked={settings.notifyTaskUpdates !== false}
+                onChange={(e) => set("notifyTaskUpdates", e.target.checked)}
+              />
+            </div>
+            <div className="setting-row">
+              <div>
                 <strong>{copy.keepDraftsVisible}</strong>
                 <div className="vayu-muted">{copy.draftsHelp}</div>
               </div>

@@ -38,6 +38,7 @@ export interface VayuSettings {
   telemetryOptOut: boolean;
   retainDraftsOnError: boolean;
   privateNotifications: boolean;
+  notifyTaskUpdates: boolean;
   favoriteExamples: string[];
   taskTitles: Record<string, string>;
   pinnedTasks: string[];
@@ -83,6 +84,7 @@ export function defaultSettings(): VayuSettings {
     telemetryOptOut: true,
     retainDraftsOnError: true,
     privateNotifications: true,
+    notifyTaskUpdates: true,
     favoriteExamples: [],
     taskTitles: {},
     pinnedTasks: [],

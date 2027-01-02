@@ -2111,6 +2111,7 @@ const cases = {
       "Always on top",
       "Enable durable memory",
       "Telemetry opt-out",
+      "Notify me about task updates",
       "Keep drafts on error",
       "Accessibility high contrast",
       "Accessibility reduced motion",
@@ -5065,6 +5066,35 @@ const cases = {
     await t.page.getByRole("button", { name: "Send", exact: true }).click();
     await t.page.getByText("Listed after revoke.", { exact: true }).waitFor();
     assert.equal(t.state.streams?.at(-1)?.device, "desktop");
+    await t.context.close();
+  },
+
+  async "task updates notify completion, blockers, and decisions"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    t.state.next = () => task("note-done", "completed", { normalized_input: "save the note", summary: "Note saved." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("save the note");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByLabel("Notify me about task updates", { exact: true }).getByText("A task update is ready.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("save the note", { exact: true }).count() > 0, true);
+    t.state.next = () => task("pay-block", "blocked", { normalized_input: "pay the invoice", summary: "Blocked.", block_category: "payment" });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("pay the invoice");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("status", { name: "Notify me about task updates" }).getByText("A task update is ready.", { exact: true }).waitFor();
+    t.state.next = () => review("need-ok", 5);
+    t.state.next = () => ({ ...review("need-ok", 5), normalized_input: "open notes", raw_input: "open notes" });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("open notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("status", { name: "Notify me about task updates" }).getByText("A task update is ready.", { exact: true }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByRole("checkbox", { name: "Notify me about task updates", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    t.state.next = () => task("later-done", "completed", { normalized_input: "list notes", summary: "Listed." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Listed.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Task completed: list notes", { exact: true }).count(), 0);
     await t.context.close();
   },
 

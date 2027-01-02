@@ -177,6 +177,7 @@ export function App() {
   const [actionDevice, setActionDevice] = useState("desktop");
   const actionDeviceRef = useRef("desktop");
   const [approvedParams, setApprovedParams] = useState<Record<string, string>>({});
+  const [taskUpdate, setTaskUpdate] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
 
@@ -930,6 +931,16 @@ export function App() {
         recognized.current = "";
         setReviewingCorrection(false);
         setHistory((old) => answered(old, result.task));
+        if (settings.notifyTaskUpdates !== false) {
+          const title = settings.privateNotifications ? "" : result.task.normalized_input;
+          if (result.task.status === "completed") {
+            setTaskUpdate(title ? fillCopy(copy.taskUpdateDone, { title }) : copy.taskUpdatePrivate);
+          } else if (result.task.status === "blocked") {
+            setTaskUpdate(title ? fillCopy(copy.taskUpdateBlocked, { title }) : copy.taskUpdatePrivate);
+          } else if (result.task.status === "awaiting_confirmation") {
+            setTaskUpdate(title ? fillCopy(copy.taskUpdateDecision, { title }) : copy.taskUpdatePrivate);
+          }
+        }
         const returned = result.task.mode;
         const rank = { ask: 0, research: 0, plan: 1, agent: 2 };
         if (returned && (rank[returned] ?? 0) > (rank[requestMode] ?? 0)) {
@@ -1275,6 +1286,7 @@ export function App() {
         </header>
 
         {alert}
+        {taskUpdate && <p role="status" aria-label={copy.notifyTaskUpdates}>{taskUpdate}</p>}
 
         {(voice.phase === "Listening" || voice.micActive) && (
           <p className="vayu-muted" role="status">{copy.micCaptureActive}</p>

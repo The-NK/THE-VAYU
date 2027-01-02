@@ -157,6 +157,12 @@ export interface Copy {
   approvedParameters: string;
   approvedMismatch: string;
   deviceRevokedNotice: string;
+  notifyTaskUpdates: string;
+  notifyTaskUpdatesHelp: string;
+  taskUpdateDone: string;
+  taskUpdateBlocked: string;
+  taskUpdateDecision: string;
+  taskUpdatePrivate: string;
   hideFloatingOrb: string;
   displayLanguageHelp: string;
   localeEnglish: string;
@@ -914,6 +920,12 @@ const en: Copy = {
   approvedParameters: "Approved parameters: {parameters}",
   approvedMismatch: "The running task no longer matches the approved parameters.",
   deviceRevokedNotice: "{device} was revoked. Commands stay on this PC until you choose another device.",
+  notifyTaskUpdates: "Notify me about task updates",
+  notifyTaskUpdatesHelp: "Shows an in-app notice when a task completes, is blocked, or needs a decision.",
+  taskUpdateDone: "Task completed: {title}",
+  taskUpdateBlocked: "Task blocked: {title}",
+  taskUpdateDecision: "A decision is required: {title}",
+  taskUpdatePrivate: "A task update is ready.",
   hideFloatingOrb: "Hide floating orb",
   displayLanguageHelp: "Independent of speech language. Pseudo-locales test wrapping & RTL.",
   localeEnglish: "English (en)",
@@ -1681,6 +1693,12 @@ const enXA: Copy = {
   approvedParameters: "[Àpprövèd pàràmétèrs: {parameters}]",
   approvedMismatch: "[Thè rünnîng tàsk nö löngèr màtchès thè àpprövèd pàràmétèrs.]",
   deviceRevokedNotice: "[{device} wàs rèvökèd. Cömmànds stày ön thîs PC üntîl ýöü chöösè ànöthèr dèvîcè.]",
+  notifyTaskUpdates: "[Nötîfý mè àböüt tàsk üpdàtès]",
+  notifyTaskUpdatesHelp: "[Shöws àn în-àpp nötîcè whèn à tàsk cömplètès, îs blöckèd, ör nèèds à dècîsîön.]",
+  taskUpdateDone: "[Tàsk cömplètèd: {title}]",
+  taskUpdateBlocked: "[Tàsk blöckèd: {title}]",
+  taskUpdateDecision: "[À dècîsîön îs rèqüîrèd: {title}]",
+  taskUpdatePrivate: "[À tàsk üpdàtè îs rèàdý.]",
   hideFloatingOrb: "[Hîdè flòàtîng örb]",
   displayLanguageHelp: "[Îndèpèndènt öf spèèch làngüàgè. Psèüdö-löcàlès tèst wràppîng ànd RTL.]",
   localeEnglish: "[Ènglîsh (èn)]",
@@ -2449,6 +2467,12 @@ const arXA: Copy = {
   approvedParameters: "المعلمات المعتمدة: {parameters}",
   approvedMismatch: "المهمة الجارية لم تعد تطابق المعلمات المعتمدة.",
   deviceRevokedNotice: "أُلغي {device}. تبقى الأوامر على هذا الحاسوب حتى تختار جهازًا آخر.",
+  notifyTaskUpdates: "أبلغني بتحديثات المهام",
+  notifyTaskUpdatesHelp: "يعرض إشعارًا داخل التطبيق عند اكتمال مهمة أو حظرها أو حاجتها إلى قرار.",
+  taskUpdateDone: "اكتملت المهمة: {title}",
+  taskUpdateBlocked: "حُظرت المهمة: {title}",
+  taskUpdateDecision: "مطلوب قرار: {title}",
+  taskUpdatePrivate: "تحديث مهمة جاهز.",
   hideFloatingOrb: "إخفاء الكرة العائمة",
   displayLanguageHelp: "مستقلة عن لغة الكلام. اللغات التجريبية تختبر الالتفاف والاتجاه.",
   localeEnglish: "الإنجليزية (en)",
