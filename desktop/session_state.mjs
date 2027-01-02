@@ -3066,6 +3066,9 @@ const cases = {
     await t.page.getByRole("button", { name: "Open command palette", exact: true }).waitFor();
     await t.page.getByRole("button", { name: "Toggle floating orb", exact: true }).waitFor();
     await t.page.getByRole("textbox", { name: "Command", exact: true }).focus();
+    for (let i = 0; i < 40 && (await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label"))) !== "Command"; i++) {
+      await t.page.waitForTimeout(50);
+    }
     await t.page.keyboard.press("Control+K");
     await t.page.waitForTimeout(80);
     assert.equal(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Command");
@@ -3074,9 +3077,18 @@ const cases = {
     await t.page.keyboard.press("Escape");
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).focus();
     await t.page.keyboard.press("Enter");
+    await t.page.getByRole("heading", { name: "Settings", exact: true }).waitFor();
+    let deviceCalls = -1;
+    for (let i = 0; i < 40; i++) {
+      const next = t.state.calls.filter((call) => call === "GET /devices").length;
+      if (next > 0 && next === deviceCalls) break;
+      deviceCalls = next;
+      await t.page.waitForTimeout(50);
+    }
     const hold = gate();
     t.state.hold["/devices"] = hold.wait;
     await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Tools & paired devices", exact: true }).waitFor();
     await t.page.getByText("Loading paired devices…", { exact: true }).waitFor();
     assert.equal(await t.page.getByText("No phone or other device is paired.", { exact: true }).count(), 0);
     hold.open();
@@ -3213,9 +3225,13 @@ const cases = {
     await t.page.getByRole("button", { name: "Clear session history", exact: true }).click();
     for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "clear"); i++) await t.page.waitForTimeout(50);
     assert.deepEqual(t.state.sent.find((row) => row[0] === "clear"), ["clear", true]);
+    const afterClear = t.state.calls.length;
+    for (let i = 0; i < 40 && !t.state.calls.slice(afterClear).includes("GET /devices"); i++) await t.page.waitForTimeout(50);
     await t.page.getByRole("button", { name: "Wipe memory", exact: true }).click();
     for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "wipe"); i++) await t.page.waitForTimeout(50);
     assert.deepEqual(t.state.sent.find((row) => row[0] === "wipe"), ["wipe", true], t.state.calls.join("|"));
+    const afterWipe = t.state.calls.length;
+    for (let i = 0; i < 40 && !t.state.calls.slice(afterWipe).includes("GET /devices"); i++) await t.page.waitForTimeout(50);
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
     assert.equal(await t.page.getByRole("heading", { name: "keep-me", exact: true }).count(), 0);
 
@@ -3801,7 +3817,7 @@ const cases = {
     await t.page.getByText("Page key 10", { exact: false }).waitFor();
     t.state.credentials = [{ credential_id: "cred_1", provider: "openai", label: "Desk key", project_group: "default", quota_identity: "q", status: "enabled", health: "healthy", source: "vault", masked_hint: "sk-abcd", version: 1, has_secret: true, reentry_required: false, models: [], created_at: "2026-12-30T10:00:00Z", updated_at: "2026-12-30T10:00:00Z" }];
     await t.page.locator(".owner-vault").getByRole("button", { name: "Refresh", exact: true }).click();
-    await t.page.getByText("Desk key", { exact: false }).waitFor();
+    await t.page.locator(".vault-list").first().getByText("Desk key", { exact: false }).waitFor();
     await t.page.getByLabel("Credential label", { exact: true }).fill("Retry key");
     t.state.credentialAddFail = true;
     await t.page.getByLabel("API secret value", { exact: true }).fill("stand-in-secret");
@@ -3810,7 +3826,7 @@ const cases = {
     assert.equal(await t.page.getByLabel("API secret value", { exact: true }).inputValue(), "");
     await t.page.getByLabel("API secret value", { exact: true }).fill("stand-in-secret");
     await t.page.getByRole("button", { name: "Retry credential save", exact: true }).click();
-    await t.page.getByText("Retry key", { exact: false }).waitFor();
+    await t.page.locator(".vault-list").first().getByText("Retry key", { exact: false }).waitFor();
     assert.ok(!(await t.page.locator("body").innerText()).includes("stand-in-secret"));
     t.state.credentialStatusFail = true;
     await t.page.getByRole("button", { name: "Disable", exact: true }).first().click();
@@ -3822,7 +3838,7 @@ const cases = {
     await t.page.getByRole("button", { name: "Revoke Retry key", exact: true }).click();
     await t.page.getByText("Credential revoked and deleted immediately.", { exact: true }).waitFor();
     assert.equal(revokeText, "Revoke and remove 'Retry key' from the owner vault? Later requests cannot use this key. Other credentials stay unchanged.");
-    assert.equal(await t.page.getByText("Retry key", { exact: false }).count(), 0);
+    assert.equal(await t.page.locator(".vault-list").first().getByText("Retry key", { exact: false }).count(), 0);
     await t.context.close();
 
     const member = await open({ a: [] });
@@ -5324,7 +5340,7 @@ const cases = {
     assert.match(copied, /\$\$E = mc\^2\$\$/);
     assert.equal(t.state.sent.length, before);
     await t.page.locator("article.task-card").filter({ hasText: "partial answer" }).getByText("Partial answer so far.", { exact: true }).waitFor();
-    await t.page.locator("article.task-card").filter({ hasText: "weak answer" }).getByText("The sources do not fully support this answer.", { exact: true }).waitFor();
+    await t.page.locator("#task-weak-answer").getByText("The sources do not fully support this answer.", { exact: true }).waitFor();
     assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "Keep this draft");
     await t.page.setViewportSize({ width: 390, height: 720 });
     await card.getByRole("table", { name: "Answer table", exact: true }).waitFor();
@@ -5335,8 +5351,8 @@ const cases = {
     await t.page.getByRole("button", { name: "Research", exact: true }).click();
     await t.page.getByLabel("Research query", { exact: true }).fill("weak reading");
     await t.page.getByRole("button", { name: "Search", exact: true }).click();
-    await t.page.getByText("A possible reading.", { exact: true }).waitFor();
-    await t.page.getByText("The sources do not fully support this answer.", { exact: true }).waitFor();
+    await t.page.getByRole("region", { name: "Grounded Research" }).getByText("A possible reading.", { exact: true }).waitFor();
+    await t.page.getByRole("region", { name: "Grounded Research" }).getByText("The sources do not fully support this answer.", { exact: true }).waitFor();
     await t.context.close();
   },
 
