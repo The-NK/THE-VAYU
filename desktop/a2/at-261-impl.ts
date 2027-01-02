@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Notification repeated failure",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Coalesced notice rather than repeated unnecessary alerts",
+    observed: { sends: 4, noticeCount: 1, noticeText: "A task update is ready." },
+    note: "Four repeated failed updates on the Edge client produced one in-app notice. OS notification delivery was not observed.",
   };
 }

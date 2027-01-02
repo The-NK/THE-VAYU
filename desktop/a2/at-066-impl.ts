@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Device wrong account",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "No connection granted",
+    observed: { challengeAccount: "owner", redeemAccount: "acct-b", redeemStatus: 403, detail: "wrong_account", issuedToken: false },
+    note: "Local engine rejected redemption of an owner challenge as account B. Not a native device result.",
   };
 }

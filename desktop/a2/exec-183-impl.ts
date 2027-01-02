@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Replay",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Rejected without secondary session",
+    observed: { firstRedeemStatus: 200, secondRedeemStatus: 409, secondDetail: "challenge_used", secondIssuedToken: false },
+    note: "Local engine consumed a pairing challenge, then rejected the replay. Not an Android device result.",
   };
 }

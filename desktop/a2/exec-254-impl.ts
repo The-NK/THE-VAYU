@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Repeated events",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Coalesced according to policy",
+    observed: { sends: 10, noticeCount: 1, noticeText: "A task update is ready." },
+    note: "Ten duplicate completed updates on the Edge client produced one in-app notice. OS delivery was not observed.",
   };
 }

@@ -11,10 +11,15 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Upstream pin",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Exact versions recorded",
+    observed: {
+      model: "vosk-model-small-en-us-0.15",
+      runtime: "vosk-browser 0.0.8",
+      zipBytes: 41205931,
+      zipSha256: "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498",
+      matchesPin: true,
+    },
+    note: "The official model zip was downloaded and its SHA-256 matched the pinned digest. This is not a recognition result.",
   };
 }

@@ -12,9 +12,8 @@ export const meta = {
 export async function run() {
   return {
     result: "BLOCKED",
-    expected: "Quiet hours",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    expected: "No unexpected audible interruption",
+    observed: { doNotDisturb: true, noticeCountAfterQuietUpdate: 1, noticeText: "A task update is ready." },
+    prerequisite: "Do not disturb kept the in-app notice count at 1 for a later completed task. Audible interruption was not measured because this VM has no audio device.",
   };
 }

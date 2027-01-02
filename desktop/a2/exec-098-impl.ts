@@ -11,10 +11,14 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "License review",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "FAILED",
+    expected: "Distribution terms documented and included",
+    observed: {
+      voiceSettings: "Pinned speech pack: vosk-model-small-en-us-0.15 · Apache-2.0 · vosk-browser 0.0.8",
+      productLicenseFiles: [],
+      voskBrowserPackageFiles: ["README.md", "package.json", "dist"],
+      voskBrowserLicenseField: "Apache-2.0",
+    },
+    note: "Voice settings name Apache-2.0, but the product tree and the installed vosk-browser package contain no LICENSE or NOTICE file.",
   };
 }

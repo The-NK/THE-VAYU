@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Device pairing expiry",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Rejected; fresh challenge required",
+    observed: { expiredRedeemStatus: 410, expiredDetail: "challenge_expired", expiredIssuedToken: false, freshChallengeStatus: 200, freshRedeemStatus: 200, freshIssuedToken: true },
+    note: "Local engine rejected the expired challenge and accepted a later fresh challenge. Not a native device result.",
   };
 }

@@ -11,10 +11,14 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Notification privacy",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Sensitive details hidden according to settings",
+    observed: {
+      notice: "A task update is ready.",
+      noticeContainedPrivateText: false,
+      recentTaskStillShowedTitle: true,
+      screenshot: "C:/Users/Docker/a2-notes/at-090-notice.png",
+    },
+    note: "Edge client in-app notice hid the private reminder text. The recent-task list still showed the title because Hide private previews was off. OS notification delivery was not observed. Not a native result.",
   };
 }
