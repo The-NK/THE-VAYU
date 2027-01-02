@@ -96,6 +96,14 @@ function hideProviderText(text: string) {
     .replace(/\bsk-[A-Za-z0-9_-]+/g, "[hidden]");
 }
 
+function hideDiagnosticText(text: string) {
+  return hideProviderText(text)
+    .replace(/[A-Za-z]:\\[^\s]+/g, "[hidden path]")
+    .replace(/(?:\/(?:Users|home|var|tmp)\/)[^\s]+/g, "[hidden path]")
+    .replace(/\b(?:speaker|voice)[_-]?id\s*[:=]\s*\S+/gi, "speaker [hidden]")
+    .replace(/\btranscript\s*[:=]\s*.+$/gi, "transcript [hidden]");
+}
+
 function sectionLabel(copy: Copy, key: keyof Copy) {
   return String(copy[key]);
 }
@@ -1066,6 +1074,7 @@ export function SettingsCenter({
             <p className="vayu-muted">
               {copy.privacyHelp}
             </p>
+            <p className="vayu-muted">{copy.recordingUploadHelp}</p>
             <p className="vayu-muted">{copy.settingsAccountMemory}</p>
             <div className="setting-row">
               <div>
@@ -1283,11 +1292,12 @@ export function SettingsCenter({
             <p className="vayu-muted" role="status">
               {settings.telemetryOptOut ? copy.diagTelemetryOptedOut : copy.diagTelemetryLocal}
             </p>
+            <p className="vayu-muted">{copy.diagnosticsRedaction}</p>
             {diagnostics ? (
               <div className="review-box mono">
-                <div>{copy.diagVersion}: {diagnostics.version}</div>
-                <div>{copy.diagEnvironment}: {diagnostics.environment}</div>
-                <div>{copy.diagRequestId}: {diagnostics.request_id}</div>
+                <div>{copy.diagVersion}: {hideDiagnosticText(diagnostics.version)}</div>
+                <div>{copy.diagEnvironment}: {hideDiagnosticText(diagnostics.environment)}</div>
+                <div>{copy.diagRequestId}: {hideDiagnosticText(diagnostics.request_id)}</div>
                 <div>{copy.diagCheckpoints}: {String(diagnostics.checkpoint_ok)}</div>
                 <div>{copy.diagMemoryEnabled}: {String(diagnostics.memory_enabled)}</div>
                 <div>{copy.diagTasks}: {diagnostics.task_count} · {copy.diagReminders}: {diagnostics.reminder_count}</div>

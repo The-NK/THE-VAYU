@@ -2482,6 +2482,81 @@ const cases = {
     await t.context.close();
   },
 
+  async "speech privacy stays local, redacted, and off until asked"() {
+    const t = await open({ a: [] });
+    const uploads = [];
+    const dialogs = [];
+    t.page.on("request", (request) => {
+      const url = request.url();
+      if (/telemetry|crash|upload|recording|\.wav|audio\/|speech-to-text/i.test(url)) uploads.push(url);
+      const body = request.postData() || "";
+      if (/RIFF|audio\/|speaker_id|raw audio/i.test(body)) uploads.push(url);
+    });
+    t.page.on("dialog", (dialog) => dialogs.push(dialog.message()));
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    assert.equal(await t.page.getByText("Microphone capture is active.", { exact: true }).count(), 0);
+    await t.page.reload();
+    if (await t.page.getByLabel("Pairing key").isVisible()) await t.signIn("a");
+    else await t.page.getByText("Conversation", { exact: true }).waitFor();
+    if (await skip.isVisible()) await skip.click();
+    assert.equal(await t.page.getByText("Microphone capture is active.", { exact: true }).count(), 0);
+
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await t.page.getByText("Microphone capture is active.", { exact: true }).waitFor({ state: "hidden" });
+    assert.deepEqual(uploads, []);
+    assert.equal(await t.page.evaluate(() => Boolean(window.__rec)), true);
+    assert.equal(uploads.some((url) => /\.wav/i.test(url)), false);
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Privacy", exact: true }).click();
+    await t.page.getByText("Recordings are not uploaded for telemetry, crash reports, or model improvement by default.", { exact: true }).waitFor();
+    t.state.diagnostics = {
+      version: "test",
+      environment: "C:\\Users\\owner\\clip.wav",
+      request_id: "speaker_id=spk-9 transcript=secret phrase",
+      checkpoint_ok: true,
+      memory_enabled: true,
+      task_count: 0,
+      reminder_count: 0,
+      calendar_event_count: 0,
+      paired_device_count: 0,
+      secrets_exposed: false,
+      provider: {},
+    };
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "About", exact: true }).click();
+    await t.page.getByText("Ordinary diagnostics hide file paths, raw text, and speaker identifiers.", { exact: true }).waitFor();
+    await t.page.getByText("Environment: [hidden path]", { exact: true }).waitFor();
+    await t.page.getByText("Request ID: speaker [hidden] transcript [hidden]", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("secret phrase", { exact: false }).count(), 0);
+    assert.equal(await t.page.getByText("spk-9", { exact: false }).count(), 0);
+    assert.equal(await t.page.getByText("clip.wav", { exact: false }).count(), 0);
+
+    await t.page.unroute("**/english.tar.gz");
+    await t.page.route("**/english.tar.gz", (route) => route.fulfill({ status: 200, contentType: "application/gzip", body: "stand-in" }));
+    const localDialogs = dialogs.length;
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Loading local speech", { exact: true }).waitFor();
+    await t.page.getByText("Voice input unavailable. Check your device or type.", { exact: true }).waitFor();
+    assert.equal(dialogs.slice(localDialogs).some((message) => /speech provider/i.test(message)), false);
+    assert.equal(await t.page.getByText("Microphone capture is active.", { exact: true }).count(), 0);
+    await t.context.close();
+  },
+
   async "device and permission settings show link state, pairing, and scope"() {
     const t = await open({ a: [] });
     const now = new Date().toISOString();

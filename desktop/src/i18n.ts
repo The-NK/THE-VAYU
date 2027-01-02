@@ -284,6 +284,8 @@ export interface Copy {
   granted: string;
   permissionRequired: string;
   privacyHelp: string;
+  recordingUploadHelp: string;
+  diagnosticsRedaction: string;
   memoryHelp: string;
   telemetryHelp: string;
   draftsHelp: string;
@@ -1098,6 +1100,8 @@ const en: Copy = {
   granted: "Granted",
   permissionRequired: "Permission required",
   privacyHelp: "Only submitted text is sent to your configured engine. Raw audio is never sent to FastAPI. Notes and audit logs stay in your engine’s isolated data directory. Deleting local history does not erase notes, trash, or audit records.",
+  recordingUploadHelp: "Recordings are not uploaded for telemetry, crash reports, or model improvement by default.",
+  diagnosticsRedaction: "Ordinary diagnostics hide file paths, raw text, and speaker identifiers.",
   memoryHelp: "When off, Vayu refuses to save new preferences, contacts, or projects.",
   telemetryHelp: "Opt-out is on by default. Only local redacted diagnostics run.",
   draftsHelp: "Preserves text in memory if offline or interrupted.",
@@ -1922,6 +1926,8 @@ const enXA: Copy = {
   granted: "[Gràntèd]",
   permissionRequired: "[Pèrmîssîön rèqüîrèd]",
   privacyHelp: "[Önlý sübmîttèd tèxt îs sènt tö ýöür cönfîgürèd èngînè. Ràw àüdîö îs nèvèr sènt tö FàstÀPI. Nötès ànd àüdît lögs stày în ýöür èngînè’s îsölàtèd dàtà dîrèctörý. Dèlètîng löcàl hîstörý döès nöt èràsè nötès, tràsh, ör àüdît rècörds.]",
+  recordingUploadHelp: "[Rècördîngs àrè nöt üplöàdèd för tèlèmètrý, cràsh rèpörts, ör mödèl împrövèmènt bý dèfàült.]",
+  diagnosticsRedaction: "[Ördînàrý dîàgnöstîcs hîdè fîlè pàths, ràw tèxt, ànd spèàkèr îdèntîfîèrs.]",
   memoryHelp: "[Whèn öff, Vàýü rèfüsès tö sàvè nèw prèfèrèncès, cöntàcts, ör pröjècts.]",
   telemetryHelp: "[Öpt-öüt îs ön bý dèfàült. Önlý löcàl rèdàctèd dîàgnöstîcs rün.]",
   draftsHelp: "[Prèsèrvès tèxt în mèmörý îf öfflînè ör întèrrüptèd.]",
@@ -2747,6 +2753,8 @@ const arXA: Copy = {
   granted: "ممنوح",
   permissionRequired: "إذن مطلوب",
   privacyHelp: "يُرسل النص المقدم فقط إلى محركك. لا يُرسل الصوت الخام إلى FastAPI. الملاحظات وسجلات التدقيق تبقى في مجلد بيانات محركك المعزول. حذف السجل المحلي لا يمحو الملاحظات أو المهملات أو سجلات التدقيق.",
+  recordingUploadHelp: "لا تُرفع التسجيلات للقياس أو تقارير الأعطال أو تحسين النموذج افتراضياً.",
+  diagnosticsRedaction: "التشخيصات العادية تخفي مسارات الملفات والنص الخام ومعرّفات المتحدث.",
   memoryHelp: "عند الإيقاف، يرفض Vayu حفظ تفضيلات أو جهات اتصال أو مشاريع جديدة.",
   telemetryHelp: "إلغاء الاشتراك مفعّل افتراضياً. تعمل تشخيصات محلية منقحة فقط.",
   draftsHelp: "يحفظ النص في الذاكرة إذا انقطع الاتصال أو توقف العمل.",
