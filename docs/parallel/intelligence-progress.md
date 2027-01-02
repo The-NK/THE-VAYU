@@ -1863,6 +1863,14 @@ Tested source SHA: f9179379ccad33b9b9c5c71f471786cb12e5682e. Verification: ruff 
 
 WQ-385, WQ-386, WQ-387, WQ-388, WQ-389, WQ-390, and WQ-391 stay open for Agent C joint observation. WQ-392 stays NOT_RUN because it needs an independent evidence review. Push run 53263513767 and pull-request run 53263519433 for `a57936b3bec92f81162d2edb373cfa6afa98034e` both concluded success. Each backend job reported 1087 passed and 1 skipped. The skipped check was `test_desktop_bundle_omits_server_secrets` because the backend job does not build `desktop/dist`. A skip is not a pass, so CE-139 stays NOT_RUN. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 220
+
+A killed worker kept the completed checkpoint, and resume finished the remaining step without a second note. A plan preview wrote no note and did not claim recovery. A wrong-key restart left the checkpoint bytes unchanged. The other account could not load the owner task, and a checkpoint whose task owner no longer matched its idempotency key stayed degraded. Cancel after the checkpoint wrote no note. Restart after a paused stage resumed the note once. After a corrupt checkpoint was refused, the restored file completed one write.
+
+Tested source SHA: 4c5d2b880cf5541d0e3849e6c9ff0df3460830d5. Verification: ruff clean; pytest **1102 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `416bb99757d2d0be6a051929b6964e79f9012e326c56477f538dbd1ddc06ed4b`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 858, IMPLEMENTED_NOT_VERIFIED 1489, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-473, WQ-474, WQ-475, WQ-476, WQ-477, WQ-478, and WQ-479 stay open for Agent C joint observation. WQ-480 stays NOT_RUN because it needs an independent evidence review. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
