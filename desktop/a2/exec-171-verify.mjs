@@ -1,4 +1,4 @@
-// EXEC-171 verify. Records the missing prerequisite. Does not claim a product pass.
+// EXEC-171 verify. Records the local unit-test compile result. Not a device result.
 import { meta, run } from "./exec-171-impl.ts";
 
 const outcome = await run();

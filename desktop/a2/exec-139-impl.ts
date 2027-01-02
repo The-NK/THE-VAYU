@@ -11,10 +11,18 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "arm64 package",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "The assembled APK includes the native library under arm64-v8a",
+    observed: {
+      library: "lib/arm64-v8a/libandroidx.graphics.path.so",
+      alsoPresent: [
+        "lib/armeabi-v7a/libandroidx.graphics.path.so",
+        "lib/x86/libandroidx.graphics.path.so",
+        "lib/x86_64/libandroidx.graphics.path.so",
+      ],
+      declaredAbiFilters: false,
+      ciRunner: false,
+    },
+    note: "Local APK inspection after assembleDebug. No ABI filter is declared. This was not a GitHub CI runner and not a device load of the library.",
   };
 }

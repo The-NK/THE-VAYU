@@ -13,8 +13,15 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Android arm64 build",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {
+      apkSha256: "d66ee6c4a71115cf9054ad40a09bd9d8fa9dfc7f0104b9dc7cb41ca039ae965c",
+      arm64Library: "lib/arm64-v8a/libandroidx.graphics.path.so",
+      debugSigner: "CN=Android Debug",
+      ndkInstalled: false,
+      ciRunner: false,
+      arm64Device: false,
+    },
+    prerequisite: "A debug APK was assembled and signed with the Android Debug certificate, and the arm64 library is present. The criterion still requires a CI runner with NDK and an arm64 device. NDK is not installed, and no device or Test Lab run was available.",
+    note: "Local assemble evidence is retained. It is not an NDK CI or arm64 device result.",
   };
 }

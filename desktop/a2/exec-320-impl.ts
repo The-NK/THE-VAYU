@@ -11,10 +11,18 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Version labeling",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "FAILED",
+    expected: "Desktop and Android manifests identify the same expected commit and version",
+    observed: {
+      desktopPackageJson: "0.1.0",
+      tauriConf: "0.4.0",
+      cargoToml: "0.4.0",
+      apkVersionName: "0.4.0",
+      apkVersionCode: "4",
+      freezeCommitInApkBadging: false,
+      freezeCommitInTauriConf: false,
+      desktopInstallerBuilt: false,
+    },
+    note: "Android debug APK was built. The desktop installer was not built because the Rust toolchain is absent. Source manifests and APK badging still disagree on version and do not name commit 0a38194.",
   };
 }

@@ -1,4 +1,4 @@
-// AT-291 verify. Records the missing prerequisite. Does not claim a product pass.
+// AT-291 verify. Records the browser stop-race trace. Not a native result.
 import { meta, run } from "./at-291-impl.ts";
 
 const outcome = await run();

@@ -1,4 +1,4 @@
-// EXEC-172 verify. Records the missing prerequisite. Does not claim a product pass.
+// EXEC-172 verify. Records the local debug APK assemble. Not a device result.
 import { meta, run } from "./exec-172-impl.ts";
 
 const outcome = await run();

@@ -1,4 +1,4 @@
-// EXEC-139 verify. Records the missing prerequisite. Does not claim a product pass.
+// EXEC-139 verify. Records local APK ABI inspection. Not a CI or device result.
 import { meta, run } from "./exec-139-impl.ts";
 
 const outcome = await run();

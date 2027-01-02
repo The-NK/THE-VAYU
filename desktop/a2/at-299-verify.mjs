@@ -1,4 +1,4 @@
-// AT-299 verify. Records the missing prerequisite. Does not claim a product pass.
+// AT-299 verify. Records local APK inspection and the missing NDK and device.
 import { meta, run } from "./at-299-impl.ts";
 
 const outcome = await run();

@@ -11,10 +11,15 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Unit suite",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "FAILED",
+    expected: "Existing Android unit tests run and report exact counts",
+    observed: {
+      command: ".\\gradlew.bat :app:testDebugUnitTest --no-daemon",
+      testsExecuted: 0,
+      junitXml: false,
+      failure: "compileDebugUnitTestKotlin failed: AnswerFormatTest.kt:33:15 Unresolved reference 'E'.",
+      cause: "The Kotlin raw string treats $$E as a template, so the unit-test sources did not compile.",
+    },
+    note: "Local JVM unit-test compile on the freeze Android sources. No handset, emulator, or Test Lab result is claimed. android/ was not edited.",
   };
 }

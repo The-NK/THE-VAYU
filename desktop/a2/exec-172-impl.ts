@@ -11,10 +11,16 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Assemble debug",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Debug APK exists and ABI metadata is recorded",
+    observed: {
+      apk: "android/app/build/outputs/apk/debug/app-debug.apk",
+      bytes: 17822953,
+      sha256: "d66ee6c4a71115cf9054ad40a09bd9d8fa9dfc7f0104b9dc7cb41ca039ae965c",
+      nativeCode: ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"],
+      ndkInstalled: false,
+      assembleExit: 0,
+    },
+    note: "Local assembleDebug succeeded. NDK is not installed; this debug assemble did not require it. Not an install or device result.",
   };
 }

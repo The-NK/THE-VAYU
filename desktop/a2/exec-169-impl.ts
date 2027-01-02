@@ -13,8 +13,19 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Dependency lock",
-    observed: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    prerequisite: "Android handset, emulator image, and Android SDK are absent. android/ is reserved. No handset result is claimed.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {
+      localGraphResolved: true,
+      configuration: "debugRuntimeClasspath",
+      lockfilePresent: false,
+      cleanCiRunner: false,
+      declaredExamples: {
+        coreKtx: "1.15.0",
+        lifecycle: "2.8.7",
+        okhttp: "4.12.0",
+        kotlinxSerialization: "1.7.3",
+      },
+    },
+    prerequisite: "The debug runtime graph resolved on this VM, but the criterion requires a clean Android CI runner. No dependency lockfile is present, and GitHub runners were not started.",
+    note: "Local dependency resolution is not a clean CI lock result.",
   };
 }

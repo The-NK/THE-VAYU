@@ -1,4 +1,4 @@
-// AT-290 verify. Records the missing prerequisite. Does not claim a product pass.
+// AT-290 verify. Records the browser composer and in-page orb transcript. Not a native result.
 import { meta, run } from "./at-290-impl.ts";
 
 const outcome = await run();

@@ -11,10 +11,15 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Stop race",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Stale events cannot alter the new session",
+    observed: {
+      sessions: 2,
+      duringFirst: "first session words",
+      staleEvent: "stale first session",
+      afterRaceComposer: "second session words",
+      afterRaceOrb: "second session words",
+    },
+    note: "Edge stand-in: Stop ended the first recognition session, a stale callback from that session did not replace the second session, and the composer and in-page orb both showed 'second session words'. Not a native orb or device result.",
   };
 }

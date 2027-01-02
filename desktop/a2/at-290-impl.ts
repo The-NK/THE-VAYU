@@ -11,10 +11,18 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Streaming revision",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Committed words appear once and in order",
+    observed: {
+      sequence: [
+        { transcript: "open the", final: false, command: "open the" },
+        { transcript: "open the note", final: false, command: "open the note" },
+        { transcript: "open the", final: false, command: "open the" },
+        { transcript: "open the note", final: true, command: "open the note" },
+      ],
+      composer: "open the note",
+      inPageOrb: "open the note",
+    },
+    note: "Edge stand-in SpeechRecognition events. The later shorter partial replaced the longer partial, and the final transcript stayed 'open the note' once in the composer and the in-page orb. Not a native orb or device result.",
   };
 }

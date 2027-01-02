@@ -1,4 +1,4 @@
-// EXEC-169 verify. Records the missing prerequisite. Does not claim a product pass.
+// EXEC-169 verify. Records that the clean CI lock check was not run.
 import { meta, run } from "./exec-169-impl.ts";
 
 const outcome = await run();

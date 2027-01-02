@@ -1,4 +1,4 @@
-// EXEC-320 verify. Records the missing prerequisite. Does not claim a product pass.
+// EXEC-320 verify. Records the desktop and Android version comparison.
 import { meta, run } from "./exec-320-impl.ts";
 
 const outcome = await run();
