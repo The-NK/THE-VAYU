@@ -275,6 +275,9 @@ export interface Copy {
   outputUnavailable: string;
   outputSpeechUsesSystem: string;
   micTestHelp: string;
+  sampleCommand: string;
+  speechTimingOnly: string;
+  privateInputHidden: string;
   speechLangHelp: string;
   muteHelp: string;
   handsFreeHelp: string;
@@ -1175,6 +1178,9 @@ const en: Copy = {
   outputUnavailable: "Browser does not expose output device switching.",
   outputSpeechUsesSystem: "Spoken replies use the system output. This playback path cannot choose a different device.",
   micTestHelp: "Real RMS signal meter from live input.",
+  sampleCommand: "Use sample command",
+  speechTimingOnly: "Speech timing is local and does not keep the transcript.",
+  privateInputHidden: "Private input hidden",
   speechLangHelp: "Independent of display language.",
   muteHelp: "Prevents listening and spoken output immediately.",
   handsFreeHelp: "Push-to-talk is default. Hands-free shows a persistent mic indicator when active.",
@@ -2085,6 +2091,9 @@ const enXA: Copy = {
   outputUnavailable: "[Bröwsèr döès nöt èxpösè oütpüt dèvîcè swîtchîng.]",
   outputSpeechUsesSystem: "[Spökèn rèplîès üsè thè sýstèm oütpüt. Thîs plàybàck pàth cànnöt chöösè à dîffèrènt dèvîcè.]",
   micTestHelp: "[Rèàl RMS sîgnàl mètèr fröm lîvè înpüt.]",
+  sampleCommand: "[Üsè sàmplè cömmànd]",
+  speechTimingOnly: "[Spèèch tîmîng îs löcàl ànd döès nöt kèèp thè trànscript.]",
+  privateInputHidden: "[Prîvàtè înpüt hîddèn]",
   speechLangHelp: "[Îndèpèndènt öf dîsplày làngüàgè.]",
   muteHelp: "[Prèvènts lîstènîng ànd spökèn oütpüt îmmèdîàtèlý.]",
   handsFreeHelp: "[Püsh-tö-tàlk îs dèfàült. Hànds-frèè shöws à pèrsîstènt mîc îndîcàtör whèn àctîvè.]",
@@ -2996,6 +3005,9 @@ const arXA: Copy = {
   outputUnavailable: "المتصفح لا يعرض تبديل جهاز الإخراج.",
   outputSpeechUsesSystem: "الردود المنطوقة تستخدم مخرج النظام. مسار التشغيل هذا لا يمكنه اختيار جهاز آخر.",
   micTestHelp: "مقياس إشارة RMS من الدخل الحي.",
+  sampleCommand: "استخدم أمراً تجريبياً",
+  speechTimingOnly: "توقيت الكلام محلي ولا يحتفظ بالنص.",
+  privateInputHidden: "المدخل الخاص مخفي",
   speechLangHelp: "مستقلة عن لغة العرض.",
   muteHelp: "يمنع الاستماع والإخراج المنطوق فوراً.",
   handsFreeHelp: "الضغط للتحدث هو الافتراضي. اليدان الحرتان تظهران مؤشر ميكروفون مستمر عند التفعيل.",

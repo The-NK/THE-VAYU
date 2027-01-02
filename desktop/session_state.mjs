@@ -6995,6 +6995,150 @@ const cases = {
     assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "typed after unsupported runtime");
     await t.context.close();
   },
+
+  async "microphone signal privacy timing and one in-flight command stay bounded"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.setViewportSize({ width: 390, height: 800 });
+    const dictate = await t.page.getByRole("button", { name: "Dictate", exact: true }).boundingBox();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("adjacent");
+    const send = await t.page.getByRole("button", { name: "Send", exact: true }).boundingBox();
+    assert.ok(dictate && send);
+    const gapX = dictate.x + dictate.width < send.x ? (dictate.x + dictate.width + send.x) / 2 : dictate.x + dictate.width / 2;
+    const gapY = dictate.y + dictate.height < send.y ? (dictate.y + dictate.height + send.y) / 2 : dictate.y + dictate.height / 2;
+    if (dictate.x + dictate.width + 2 < send.x || dictate.y + dictate.height + 2 < send.y)
+      await t.page.mouse.click(gapX, gapY);
+    assert.equal(await t.page.getByRole("heading", { name: "Listening" }).count(), 0);
+    assert.equal((t.state.streams ?? []).length, 0);
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByRole("button", { name: "Use sample command", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "List events");
+    assert.equal((t.state.streams ?? []).length, 0);
+
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      gain.gain.value = 0.25;
+      osc.connect(gain).connect(dest);
+      osc.start();
+      window.__tone = dest;
+      navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
+    });
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByRole("button", { name: "Test mic", exact: true }).click();
+    await t.page.waitForFunction(() => Number(document.querySelector('[aria-label="Settings mic meter"]')?.getAttribute("aria-valuenow") || 0) > 0);
+    const meter = Number(await t.page.getByLabel("Settings mic meter", { exact: true }).getAttribute("aria-valuenow"));
+    assert.ok(meter > 0 && meter <= 100);
+    await t.page.getByRole("button", { name: "Test mic", exact: true }).waitFor({ timeout: 8000 });
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      gain.gain.value = 8;
+      osc.connect(gain).connect(dest);
+      osc.start();
+      navigator.mediaDevices.getUserMedia = async () => {
+        const stream = dest.stream.clone();
+        window.__live = stream.getTracks()[0];
+        return stream;
+      };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Input is clipping. Transcription quality is not claimed.", { exact: true }).waitFor();
+    const liveMeter = Number(await t.page.getByLabel("Settings mic meter", { exact: true }).getAttribute("aria-valuenow"));
+    assert.ok(liveMeter >= 0 && liveMeter <= 100);
+    await t.page.evaluate(() => window.__live.stop());
+    await t.page.getByText("Microphone disconnected or permission revoked. Capture stopped.", { exact: true }).waitFor();
+
+    await t.page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("missing", "NotFoundError"); };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("No microphone is available. Type a command or connect a device.", { exact: true }).waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("typed without a microphone");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "typed without a microphone");
+
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: false,
+    }];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Enable Microphone & Voice in Permissions first.", { exact: true }).waitFor();
+
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.page.getByLabel("Refresh").click();
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
+    });
+    await t.page.evaluate(() => { window.__rec = undefined; });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "partial words" }], { isFinal: false })],
+      });
+    });
+    await t.page.getByText("Partial recognition. Review the recognized text before sending.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Partial recognition. Review the recognized text before sending.", { exact: true }).locator("xpath=ancestor-or-self::*[@aria-live]").getAttribute("aria-live"), "off");
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "partial words done" }], { isFinal: true })],
+      });
+    });
+    await t.page.getByText("Final recognition. Review the recognized text before sending.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Final recognition. Review the recognized text before sending.", { exact: true }).locator("xpath=ancestor-or-self::*[@aria-live]").getAttribute("aria-live"), "polite");
+    const finish = t.page.getByRole("button", { name: "Finish dictation", exact: true });
+    if (await finish.count()) await finish.click();
+
+    await t.page.getByRole("button", { name: "Hide private previews", exact: true }).click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("pairing phrase for a demo");
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).evaluate((node) => getComputedStyle(node).webkitTextSecurity), "disc");
+    await t.page.getByRole("button", { name: "Show private previews", exact: true }).click();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "pairing phrase for a demo");
+
+    const held = gate();
+    t.state.hold["/commands/stream"] = held.wait;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("bounded command");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    assert.equal((t.state.streams ?? []).length, 1);
+    assert.equal(await t.page.getByRole("button", { name: "Send", exact: true }).count(), 0);
+    held.open();
+    await t.page.getByRole("button", { name: "Send", exact: true }).waitFor();
+    assert.equal((t.state.streams ?? []).length, 1);
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Speech timing is local and does not keep the transcript.", { exact: false }).waitFor();
+    assert.equal(await t.page.getByText("partial words done", { exact: false }).count(), 0);
+    const stored = await t.page.evaluate(() => localStorage.getItem("vayu.settings.v1") || "");
+    assert.equal(stored.includes("partial words"), false);
+
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Reduced motion", { exact: true }).click();
+    assert.equal(await t.page.locator(".shell").getAttribute("data-reduced-motion"), "true");
+    const motion = await t.page.locator(".shell").evaluate((node) => getComputedStyle(node).animationName);
+    assert.ok(motion === "none" || motion === "");
+    await t.context.close();
+  },
 };
 
 let failed = 0;

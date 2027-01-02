@@ -109,6 +109,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     cloudConsent:
       "Local speech recognition is unavailable. Your browser may send audio to its speech provider. Allow this recording once?",
     micLost: "Microphone disconnected or permission revoked. Capture stopped.",
+    micUnavailable: "No microphone is available. Type a command or connect a device.",
     recordLimit: "Recording limit reached. Review the draft.",
     noFinalSpeech: "No final speech detected. Check the draft.",
     noFinalTranscript: "No final transcript. Check the draft.",
@@ -151,6 +152,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     cloudConsent:
       "[Löcàl spèèch rècögnîtîön îs ünàvàîlàblè. Ýöür bröwsèr màÿ sènd àüdîö tö îts spèèch prövîdèr. Àllöw thîs rècördîng öncè?]",
     micLost: "[Mîcröphönè dîscönnèctèd ör pèrmîssîön rèvökèd. Càptürè stöppèd.]",
+    micUnavailable: "[Nö mîcröphönè îs àvàîlàblè. Tÿpè à cömmànd ör cönnèct à dèvîcè.]",
     recordLimit: "[Rècördîng lîmît rèàchèd. Rèvîèw thè dràft.]",
     noFinalSpeech: "[Nö fînàl spèèch dètèctèd. Chèck thè dràft.]",
     noFinalTranscript: "[Nö fînàl trànscript. Chèck thè dràft.]",
@@ -190,6 +192,7 @@ const VOICE_COPY: Record<DisplayLocale, Record<string, string>> = {
     cloudConsent:
       "التعرف المحلي على الكلام غير متاح. قد يرسل المتصفح الصوت إلى مزود الكلام. هل تسمح بهذا التسجيل مرة واحدة؟",
     micLost: "انقطع الميكروفون أو أُلغي الإذن. توقف الالتقاط.",
+    micUnavailable: "لا يوجد ميكروفون متاح. اكتب أمراً أو وصّل جهازاً.",
     recordLimit: "بلغ التسجيل الحد. راجع المسودة.",
     noFinalSpeech: "لم يُكتشف كلام نهائي. تحقق من المسودة.",
     noFinalTranscript: "لا يوجد نص نهائي. تحقق من المسودة.",
@@ -624,7 +627,9 @@ export function useVoice(
       notice(
         e instanceof DOMException && e.name === "NotAllowedError"
           ? voiceText("micDenied")
-          : voiceText("micTestFailed"),
+          : e instanceof DOMException && (e.name === "NotFoundError" || e.name === "NotReadableError")
+            ? voiceText("micUnavailable")
+            : voiceText("micTestFailed"),
       );
     }
   }
@@ -914,7 +919,9 @@ export function useVoice(
       finish(
         e instanceof DOMException && e.name === "NotAllowedError"
           ? voiceText("micDenied")
-          : voiceText("voiceUnavailable"),
+          : e instanceof DOMException && (e.name === "NotFoundError" || e.name === "NotReadableError")
+            ? voiceText("micUnavailable")
+            : voiceText("voiceUnavailable"),
       );
     }
   }

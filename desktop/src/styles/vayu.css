@@ -44,6 +44,9 @@ form,
   align-items: center;
   gap: 10px;
 }
+.private-input {
+  -webkit-text-security: disc;
+}
 button,
 a {
   display: inline-flex;

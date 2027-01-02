@@ -1710,6 +1710,21 @@ export function App() {
               {voice.clipping && (
                 <p className="vayu-muted" role="status">{copy.clippingDetected}</p>
               )}
+              {(voice.phase === "Listening" || voice.micActive) && (
+                <div
+                  className="meter-bar"
+                  role="meter"
+                  aria-label={copy.settingsMicMeter}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(Math.min(1, voice.level) * 100)}
+                >
+                  <div
+                    className="meter-fill"
+                    style={{ width: `${Math.round(Math.min(1, voice.level) * 100)}%` }}
+                  />
+                </div>
+              )}
               {voice.lastEnd === "manual" && (
                 <p className="vayu-muted" role="status">{copy.endManual}</p>
               )}
@@ -1813,6 +1828,7 @@ export function App() {
                   placeholder={copy.commandPlaceholder}
                   value={input}
                   disabled={busy}
+                  className={maskPrivate ? "private-input" : undefined}
                   maxLength={1500}
                   onChange={(e) => {
                     voice.stop();
@@ -2785,12 +2801,19 @@ export function App() {
             micLevel={voice.level}
             micActive={voice.micActive}
             onTestMic={() => void voice.testMicrophone()}
+            onSampleCommand={() => {
+              setInput("List events");
+              navigate("command");
+              window.setTimeout(() => field.current?.focus(), 0);
+            }}
             onRefreshDevices={() => void voice.refreshDevices()}
             onSpeakSample={(text) => {
               ttsStarted.current = performance.now();
               voice.speak(text);
             }}
             sessionLatency={sessionLatency}
+            speechPartialMs={voice.partialMs}
+            speechFinalMs={voice.finalMs}
             onRevisitOnboarding={() => {
               updateSettings({ ...settings, onboardingCompleted: false });
               setTab("command");

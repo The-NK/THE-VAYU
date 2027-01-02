@@ -127,6 +127,7 @@ interface Props {
   micLevel: number;
   micActive: boolean;
   onTestMic: () => void;
+  onSampleCommand: () => void;
   onRefreshDevices: () => void;
   onSpeakSample: (text: string) => void;
   onRevisitOnboarding: () => void;
@@ -138,6 +139,8 @@ interface Props {
   session?: SessionMe | null;
   onSessionRefresh?: () => Promise<void>;
   onLeave: () => void;
+  speechPartialMs: number | null;
+  speechFinalMs: number | null;
   sessionLatency?: {
     ui: number[];
     phase: number[];
@@ -169,6 +172,7 @@ export function SettingsCenter({
   micLevel,
   micActive,
   onTestMic,
+  onSampleCommand,
   onRefreshDevices,
   onSpeakSample,
   onRevisitOnboarding,
@@ -181,6 +185,8 @@ export function SettingsCenter({
   onSessionRefresh,
   onLeave,
   sessionLatency,
+  speechPartialMs,
+  speechFinalMs,
 }: Props) {
   const copy = LOCALES[settings.displayLocale] || LOCALES.en;
   const [section, setSection] = useState<Section>("general");
@@ -543,6 +549,9 @@ export function SettingsCenter({
                     ? `${copy.firstPartialLatency} · ${copy.samplesLabel} ${sessionLatency.partial.length} · p50: ${percentile(sessionLatency.partial, 50)} ms · p95: ${percentile(sessionLatency.partial, 95)} ms`
                     : `${copy.firstPartialLatency}: ${copy.latencyNotMeasured}`}
                 </div>
+                <div className="vayu-muted" role="status">
+                  {copy.speechTimingOnly} {speechPartialMs !== null ? `${copy.firstPartialLatency}: ${speechPartialMs} ms` : ""} {speechFinalMs !== null ? `${copy.finalTranscriptLatency}: ${speechFinalMs} ms` : ""}
+                </div>
                 <div className="vayu-muted">
                   {sessionLatency?.final.length
                     ? `${copy.finalTranscriptLatency} · ${copy.samplesLabel} ${sessionLatency.final.length} · p50: ${percentile(sessionLatency.final, 50)} ms · p95: ${percentile(sessionLatency.final, 95)} ms`
@@ -622,6 +631,7 @@ export function SettingsCenter({
                 <button type="button" onClick={onTestMic}>
                   <Mic aria-hidden="true" /> {micActive ? copy.testingMic : copy.testMic}
                 </button>
+                <button type="button" onClick={onSampleCommand}>{copy.sampleCommand}</button>
                 <div
                   className="meter-bar"
                   style={{ width: 120 }}
