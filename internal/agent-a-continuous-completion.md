@@ -1,5 +1,22 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `627b418a6800b3864b5d016b0941b59a6baf60a3`. Product head `27b48f164b362dcec3541d79e216a90e6221a643`.
+
+## Settings gap taps
+
+- A touch in the 8px gap between Settings and Back to settings switched Voice to General. A mouse click at the same point stayed on Voice.
+- Settings path and back controls are now 28px apart. Settings section buttons are 12px apart. Settings inputs and selects are at least 44px tall.
+- At 390px width, gap taps across mode, composer, navigation, suggestions, settings, Inspector, Activity, Memory, and Permissions did not activate a neighbor.
+- Session-state passed 162. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-SztcgdWC.js` is 235.73 kB.
+- Promoted: R98.02. R99.09 and R141.02 stay `NOT_RUN`.
+- Agent A now has 917 `NOT_RUN`, 461 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. A physical phone was not observed.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `fd66068dd824314ab137f240faabafd7121c8394`. Product head `84c5aa4e1d44bbbe857b360546b6f35b1b7b33bc`.
 
 ## Mobile targets and adjacent controls
