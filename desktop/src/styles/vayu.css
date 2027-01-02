@@ -287,6 +287,7 @@ input::placeholder {
 select {
   font-weight: 600;
   padding: 6px;
+  min-height: 44px;
 }
 kbd {
   font: inherit;
@@ -711,8 +712,8 @@ h1.page-title {
 .settings-path {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 12px;
+  margin-bottom: 28px;
   color: var(--sub);
 }
 .settings-path button {
@@ -720,7 +721,7 @@ h1.page-title {
   border: 0;
 }
 .settings-escape {
-  margin-bottom: 8px;
+  margin-bottom: 28px;
 }
 .settings-layout {
   display: grid;
@@ -732,7 +733,7 @@ h1.page-title {
   margin-top: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 12px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -773,6 +774,7 @@ h1.page-title {
   background: var(--card-elevated);
   max-width: 100%;
   min-width: 0;
+  min-height: 44px;
 }
 .setting-row input[type="checkbox"] {
   width: 44px;
@@ -780,9 +782,15 @@ h1.page-title {
   accent-color: var(--accent);
   flex: none;
 }
+.setting-row input:not([type="checkbox"]),
+.settings-search,
+.settings-panel input:not([type="checkbox"]) {
+  min-height: 44px;
+}
 .setting-actions {
   margin-top: 14px;
   flex-wrap: wrap;
+  gap: 12px;
 }
 .shortcut-list {
   display: flex;

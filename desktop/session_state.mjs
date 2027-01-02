@@ -7279,12 +7279,43 @@ const cases = {
       assert.equal((t.state.streams ?? []).length, 0);
     }
     const nav = t.page.getByRole("navigation", { name: "Primary navigation" });
-    const assistantNav = await nav.getByRole("button", { name: "Assistant", exact: true }).boundingBox();
-    const inspectorNav = await nav.getByRole("button", { name: "Inspector", exact: true }).boundingBox();
-    assert.ok(assistantNav && inspectorNav);
-    if (assistantNav.x + assistantNav.width + 1 < inspectorNav.x) {
-      await t.page.touchscreen.tap((assistantNav.x + assistantNav.width + inspectorNav.x) / 2, assistantNav.y + assistantNav.height / 2);
-      assert.equal(await nav.getByRole("button", { name: "Assistant", exact: true }).getAttribute("aria-current"), "page");
+    const navButtons = nav.getByRole("button");
+    const navCount = await navButtons.count();
+    assert.ok(navCount >= 6);
+    for (let i = 0; i < navCount; i++) {
+      const box = await navButtons.nth(i).boundingBox();
+      assert.ok(box && box.width >= 44 && box.height >= 44, `nav ${i}`);
+    }
+    for (let i = 0; i < navCount - 1; i++) {
+      const left = await navButtons.nth(i).boundingBox();
+      const right = await navButtons.nth(i + 1).boundingBox();
+      assert.ok(left && right);
+      if (left.x + left.width + 1 < right.x && Math.abs(left.y - right.y) < 8) {
+        const current = await nav.locator("[aria-current='page']").innerText();
+        await t.page.touchscreen.tap((left.x + left.width + right.x) / 2, left.y + left.height / 2);
+        assert.equal(await nav.locator("[aria-current='page']").innerText(), current);
+      }
+    }
+    const ideaButtons = t.page.locator(".ideas button");
+    const ideaCount = await ideaButtons.count();
+    assert.equal(ideaCount, 4);
+    const draftBefore = await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue();
+    for (let i = 0; i < ideaCount; i++) {
+      const box = await ideaButtons.nth(i).boundingBox();
+      assert.ok(box && box.width >= 44 && box.height >= 44, `idea ${i}`);
+    }
+    for (let i = 0; i < ideaCount - 1; i++) {
+      const left = await ideaButtons.nth(i).boundingBox();
+      const right = await ideaButtons.nth(i + 1).boundingBox();
+      assert.ok(left && right);
+      const sameRow = Math.abs(left.y - right.y) < 8 && left.x + left.width + 1 < right.x;
+      const stacked = left.y + left.height + 1 < right.y && Math.abs(left.x - right.x) < 40;
+      if (!sameRow && !stacked) continue;
+      const x = sameRow ? (left.x + left.width + right.x) / 2 : left.x + Math.min(20, left.width / 2);
+      const y = sameRow ? left.y + left.height / 2 : (left.y + left.height + right.y) / 2;
+      await t.page.touchscreen.tap(x, y);
+      assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), draftBefore);
+      assert.equal(await nav.locator("[aria-current='page']").innerText(), "Assistant");
     }
     await t.page.getByRole("button", { name: "Dictate", exact: true }).tap();
     await t.page.getByRole("heading", { name: "Listening" }).waitFor();
@@ -7311,7 +7342,105 @@ const cases = {
     assert.equal(filter, "none");
     const animation = await t.page.locator(".shell").evaluate((node) => getComputedStyle(node).animationName);
     assert.ok(animation === "none" || animation === "");
-
+    const settingsNav = t.page.getByRole("navigation", { name: "Settings sections" });
+    const sectionButtons = settingsNav.getByRole("button");
+    const sectionCount = await sectionButtons.count();
+    for (let i = 0; i < sectionCount - 1; i++) {
+      const left = await sectionButtons.nth(i).boundingBox();
+      const right = await sectionButtons.nth(i + 1).boundingBox();
+      assert.ok(left && right && left.height >= 44 && right.height >= 44);
+      if (left.x + left.width + 1 < right.x && Math.abs(left.y - right.y) < 8) {
+        const current = await settingsNav.locator("[aria-current='true']").innerText();
+        await t.page.touchscreen.tap((left.x + left.width + right.x) / 2, left.y + left.height / 2);
+        assert.equal(await settingsNav.locator("[aria-current='true']").innerText(), current);
+      }
+    }
+    for (const [section, heading] of [
+      ["General", "General"],
+      ["Voice", "Voice"],
+      ["Appearance", "Appearance"],
+      ["Floating assistant", "Floating assistant"],
+      ["AI", "AI provider"],
+      ["Owner AI Vault", "Owner AI Vault"],
+      ["Tools & devices", "Tools & paired devices"],
+      ["Privacy", "Privacy center"],
+      ["Accessibility", "Accessibility"],
+      ["About", "About & Diagnostics"],
+    ]) {
+      const sectionButton = settingsNav.getByRole("button", { name: section, exact: true });
+      if (!(await sectionButton.count())) continue;
+      await sectionButton.click();
+      await t.page.getByRole("heading", { name: heading, exact: true }).waitFor();
+      const controls = t.page.locator(".settings-panel button, .settings-panel input, .settings-panel select, .settings-panel textarea");
+      const count = await controls.count();
+      assert.ok(count > 0, section);
+      for (let i = 0; i < count; i++) {
+        const control = controls.nth(i);
+        if (!(await control.isVisible())) continue;
+        const box = await control.boundingBox();
+        const tag = await control.evaluate((node) => node.tagName);
+        if (tag === "INPUT" && (await control.getAttribute("type")) === "checkbox") {
+          assert.ok(box && box.width >= 44 && box.height >= 44, `${section} checkbox ${i}`);
+        } else {
+          assert.ok(box && box.height >= 44, `${section} ${tag} ${i}`);
+        }
+      }
+      for (let i = 0; i < count - 1; i++) {
+        const leftControl = controls.nth(i);
+        const rightControl = controls.nth(i + 1);
+        if (!(await leftControl.isVisible()) || !(await rightControl.isVisible())) continue;
+        await leftControl.scrollIntoViewIfNeeded();
+        const leftBox = await leftControl.boundingBox();
+        const rightBox = await rightControl.boundingBox();
+        if (!leftBox || !rightBox) continue;
+        const sameRow = Math.abs(leftBox.y - rightBox.y) < 8 && leftBox.x + leftBox.width + 1 < rightBox.x;
+        const stacked = leftBox.y + leftBox.height + 1 < rightBox.y && Math.abs(leftBox.x - rightBox.x) < 40;
+        if (!sameRow && !stacked) continue;
+        const leftType = await leftControl.getAttribute("type");
+        const rightType = await rightControl.getAttribute("type");
+        const before = leftType === "checkbox" ? await leftControl.isChecked() : null;
+        const rightBefore = rightType === "checkbox" ? await rightControl.isChecked() : null;
+        const x = sameRow ? (leftBox.x + leftBox.width + rightBox.x) / 2 : leftBox.x + Math.min(20, leftBox.width / 2);
+        const y = sameRow ? leftBox.y + leftBox.height / 2 : (leftBox.y + leftBox.height + rightBox.y) / 2;
+        await t.page.touchscreen.tap(x, y);
+        assert.equal(await t.page.locator(".settings-panel h2").innerText(), heading, `${section} gap ${i}`);
+        if (leftType === "checkbox") assert.equal(await leftControl.isChecked(), before, section);
+        if (rightType === "checkbox") assert.equal(await rightControl.isChecked(), rightBefore, section);
+      }
+    }
+    for (const destination of ["Inspector", "Activity", "Memory", "Permissions"]) {
+      await nav.getByRole("button", { name: destination, exact: true }).click();
+      assert.equal(await nav.getByRole("button", { name: destination, exact: true }).getAttribute("aria-current"), "page");
+      const controls = t.page.locator("main button, main input, main select, main textarea");
+      const count = await controls.count();
+      for (let i = 0; i < count; i++) {
+        const control = controls.nth(i);
+        if (!(await control.isVisible())) continue;
+        const box = await control.boundingBox();
+        const tag = await control.evaluate((node) => node.tagName);
+        if (tag === "INPUT" && (await control.getAttribute("type")) === "checkbox") {
+          assert.ok(box && box.width >= 44 && box.height >= 44, `${destination} checkbox ${i}`);
+        } else {
+          assert.ok(box && box.height >= 44, `${destination} ${tag} ${i}`);
+        }
+      }
+      for (let i = 0; i < count - 1; i++) {
+        const leftControl = controls.nth(i);
+        const rightControl = controls.nth(i + 1);
+        if (!(await leftControl.isVisible()) || !(await rightControl.isVisible())) continue;
+        await leftControl.scrollIntoViewIfNeeded();
+        const leftBox = await leftControl.boundingBox();
+        const rightBox = await rightControl.boundingBox();
+        if (!leftBox || !rightBox) continue;
+        const sameRow = Math.abs(leftBox.y - rightBox.y) < 8 && leftBox.x + leftBox.width + 1 < rightBox.x;
+        const stacked = leftBox.y + leftBox.height + 1 < rightBox.y && Math.abs(leftBox.x - rightBox.x) < 40;
+        if (!sameRow && !stacked) continue;
+        const x = sameRow ? (leftBox.x + leftBox.width + rightBox.x) / 2 : leftBox.x + Math.min(20, leftBox.width / 2);
+        const y = sameRow ? leftBox.y + leftBox.height / 2 : (leftBox.y + leftBox.height + rightBox.y) / 2;
+        await t.page.touchscreen.tap(x, y);
+        assert.equal(await nav.getByRole("button", { name: destination, exact: true }).getAttribute("aria-current"), "page", `${destination} gap ${i}`);
+      }
+    }
     const packHold = gate();
     await t.page.unroute("**/english.tar.gz");
     await t.page.route("**/english.tar.gz", async (route) => {
@@ -7516,6 +7645,7 @@ const cases = {
 let failed = 0;
 try {
     for (const [name, run] of Object.entries(cases)) {
+    if (process.env.ONLY && !name.includes(process.env.ONLY)) continue;
     try {
       await run();
       console.log("ok  ", name);
