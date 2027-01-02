@@ -5257,6 +5257,9 @@ const cases = {
     await calendar.getByRole("button", { name: "Granted", exact: true }).click();
     for (let i = 0; i < 40 && !t.state.sent.some((row) => row[0] === "permission"); i++) await t.page.waitForTimeout(50);
     assert.deepEqual(t.state.sent.find((row) => row[0] === "permission"), ["permission", "calendar.events", false]);
+    await t.page.getByRole("button", { name: "Disconnect", exact: true }).click();
+    await t.page.getByLabel("Pairing key").waitFor();
+    assert.equal(await t.page.getByText("Calendar", { exact: true }).count(), 0);
     await t.context.close();
   },
 
