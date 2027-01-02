@@ -1148,6 +1148,8 @@ def create_app(config: VayuConfig | None = None) -> FastAPI:
     runtime.orchestrator.persist_hook = persist_state
     runtime.orchestrator.crash_after_checkpoint = os.getenv("VAYU_CRASH_AFTER_CHECKPOINT") == "1"
     runtime.orchestrator.withhold_receipt = os.getenv("VAYU_WITHHOLD_RECEIPT") == "1"
+    stage = os.getenv("VAYU_CRASH_STAGE", "")
+    runtime.orchestrator.crash_stage = stage if stage in {"intent", "target", "receipt"} else ""
 
     def emit_event(event_type: str, task_id: str, account_id: str, payload: dict[str, Any]) -> None:
         nonlocal event_seq

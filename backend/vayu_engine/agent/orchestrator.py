@@ -357,6 +357,7 @@ class AgentOrchestrator:
         self.persist_hook = None
         self.crash_after_checkpoint = False
         self.withhold_receipt = False
+        self.crash_stage = ""
         self._lease_lock = threading.RLock()
         self.task_limits = {
             "max_steps": 5,
@@ -1530,7 +1531,43 @@ class AgentOrchestrator:
                 usage["tool_calls"] += 1
                 if step.proposal.action_type == "browse_research":
                     usage["retrieval"] += 1
+                if (
+                    self.crash_stage == "intent"
+                    and step.proposal.action_type == "create_note"
+                    and self.tools.data_dir is not None
+                ):
+                    snapshot = dict(task.context_snapshot)
+                    snapshot["crash_cut"] = "intent"
+                    snapshot["rollback_count"] = 0
+                    task.context_snapshot = snapshot
+                    task.status = TaskStatus.EXECUTING
+                    task.updated_at = datetime.now(UTC).isoformat()
+                    if self.persist_hook is not None:
+                        self.persist_hook()
+                    marker = Path(self.tools.data_dir) / "crash_intent"
+                    marker.write_text("intent", encoding="utf-8")
+                    while True:
+                        time.sleep(1)
                 exec_res = self._dispatch_step(step.proposal, task, step)
+                if (
+                    self.crash_stage == "target"
+                    and exec_res.success
+                    and step.proposal.action_type == "create_note"
+                    and self.tools.data_dir is not None
+                ):
+                    snapshot = dict(task.context_snapshot)
+                    snapshot["crash_cut"] = "target"
+                    snapshot["target_committed"] = True
+                    snapshot["rollback_count"] = 0
+                    task.context_snapshot = snapshot
+                    task.status = TaskStatus.EXECUTING
+                    task.updated_at = datetime.now(UTC).isoformat()
+                    if self.persist_hook is not None:
+                        self.persist_hook()
+                    marker = Path(self.tools.data_dir) / "crash_target"
+                    marker.write_text("target", encoding="utf-8")
+                    while True:
+                        time.sleep(1)
                 if exec_res.pending:
                     step.status = "running"
                     step.pc_id = exec_res.pc_id
@@ -1591,6 +1628,21 @@ class AgentOrchestrator:
                     if self.crash_after_checkpoint and remaining and self.tools.data_dir is not None:
                         marker = Path(self.tools.data_dir) / "crash_ready"
                         marker.write_text("checkpoint", encoding="utf-8")
+                        while True:
+                            time.sleep(1)
+                    if (
+                        self.crash_stage == "receipt"
+                        and step.proposal.action_type == "create_note"
+                        and self.tools.data_dir is not None
+                    ):
+                        snapshot = dict(task.context_snapshot)
+                        snapshot["crash_cut"] = "receipt"
+                        snapshot["rollback_count"] = 0
+                        task.context_snapshot = snapshot
+                        if self.persist_hook is not None:
+                            self.persist_hook()
+                        marker = Path(self.tools.data_dir) / "crash_receipt"
+                        marker.write_text("receipt", encoding="utf-8")
                         while True:
                             time.sleep(1)
                     if (
@@ -2102,6 +2154,10 @@ class AgentOrchestrator:
             if task.status == TaskStatus.EXECUTING or any(
                 s.status == "stopping" for s in task.steps
             ):
+                cut = str(task.context_snapshot.get("crash_cut") or "")
+                if cut in {"intent", "target", "receipt"}:
+                    self._reconcile_crash_cut(task, cut)
+                    continue
                 unsafe = any(step.status in ("running", "stopping") for step in task.steps)
                 completed = any(step.status == "completed" for step in task.steps)
                 pending = any(
@@ -2120,6 +2176,53 @@ class AgentOrchestrator:
                         step.status = "skipped"
                 task.status = TaskStatus.UNCERTAIN
                 task.summary = "Vayu restarted during this task. Check the result before retrying."
+
+    def _reconcile_crash_cut(self, task: TaskSession, cut: str) -> None:
+        """Reconcile one crash cut from the journal and the target store."""
+        write = next(
+            (step for step in task.steps if step.proposal.action_type == "create_note"),
+            None,
+        )
+        present = bool(write and self._effect_present(task, write))
+        snapshot = dict(task.context_snapshot)
+        snapshot["rollback_count"] = 0
+        snapshot["recovery_cut"] = cut
+        if cut == "intent" and not present:
+            snapshot["recovery_decision"] = "UNSENT"
+            task.status = TaskStatus.PLANNED
+            task.execution_lease = None
+            task.summary = "Intent was saved and the target was not changed."
+        elif cut == "target" and present and write is not None and write.status != "completed":
+            write.status = "completed"
+            write.result_summary = "Recovered the committed target. The receipt was missing."
+            self._checkpoint_completed_step(task, write)
+            self._record_effect(task, write)
+            snapshot = dict(task.context_snapshot)
+            snapshot["rollback_count"] = 0
+            snapshot["recovery_cut"] = cut
+            snapshot["recovery_decision"] = "RECOVERED"
+            pending = any(
+                step.status in ("pending", "planned", "awaiting_confirmation")
+                for step in task.steps
+            )
+            task.status = TaskStatus.PLANNED if pending else TaskStatus.COMPLETED
+            task.execution_lease = None
+            task.summary = "Recovered the committed target without a second write."
+        elif cut == "receipt" and write is not None and write.status == "completed":
+            snapshot["recovery_decision"] = "CONFIRMED"
+            pending = any(
+                step.status in ("pending", "planned", "awaiting_confirmation")
+                for step in task.steps
+            )
+            task.status = TaskStatus.PLANNED if pending else TaskStatus.COMPLETED
+            task.execution_lease = None
+            task.summary = "Receipt kept the completed step. Resume to continue."
+        else:
+            snapshot["recovery_decision"] = "CONFLICT"
+            task.status = TaskStatus.UNCERTAIN
+            task.summary = "Crash cut disagreed with the target store."
+        task.context_snapshot = snapshot
+        task.updated_at = datetime.now(UTC).isoformat()
 
     def _bound_step(self, proposal: ActionProposal, decision: PolicyDecision) -> PlannedStep:
         bound = bind_dispatch(proposal.action_type, proposal.parameters)
