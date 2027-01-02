@@ -24,6 +24,7 @@ The exported list contains path names only.
 - backend/tests/test_ax_late_cancel_exec.py
 - backend/tests/test_ax_lost_ack_exec.py
 - backend/tests/test_ax_policy_exec.py
+- backend/tests/test_ax_audit_exec.py
 - backend/tests/test_ax_queue_exec.py
 - backend/tests/test_backend_ops_docs.py
 - backend/tests/test_backup_migration.py
