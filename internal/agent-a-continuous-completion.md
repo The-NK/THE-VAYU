@@ -1,5 +1,11 @@
 # Agent A continuation
 
+Product head `ce722adde086ec03d40c7551edb0654c3c5bada9`. Session-state passed 212. Research loading now lists the wait stages the client actually observed. EXEC-200 stays `NOT_RUN`. No row was marked verified.
+
+The previous record remains below.
+
+# Agent A continuation
+
 Product head `2a69fe773aabfabe674163c7d1a230e4dd658b70`. Session-state passed 212. Security-client passed. A2-owned EXEC-189 and AX-25.2 still pass their stand-in scripts. EXEC-205 still fails. No row was marked verified.
 
 The previous record remains below.

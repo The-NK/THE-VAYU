@@ -1,5 +1,11 @@
 # Agent A · Native product
 
+Product head `ce722adde086ec03d40c7551edb0654c3c5bada9` lists the observed research wait stages and keeps Cancel available during a held search. EXEC-200 stays `NOT_RUN` because the research id still arrives only when the query finishes. Session-state passed 212. Release stays **NOT READY**.
+
+The previous progress record remains below.
+
+# Agent A · Native product
+
 Product head `2a69fe773aabfabe674163c7d1a230e4dd658b70` offers 200% text scale and keeps approval, dismissal, and Stop reachable at that scale and a 320px viewport. Session-state passed 212. Ledger counts are unchanged. EXEC-205 remains open because Telugu display labels are not available. Release stays **NOT READY**.
 
 The previous progress record remains below.

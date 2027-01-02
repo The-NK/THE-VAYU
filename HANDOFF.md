@@ -3,7 +3,9 @@
 Do not merge, deploy, enable wake, install the APK, or mark any row verified.
 
 - Branch: `cursor/native-product-agent-a-be14`
-- Product head: `2a69fe773aabfabe674163c7d1a230e4dd658b70`
+- Product head: `ce722adde086ec03d40c7551edb0654c3c5bada9`
+- A held research search now lists the observed wait stages: search started, waiting for the research response, and cancel available. Cancel still stops the desktop wait. The research id is still unavailable until `/research/query` finishes, so EXEC-200 stays `NOT_RUN`.
+- Session-state passed 212 on `ce722ad`. Production bundle `index-ZTaB4S24.js` is 253.30 kB.
 - Appearance and Accessibility now offer 200% text scale. At 200% and a 320px viewport, Approve plan, Cancel, Close approval, and Stop stayed inside the viewport without clipped labels.
 - Session-state passed 212. Security-client passed. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-C-7daHYV.js` is 252.53 kB.
 - A2 PR 11 is now `f3897c54abc0e9292427750516490641995bc3fa`. The three A2 scripts are unchanged. On this product head, stand-in AX-25.2 PASS and EXEC-189 PASS. EXEC-205 still FAIL because Display language has no Telugu locale. A2 ledger rows were not updated.
