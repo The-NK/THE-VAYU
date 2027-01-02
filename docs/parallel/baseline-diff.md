@@ -62,6 +62,7 @@ The exported list contains path names only.
 - backend/tests/test_ce_security_exec.py
 - backend/tests/test_ce_workbook_registry_exec.py
 - backend/tests/test_ce043_r5201_exec.py
+- backend/tests/test_ce048_exec.py
 - backend/tests/test_ce_workflow_catalog_exec.py
 - backend/tests/test_checkpoint_reconcile.py
 - backend/tests/test_claim_exec.py
