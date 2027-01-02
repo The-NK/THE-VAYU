@@ -1,5 +1,11 @@
 # Agent A priority queue
 
+Current product head: `a16e55b12c7b3ff602acb5aefd9a59ad01f0fc5d`. A1 retains 877 IDs. Remaining `NOT_RUN` work stays grouped by shared cause: held-response and approval controls, settings migration, keyboard and text scale, voice playback, native Windows and Android, and Agent B interfaces. Next executable package is text scaling and keyboard reach for retained A1 rows, without inventing Telugu display copy. Hardware, NVDA, TalkBack, microphone, and second-monitor rows stay open for Agent C. Agent B head is now `c007892`; pause, research-id, and command attachment dependencies are still absent from this checkout.
+
+The previous queue remains below.
+
+# Agent A priority queue
+
 Release stays **NOT READY**. A1 retains 877 IDs. The 503-ID A2 handoff stays frozen, and A2 assigned files stay untouched. Environment blocker: the rebuilt VM still lacks usable virtualization. Do not repeat identical emulator, Docker, or hardware probes unless the environment changes. Agent B stays untouched. Research cancel remains blocked because `/research/query` returns the research id only when the request finishes. Current product head: `77035ac635bce0bde8ae976ab013fc3abde0e0b1`.
 
 Head at queue start: `cb17ecec60a1659fb274b2ffabbc1b3ff8f0eafe`.

@@ -3,6 +3,24 @@
 Do not merge, deploy, enable wake, install the APK, or mark any row verified.
 
 - Branch: `cursor/native-product-agent-a-be14`
+- Product head: `a16e55b12c7b3ff602acb5aefd9a59ad01f0fc5d`
+- A2 handoff checkpoint remains `0a38194b309ce4bf25ed56f724b4110e284b2e5d`
+- A2 handoff files are unchanged: `transfer.csv` SHA-256 `17bf93498e8fc3deb95b17299a44b621b4fe80d4641b7e624d4e7977091f5df4`, `reserved.txt` SHA-256 `06b533e509ca0ce94abe36044787708b0069263ed35de6e38ab008eb7feb0df6`
+- A1 retains 877 IDs. A2 retains the released 503 IDs. No `desktop/a2` file was created or overwritten.
+- A2 PR 11 is open at `4f38f12a607f4cedb2f5cb817a412695901663ab`. A1 read the A2 verify scripts and did not copy `desktop/a2` into this branch.
+- On product head `a16e55b`, a held command leaves the Command draft editable and shows Stop. A pending approval opens a dialog with a focus trap. Escape closes it without approving. `vayu.settings.v0` migrates into `vayu.settings.v1`.
+- Session-state passed 211 on `a16e55b`. Security-client passed. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-C8Yrt7j0.js` is 252.36 kB.
+- A2 scripts rerun against this product head: AX-25.2 PASS and EXEC-189 PASS on the stand-in client. EXEC-205 still FAIL because Display language has no Telugu locale. No reviewed Telugu display copy exists, and none was invented. These reruns are not A2 ledger updates and not Agent C acceptance.
+- Ledger unchanged: A1 877 rows remain 353 `NOT_RUN`, 522 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`. The 503 released A2 rows remain `NOT_RUN`.
+- Agent B PR 2 moved to `c0078924302c0a92a0554ca5d0b77af08eb9bf2d`, tested source `232d52642f0cd3f8a8816d7ad7cf14b015b9c422`. Task pause and resume routes are present on that branch. This checkout still has no those routes, and the desktop client has no pause or resume calls. `CommandRequest` still has no attachment field. `/research/query` still returns when `query()` finishes, so an in-flight research id is unavailable for cancel. No Agent C pull request is open.
+
+The previous checkpoint remains below.
+
+# Agent A continuation · NOT READY
+
+Do not merge, deploy, enable wake, install the APK, or mark any row verified.
+
+- Branch: `cursor/native-product-agent-a-be14`
 - Product head: `77035ac635bce0bde8ae976ab013fc3abde0e0b1`
 - A2 handoff checkpoint remains `0a38194b309ce4bf25ed56f724b4110e284b2e5d`
 - A2 handoff files are unchanged: `transfer.csv` SHA-256 `17bf93498e8fc3deb95b17299a44b621b4fe80d4641b7e624d4e7977091f5df4`, `reserved.txt` SHA-256 `06b533e509ca0ce94abe36044787708b0069263ed35de6e38ab008eb7feb0df6`

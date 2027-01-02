@@ -1,5 +1,11 @@
 # Agent A continuation
 
+Product head `a16e55b12c7b3ff602acb5aefd9a59ad01f0fc5d`. Session-state passed 211. A1 ledger counts unchanged. A2-owned EXEC-189 and AX-25.2 passed their stand-in scripts on this head. EXEC-205 still fails. No row was marked verified.
+
+The previous record remains below.
+
+# Agent A continuation
+
 Release stays **NOT READY**. Do not merge, deploy, enable wake, install the APK, or mark any row verified.
 
 - Branch: `cursor/native-product-agent-a-be14`
