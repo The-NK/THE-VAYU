@@ -448,6 +448,7 @@ export function SettingsCenter({
                       : copy.processingBrowser}
               </strong>
             </p>
+            <p className="vayu-muted">{copy.offlineSpeechLimit}</p>
             <div className="setting-row">
               <div>
                 <strong>{copy.microphoneInput}</strong>

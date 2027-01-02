@@ -4436,6 +4436,7 @@ const cases = {
     await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
     await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
     await t.page.getByText("This path does not keep the recording. Browser speech, when used, asks before audio may go to its speech provider.", { exact: false }).waitFor();
+    await t.page.getByText("Offline transcription does not mean offline reasoning or offline text-to-speech.", { exact: true }).waitFor();
     await t.context.close();
   },
 

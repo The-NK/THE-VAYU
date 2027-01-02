@@ -192,6 +192,7 @@ export interface Copy {
   processingModelMissing: string;
   processingVosk: string;
   processingBrowser: string;
+  offlineSpeechLimit: string;
   micInputHelp: string;
   systemDefault: string;
   outputDetected: string;
@@ -987,6 +988,7 @@ const en: Copy = {
   localPreferencesReset: "Local preferences reset.",
   processingLabel: "Processing:",
   processingEngine: "By your paired Vayu engine. This path does not keep the recording. Browser speech, when used, asks before audio may go to its speech provider.",
+  offlineSpeechLimit: "Offline transcription does not mean offline reasoning or offline text-to-speech.",
   processingModelMissing: "The speech model for this language is not installed. Type a command.",
   processingVosk: "Local Vosk WASM when model installed (browser fallback asks consent).",
   processingBrowser: "Browser speech recognition (explicit consent required if cloud).",
@@ -1798,6 +1800,7 @@ const enXA: Copy = {
   processingModelMissing: "[Thè spèèch mödèl för thîs làngüàgè îs nöt înstàllèd. Týpè à cömmànd.]",
   processingVosk: "[Löcàl Vösk WASM whèn mödèl înstàllèd (bröwsèr fàllbàck àsks cönsènt).]",
   processingBrowser: "[Bröwsèr spèèch rècögnîtîön (èxplîcît cönsènt rèqüîrèd îf clöüd).]",
+  offlineSpeechLimit: "[Öfflînè trànscripîön döès nöt mèàn öfflînè rèàsönîng ör öfflînè tèxt-tö-spèèch.]",
   micInputHelp: "[Swîtch înpüt clèànlý wîthöüt stàlè strèàms.]",
   systemDefault: "[Sýstèm dèfàült]",
   outputDetected: "[Dètèctèd oütpüts (röütîng dèpènds ön bröwsèr süppört).]",
@@ -2607,6 +2610,7 @@ const arXA: Copy = {
   processingModelMissing: "نموذج الكلام لهذه اللغة غير مثبت. اكتب أمراً.",
   processingVosk: "Vosk المحلي عند تثبيت النموذج (المتصفح يطلب موافقة).",
   processingBrowser: "تعرف كلام المتصفح (موافقة صريحة مطلوبة إن كان سحابياً).",
+  offlineSpeechLimit: "النسخ دون اتصال لا يعني استدلالًا دون اتصال أو تحويل النص إلى كلام دون اتصال.",
   micInputHelp: "بدّل الدخل دون تدفقات قديمة.",
   systemDefault: "افتراضي النظام",
   outputDetected: "مخارج مكتشفة (التوجيه يعتمد على دعم المتصفح).",
