@@ -2557,6 +2557,42 @@ const cases = {
     await t.context.close();
   },
 
+  async "recognition reports first partial and final transcript latency separately"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.clock.runFor(40);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list cal" }], { isFinal: false })],
+      });
+    });
+    await t.page.getByText("First partial:", { exact: false }).waitFor();
+    assert.equal(await t.page.getByText("Final transcript:", { exact: false }).count(), 0);
+    await t.page.clock.runFor(80);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list calendar" }], { isFinal: true })],
+      });
+    });
+    await t.page.getByText("Final transcript:", { exact: false }).waitFor();
+    await t.page.getByText("These recognition figures are from this session and are not a production benchmark.", { exact: true }).waitFor();
+    const partial = await t.page.getByText("First partial:", { exact: false }).innerText();
+    const finalText = await t.page.getByText("Final transcript:", { exact: false }).innerText();
+    const partialMs = Number((partial.match(/First partial: (\d+) ms/) || [])[1]);
+    const finalMs = Number((finalText.match(/Final transcript: (\d+) ms/) || [])[1]);
+    assert.ok(Number.isFinite(partialMs) && Number.isFinite(finalMs), `${partial} | ${finalText}`);
+    assert.ok(finalMs >= partialMs, `${partialMs} then ${finalMs}`);
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 0);
+    await t.context.close();
+  },
+
   async "device and permission settings show link state, pairing, and scope"() {
     const t = await open({ a: [] });
     const now = new Date().toISOString();

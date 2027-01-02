@@ -305,6 +305,8 @@ export function useVoice(
   const quick = lang === "quick";
   const [phase, set] = useState("");
   const [timing, time] = useState("");
+  const [partialMs, setPartialMs] = useState<number | null>(null);
+  const [finalMs, setFinalMs] = useState<number | null>(null);
   const [level, setLevel] = useState(0);
   const [micActive, setMicActive] = useState(false);
   const [devices, setDevices] = useState<AudioDeviceOption[]>([]);
@@ -579,6 +581,10 @@ export function useVoice(
     cleanup.current = () => finish();
     set("Checking microphone");
     time("");
+    setPartialMs(null);
+    setFinalMs(null);
+    const listenStarted = performance.now();
+    let sawPartial = false;
     timer = window.setTimeout(
       () => finish(voiceText("micTimeout")),
       90000,
@@ -680,7 +686,12 @@ export function useVoice(
       function result(text: string, final: boolean, confidence?: number) {
         if (!active || !live()) return;
         if (text) draft(text, final, confidence);
+        if (text && !final && !sawPartial) {
+          sawPartial = true;
+          setPartialMs(Math.max(0, Math.round(performance.now() - listenStarted)));
+        }
         if (final) {
+          setFinalMs(Math.max(0, Math.round(performance.now() - listenStarted)));
           if (last)
             time(Math.round(performance.now() - last) + voiceText("timingSuffix"));
           finish(text ? "" : voiceText("noFinalSpeech"));
@@ -783,6 +794,8 @@ export function useVoice(
     end,
     speak,
     timing,
+    partialMs,
+    finalMs,
     pause: () => {
       if (phase === "Listening" || phase === "Testing mic" || micActive) {
         capturePaused.current = true;

@@ -259,6 +259,9 @@ export interface Copy {
   latencySmallSample: string;
   latencyWindow: string;
   latencyStop: string;
+  firstPartialLatency: string;
+  finalTranscriptLatency: string;
+  recognitionLatencyNote: string;
   checkConnection: string;
   statusPrefix: string;
   loadingProvider: string;
@@ -1075,6 +1078,9 @@ const en: Copy = {
   latencySmallSample: "This sample is too small for a speed guarantee.",
   latencyWindow: "This window became ready in",
   latencyStop: "Stop stays available while a command is in flight.",
+  firstPartialLatency: "First partial",
+  finalTranscriptLatency: "Final transcript",
+  recognitionLatencyNote: "These recognition figures are from this session and are not a production benchmark.",
   checkConnection: "Check connection",
   statusPrefix: "Status",
   loadingProvider: "Loading provider status…",
@@ -1901,6 +1907,9 @@ const enXA: Copy = {
   latencySmallSample: "[Thîs sàmplè îs töö smàll för à spèèd güàràntèè.]",
   latencyWindow: "[Thîs wîndöw bècàmè rèàdý în]",
   latencyStop: "[Stöp stàýs àvàîlàblè whîlè à cömmànd îs în flîght.]",
+  firstPartialLatency: "[Fîrst pàrtîàl]",
+  finalTranscriptLatency: "[Fînàl trànscript]",
+  recognitionLatencyNote: "[Thèsè rècögnîtîön fîgürès àrè fröm thîs sèssîön ànd àrè nöt à prödüctîön bènchmàrk.]",
   checkConnection: "[Chèck cönnèctîön]",
   statusPrefix: "[Stàtüs]",
   loadingProvider: "[Löàdîng prövîdèr stàtüs…]",
@@ -2728,6 +2737,9 @@ const arXA: Copy = {
   latencySmallSample: "هذه العينة أصغر من أن تُعد ضمانًا للسرعة.",
   latencyWindow: "أصبحت هذه النافذة جاهزة خلال",
   latencyStop: "يبقى الإيقاف متاحًا أثناء تنفيذ أمر.",
+  firstPartialLatency: "أول نتيجة جزئية",
+  finalTranscriptLatency: "النص النهائي",
+  recognitionLatencyNote: "أرقام التعرّف هذه من هذه الجلسة وليست معيار إنتاج.",
   checkConnection: "فحص الاتصال",
   statusPrefix: "الحالة",
   loadingProvider: "جارٍ تحميل حالة المزود…",

@@ -1679,6 +1679,16 @@ export function App() {
                       : ""}
                   </span>
                   {" "}
+                  {voice.partialMs !== null && (
+                    <span className="vayu-muted">{copy.firstPartialLatency}: {voice.partialMs} ms</span>
+                  )}
+                  {voice.finalMs !== null && (
+                    <span className="vayu-muted"> {copy.finalTranscriptLatency}: {voice.finalMs} ms</span>
+                  )}
+                  {(voice.partialMs !== null || voice.finalMs !== null) && (
+                    <span className="vayu-muted"> {copy.recognitionLatencyNote}</span>
+                  )}
+                  {" "}
                   <button
                     type="button"
                     onClick={() => {
