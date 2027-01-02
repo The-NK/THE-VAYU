@@ -24,6 +24,7 @@ The exported list contains path names only.
 - backend/tests/test_ax_late_cancel_exec.py
 - backend/tests/test_ax_lost_ack_exec.py
 - backend/tests/test_ax_policy_exec.py
+- backend/tests/test_ax_queue_exec.py
 - backend/tests/test_backend_ops_docs.py
 - backend/tests/test_backup_migration.py
 - backend/tests/test_baseline_review.py
@@ -225,6 +226,7 @@ The exported list contains path names only.
 - docs/parallel/baseline-review.md
 - docs/parallel/dependency-audit.md
 - docs/parallel/dependency-order.md
+- docs/parallel/engineering-queue.md
 - docs/parallel/evidence-provenance.json
 - docs/parallel/evidence/exec-277-pip-audit.json
 - docs/parallel/final-review.md
@@ -242,6 +244,7 @@ The exported list contains path names only.
 - docs/parallel/remaining-work.md
 - docs/parallel/secret-setup.md
 - docs/parallel/staging-design-review.md
+- docs/parallel/staging-preflight.md
 - docs/parallel/supreme-baseline-review.md
 - docs/parallel/telemetry.md
 - docs/parallel/test-inventory.md
