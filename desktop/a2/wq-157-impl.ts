@@ -14,7 +14,7 @@ export async function run() {
     result: "BLOCKED",
     expected: "KEYBOARD SHORTCUTS AND NAVIGATION / Stop, cancellation and safe pause",
     observed: "Local command Send the next-tab shortcut failed: Unsupported command. Try “Write note buy coffee” or “List events”.",
-    prerequisite: "An ordinary app with a documented safe shortcut is not available to the installed client.",
+    prerequisite: "The installed client that can run the shortcut workflow. Notepad and Edge are present. The local command was unsupported, so stop-before-dispatch was not reached.",
     note: "The shortcut workflow never started.",
   };
 }

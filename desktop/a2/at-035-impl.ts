@@ -22,6 +22,6 @@ export async function run() {
       staleNotice: false,
       executed: false,
     },
-    prerequisite: "The message stayed a preview. No approve control was shown, so the approved-then-correct path was not reached. Recipient edit created approval apr_msg_2 and did not send.",
+    prerequisite: "An approve control for the synthetic external message. The earlier Edge run stayed a preview, and no approve control was shown.",
   };
 }
