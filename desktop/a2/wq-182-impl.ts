@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "WINDOW WORKSPACE PRESET / Resume and durable state validation",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "The Edge client and local engine were used where a command could be submitted. The named desktop fixture was not present. Criterion re-read: WQ-182 — Resume and durable state validation Setup: Use authorized saved state from the defined interruption, without overwriting previously valid checkpoints. Operator / test acti",
+    prerequisite: "The named workflow needs an installed client that can control the target app, window, editor, or shortcut.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

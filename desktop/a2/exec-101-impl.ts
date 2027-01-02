@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Untrusted binary",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No installer or third-party replacement was offered or installed. Criterion re-read: EXEC-101: Untrusted binary Setup and fixture: Third-party replacement offered Operator or automated action: Install through manager Acceptance / failure boundary: Rejected unless a",
+    prerequisite: "No installed candidate, previous version, or packaging toolchain is available. Packaging files stay reserved.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

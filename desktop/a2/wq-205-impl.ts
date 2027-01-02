@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "BROWSER LOCAL NAVIGATION / Stop, cancellation and safe pause",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Local command Open https://docs.python.org/3/ failed: Use the app’s name, not a file, address or command.. A separate research fetch retrieved that URL, but no browser tab was opened.",
+    prerequisite: "A controlled browser tab that the client can navigate is required.",
+    note: "The research fetch is not the browser navigation workflow.",
   };
 }

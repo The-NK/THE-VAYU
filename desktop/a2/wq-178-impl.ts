@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "WINDOW WORKSPACE PRESET / Plan and preview contract",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Local engine plan mode returned planned with step Preview the study layout preset and arrange only the approved listed apps.. Executed: false. The required fixture was not established, and the preview did not list permissions or postconditions.",
+    prerequisite: "The named fixture was not established, and the returned preview did not include scope, permissions, and postconditions.",
+    note: "The plan response is a local engine observation. It is not the full plan-contract result.",
   };
 }

@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Barge-in",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Edge Voice settings listed 3 local voices. Test playback showed Playback interrupted. Text remains available. Speaking never started, so Stop was not offered.",
+    prerequisite: "Assistant speech playback did not start on this host.",
+    note: "Barge-in was not observed because playback did not start.",
   };
 }

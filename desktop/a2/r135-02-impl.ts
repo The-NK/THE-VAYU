@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "[P0] Report recognition accuracy on licensed fixtures by language and noise condition.",
-    observed: "Physical or licensed audio capture evidence is missing. Capture-specific acceptance stays blocked.",
-    prerequisite: "Physical or licensed audio capture evidence is missing. Capture-specific acceptance stays blocked.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No speech pack was installed. Stand-in dictation was not treated as recognition evidence. Criterion re-read: R135.02 [P0] Report recognition accuracy on licensed fixtures by language and noise condition.",
+    prerequisite: "A pinned speech pack, licensed or consented audio sample, and a recognition decode are not available on this host.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

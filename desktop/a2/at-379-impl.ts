@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Long session",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "A local three-minute memory series was recorded earlier. A representative multi-hour workload on the backend and all clients was not run.",
+    prerequisite: "Installed clients and a representative multi-hour workload are not available.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

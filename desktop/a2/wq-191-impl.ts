@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "DESKTOP SCREEN AND VISUAL CONSENT / Regression and fault interaction",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No desktop screenshot fixture was captured through the installed client. Criterion re-read: WQ-191 — Regression and fault interaction Setup: Re-use the same fixture, then compare the normal operation with the concrete fault: Screenshot unavailable or stale. Operator / tes",
+    prerequisite: "An approved desktop capture target and an installed client screen-capture path are required.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

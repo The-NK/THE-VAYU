@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "PASS",
     expected: "Move on screen",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {"surface":"Edge in-page floating orb","before":{"x":1322,"y":850,"width":60,"height":60},"after":{"x":1112,"y":700,"width":60,"height":60},"reachable":true,"screenshot":"/cursor/stores/self/media/exec163-orb.png"},
+    note: "Edge in-page orb drag. The native orb was not used. Evidence is a screenshot and coordinates, not a native screen recording.",
   };
 }

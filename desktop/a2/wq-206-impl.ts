@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "BROWSER LOCAL NAVIGATION / Resume and durable state validation",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "The local engine fetched https://docs.python.org/3/ and returned the page title, but no client tab was opened or cancelled. Criterion re-read: WQ-206 — Resume and durable state validation Setup: Use authorized saved state from the defined interruption, without overwriting previously valid checkpoints. Operator / test acti",
+    prerequisite: "A controlled browser tab or test form that the client can navigate or fill is required.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

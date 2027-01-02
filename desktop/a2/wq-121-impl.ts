@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "UI ACCESSIBILITY TARGET RESOLUTION / Nominal real workflow",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "The Edge client and local engine were used where a command could be submitted. The named desktop fixture was not present. Criterion re-read: WQ-121 — Nominal real workflow Setup: Initialize Test app with two similar buttons plus disabled one. Establish the initial actual state, permissions and device capability. Operato",
+    prerequisite: "The named workflow needs an installed client that can control the target app, window, editor, or shortcut.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

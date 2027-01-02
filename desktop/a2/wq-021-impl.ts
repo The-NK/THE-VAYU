@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "DESKTOP TOPMOST AND FOCUS / Stop, cancellation and safe pause",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Local command Focus the chosen editor stayed waiting for the PC and cancel returned cancelled. Cancelled at safe boundary. No further actions were executed. No window was selected or focused.",
+    prerequisite: "Installed native window control and two benign applications are not available.",
+    note: "The local cancel is not the desktop focus workflow.",
   };
 }

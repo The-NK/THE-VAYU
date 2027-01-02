@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "BROWSER FORM DRAFT / Fault injection and graceful outcome",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "The local engine fetched https://docs.python.org/3/ and returned the page title, but no client tab was opened or cancelled. Criterion re-read: WQ-211 — Fault injection and graceful outcome Setup: Prepare Test form with ordinary synthetic fields and submit button with state snapshot and isolate the failure using a disposab",
+    prerequisite: "A controlled browser tab or test form that the client can navigate or fill is required.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

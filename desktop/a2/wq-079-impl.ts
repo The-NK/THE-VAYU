@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "TELUGU RECOGNITION REMEDIATION / Regression and fault interaction",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No speech pack was installed. Stand-in dictation was not treated as recognition evidence. Criterion re-read: WQ-079 — Regression and fault interaction Setup: Re-use the same fixture, then compare the normal operation with the concrete fault: Mixed Telugu/English words or fast speaking ret",
+    prerequisite: "A pinned speech pack, licensed or consented audio sample, and a recognition decode are not available on this host.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

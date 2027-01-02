@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "WINDOW SNAP AND LAYOUT UNDO / Stop, cancellation and safe pause",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No speech pack was installed. Stand-in dictation was not treated as recognition evidence. Criterion re-read: WQ-173 — Stop, cancellation and safe pause Setup: Open the workflow (Window snap and layout undo) with permitted scope and make its stop control observable. Operator / test action:",
+    prerequisite: "A pinned speech pack, licensed or consented audio sample, and a recognition decode are not available on this host.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

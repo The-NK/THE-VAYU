@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "No SIMD option",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No speech pack was installed. Stand-in dictation was not treated as recognition evidence. Criterion re-read: EXEC-137: No SIMD option Setup and fixture: Compatible lower-feature CPU fixture Operator or automated action: Probe and initialize Acceptance / failure boundary: Safe supported fa",
+    prerequisite: "A pinned speech pack, licensed or consented audio sample, and a recognition decode are not available on this host.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

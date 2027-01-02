@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Device no model",
-    observed: "No installed candidate, MSI/NSIS package, or cargo/tauri toolchain is available. Packaging files stay reserved.",
-    prerequisite: "No installed candidate, MSI/NSIS package, or cargo/tauri toolchain is available. Packaging files stay reserved.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No device install or device lifecycle check was run on this Windows VM. Criterion re-read: EXEC-144: Device no model Setup and fixture: Clean install offline Operator or automated action: Open voice mode Acceptance / failure boundary: Text fallback and clear install requ",
+    prerequisite: "An installed Android or physical device session is required. The Windows emulator and Test Lab were not started, and Ubuntu emulator work was not duplicated.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

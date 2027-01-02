@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "PERFORMANCE AND RESOURCE PRESSURE / Regression and fault interaction",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Local engine memory was sampled earlier. No speech model was loaded, and a multi-hour client session was not run. Criterion re-read: WQ-511 — Regression and fault interaction Setup: Re-use the same fixture, then compare the normal operation with the concrete fault: Slow provider or memory pressure. Operator / te",
+    prerequisite: "An active speech model, installed clients, and the required workload duration are not available.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

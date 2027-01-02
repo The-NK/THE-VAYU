@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "KEYBOARD SHORTCUTS AND NAVIGATION / Stop, cancellation and safe pause",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Local command Send the next-tab shortcut failed: Unsupported command. Try “Write note buy coffee” or “List events”.",
+    prerequisite: "An ordinary app with a documented safe shortcut is not available to the installed client.",
+    note: "The shortcut workflow never started.",
   };
 }

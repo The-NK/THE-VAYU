@@ -11,10 +11,9 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
+    result: "FAIL",
     expected: "SCROLL, ZOOM AND DIRECTION / Plan and preview contract",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: {"id":"WQ-138","http":200,"taskStatus":"planned","summary":"Plan ready (1 step(s)). No actions executed yet: 1. Unsupported step (allow)","stepCount":1,"steps":[{"status":"planned","summary":"Unsupported step","action":"assistant_plan","result":"Planned only — not executed."}],"executed":false},
+    note: "Local engine plan mode returned Unsupported step for scrolling down one viewport and returning. No action was executed.",
   };
 }

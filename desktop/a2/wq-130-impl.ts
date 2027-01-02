@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "CLICK AND DOUBLE-CLICK BEHAVIOR / Plan and preview contract",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Local engine plan mode returned planned with step Select the specified row and open details.. Executed: false. The required fixture was not established, and the preview did not list permissions or postconditions.",
+    prerequisite: "The named fixture was not established, and the returned preview did not include scope, permissions, and postconditions.",
+    note: "The plan response is a local engine observation. It is not the full plan-contract result.",
   };
 }

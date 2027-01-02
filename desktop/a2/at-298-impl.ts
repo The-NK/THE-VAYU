@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Unsupported CPU",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "The host CPU was not replaced with a lower-feature fixture, and the native engine was not initialized. Criterion re-read: AT-298: Unsupported CPU Platform/scope: Tauri Rust and host device Given: Simulated or actual missing required feature When: Initialize engine Then: Clear fallback without illegal ",
+    prerequisite: "A lower-feature or missing-feature CPU fixture and the Tauri runtime are not available. cargo and the MSVC linker are absent.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

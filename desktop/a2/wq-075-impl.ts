@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "TELUGU RECOGNITION REMEDIATION / Fault injection and graceful outcome",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No speech pack was installed. Stand-in dictation was not treated as recognition evidence. Criterion re-read: WQ-075 — Fault injection and graceful outcome Setup: Prepare Pinned Telugu pack, bilingual synthetic commands and real-device consented sample with state snapshot and isolate the f",
+    prerequisite: "A pinned speech pack, licensed or consented audio sample, and a recognition decode are not available on this host.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

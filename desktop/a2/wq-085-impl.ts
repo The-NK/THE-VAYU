@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "CODE-SWITCHING AND TRANSLITERATION / Stop, cancellation and safe pause",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "The code-switching workflow was not opened. No mixed-language transcription was produced, so pause after intent transcription could not be observed.",
+    prerequisite: "Code-switched speech input and a transcription path are not available.",
+    note: "A generic stop was not counted as this result.",
   };
 }

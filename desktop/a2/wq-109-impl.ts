@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "OFFLINE DETERMINISTIC APP LAUNCH / Stop, cancellation and safe pause",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Local Open Notepad stayed waiting for the PC and cancel returned cancelled. Cancelled at safe boundary. No further actions were executed. Notepad did not launch.",
+    prerequisite: "An installed client that can resolve and launch an app offline is not available.",
+    note: "The local cancel happened before any app resolution or launch.",
   };
 }

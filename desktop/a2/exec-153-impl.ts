@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Memory",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Local engine memory was sampled earlier. No speech model was loaded, and a multi-hour client session was not run. Criterion re-read: EXEC-153: Memory Setup and fixture: Baseline idle plus model active Operator or automated action: Measure RSS or platform equivalent Acceptance / failure boundary: Report peak and ",
+    prerequisite: "An active speech model, installed clients, and the required workload duration are not available.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "App shutdown",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Edge test playback returned Playback interrupted, and no OS microphone indicator was available. Criterion re-read: EXEC-114: App shutdown Setup and fixture: Active recording Operator or automated action: Close through normal control Acceptance / failure boundary: OS mic indicator goes off Evide",
+    prerequisite: "A successful speech playback or OS microphone indicator is required.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

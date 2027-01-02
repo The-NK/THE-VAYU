@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Monitor disconnect",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No secondary monitor was present to disconnect. Criterion re-read: EXEC-164: Monitor disconnect Setup and fixture: Orb on secondary monitor Operator or automated action: Disconnect secondary display Acceptance / failure boundary: Relocates to vali",
+    prerequisite: "A second display that can be disconnected is not available, and the native orb was not running.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

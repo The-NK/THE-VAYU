@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "PERFORMANCE AND RESOURCE PRESSURE / Resume and durable state validation",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "A waiting Open Notepad task was cancelled. A separate ask task completed. The ask task was not an in-flight unrelated authorized task, and Notepad did not open.",
+    prerequisite: "Two concurrent authorized client tasks were not running.",
+    note: "The local cancel did not show one concurrent authorized task continuing after the other stopped.",
   };
 }

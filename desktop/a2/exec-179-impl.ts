@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Battery saver",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No battery-saver state was available to observe. Criterion re-read: EXEC-179: Battery saver Setup and fixture: OS restricts background work Operator or automated action: Start permitted task then background app Acceptance / failure boundary: Accura",
+    prerequisite: "This VM reported no battery, and an OS background restriction was not applied to an installed app.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

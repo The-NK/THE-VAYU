@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Rotation",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No device install or device lifecycle check was run on this Windows VM. Criterion re-read: EXEC-141: Rotation Setup and fixture: Recording on physical device Operator or automated action: Rotate activity Acceptance / failure boundary: No duplicate capture session Evidenc",
+    prerequisite: "An installed Android or physical device session is required. The Windows emulator and Test Lab were not started, and Ubuntu emulator work was not duplicated.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

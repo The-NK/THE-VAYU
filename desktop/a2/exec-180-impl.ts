@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Lock screen",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "The interactive session was left unlocked. Criterion re-read: EXEC-180: Lock screen Setup and fixture: Private preview enabled and device locked Operator or automated action: Inspect notification visibility Acceptance / failure boundary: Priv",
+    prerequisite: "A locked session and an installed client notification preview are required. This session was not locked.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

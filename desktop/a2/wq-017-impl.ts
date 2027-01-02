@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "DESKTOP TOPMOST AND FOCUS / Nominal real workflow",
-    observed: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    prerequisite: "Installed native Windows control, tray, multi-monitor, or disposable Notepad fixtures are not available. cargo/rustc are absent.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "cargo, the MSVC linker, and vayu-desktop.exe are absent, so the native orb and global shortcut were not started. Criterion re-read: WQ-017 — Nominal real workflow Setup: Initialize Two benign applications; one text editor with unsaved scratch content. Establish the initial actual state, permissions and device c",
+    prerequisite: "The installed Windows client and a second ordinary application using the same accelerator are required.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

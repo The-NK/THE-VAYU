@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "APP DISCOVERY AND DISAMBIGUATION / Fault injection and graceful outcome",
-    observed: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    prerequisite: "The original WQ fixture requires a native or device surface that this session cannot exercise without reserved product edits.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "The Edge client and local engine were used where a command could be submitted. The named desktop fixture was not present. Criterion re-read: WQ-115 — Fault injection and graceful outcome Setup: Prepare Two harmless installed apps with similar display names with state snapshot and isolate the failure using a disposable f",
+    prerequisite: "The named workflow needs an installed client that can control the target app, window, editor, or shortcut.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }

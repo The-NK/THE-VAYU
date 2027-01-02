@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Hidden mic control",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Edge dictation reached Listening. Hiding the in-page orb left Listening active. Stop then cleared Listening. The full window stayed open.",
+    prerequisite: "The full window was not hidden while voice was active.",
+    note: "Hiding the in-page orb is not hiding the full window.",
   };
 }

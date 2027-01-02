@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Rollback install",
-    observed: "No installed candidate, MSI/NSIS package, or cargo/tauri toolchain is available. Packaging files stay reserved.",
-    prerequisite: "No installed candidate, MSI/NSIS package, or cargo/tauri toolchain is available. Packaging files stay reserved.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "No installer or third-party replacement was offered or installed. Criterion re-read: EXEC-324: Rollback install Setup and fixture: Known previous version available Operator or automated action: Attempt approved test rollback Acceptance / failure boundary: Compatibl",
+    prerequisite: "No installed candidate, previous version, or packaging toolchain is available. Packaging files stay reserved.",
+    note: "The generic next step was replaced with the specific missing fixture and the attempt already made.",
   };
 }
