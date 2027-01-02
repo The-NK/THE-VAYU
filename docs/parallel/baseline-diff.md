@@ -23,6 +23,7 @@ The exported list contains path names only.
 - backend/tests/test_ax_crash_matrix_exec.py
 - backend/tests/test_ax_late_cancel_exec.py
 - backend/tests/test_ax_lost_ack_exec.py
+- backend/tests/test_ax_policy_exec.py
 - backend/tests/test_backend_ops_docs.py
 - backend/tests/test_backup_migration.py
 - backend/tests/test_baseline_review.py
@@ -217,6 +218,7 @@ The exported list contains path names only.
 - backend/vayu_engine/tools/tutor.py
 - docs/adr.md
 - docs/deployment.md
+- docs/parallel/accessibility-checklist.md
 - docs/parallel/backend-ops.md
 - docs/parallel/blocked-items.md
 - docs/parallel/baseline-diff.md
