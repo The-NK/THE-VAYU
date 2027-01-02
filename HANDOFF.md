@@ -2,13 +2,13 @@
 
 Work on `cursor/intelligence-backend-3fc5` resumed after the pause. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
-Wave 203 tested source `b62623ab4fd6b3ac4056d2895007b694a33e67ca`. Pytest **1024 passed**, 0 skipped. Digest `924f85124bfc9ae55eb68051cf3d3b6b70edbf69ebf44fe77e1ded15fedd430a`.
+Wave 204 tested source `9091dc6d31041260438fb23e886e66be582bbbd6`. Pytest **1028 passed**, 0 skipped. Digest `f65f9391850b3cadc972f49deefc810e5edea021ea775ef3d8aba14e8b0731f6`.
 
-Working ledger after wave 203: NOT_RUN 938, IMPLEMENTED_NOT_VERIFIED 1409, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
+Working ledger after wave 204: NOT_RUN 934, IMPLEMENTED_NOT_VERIFIED 1413, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
 
 ## Latest backend evidence
 
-CE-001, CE-002, CE-004, and AX-01.2 recorded recovery ancestry, a path-only secret scan, and the baseline path list. Those rows stay open for Agent C joint observation. CE-014 stays open because the Rust lockfile was not scanned. CE-015 stays open for Agent C joint observation.
+CE-007, CE-008, CE-009, and AX-01.4 mapped verified evidence, classified blockers, recorded dependency order, and kept the baseline tests. Those rows stay open for Agent C joint observation. CE-006 stays open because the supplied 6239-line master was not present. CE-014 stays open because the Rust lockfile was not scanned.
 
 ## Blockers that stay open
 

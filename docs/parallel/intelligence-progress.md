@@ -1735,11 +1735,19 @@ Tested source SHA: b62623ab4fd6b3ac4056d2895007b694a33e67ca. Verification: ruff 
 
 CE-001, CE-002, CE-004, and AX-01.2 stay open for Agent C joint observation. CE-003 stays NOT_RUN because exclusive writer status was not independently confirmed. CE-014 stays NOT_RUN because the Rust lockfile was not scanned. `pip-audit` on `requirements.lock` reported no known vulnerabilities, and `npm audit` reported zero issues. Those dependency results do not close CE-014. CE-015 stays open for Agent C joint observation. AX-01.1 stays open because a clean checkout build of the native desktop was not run. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 204
+
+Every VERIFIED row kept a tested commit, the Windows runner, and an observed result. No verified row was downgraded and none was added. Each BLOCKED row was classified with a dependency, a responsible party, and a next action. The dependency order keeps provider tests, native packaging, cross-platform E2E, and staging in that sequence. All 22 baseline backend test files remain, and the modified baseline files removed no test function.
+
+Tested source SHA: 9091dc6d31041260438fb23e886e66be582bbbd6. Verification: ruff clean; pytest **1028 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `f65f9391850b3cadc972f49deefc810e5edea021ea775ef3d8aba14e8b0731f6`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 934, IMPLEMENTED_NOT_VERIFIED 1413, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+CE-007, CE-008, CE-009, and AX-01.4 stay open for Agent C joint observation. CE-005 stays NOT_RUN because this branch must not push `vayu/private-voice`. CE-006 stays NOT_RUN because the supplied 6239-line master was not present. CE-003 stays NOT_RUN. CE-014 stays NOT_RUN because the Rust lockfile was not scanned. AX-01.1 stays open because the native desktop build was not run. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `b62623ab4fd6b3ac4056d2895007b694a33e67ca`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `9091dc6d31041260438fb23e886e66be582bbbd6`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
