@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `60d4a45bbb91910b6ea4da4eb613b9f707e4300a`. After local speech fails, the draft stays and browser speech recognition is offered explicitly. Session-state passed 134. Security-client passed 45. R135.08 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1018 `NOT_RUN`, 360 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `ad2d2098b5a034cfe99f1456fab771abd9bb5a21`. Recognition review shows first partial latency and final transcript latency separately, and says those figures are not a production benchmark. Session-state passed 133. Security-client passed 45. R135.01 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1019 `NOT_RUN`, 359 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

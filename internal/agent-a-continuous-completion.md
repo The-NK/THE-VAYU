@@ -25,6 +25,13 @@ Release stays **NOT READY**. Resume head `d3c955cdd5b29a24703cf76061296fbf5ab61a
 - R135.01 is `IMPLEMENTED_NOT_VERIFIED`.
 - Agent A now has 1019 `NOT_RUN`, 359 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
 
+## Speech fallback
+
+- After local speech fails, the draft stays and browser speech recognition is offered explicitly.
+- Session-state passed 134. Security-client passed 45. Production bundle `index-86igPMqT.js` is 217.06 kB.
+- R135.08 is `IMPLEMENTED_NOT_VERIFIED`.
+- Agent A now has 1018 `NOT_RUN`, 360 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
 The previous record remains below.
 
 ---
