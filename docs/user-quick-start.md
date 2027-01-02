@@ -69,6 +69,10 @@ These files show the development client at `http://127.0.0.1:1420` paired to the
 - `docs/screens/owner-vault.png`
 - `docs/screens/research.png`
 - `docs/screens/command-palette.png`
+- `docs/screens/scale-200.png`
+- `docs/screens/scale-200-composer.png`
+
+The two scale captures are the browser stand-in at 200 percent text and a 390 pixel width. They are not the installed app.
 
 ## If something fails
 

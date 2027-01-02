@@ -5453,6 +5453,18 @@ const cases = {
     await card.getByText("const ready = true;", { exact: true }).waitFor();
     await card.getByText("$$E = mc^2$$", { exact: true }).waitFor();
     await card.getByRole("link", { name: "https://docs.python.org/3/", exact: true }).waitFor();
+    const selected = await card.locator(".answer-body").evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return selection.toString();
+    });
+    assert.match(selected, /Notes/);
+    assert.match(selected, /first item/);
+    assert.match(selected, /alpha/);
+    assert.match(selected, /const ready = true;/);
     await card.getByText("Link blocked", { exact: true }).waitFor();
     assert.equal(await card.locator('a[href^="javascript:"]').count(), 0);
     const before = t.state.sent.length;
@@ -9275,6 +9287,16 @@ const cases = {
     assert.deepEqual(narrow, [], JSON.stringify(narrow));
     await t.page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
+    await t.page.setViewportSize({ width: 390, height: 844 });
+    const research = t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Research", exact: true });
+    await research.scrollIntoViewIfNeeded();
+    const researchBox = await research.evaluate((node) => ({
+      text: node.textContent?.trim(),
+      clipped: node.scrollWidth > node.clientWidth + 1,
+      width: node.getBoundingClientRect().width,
+    }));
+    assert.equal(researchBox.text, "Research");
+    assert.equal(researchBox.clipped, false, JSON.stringify(researchBox));
     await t.context.close();
 
     const held = await open({ a: [] });
