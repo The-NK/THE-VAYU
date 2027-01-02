@@ -1,3 +1,114 @@
+# Agent B transfer checkpoint · NOT READY
+
+This is a safe transfer checkpoint. Work is paused. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Do not restart the project. Do not start another package until an authorized agent is told to continue.
+
+## Exact revision
+
+- Branch: `cursor/intelligence-backend-3fc5`
+- Pull request: https://github.com/The-NK/THE-VAYU/pull/2
+- Pull request title, which must stay unchanged: `Agent B: notes, account isolation, reminder commands`
+- Base branch: `cursor/native-desktop-control-31a3` at `caf5fb63cc7f546c77072e76631d86d7ad40d736`
+- Tested revision: `17d9e355872d07bc63d279f0d801c2c403cbb9f3`
+- The transfer record is the commit that adds this section. Confirm the branch tip with `git rev-parse HEAD` after fetch. The working tree was clean before this record. There were no uncommitted product changes to save.
+- Last recorded product wave before the later documentation commit: wave 236 tested source `929678839d47511747383b7c1d3c91c21ee3d3b6`, evidence head `569d98b0899243908bcd262aeb8afee7c18b7136`
+
+## Tested result on `17d9e355872d07bc63d279f0d801c2c403cbb9f3`
+
+Local counted regression on this Windows server, with `GEMINI_API_KEY` and `GEMINI_API_KEY_1` unset and `desktop/dist` present:
+
+- ruff clean
+- contract check 1125/1125 and 280/280
+- pytest **1146 passed**, 0 skipped
+- pytest digest `6ec9f376ea6b4c9fb31f4dc6371a92a26586389b7f0708ea50df8bdf4c7aeaeb`
+
+The digest is the SHA-256 of the raw pytest stdout plus stderr bytes. A skip is not a pass.
+
+Remote CI on the same revision concluded success on both backend jobs. Each job reported **1145 passed and 1 skipped**. The skip was `tests/test_release_gates.py::test_desktop_bundle_omits_server_secrets` because the backend job does not build `desktop/dist`. A skip is not a pass. CE-139 stays NOT_RUN.
+
+Focused local check of `tests/test_at166_exec.py` and `tests/test_ce048_exec.py` reported 3 passed. That focused run is not the ledger gate.
+
+## Ledger counts
+
+Working ledger `docs/parallel/intelligence-ledger.csv` has 2380 rows. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten.
+
+All rows: NOT_RUN 808, IMPLEMENTED_NOT_VERIFIED 1539, VERIFIED 27, BLOCKED 6, FAILED 0.
+
+Lead rows, 1737: NOT_RUN 185, IMPLEMENTED_NOT_VERIFIED 1519, VERIFIED 27, BLOCKED 6.
+
+Support rows, 643: NOT_RUN 623, IMPLEMENTED_NOT_VERIFIED 20, VERIFIED 0, BLOCKED 0.
+
+BLOCKED stay R76.05, R94.05, R122.03, R122.07, R142.01, and R159.06. VERIFIED stays 27. Original denominators stay R 1440, AT 385, EXEC 342. Do not mark a joint row VERIFIED from backend evidence alone. Agent C retest stays open.
+
+## What the later commits did and did not close
+
+Commit `fc687d218fce4195a04ad8a590a606daa02ea6c9` opens a named Python library documentation page and can state the version from the opened title, or state that the page did not name a version. AT-166 stays NOT_RUN. The acceptance text requires authorized search and finding the official documentation. The new path sets `general_web_search_used` to false and builds the `docs.python.org` URL from the question. That is not authorized search.
+
+Commit `17d9e355872d07bc63d279f0d801c2c403cbb9f3` recorded a pause. The working ledger was not updated for AT-166.
+
+CE-048 stays IMPLEMENTED_NOT_VERIFIED and open for Agent C retest.
+
+## Unfinished package
+
+BX-144 stayed NOT_RUN. A partial scan was started and was not recorded as evidence. Public branch tips scanned before the later commits had no untriaged credential pattern. A history scan of 5282 text blobs from the public branches fetched at that time also had no untriaged credential pattern. The current branch tip, 463 files, had no untriaged credential pattern. `desktop/dist` and one earlier backend CI log had no untriaged credential pattern. A configured provider key was absent from tracked files, `desktop/dist`, and the inspected CI logs. The value was not printed. The historical binary-blob scan did not finish. Logs and release artifacts were not fully scanned. Do not convert BX-144 from this partial scan.
+
+## Remaining lead NOT_RUN queue
+
+185 lead rows remain NOT_RUN:
+
+R02.05, R36.04, R46.04, R52.03, R52.08, R53.06, R55.06, R56.01, R56.06, R56.08, R58.07, R72.06, R75.09, R78.01, R78.02, R78.07, R86.09, R89.05, R91.06, R94.06, R95.04, R95.07, R96.04, R104.04, R109.08, R125.01, R125.03, R125.04, R125.05, R125.06, R125.08, R125.09, R160.04, AT-094, AT-102, AT-140, AT-160, AT-161, AT-163, AT-164, AT-166, AT-167, AT-168, AT-169, AT-204, AT-210, AT-214, AT-270, AT-277, AT-280, AT-307, AT-329, AT-367, AT-381, AT-382, AT-385, EXEC-025, EXEC-068, EXEC-236, EXEC-296, EXEC-297, EXEC-300, EXEC-307, EXEC-308, EXEC-309, EXEC-310, EXEC-313, EXEC-314, EXEC-315, EXEC-316, EXEC-317, EXEC-318, EXEC-325, EXEC-335, EXEC-342, CE-003, CE-005, CE-006, CE-027, CE-028, CE-029, CE-042, CE-077, CE-080, CE-118, CE-120, CE-129, CE-136, CE-137, CE-139, CE-140, BX-003, BX-004, BX-006, BX-008, BX-009, BX-011, BX-012, BX-042, BX-043, BX-067, BX-075, BX-085, BX-096, BX-097, BX-109, BX-112, BX-144, BX-145, BX-147, BX-151, BX-153, BX-154, BX-157, BX-158, BX-159, BX-160, BX-161, WQ-224, WQ-225, WQ-226, WQ-227, WQ-228, WQ-229, WQ-230, WQ-231, WQ-232, WQ-240, WQ-248, WQ-256, WQ-264, WQ-272, WQ-280, WQ-288, WQ-296, WQ-304, WQ-312, WQ-320, WQ-328, WQ-336, WQ-344, WQ-345, WQ-346, WQ-347, WQ-348, WQ-349, WQ-350, WQ-351, WQ-352, WQ-360, WQ-368, WQ-376, WQ-384, WQ-392, WQ-480, WQ-488, WQ-489, WQ-490, WQ-491, WQ-492, WQ-493, WQ-494, WQ-495, WQ-496, WQ-504, WQ-513, WQ-514, WQ-515, WQ-516, WQ-517, WQ-518, WQ-519, WQ-520, WQ-521, WQ-522, WQ-523, WQ-524, WQ-525, WQ-526, WQ-527, WQ-528, AX-01.1, AX-22.4, AX-23.3, AX-30.1.
+
+Keep these honest until their own evidence exists:
+
+- AT-166 needs authorized search, an opened official page, and a matching version or a stated unknown.
+- AT-164, AT-167, AT-168, AT-169, CE-042, BX-067, BX-109, EXEC-068, and EXEC-325 need authorized live search. Wikipedia-only search is not general search. Tavily and Brave keys were not configured for this checkpoint.
+- CE-139 needs a skip-free remote result for the pushed head.
+- AT-140 needs a frontend sanitization check. AT-141 stays open for UI evidence.
+- R55.06 needs browser routing and frontend visibility that do not replace server authorization. A backend 403 alone is not that row.
+- R36.04, R46.04, and R56.08 need secure transport or encryption in transit observed. A cookie-only 401 is not enough.
+- R52.03 needs stable acceptance IDs in both the tests and the evidence manifest. Do not invent IDs.
+- R52.08 must not invent a calendar ETA.
+- BX-003 and BX-157 need the complete master and the original denominators. The complete master is not in this checkout. CE-006 stays open for the same missing master.
+- BX-008 needs copied-code and license provenance. The product LICENSE file is absent.
+- BX-145 needs an owner-approved region and branch. Staging is not authorized.
+- BX-112, WQ-224, and the other reviewer rows need an independent reviewer.
+- EXEC-236 and CE-077 stay NOT_RUN while coding execution is disabled and no isolated runner exists.
+- EXEC-307 through EXEC-318 stay open until staging is authorized.
+- AT-094 stays open because Docker is not installed.
+- AX-01.1 stays open because the native desktop build was not run. cargo and rustc were absent earlier.
+- CE-027, CE-028, and BX-096 need an authorized NVIDIA key.
+- EXEC-025 needs an authorized Gemini check. Do not spend paid quota.
+- R75.09 and final review rows stay open while required blockers remain.
+
+The next independently executable package, only after an explicit continue instruction, is the unfinished BX-144 release scan if it can be finished without exposing secret values. Do not treat the partial scan above as a pass.
+
+## Dependencies
+
+Coordinate only through the shared GitHub repository. Do not overwrite another agent's branch.
+
+- Agent A baseline branch `cursor/native-desktop-control-31a3` remains `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Do not modify it.
+- Agent A product branch `cursor/native-product-agent-a-3c3f` was `4b458602cf602110efeb434aeb7ed0cbe46b52da`.
+- Agent A product branch `cursor/native-product-agent-a-be14` was `565e89338234d72db7475333c348bc9fdefd59db`.
+- Agent A2 branch `cursor/vayu-d11-a2-balanced-6d7a` was `40ef54396f5bbdf8ba454ef99c2505217d76ce2c`.
+- Agent C retest items already left open include CE-043, CE-048, EXEC-283, R52.01, and the joint observation rows named in `docs/parallel/intelligence-progress.md`.
+
+## Setup for a counted regression
+
+1. Stay on `cursor/intelligence-backend-3fc5`. Fetch first. If the remote moved, integrate without overwriting pushed commits. Do not force-push.
+2. From `backend`, install with `pip install -c requirements.lock -e ".[dev]"` if pytest or the locked packages are missing.
+3. Unset `GEMINI_API_KEY` and `GEMINI_API_KEY_1` before a counted regression. Do not print credential values.
+4. Build `desktop/dist` if it is missing. Otherwise `test_desktop_bundle_omits_server_secrets` skips, and a skip is not a pass.
+5. Run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of raw pytest stdout plus stderr. Do not use PowerShell redirection for that digest.
+6. Treat a Wikipedia skip as a non-pass. Retry only when the public API was unavailable, and record the skip-free run.
+7. Ledger observed text must not contain an unquoted comma. Keep the ledger CRLF. A product commit is the tested source SHA. A later docs commit records that SHA.
+8. Push only `cursor/intelligence-backend-3fc5` with `git push -u origin cursor/intelligence-backend-3fc5`. Update PR #2 without changing the title.
+9. Do not merge, deploy, publish, or rewrite `docs/ax-current.csv` or `docs/strict-verification.csv`.
+
+## Pause
+
+The transfer checkpoint is saved. Do not continue ledger work until an explicit continue instruction. Release stays **NOT READY**.
+
+---
+
 # Agent B continuation · NOT READY
 
 Work on `cursor/intelligence-backend-3fc5` continued after the pause. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
