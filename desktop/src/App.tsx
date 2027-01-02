@@ -1704,6 +1704,14 @@ export function App() {
                   </button>
                 </p>
               )}
+              {voice.fallbackReady && (
+                <div className="row fine" role="status">
+                  <span>{copy.speechFallbackHelp}</span>
+                  <button type="button" onClick={() => void voice.listen(true)}>
+                    {copy.useBrowserSpeech}
+                  </button>
+                </div>
+              )}
               {attachmentName && (
                 <div className="row fine" role="status">
                   <span>{attachmentNote || attachmentName}</span>

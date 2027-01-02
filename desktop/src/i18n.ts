@@ -18,6 +18,8 @@ export interface Copy {
   attachmentInspectFailed: string;
   reviewRecognizedText: string;
   deleteTranscript: string;
+  useBrowserSpeech: string;
+  speechFallbackHelp: string;
   textModelConsent: string;
   textModelDeclined: string;
   recognitionPartial: string;
@@ -837,6 +839,8 @@ const en: Copy = {
   attachmentInspectFailed: "Attachment could not be checked.",
   reviewRecognizedText: "Review the recognized text before sending.",
   deleteTranscript: "Delete transcript",
+  useBrowserSpeech: "Use browser speech recognition",
+  speechFallbackHelp: "Local speech failed. The draft was kept. Browser speech asks before it starts.",
   textModelConsent: "Send this text to the Vayu engine for reasoning? This is separate from microphone audio consent.",
   textModelDeclined: "The text was not sent. The draft is still here.",
   recognitionPartial: "Partial recognition.",
@@ -1666,6 +1670,8 @@ const enXA: Copy = {
   attachmentInspectFailed: "[Àttàchmènt còüld nöt bè chèckèd.]",
   reviewRecognizedText: "[Rèvîèw thè rècögnîzèd tèxt bèförè sèndîng.]",
   deleteTranscript: "[Dèlètè trànscript]",
+  useBrowserSpeech: "[Üsè bröwsèr spèèch rècögnîtîön]",
+  speechFallbackHelp: "[Löcàl spèèch fàîlèd. Thè dràft wàs kèpt. Bröwsèr spèèch àsks bèförè ìt stàrts.]",
   textModelConsent: "[Sènd thîs tèxt tö thè Vàýü èngînè för rèàsönîng? Thîs îs sèpàràtè fröm mîcröphönè àüdîö cönsènt.]",
   textModelDeclined: "[Thè tèxt wàs nöt sènt. Thè dràft îs stîll hèrè.]",
   recognitionPartial: "[Pàrtîàl rècögnîtîön.]",
@@ -2496,6 +2502,8 @@ const arXA: Copy = {
   attachmentInspectFailed: "تعذر فحص المرفق.",
   reviewRecognizedText: "راجع النص المتعرّف عليه قبل الإرسال.",
   deleteTranscript: "حذف النص المكتوب",
+  useBrowserSpeech: "استخدام تعرّف المتصفح على الكلام",
+  speechFallbackHelp: "فشل الكلام المحلي. بقي المسودة. تعرّف المتصفح يسأل قبل أن يبدأ.",
   textModelConsent: "هل تريد إرسال هذا النص إلى محرك Vayu للاستدلال؟ هذه الموافقة منفصلة عن موافقة صوت الميكروفون.",
   textModelDeclined: "لم يُرسل النص. المسودة ما زالت هنا.",
   recognitionPartial: "تعرّف جزئي.",

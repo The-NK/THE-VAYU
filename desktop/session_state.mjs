@@ -2593,6 +2593,28 @@ const cases = {
     await t.context.close();
   },
 
+  async "failed local speech keeps the draft and offers browser recognition"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("keep this draft");
+    await t.page.unroute("**/english.tar.gz");
+    await t.page.route("**/english.tar.gz", (route) => route.fulfill({ status: 200, contentType: "application/gzip", body: "stand-in" }));
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByText("Voice input unavailable. Check your device or type.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "keep this draft");
+    await t.page.getByText("Local speech failed. The draft was kept. Browser speech asks before it starts.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Use browser speech recognition", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "keep this draft");
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 0);
+    await t.context.close();
+  },
+
   async "device and permission settings show link state, pairing, and scope"() {
     const t = await open({ a: [] });
     const now = new Date().toISOString();

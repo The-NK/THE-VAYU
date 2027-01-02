@@ -307,6 +307,7 @@ export function useVoice(
   const [timing, time] = useState("");
   const [partialMs, setPartialMs] = useState<number | null>(null);
   const [finalMs, setFinalMs] = useState<number | null>(null);
+  const [fallbackReady, setFallbackReady] = useState(false);
   const [level, setLevel] = useState(0);
   const [micActive, setMicActive] = useState(false);
   const [devices, setDevices] = useState<AudioDeviceOption[]>([]);
@@ -542,8 +543,9 @@ export function useVoice(
     }
   }
 
-  async function listen() {
+  async function listen(useFallback = false) {
     stop();
+    setFallbackReady(false);
     const seq = listenSeq.current;
     const live = () => seq === listenSeq.current;
     if (document.hidden) return;
@@ -578,6 +580,9 @@ export function useVoice(
       set("");
       if (message && live()) notice(message);
     }
+    const offerFallback = () => {
+      if (live() && Provider) setFallbackReady(true);
+    };
     cleanup.current = () => finish();
     set("Checking microphone");
     time("");
@@ -591,6 +596,7 @@ export function useVoice(
     );
     try {
       const installed =
+        !useFallback &&
         usesEnglishModel(lang) &&
         (await fetch("/english.tar.gz", {
           method: "HEAD",
@@ -617,11 +623,18 @@ export function useVoice(
         !offered.includes(language)
       )
         return finish(voiceText("modelMissing"));
-      const capture = installed
-        ? await (await import("./local")).prepare(cancel.signal, quick)
-        : offered?.includes(language)
-          ? captureForEngine(language, cancel.signal)
-          : null;
+      let capture = null;
+      try {
+        capture = installed
+          ? await (await import("./local")).prepare(cancel.signal, quick)
+          : !useFallback && offered?.includes(language)
+            ? captureForEngine(language, cancel.signal)
+            : null;
+      } catch (error) {
+        if (!live()) return;
+        offerFallback();
+        throw error;
+      }
       if (!Provider && !capture)
         return finish(voiceText("speechUnavailable"));
       const local =
@@ -699,7 +712,10 @@ export function useVoice(
       }
       if (capture) {
         finalize = await capture(audio, source, result, (reason?: string) =>
-          finish(reason ? speechFailed(reason) : voiceText("localFailed")),
+          {
+            offerFallback();
+            finish(reason ? speechFailed(reason) : voiceText("localFailed"));
+          },
         );
       } else if (Provider) {
         rec = new Provider();
@@ -796,6 +812,7 @@ export function useVoice(
     timing,
     partialMs,
     finalMs,
+    fallbackReady,
     pause: () => {
       if (phase === "Listening" || phase === "Testing mic" || micActive) {
         capturePaused.current = true;
