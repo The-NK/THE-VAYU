@@ -526,6 +526,7 @@ export function SettingsCenter({
             <p className="vayu-muted" role="status">{copy.lastUsedSpeechLanguage}: {speechLang}</p>
             <p className="vayu-muted" role="status">{copy.engineSpeechPacks}: {engineLanguages.length ? engineLanguages.join(", ") : copy.engineSpeechPacksUnknown}</p>
             <p className="vayu-muted" role="status">{copy.speechRuntime}: {speechRuntime().wasm ? copy.speechRuntimeWasm : copy.speechRuntimeNoWasm} · {speechRuntime().simd ? copy.speechRuntimeSimd : copy.speechRuntimeNoSimd}</p>
+            <p className="vayu-muted" role="status">{copy.speechIsolation}</p>
             <button
               type="button"
               onClick={() => {

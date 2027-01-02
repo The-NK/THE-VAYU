@@ -1186,7 +1186,9 @@ export function App() {
   // Derive authoritative floating orb state from real session state (R11.04)
   const orbState: OrbState = offline
     ? "offline"
-    : voice.phase === "Listening" || voice.phase === "Testing mic"
+    : voice.phase === "Listening" && input.trim()
+      ? "transcribing"
+      : voice.phase === "Listening" || voice.phase === "Testing mic"
       ? "listening"
       : voice.phase === "Understanding"
         ? "transcribing"
@@ -1665,6 +1667,12 @@ export function App() {
                     ? copy.stateTranscribing
                     : voice.phase === "Listening"
                       ? copy.stateListening
+                      : voice.phase === "Understanding"
+                        ? copy.stateTranscribing
+                      : voice.phase === "Speaking"
+                        ? copy.phaseSpeaking
+                      : voice.phase === "Paused"
+                        ? copy.phasePaused
                       : phase === "Thinking"
                         ? copy.stateThinking
                         : phase === "Planning"

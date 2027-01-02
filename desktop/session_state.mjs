@@ -7317,6 +7317,91 @@ const cases = {
     await t.context.close();
   },
 
+  async "orb and assistant capture states stay aligned"() {
+    const t = await open({ a: [] }, { browser: true });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("button", { name: /Vayu floating orb: Idle/ }).click();
+    const dialog = t.page.getByRole("dialog", { name: "Vayu floating assistant" });
+    await dialog.getByText("Idle", { exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
+      const Recognition = window.SpeechRecognition;
+      Recognition.prototype.start = function () { window.__rec = this; };
+    });
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.getByText("Assistant state: Listening", { exact: true }).waitFor();
+    await t.page.locator('.orb-root[data-orb-state="listening"]').waitFor();
+    await dialog.getByText("Listening · Mic ON", { exact: true }).waitFor();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list notes" }], { isFinal: false })],
+      });
+    });
+    await t.page.getByText("Assistant state: Transcribing", { exact: true }).waitFor();
+    await t.page.locator('.orb-root[data-orb-state="transcribing"]').waitFor();
+    await dialog.getByText("Transcribing · Mic ON", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Pause", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Paused" }).waitFor();
+    await t.page.getByText("Assistant state: Paused", { exact: true }).waitFor();
+    await t.page.locator('.orb-root[data-orb-state="paused"]').waitFor();
+    await dialog.getByText("Paused", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.evaluate(() => { window.__rec = undefined; });
+    await t.page.getByRole("button", { name: "Finish dictation", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).waitFor();
+    await t.page.evaluate(() => {
+      window.speechSynthesis.speak = (utterance) => {
+        window.__utterance = utterance;
+      };
+      window.speechSynthesis.cancel = () => {};
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    t.state.next = () => task("orb-speak", "completed", { normalized_input: "list notes", summary: "Notes listed." });
+    await t.page.locator('button[aria-label="Send"]').click();
+    await t.page.getByText("Notes listed.", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Read aloud", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Speaking" }).waitFor();
+    await t.page.getByText("Assistant state: Speaking", { exact: true }).waitFor();
+    await t.page.locator('.orb-root[data-orb-state="speaking"]').waitFor();
+    await dialog.getByText("Speaking", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Local speech uses the pinned vosk-browser worker and does not require cross-origin isolation.", { exact: true }).waitFor();
+    assert.equal(await t.page.evaluate(() => globalThis.crossOriginIsolated === true), false);
+
+    const native = await open({ a: [task("spoken", "completed", { normalized_input: "read this", raw_input: "read this", summary: "Read this aloud." })] });
+    native.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await native.signIn("a");
+    const nativeSkip = native.page.getByRole("button", { name: "Skip onboarding" });
+    if (await nativeSkip.isVisible()) await nativeSkip.click();
+    await native.page.evaluate(() => {
+      const audio = new AudioContext();
+      const dest = audio.createMediaStreamDestination();
+      navigator.mediaDevices.getUserMedia = async () => dest.stream.clone();
+    });
+    await native.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await native.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await native.page.waitForFunction(() => window.views.at(-1)?.state === "listening");
+    await native.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await native.page.getByRole("heading", { name: "Listening" }).waitFor({ state: "hidden" });
+    await native.page.waitForFunction(() => window.views.at(-1)?.state !== "listening");
+    await native.context.close();
+    await t.context.close();
+  },
+
   async "engine capture resamples frames and rejects a malformed sample"() {
     const t = await open({ a: [] });
     t.state.permissions = [{

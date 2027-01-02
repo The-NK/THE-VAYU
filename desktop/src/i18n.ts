@@ -279,6 +279,7 @@ export interface Copy {
   speechTimingOnly: string;
   privateInputHidden: string;
   captureFormat: string;
+  speechIsolation: string;
   switchControlsUnavailable: string;
   speechLangHelp: string;
   muteHelp: string;
@@ -1184,6 +1185,7 @@ const en: Copy = {
   speechTimingOnly: "Speech timing is local and does not keep the transcript.",
   privateInputHidden: "Private input hidden",
   captureFormat: "Capture format",
+  speechIsolation: "Local speech uses the pinned vosk-browser worker and does not require cross-origin isolation.",
   switchControlsUnavailable: "Switch controls are not available in this browser.",
   speechLangHelp: "Independent of display language.",
   muteHelp: "Prevents listening and spoken output immediately.",
@@ -2099,6 +2101,7 @@ const enXA: Copy = {
   speechTimingOnly: "[Spèèch tîmîng îs löcàl ànd döès nöt kèèp thè trànscript.]",
   privateInputHidden: "[Prîvàtè înpüt hîddèn]",
   captureFormat: "[Càptürè förmàt]",
+  speechIsolation: "[Löcàl spèèch üsès thè pînnèd vösk-bröwsèr wörkèr ànd döès nöt rèqüîrè cröss-örîgîn îsölàtîön.]",
   switchControlsUnavailable: "[Swîtch cöntröls àrè nöt àvàîlàblè în thîs bröwsèr.]",
   speechLangHelp: "[Îndèpèndènt öf dîsplày làngüàgè.]",
   muteHelp: "[Prèvènts lîstènîng ànd spökèn oütpüt îmmèdîàtèlý.]",
@@ -3015,6 +3018,7 @@ const arXA: Copy = {
   speechTimingOnly: "توقيت الكلام محلي ولا يحتفظ بالنص.",
   privateInputHidden: "المدخل الخاص مخفي",
   captureFormat: "تنسيق الالتقاط",
+  speechIsolation: "الكلام المحلي يستخدم عامل vosk-browser المثبّت ولا يحتاج عزلاً عبر الأصول.",
   switchControlsUnavailable: "عناصر التحكم بالمفاتيح غير متاحة في هذا المتصفح.",
   speechLangHelp: "مستقلة عن لغة العرض.",
   muteHelp: "يمنع الاستماع والإخراج المنطوق فوراً.",
