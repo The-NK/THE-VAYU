@@ -1079,6 +1079,7 @@ export function App() {
           actionDeviceRef.current,
         );
         if (mine !== signIn.current) return;
+        if (controller.signal.aborted) throw new DOMException("Request interrupted.", "AbortError");
         if (!sawPhase) {
           const sample = Math.max(0, Math.round(performance.now() - commandStarted));
           setSessionLatency((old) => ({ ...old, ui: [...old.ui, sample].slice(-40) }));
@@ -1797,8 +1798,10 @@ export function App() {
                   </button>
                 ) : (
                   <button
+                    type="button"
                     aria-label={copy.send}
                     className="primary"
+                    onClick={() => submit()}
                     disabled={
                       busy || !input.trim() || voice.phase === "Listening"
                     }

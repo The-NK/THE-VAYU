@@ -215,13 +215,19 @@ export async function stream(
     bearer,
     epoch,
   );
+  const stopped = () => {
+    if (signal.aborted) throw new DOMException("Request interrupted.", "AbortError");
+  };
+  stopped();
   const reader = response
     .body!.pipeThrough(new TextDecoderStream())
     .getReader();
   let buffer = "";
   while (true) {
+    stopped();
     const { value, done } = await reader.read();
     keep(epoch);
+    stopped();
     if (done) throw new Error("Stream interrupted. Check history.");
     buffer += value;
     const lines = buffer.split("\n");
@@ -238,6 +244,7 @@ export async function stream(
       }
       if (item.task) {
         keep(epoch);
+        stopped();
         return {
           task: item.task as TaskSession,
           engine: item.engine as number,

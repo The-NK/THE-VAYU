@@ -6498,6 +6498,29 @@ const cases = {
     assert.equal(await other.page.getByText("Desk phone", { exact: false }).count(), 0);
     await other.context.close();
   },
+
+  async "cancel stops a held command and keeps the draft"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const slow = gate();
+    t.state.hold["/commands/stream"] = slow.wait;
+    t.state.next = () => task("cancel-probe", "completed", { normalized_input: "cancel probe", summary: "Probe landed." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("cancel probe");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 1);
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await t.page.getByText("Request interrupted. Check history before retrying.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "cancel probe");
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 1);
+    slow.open();
+    await t.page.waitForTimeout(200);
+    assert.equal(await t.page.getByText("Probe landed.", { exact: true }).count(), 0);
+    assert.equal(await t.page.getByRole("button", { name: "Cancel", exact: true }).count(), 0);
+    await t.context.close();
+  },
 };
 
 let failed = 0;
