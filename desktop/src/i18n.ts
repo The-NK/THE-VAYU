@@ -33,6 +33,8 @@ export interface Copy {
   settingsBack: string;
   settingsBackToAssistant: string;
   conversation: string;
+  openConversation: string;
+  conversationSession: string;
   searchPlaceholder: string;
   floatingOrb: string;
   resetAppearance: string;
@@ -947,6 +949,8 @@ const en: Copy = {
   settingsBack: "Back to settings",
   settingsBackToAssistant: "Back to Assistant",
   conversation: "Conversation",
+  openConversation: "Open conversation",
+  conversationSession: "Conversation session",
   searchPlaceholder: "Search",
   floatingOrb: "Floating orb",
   resetAppearance: "Reset appearance only",
@@ -1871,6 +1875,8 @@ const enXA: Copy = {
   settingsBack: "[Bàck tö sèttîngs]",
   settingsBackToAssistant: "[Bàck tö Àssîstànt]",
   conversation: "[Cònvèrsàtîòn hîstòrý]",
+  openConversation: "[Öpèn cönvèrsàtîön]",
+  conversationSession: "[Cönvèrsàtîön sèssîön]",
   searchPlaceholder: "[Sèàrch hîstòrý]",
   floatingOrb: "[Flòàtîng àssîstànt òrb]",
   resetAppearance: "[Rèsèt àppèàràncè prèfèrèncès ònlý]",
@@ -2796,6 +2802,8 @@ const arXA: Copy = {
   settingsBack: "العودة إلى الإعدادات",
   settingsBackToAssistant: "العودة إلى المساعد",
   conversation: "المحادثة",
+  openConversation: "فتح المحادثة",
+  conversationSession: "جلسة المحادثة",
   searchPlaceholder: "بحث",
   floatingOrb: "الكرة العائمة",
   resetAppearance: "إعادة ضبط المظهر فقط",

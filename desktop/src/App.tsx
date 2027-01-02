@@ -22,7 +22,7 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
-import { ApiError, adoptSession, endSession, pair, sessionToken, stream, vayuApi } from "./api/client";
+import { ApiError, adoptSession, conversationId, endSession, pair, selectConversation, sessionToken, startConversation, stream, vayuApi } from "./api/client";
 import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
 import { FloatingOrb, type OrbState } from "./components/FloatingOrb";
 import { PcControlCard } from "./components/PcControlCard";
@@ -153,6 +153,8 @@ export function App() {
   const [historyReady, setHistoryReady] = useState(false);
   const [reminderReady, setReminderReady] = useState(false);
   const [paired, connect] = useState(false);
+  const [topics, setTopics] = useState<string[]>([]);
+  const [topic, setTopic] = useState("");
   const [restoring, setRestoring] = useState(native);
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(!navigator.onLine);
@@ -550,6 +552,17 @@ export function App() {
       else field.current?.focus();
     }, 60);
     return () => window.clearTimeout(id);
+  }, [paired]);
+
+  useEffect(() => {
+    if (!paired) {
+      setTopics([]);
+      setTopic("");
+      return;
+    }
+    const id = conversationId();
+    setTopics([id]);
+    setTopic(id);
   }, [paired]);
 
   useEffect(() => {
@@ -1399,7 +1412,12 @@ export function App() {
       </main>
     );
 
-  const visibleTasks = tasks
+  const topicTasks = tasks.filter((t) => {
+    if (!topic || topics.length === 0) return true;
+    if (t.session_id === topic) return true;
+    return !topics.includes(t.session_id) && topic === topics[0];
+  });
+  const visibleTasks = topicTasks
     .filter((t) => !session || !t.account_id || t.account_id === session.account_id)
     .filter((t) =>
       taskFilter === "all"
@@ -2193,10 +2211,34 @@ export function App() {
 
             <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
               <h2>{copy.conversation}</h2>
+              {topics.length > 0 && (
+                <label>
+                  <span className="vayu-muted">{copy.openConversation}</span>
+                  <select
+                    aria-label={copy.openConversation}
+                    value={topic}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      selectConversation(next);
+                      setTopic(next);
+                    }}
+                  >
+                    {topics.map((id, index) => (
+                      <option key={id} value={id}>{copy.conversation} {index + 1}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {topic && (
+                <small>{copy.conversationSession} {topic}</small>
+              )}
               <button
                 type="button"
                 aria-label={copy.newTopic}
                 onClick={() => {
+                  const next = startConversation();
+                  setTopics((old) => (old.length ? [...old, next] : [next]));
+                  setTopic(next);
                   setInput("");
                   preview("");
                   retry.current = { text: "", id: "" };
@@ -2286,7 +2328,7 @@ export function App() {
             {!historyReady && (
               <p className="vayu-muted" role="status">{copy.loadingHistory}</p>
             )}
-            {historyReady && !tasks.length && (
+            {historyReady && !topicTasks.length && (
               <div className="empty">
                 <AudioLines aria-hidden="true" />
                 <b>{copy.noCommandsYet}</b>
@@ -2295,7 +2337,7 @@ export function App() {
                 </p>
               </div>
             )}
-            {tasks.length > 0 && visibleTasks.length === 0 && !maskPrivate && (
+            {topicTasks.length > 0 && visibleTasks.length === 0 && !maskPrivate && (
               <div className="empty" role="status">
                 <b>{copy.noMatchingCommands}</b>
                 <p>{copy.noMatchingHelp}</p>

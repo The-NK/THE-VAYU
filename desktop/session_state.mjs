@@ -13,6 +13,11 @@ const CORS = {
   "access-control-allow-methods": "*",
 };
 
+function scopedTask(item, request) {
+  const sent = request.postData() ? request.postDataJSON() : {};
+  if (!item || !sent.session_id || (item.session_id && item.session_id !== "s")) return item;
+  return { ...item, session_id: sent.session_id };
+}
 const task = (id, status, extra = {}) => ({
   task_id: id,
   session_id: "s",
@@ -61,11 +66,11 @@ function fakeEngine(state) {
       if (state.streamHuge) return route.fulfill({ status: 200, headers: CORS, contentType: "application/x-ndjson", body: "x".repeat(1_100_000) });
       if (state.streamPartial) {
         partial.phase = state.streamPhase || "Executing";
-        partial.task = state.next();
+        partial.task = scopedTask(state.next(), request);
         partial.gate = gate();
         return route.continue({ url: `http://127.0.0.1:${partialPort}${path}` });
       }
-      body = { task: state.next(), engine: 1 };
+      body = { task: scopedTask(state.next(), request), engine: 1 };
       if (state.streamPhase) {
         const held = state.hold[path];
         if (held) {
@@ -8855,9 +8860,57 @@ const cases = {
     if (await skip.isVisible()) await skip.click();
     const draft = "keep this long draft across the mode switch ".repeat(8).trim();
     await t.page.getByRole("textbox", { name: "Command", exact: true }).fill(draft);
+    await t.page.getByLabel("Attach file", { exact: true }).setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("private attachment body"),
+    });
+    await t.page.getByText("notes.txt · Attachment checked in the local sandbox. File contents were not sent.", { exact: true }).waitFor();
     await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Plan", exact: true }).click();
     await t.page.getByRole("group", { name: "Agent mode" }).getByRole("button", { name: "Ask", exact: true }).click();
     assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), draft);
+    await t.page.getByText("notes.txt · Attachment checked in the local sandbox. File contents were not sent.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
+  async "followup a finished stream stays in the conversation that started it"() {
+    const t = await open({
+      a: [task("topic-a-seed", "completed", { normalized_input: "first topic note", summary: "First topic stays here." })],
+    });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByText("First topic stays here.", { exact: true }).waitFor();
+    const sessionA = (await t.page.getByText("Conversation session", { exact: false }).innerText()).replace("Conversation session ", "");
+    t.state.streamPartial = true;
+    t.state.streamPhase = "Executing";
+    t.state.next = () => task("topic-a-stream", "completed", { mode: "ask", normalized_input: "topic a question", summary: "Answer for topic A." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("topic a question");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("heading", { name: "Executing", exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "New topic", exact: true }).click();
+    const sessionB = (await t.page.getByText("Conversation session", { exact: false }).innerText()).replace("Conversation session ", "");
+    assert.notEqual(sessionA, sessionB);
+    assert.equal(await t.page.getByText("First topic stays here.", { exact: true }).count(), 0);
+    assert.equal(await t.page.getByText("Answer for topic A.", { exact: true }).count(), 0);
+    partial.gate.open();
+    await t.page.waitForTimeout(200);
+    assert.equal(await t.page.getByText("Answer for topic A.", { exact: true }).count(), 0);
+    assert.equal(t.state.streams.at(-1).session_id, sessionA);
+    await t.page.getByLabel("Open conversation", { exact: true }).selectOption(sessionA);
+    await t.page.getByText("Answer for topic A.", { exact: true }).waitFor();
+    await t.page.getByText("First topic stays here.", { exact: true }).waitFor();
+    await t.page.getByLabel("Open conversation", { exact: true }).selectOption(sessionB);
+    t.state.streamPartial = false;
+    t.state.next = () => task("topic-b-stream", "completed", { mode: "ask", normalized_input: "topic b question", summary: "Answer for topic B." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("topic b question");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Answer for topic B.", { exact: true }).waitFor();
+    assert.equal(t.state.streams.at(-1).session_id, sessionB);
+    assert.equal(await t.page.getByText("Answer for topic A.", { exact: true }).count(), 0);
+    await t.page.getByLabel("Open conversation", { exact: true }).selectOption(sessionA);
+    await t.page.getByText("Answer for topic A.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Answer for topic B.", { exact: true }).count(), 0);
     await t.context.close();
   },
 

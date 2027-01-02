@@ -30,7 +30,18 @@ const BASE_URL =
 let bearer = "";
 let accountId = "";
 let signedIn = new AbortController();
-let conversation = crypto.randomUUID();
+let conversation: string = crypto.randomUUID();
+/** Session id sent with the next command. A new topic starts a new id. */
+export function conversationId() {
+  return conversation;
+}
+export function startConversation() {
+  conversation = crypto.randomUUID();
+  return conversation;
+}
+export function selectConversation(id: string) {
+  conversation = id;
+}
 let generation = 0;
 export class ApiError extends Error {
   constructor(
