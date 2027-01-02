@@ -165,6 +165,7 @@ The exported list contains path names only.
 - backend/tests/test_upgrade_exec.py
 - backend/tests/test_utterance_plan.py
 - backend/tests/test_vault_exec.py
+- backend/tests/test_wq_tool_validation_exec.py
 - backend/tests/test_wq_vault_exec.py
 - backend/tests/test_voice_privacy_exec.py
 - backend/tests/test_workbench_exec.py
