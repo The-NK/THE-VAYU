@@ -1,0 +1,26 @@
+[
+  {
+    "text": "Allow Vayu to record audio?",
+    "desc": "",
+    "bounds": "[133,990][947,1061]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "While using the app",
+    "desc": "",
+    "bounds": "[133,1129][947,1276]",
+    "class": "android.widget.Button"
+  },
+  {
+    "text": "Only this time",
+    "desc": "",
+    "bounds": "[133,1286][947,1433]",
+    "class": "android.widget.Button"
+  },
+  {
+    "text": "Don\u2019t allow",
+    "desc": "",
+    "bounds": "[133,1443][947,1590]",
+    "class": "android.widget.Button"
+  }
+]

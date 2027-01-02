@@ -1,0 +1,10 @@
+status_ok=True
+Starting: Intent { act=android.intent.action.VIEW dat=vayu://pair/... }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.vayu.agent/.MainActivity
+TotalTime: 0
+WaitTime: 9
+Complete
+/system/bin/sh: com.vayu.agent/.MainActivity: inaccessible or not found

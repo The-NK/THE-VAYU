@@ -1,0 +1,138 @@
+[
+  {
+    "text": "",
+    "desc": "Profile picture, double tap to open Google Account",
+    "bounds": "[891,275][1017,401]",
+    "class": "android.widget.ImageView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Settings",
+    "desc": "",
+    "bounds": "[63,401][408,528]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Search settings",
+    "desc": "",
+    "bounds": "[200,624][553,695]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Network & internet",
+    "desc": "",
+    "bounds": "[189,824][625,895]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Mobile, Wi\u2011Fi, hotspot",
+    "desc": "",
+    "bounds": "[189,895][540,946]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Connected devices",
+    "desc": "",
+    "bounds": "[189,1055][636,1126]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Bluetooth, pairing",
+    "desc": "",
+    "bounds": "[189,1126][476,1177]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Apps",
+    "desc": "",
+    "bounds": "[189,1286][311,1357]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Assistant, recent apps, default apps",
+    "desc": "",
+    "bounds": "[189,1357][774,1408]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Notifications",
+    "desc": "",
+    "bounds": "[189,1517][489,1588]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Notification history, conversations",
+    "desc": "",
+    "bounds": "[189,1588][745,1639]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Battery",
+    "desc": "",
+    "bounds": "[189,1748][357,1819]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Charged",
+    "desc": "",
+    "bounds": "[189,1819][328,1870]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Storage",
+    "desc": "",
+    "bounds": "[189,1979][371,2050]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "43% used - 9.18 GB free",
+    "desc": "",
+    "bounds": "[189,2050][580,2101]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Sound & vibration",
+    "desc": "",
+    "bounds": "[189,2210][601,2281]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Volume, haptics, Do Not Disturb",
+    "desc": "",
+    "bounds": "[189,2281][707,2332]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  }
+]

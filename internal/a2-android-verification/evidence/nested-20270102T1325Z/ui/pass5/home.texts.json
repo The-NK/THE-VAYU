@@ -1,0 +1,182 @@
+[
+  {
+    "text": "VAYU",
+    "desc": "",
+    "bounds": "[53,170][180,232]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "The unseen force that moves the world",
+    "desc": "",
+    "bounds": "[53,232][641,272]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Security dashboard",
+    "bounds": "[708,202][747,241]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "Sandbox Armed",
+    "desc": "",
+    "bounds": "[763,203][995,240]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Private assistant: text works right away; voice & overlay are optional.",
+    "desc": "",
+    "bounds": "[85,359][843,449]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Skip",
+    "desc": "",
+    "bounds": "[883,378][955,431]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Ask",
+    "desc": "",
+    "bounds": "[139,552][195,589]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Plan",
+    "desc": "",
+    "bounds": "[382,552][448,589]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Agent",
+    "desc": "",
+    "bounds": "[620,552][708,589]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Research",
+    "desc": "",
+    "bounds": "[844,552][982,589]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Voice command button",
+    "bounds": "[416,696][666,946]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "",
+    "desc": "Speak to Vayu",
+    "bounds": "[495,775][588,868]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "Idle",
+    "desc": "",
+    "bounds": "[53,1020][113,1073]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Tell Vayu what to handle...",
+    "desc": "",
+    "bounds": "[95,1160][545,1218]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Send command",
+    "bounds": "[933,1158][996,1221]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "Schedule Design Review tomorrow at 10am",
+    "desc": "",
+    "bounds": "[85,1320][740,1360]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Open calendar",
+    "desc": "",
+    "bounds": "[825,1320][1027,1360]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "RECENT ACTIVITY",
+    "desc": "",
+    "bounds": "[53,1433][325,1470]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "YOU \u00b7 ANDROID \u00b7 AGENT",
+    "desc": "",
+    "bounds": "[95,1538][455,1575]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "wait and then cou",
+    "desc": "",
+    "bounds": "[95,1586][403,1633]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "FAILED",
+    "bounds": "[95,1659][137,1701]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "FAILED",
+    "desc": "",
+    "bounds": "[153,1662][258,1699]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Unsupported command. Try \u201cWrite note buy coffee\u201d or \u201cList events\u201d.",
+    "desc": "",
+    "bounds": "[95,1717][985,1822]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Edit",
+    "desc": "",
+    "bounds": "[140,1880][203,1933]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Branch",
+    "desc": "",
+    "bounds": "[300,1880][416,1933]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[64,2253][136,2295]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[282,2253][359,2295]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[480,2253][601,2295]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[695,2253][825,2295]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[933,2253][1027,2295]",
+    "class": "android.widget.TextView"
+  }
+]

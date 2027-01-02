@@ -1,0 +1,30 @@
+[
+  {
+    "text": "Connect to this PC?",
+    "desc": "",
+    "bounds": "[183,925][737,1009]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "Address: 172.30.0.2:8443\nAccount: owner\n\nContinue only if you just opened this link from Vayu on your own PC and it shows the same address.",
+    "desc": "",
+    "bounds": "[183,1051][897,1351]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "Cancel",
+    "desc": "",
+    "bounds": "[458,1451][571,1504]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "Continue",
+    "desc": "",
+    "bounds": "[687,1451][834,1504]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  }
+]

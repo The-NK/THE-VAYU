@@ -1,0 +1,20 @@
+[
+  {
+    "device_id": "dev_ea73f0a92c",
+    "device_name": "Primary client",
+    "platform": "browser",
+    "account_id": "owner",
+    "paired_at": "2027-01-02T13:32:04.574344+00:00",
+    "last_seen": "2027-01-02T13:33:21.374207+00:00",
+    "revoked": false
+  },
+  {
+    "device_id": "dev_80be782a11",
+    "device_name": "Vayu Android",
+    "platform": "android",
+    "account_id": "owner",
+    "paired_at": "2027-01-02T13:32:59.615234+00:00",
+    "last_seen": "2027-01-02T13:33:02.315121+00:00",
+    "revoked": false
+  }
+]

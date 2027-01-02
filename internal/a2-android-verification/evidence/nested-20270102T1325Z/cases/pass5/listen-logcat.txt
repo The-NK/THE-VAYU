@@ -1,0 +1,52 @@
+01-02 13:51:54.316   431   546 D AudioFlinger: mixer(0x74ce0779e8e0) throttle end: throttle time(22)
+01-02 13:51:54.493   431   546 D AudioFlinger: mixer(0x74ce0779e8e0) throttle end: throttle time(19)
+01-02 13:51:54.502  1529  1529 I AudioPlayer: Audio track end of file reached
+01-02 13:51:54.502  1529  1529 D AudioTrack: stop(80): called with 7000 frames delivered
+01-02 13:51:54.534   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:54.534   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:54.632   431   546 D audioserver: logFgsApiEnd: FGS Logger Transaction failed, -129
+01-02 13:51:54.644   431   546 D audioserver: logFgsApiEnd: FGS Logger Transaction failed, -129
+01-02 13:51:54.644   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:54.644   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:54.850   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:54.850   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:54.953   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:54.953   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:55.058   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:55.058   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:55.161   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:55.161   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:55.273   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:55.273   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:55.377   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:55.377   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:55.481   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:55.481   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:55.585   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:55.585   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:55.689   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:55.689   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:55.793   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:55.793   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:55.901   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:55.901   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:56.005   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:56.005   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:56.109   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:56.109   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:56.218   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:56.218   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:56.321   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:56.321   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:56.425   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:56.425   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:56.529   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:56.529   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:56.637   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:56.637   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:56.834   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:56.834   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:56.937   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:56.938   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1
+01-02 13:51:57.041   376 10220 W android.hardware.audio@7.1-impl.ranchu: pcmWrite:259 pcm_writei failed with 'cannot read/write stream data: I/O error' (-1)
+01-02 13:51:57.041   376 10220 E android.hardware.audio@7.1-impl.ranchu: pcmWrite:260 failure: -1

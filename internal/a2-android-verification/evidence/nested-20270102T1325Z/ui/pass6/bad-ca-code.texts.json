@@ -1,0 +1,44 @@
+[
+  {
+    "text": "Pair with your PC",
+    "desc": "",
+    "bounds": "[183,819][662,903]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "172.30.0.2:8443 \u00b7 owner",
+    "desc": "",
+    "bounds": "[183,945][546,995]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "One-time code",
+    "desc": "",
+    "bounds": "[225,1061][478,1119]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "Use pairing key",
+    "desc": "",
+    "bounds": "[215,1242][466,1295]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "Use a different PC",
+    "desc": "",
+    "bounds": "[215,1368][513,1421]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "Connect",
+    "desc": "",
+    "bounds": "[697,1557][834,1610]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  }
+]

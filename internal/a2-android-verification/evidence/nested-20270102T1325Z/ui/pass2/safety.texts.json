@@ -1,0 +1,30 @@
+[
+  {
+    "text": "Easy to scan and lovely to look at",
+    "desc": "",
+    "bounds": "[126,1419][954,1617]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Schedule View puts images and maps on your calendar.",
+    "desc": "",
+    "bounds": "[126,1656][954,1820]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Uses device location.",
+    "desc": "",
+    "bounds": "[126,1833][954,1895]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Got it",
+    "desc": "",
+    "bounds": "[413,2109][667,2237]",
+    "clickable": "true",
+    "class": "android.widget.Button"
+  }
+]

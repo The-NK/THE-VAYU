@@ -1,0 +1,110 @@
+[
+  {
+    "text": "Android Auto",
+    "desc": "",
+    "bounds": "[189,733][506,795]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Not allowed",
+    "desc": "",
+    "bounds": "[189,800][387,843]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Google",
+    "desc": "",
+    "bounds": "[189,932][361,994]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Allowed",
+    "desc": "",
+    "bounds": "[189,999][321,1042]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Google Play services",
+    "desc": "",
+    "bounds": "[189,1131][693,1193]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Not allowed",
+    "desc": "",
+    "bounds": "[189,1198][387,1241]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Phone",
+    "desc": "",
+    "bounds": "[189,1330][344,1392]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Allowed",
+    "desc": "",
+    "bounds": "[189,1397][321,1440]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Photos",
+    "desc": "",
+    "bounds": "[189,1529][361,1591]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Not allowed",
+    "desc": "",
+    "bounds": "[189,1596][387,1639]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[189,1728][307,1790]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Allowed",
+    "desc": "",
+    "bounds": "[189,1795][321,1838]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "YouTube",
+    "desc": "",
+    "bounds": "[189,1927][400,1989]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Not allowed",
+    "desc": "",
+    "bounds": "[189,1994][387,2037]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Navigate up",
+    "bounds": "[43,170][106,233]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "",
+    "desc": "Search",
+    "bounds": "[849,170][912,233]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "",
+    "desc": "More options",
+    "bounds": "[975,170][1038,233]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "Display over other apps",
+    "desc": "",
+    "bounds": "[64,406][1037,638]",
+    "class": "android.widget.TextView"
+  }
+]

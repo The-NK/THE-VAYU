@@ -1,0 +1,44 @@
+[
+  {
+    "text": "",
+    "desc": "Discover",
+    "bounds": "[0,2190][360,2337]",
+    "clickable": "true",
+    "class": "android.widget.FrameLayout"
+  },
+  {
+    "text": "Discover",
+    "desc": "",
+    "bounds": "[114,2285][246,2325]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Search",
+    "bounds": "[360,2190][720,2337]",
+    "clickable": "false",
+    "class": "android.widget.FrameLayout"
+  },
+  {
+    "text": "Search",
+    "desc": "",
+    "bounds": "[488,2285][591,2325]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Saved",
+    "bounds": "[720,2190][1080,2337]",
+    "clickable": "true",
+    "class": "android.widget.FrameLayout"
+  },
+  {
+    "text": "Saved",
+    "desc": "",
+    "bounds": "[855,2285][945,2325]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  }
+]

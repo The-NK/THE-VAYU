@@ -1,0 +1,37 @@
+[
+  {
+    "text": "Pair with your PC",
+    "desc": "",
+    "bounds": "[183,409][662,493]"
+  },
+  {
+    "text": "172.30.0.2:8443 \u00b7 owner",
+    "desc": "",
+    "bounds": "[183,535][546,585]"
+  },
+  {
+    "text": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022",
+    "desc": "",
+    "bounds": "[183,585][897,795]"
+  },
+  {
+    "text": "One-time code",
+    "desc": "",
+    "bounds": "[225,585][438,627]"
+  },
+  {
+    "text": "Use pairing key",
+    "desc": "",
+    "bounds": "[215,832][466,885]"
+  },
+  {
+    "text": "Use a different PC",
+    "desc": "",
+    "bounds": "[215,958][513,1011]"
+  },
+  {
+    "text": "Connect",
+    "desc": "",
+    "bounds": "[697,1147][834,1200]"
+  }
+]

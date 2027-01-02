@@ -1,0 +1,205 @@
+[
+  {
+    "text": "VAYU",
+    "desc": "",
+    "bounds": "[53,170][180,232]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "The unseen force that moves the world",
+    "desc": "",
+    "bounds": "[53,232][641,272]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Security dashboard",
+    "bounds": "[708,202][747,241]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "Sandbox Armed",
+    "desc": "",
+    "bounds": "[763,203][995,240]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Ask",
+    "desc": "",
+    "bounds": "[139,330][195,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Plan",
+    "desc": "",
+    "bounds": "[382,330][448,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Agent",
+    "desc": "",
+    "bounds": "[620,330][708,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Research",
+    "desc": "",
+    "bounds": "[844,330][982,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Voice command button",
+    "bounds": "[420,478][662,720]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Speak to Vayu",
+    "bounds": "[497,555][586,644]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "Enable microphone access in Safety to dictate. You can still type a command.",
+    "desc": "",
+    "bounds": "[53,798][1027,914]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Idle",
+    "desc": "",
+    "bounds": "[53,914][113,967]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "my my",
+    "desc": "",
+    "bounds": "[53,1009][1027,1156]",
+    "class": "android.widget.EditText",
+    "clickable": "true"
+  },
+  {
+    "text": "",
+    "desc": "Send command",
+    "bounds": "[933,1052][996,1115]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "Schedule Design Review tomorrow at 10am",
+    "desc": "",
+    "bounds": "[85,1214][740,1254]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Open calendar",
+    "desc": "",
+    "bounds": "[825,1214][1027,1254]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "RECENT ACTIVITY",
+    "desc": "",
+    "bounds": "[53,1327][325,1364]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "YOU \u00b7 ANDROID \u00b7 ASK",
+    "desc": "",
+    "bounds": "[95,1432][413,1469]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "what is 2%plus 2",
+    "desc": "",
+    "bounds": "[95,1480][384,1527]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "COMPLETED",
+    "bounds": "[95,1553][137,1595]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "COMPLETED",
+    "desc": "",
+    "bounds": "[153,1556][341,1593]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Ask mode is read-only \u2014 no action was executed. Switch to Plan to review steps or Agent to run with policy checks.",
+    "desc": "",
+    "bounds": "[95,1611][985,1774]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Edit",
+    "desc": "",
+    "bounds": "[140,1832][203,1885]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Branch",
+    "desc": "",
+    "bounds": "[300,1832][416,1885]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[64,2253][136,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[282,2253][359,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[480,2253][601,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[695,2253][825,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[933,2253][1027,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  }
+]

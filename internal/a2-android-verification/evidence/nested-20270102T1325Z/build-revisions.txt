@@ -1,0 +1,13 @@
+=== date ===
+2027-01-02T13:27:47Z
+=== verification HEAD ===
+78a192b82264224092bfcf48ac4eea573dc026bd
+=== A2 SHA ===
+5e47abef44add20c32a08077a42d4a1f361af2b3
+=== android tree ===
+8f05ee59c09034958e8cfe6099b8f72c9142678e
+=== java ===
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment (build 17.0.21.1+2-1-24.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 17.0.21.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)
+=== gradle ===

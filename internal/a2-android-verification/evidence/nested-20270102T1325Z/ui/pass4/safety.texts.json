@@ -1,0 +1,107 @@
+[
+  {
+    "text": "Security & Permissions",
+    "desc": "",
+    "bounds": "[53,181][788,267]"
+  },
+  {
+    "text": "Sandbox active",
+    "desc": "",
+    "bounds": "[179,348][467,397]"
+  },
+  {
+    "text": "Hard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 0.",
+    "desc": "",
+    "bounds": "[95,425][985,565]"
+  },
+  {
+    "text": "GRANULAR PERMISSIONS",
+    "desc": "",
+    "bounds": "[53,654][443,691]"
+  },
+  {
+    "text": "Routine suggestions",
+    "desc": "",
+    "bounds": "[90,754][476,803]"
+  },
+  {
+    "text": "Remember repeated commands in encrypted storage.",
+    "desc": "",
+    "bounds": "[90,808][821,898]"
+  },
+  {
+    "text": "Microphone & Voice",
+    "desc": "",
+    "bounds": "[90,998][469,1047]"
+  },
+  {
+    "text": "Used only while listening for your voice commands.",
+    "desc": "",
+    "bounds": "[90,1052][821,1142]"
+  },
+  {
+    "text": "Calendar Management",
+    "desc": "",
+    "bounds": "[90,1242][519,1291]"
+  },
+  {
+    "text": "Save temporary Vayu events or confirm opening the calendar app.",
+    "desc": "",
+    "bounds": "[90,1296][821,1386]"
+  },
+  {
+    "text": "Sandbox File Organization",
+    "desc": "",
+    "bounds": "[90,1502][583,1551]"
+  },
+  {
+    "text": "Organize files inside Vayu's isolated workspace.",
+    "desc": "",
+    "bounds": "[90,1556][811,1596]"
+  },
+  {
+    "text": "Allowlisted Web Research",
+    "desc": "",
+    "bounds": "[90,1728][580,1777]"
+  },
+  {
+    "text": "Check allowlisted URLs only.",
+    "desc": "",
+    "bounds": "[90,1782][519,1822]"
+  },
+  {
+    "text": "PC control",
+    "desc": "",
+    "bounds": "[90,1938][287,1987]"
+  },
+  {
+    "text": "Open apps, manage windows and scroll on your PC. Clicking, typing and closing always ask first.",
+    "desc": "",
+    "bounds": "[90,1992][821,2074]"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[64,2253][136,2295]"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[282,2253][359,2295]"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[480,2253][601,2295]"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[695,2253][825,2295]"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[933,2253][1027,2295]"
+  }
+]

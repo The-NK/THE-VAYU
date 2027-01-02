@@ -1,0 +1,4 @@
+Starting service: Intent { act=com.vayu.agent.action.SHOW_ORB cmp=com.vayu.agent/.service.VayuFloatingOrbService }
+
+
+exit=0

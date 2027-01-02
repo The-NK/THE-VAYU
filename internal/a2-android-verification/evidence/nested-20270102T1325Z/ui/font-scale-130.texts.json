@@ -1,0 +1,177 @@
+[
+  {
+    "text": "VAYU",
+    "desc": "",
+    "bounds": "[53,287][203,359]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "The unseen force that moves the world",
+    "desc": "",
+    "bounds": "[53,359][833,412]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Security dashboard",
+    "bounds": "[865,330][904,369]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "Sandbox Armed",
+    "desc": "",
+    "bounds": "[920,188][995,511]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Private assistant: text works right away; voice & overlay are optional.",
+    "desc": "",
+    "bounds": "[85,602][832,721]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Skip",
+    "desc": "",
+    "bounds": "[864,626][963,697]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Ask",
+    "desc": "",
+    "bounds": "[131,809][203,857]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Plan",
+    "desc": "",
+    "bounds": "[374,809][457,857]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Agent",
+    "desc": "",
+    "bounds": "[608,809][720,857]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Research",
+    "desc": "",
+    "bounds": "[825,809][1001,857]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Voice command button",
+    "bounds": "[416,964][666,1214]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Speak to Vayu",
+    "bounds": "[496,1044][588,1136]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "Enable microphone access in Safety to dictate. You can still type a command.",
+    "desc": "",
+    "bounds": "[53,1288][1027,1440]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Idle",
+    "desc": "",
+    "bounds": "[53,1440][136,1511]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Tell Vayu what to handle...",
+    "desc": "",
+    "bounds": "[95,1595][684,1671]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Send command",
+    "bounds": "[933,1602][996,1665]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "Schedule Design Review tomorrow at 10am",
+    "desc": "",
+    "bounds": "[85,1771][953,1824]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "RECENT ACTIVITY",
+    "desc": "",
+    "bounds": "[53,1897][399,1945]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "YOU \u00b7 ANDROID \u00b7 ASK",
+    "desc": "",
+    "bounds": "[95,2013][501,2061]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "count to 20",
+    "desc": "",
+    "bounds": "[95,2072][354,2085]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[53,2247][146,2302]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[270,2247][370,2302]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[463,2247][618,2302]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[678,2247][843,2302]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[920,2247][1040,2302]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  }
+]
