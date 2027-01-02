@@ -1839,6 +1839,14 @@ Tested source SHA: a41738729aa67ebc278835250e92e23a443d9e18. Verification: ruff 
 
 WQ-361, WQ-362, WQ-363, WQ-364, WQ-365, WQ-366, and WQ-367 stay open for Agent C joint observation. WQ-368 stays NOT_RUN because it needs an independent evidence review. The checks used the local typed tool path. No paid model call was made. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 217
+
+Two concurrent reservations stayed inside a small daily budget and made no paid call. A spend preview started nothing and reserved nothing. Actual usage above the reservation was recorded, and a later reserve hit the daily hard stop. The other account could not raise the budget or authorize paid fallback. A local calculation still answered after that hard stop.
+
+Tested source SHA: 8aea889a0b5e1e6fb890350bac23c81a613f2a84. Verification: ruff clean; pytest **1081 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `61fd55c106bebedec918e651d42b4b1d33cc6f9fdf7c2131fc792c4ef9c67c84`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 879, IMPLEMENTED_NOT_VERIFIED 1468, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-369, WQ-370, WQ-371, WQ-372, and WQ-375 stay open for Agent C joint observation. WQ-373 and WQ-374 stay NOT_RUN because a reserved amount has no cancel path that releases the unused reservation. WQ-376 stays NOT_RUN because it needs an independent evidence review. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
