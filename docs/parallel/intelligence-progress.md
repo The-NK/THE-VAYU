@@ -2015,7 +2015,7 @@ The pause is still in force. No resume instruction was given. Wave 236 and the l
 
 ## Transfer checkpoint
 
-Work is paused for a safe transfer. The tested revision is `17d9e355872d07bc63d279f0d801c2c403cbb9f3`. Local regression: ruff clean; contract check 1125/1125 and 280/280; pytest **1146 passed**, 0 skipped. Pytest digest `6ec9f376ea6b4c9fb31f4dc6371a92a26586389b7f0708ea50df8bdf4c7aeaeb`. Remote backend jobs on that revision reported 1145 passed and 1 skipped. The skip was `test_desktop_bundle_omits_server_secrets`. A skip is not a pass. CE-139 stays NOT_RUN.
+Work is paused for a safe transfer. The tested revision is `17d9e355872d07bc63d279f0d801c2c403cbb9f3`. The transfer record commit is `38a7e1875aee57b93f84cf5e44afb76daa46399b`. Local regression: ruff clean; contract check 1125/1125 and 280/280; pytest **1146 passed**, 0 skipped. Pytest digest `6ec9f376ea6b4c9fb31f4dc6371a92a26586389b7f0708ea50df8bdf4c7aeaeb`. Remote backend jobs on that revision reported 1145 passed and 1 skipped. The skip was `test_desktop_bundle_omits_server_secrets`. A skip is not a pass. CE-139 stays NOT_RUN.
 
 Working ledger: NOT_RUN 808, IMPLEMENTED_NOT_VERIFIED 1539, VERIFIED 27, BLOCKED 6. Lead rows: NOT_RUN 185, IMPLEMENTED_NOT_VERIFIED 1519, VERIFIED 27, BLOCKED 6. Support rows: NOT_RUN 623, IMPLEMENTED_NOT_VERIFIED 20. AT-166 stays NOT_RUN because the later documentation commit did not use authorized search. BX-144 stays NOT_RUN because the release scan was not finished. The working tree had no uncommitted product changes. `HANDOFF.md` is the self-contained transfer record. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`. Release stays **NOT READY**.
 

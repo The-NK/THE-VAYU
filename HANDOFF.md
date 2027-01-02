@@ -9,7 +9,7 @@ This is a safe transfer checkpoint. Work is paused. Nothing was merged and nothi
 - Pull request title, which must stay unchanged: `Agent B: notes, account isolation, reminder commands`
 - Base branch: `cursor/native-desktop-control-31a3` at `caf5fb63cc7f546c77072e76631d86d7ad40d736`
 - Tested revision: `17d9e355872d07bc63d279f0d801c2c403cbb9f3`
-- The transfer record is the commit that adds this section. Confirm the branch tip with `git rev-parse HEAD` after fetch. The working tree was clean before this record. There were no uncommitted product changes to save.
+- Transfer record commit: `38a7e1875aee57b93f84cf5e44afb76daa46399b`. A later commit only names that SHA. Confirm the branch tip with `git rev-parse HEAD` after fetch. The working tree was clean before the transfer record. There were no uncommitted product changes to save.
 - Last recorded product wave before the later documentation commit: wave 236 tested source `929678839d47511747383b7c1d3c91c21ee3d3b6`, evidence head `569d98b0899243908bcd262aeb8afee7c18b7136`
 
 ## Tested result on `17d9e355872d07bc63d279f0d801c2c403cbb9f3`
