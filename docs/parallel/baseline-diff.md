@@ -14,6 +14,7 @@ The exported list contains path names only.
 - backend/tests/fixtures/exec014_broken_fixture.py
 - backend/tests/test_account_isolation.py
 - backend/tests/test_approval_exec.py
+- backend/tests/test_at166_exec.py
 - backend/tests/test_approval_limits_and_storage.py
 - backend/tests/test_assistant_vault_isolation.py
 - backend/tests/test_attachment_exec.py

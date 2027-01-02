@@ -172,7 +172,7 @@ class _StructuredHTMLParser(HTMLParser):
         elif t in self._HEADING_TAGS:
             self._in_heading = True
             self._cur_buf = []
-        elif t in {"p", "li"}:
+        elif t in {"p", "li", "dt"}:
             self._in_para = True
             self._cur_buf = []
         elif t == "a":
@@ -200,7 +200,7 @@ class _StructuredHTMLParser(HTMLParser):
                 self.sections.append(
                     {"locator": f"sec_{self._sec_idx}", "heading": self._cur_heading, "text": ""}
                 )
-        elif t in {"p", "li"} and self._in_para:
+        elif t in {"p", "li", "dt"} and self._in_para:
             self._in_para = False
             para = sanitize_html_text(" ".join(self._cur_buf))
             if para and len(para) >= 12:
@@ -245,7 +245,7 @@ def parse_html_document(raw_html: str, base_url: str = "https://example.org") ->
         "title": title,
         "published_at": parser.published_at,
         "modified_at": parser.modified_at,
-        "sections": [s for s in parser.sections if s.get("text")][:80],
+        "sections": [s for s in parser.sections if s.get("text")][:2000],
         "main_text": main_text,
         "links": parser.links,
         "quarantined": bool(inj),

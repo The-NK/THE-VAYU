@@ -87,6 +87,55 @@ _PRIMARY_TIERS = frozenset({"primary", "official", "documentation", "government"
 _SECONDARY_TIERS = frozenset({"public_encyclopedia", "general_web", "fixture", "web", "untrusted"})
 
 
+_PYTHON_LIBRARY_MODULES = frozenset(
+    {
+        "argparse",
+        "asyncio",
+        "collections",
+        "csv",
+        "datetime",
+        "functools",
+        "hashlib",
+        "http",
+        "itertools",
+        "json",
+        "logging",
+        "math",
+        "os",
+        "pathlib",
+        "re",
+        "sqlite3",
+        "subprocess",
+        "sys",
+        "threading",
+        "typing",
+        "unittest",
+        "urllib",
+    }
+)
+_PYTHON_DOCS_MARKERS = ("api", "documentation", "python", "library", "module")
+_PYTHON_VERSION_RE = re.compile(r"Python\s+(\d+\.\d+(?:\.\d+)?)\s+documentation", re.IGNORECASE)
+
+
+def python_library_docs_url(query: str) -> str | None:
+    """Return the official Python library page for a named standard-library question."""
+    lowered = (query or "").lower()
+    if not any(marker in lowered for marker in _PYTHON_DOCS_MARKERS):
+        return None
+    for token in re.findall(r"[a-z_][a-z0-9_]*", lowered):
+        if token in _PYTHON_LIBRARY_MODULES:
+            return f"https://docs.python.org/3/library/{token}.html"
+    return None
+
+
+def documentation_version(title: str) -> str | None:
+    """Read the Python version stated by an opened documentation title."""
+    match = _PYTHON_VERSION_RE.search(title or "")
+    if not match:
+        return None
+    return match.group(1)
+
+
 def plan_research_query(query: str, *, freshness_days: int | None = None) -> dict[str, Any]:
     """Describe the question before search. This plan does not retrieve sources."""
     text = (query or "").strip()
@@ -1437,6 +1486,26 @@ class ResearchEngine:
             status = "completed"
             uncertainty_note = None
 
+        official_url = None
+        if test_fixture is None and target_url is None and not cancel_ev.is_set():
+            official_url = python_library_docs_url(clean_query)
+        if official_url:
+            raw_items = [
+                {
+                    "title": official_url,
+                    "url": official_url,
+                    "snippet": "",
+                    "source_id": "official-docs",
+                    "trust_tier": "documentation",
+                    "domain": "docs.python.org",
+                }
+            ]
+            source_mode = "official_documentation"
+            provider_used = "public_url_retriever"
+            general_web_search_used = False
+            status = "completed"
+            uncertainty_note = None
+
         # Sanitize, quarantine prompt injections, apply domain/freshness filters
         evidence: list[dict[str, Any]] = []
         injection_count = 0
@@ -1556,6 +1625,27 @@ class ResearchEngine:
             answer_text = sanitize_html_text(proposed_answer)
         elif clean_evidence:
             answer_text = synthesize_evidence_answer(clean_evidence, conflict_detected)
+            doc_item = next(
+                (
+                    item
+                    for item in clean_evidence
+                    if "docs.python.org" in str(item.get("final_url") or item.get("url") or "")
+                    and item.get("retrieval_status") == "opened"
+                ),
+                None,
+            )
+            if doc_item is not None:
+                version = doc_item.get("documentation_version")
+                if version:
+                    answer_text = (
+                        answer_text.rstrip()
+                        + f" The opened documentation identifies Python {version}."
+                    )
+                else:
+                    answer_text = (
+                        answer_text.rstrip()
+                        + " The opened documentation did not state a version."
+                    )
             content_tokens = [
                 token
                 for token in re.findall(r"[a-z0-9]{3,}", clean_query.lower())
@@ -1965,6 +2055,12 @@ class ResearchEngine:
             cited["final_url"] = opened.get("final_url") or item["url"]
             cited["method"] = "https_fetch"
             cited["locator"] = supporting_locator(query, opened, passage)
+            opened_title = str(opened.get("title") or "").strip()
+            if opened_title:
+                cited["title"] = opened_title
+            version = documentation_version(opened_title)
+            if version:
+                cited["documentation_version"] = version
             if opened.get("published_at"):
                 cited["published_at"] = opened.get("published_at")
             if opened.get("modified_at"):
@@ -2162,12 +2258,34 @@ def supporting_locator(query: str, opened: dict[str, Any], passage: str) -> str 
 
 def supporting_passage(query: str, opened: dict[str, Any]) -> str | None:
     """Pick a paragraph from an opened document that shares terms with the query."""
-    tokens = [w for w in re.findall(r"[a-z0-9]{3,}", (query or "").lower())]
-    candidates = [
+    tokens = [w for w in re.findall(r"[a-z0-9_]{3,}", (query or "").lower())]
+    sections = [
         str(section.get("text") or "").strip()
         for section in opened.get("sections") or []
-        if len(str(section.get("text") or "").strip()) >= 80
+        if str(section.get("text") or "").strip()
     ]
+    named = [
+        token
+        for token in tokens
+        if "_" in token and any(token in text.lower() for text in sections)
+    ]
+    specific = named or [
+        token
+        for token in tokens
+        if len(token) >= 8
+        and token not in {"documentation", "according", "standard"}
+        and any(token in text.lower() for text in sections)
+    ]
+    focus = max(specific, key=len) if specific else ""
+    candidates: list[str] = []
+    for index, text in enumerate(sections):
+        low = text.lower()
+        if focus and focus in low:
+            following = sections[index + 1] if index + 1 < len(sections) else ""
+            combined = f"{text} {following}".strip() if following else text
+            candidates.append(combined)
+        elif len(text) >= 80:
+            candidates.append(text)
     if not candidates:
         text = str(opened.get("main_text") or "").strip()
         if len(text) >= 80:
@@ -2177,6 +2295,8 @@ def supporting_passage(query: str, opened: dict[str, Any]) -> str | None:
     for text in candidates:
         low = text.lower()
         hits = sum(1 for token in tokens if token in low)
+        if focus and focus in low:
+            hits += 4
         if hits > best_hits:
             best, best_hits = text, hits
     if not candidates:

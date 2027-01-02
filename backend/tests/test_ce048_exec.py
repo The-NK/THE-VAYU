@@ -56,6 +56,7 @@ def test_ce048_official_docs_answer_uses_the_opened_page(tmp_path: Path, monkeyp
     assert FALSE_SNIPPET not in answer
     assert "does not exist" not in answer
     assert "JSON" in answer or "json" in answer
+    assert opened.get("locator")
 
     fetched = client.post("/research/fetch-url", json={"url": DOCS, "max_bytes": 2_000_000})
     assert fetched.status_code == 200, fetched.text
@@ -67,3 +68,10 @@ def test_ce048_official_docs_answer_uses_the_opened_page(tmp_path: Path, monkeyp
     )
     assert "JSON" in text
     assert FALSE_SNIPPET not in text
+    title = str(page.get("title") or opened.get("title") or "")
+    if "documentation" in title.lower() and "Python" in title:
+        version = title.split("Python", 1)[1].split("documentation", 1)[0].strip()
+        assert version
+        assert version in answer
+    else:
+        assert "did not state a version" in answer
