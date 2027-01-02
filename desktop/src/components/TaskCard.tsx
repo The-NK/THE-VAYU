@@ -203,6 +203,20 @@ export function TaskCard({
       {task.status === "completed" && unfinished && (
         <p role="status">{copy.taskNotComplete}</p>
       )}
+      {task.status === "awaiting_confirmation" && <p role="status">{copy.stageProposal}</p>}
+      {task.status === "executing" && <p role="status">{copy.stageAccepted}</p>}
+      {task.status === "completed" && !unfinished && (
+        <p role="status">
+          {task.steps.some((step) => step.audit_entry_id) ? copy.stageVerified : copy.stageUnverified}
+        </p>
+      )}
+      <p className="vayu-muted">
+        {task.active_device === "desktop" || !task.active_device
+          ? copy.runsLocally
+          : task.active_device === "backend"
+            ? copy.runsBackend
+            : fillCopy(copy.runsOnDevice, { device: task.active_device })}
+      </p>
       {task.status === "blocked" && (
         <div className="review-box" role="status">
           <p>{copy.taskBlockedPlain}</p>
@@ -317,6 +331,9 @@ export function TaskCard({
                 {s.audit_entry_id && (
                   <small className="mono">{fillCopy(copy.taskEvidence, { id: s.audit_entry_id })}</small>
                 )}
+                {s.result_summary && (
+                  <small>{safeText(s.result_summary, copy.taskSecretHidden)}</small>
+                )}
               </li>
             ))}
           </ol>
@@ -428,6 +445,9 @@ export function TaskCard({
                 {s.decision?.reason && (
                   <span>{fillCopy(copy.taskConsequence, { reason: s.decision.reason })}</span>
                 )}
+                {s.proposal?.summary && (
+                  <span>{fillCopy(copy.expectedChange, { change: s.proposal.summary })}</span>
+                )}
                 {s.proposal?.action_type === "send_message" && (
                   <span role="status">{copy.taskExternalConsequence}</span>
                 )}
@@ -516,6 +536,8 @@ export function TaskCard({
       {task.status === "uncertain" && (
         <div className="review-box warn">
           <p className="review-title">{copy.taskOutcomeUncertain}</p>
+          <p>{fillCopy(copy.uncertainKnown, { summary: safeText(task.summary, copy.taskSecretHidden) || copy.taskNoToolResult })}</p>
+          <p>{copy.uncertainNeedsCheck}</p>
           <button
             type="button"
             disabled={busy}

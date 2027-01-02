@@ -142,6 +142,18 @@ export interface Copy {
   translateTarget: string;
   translateSend: string;
   translationPreserved: string;
+  actionDevice: string;
+  actionDeviceDesktop: string;
+  runsLocally: string;
+  runsOnDevice: string;
+  runsBackend: string;
+  stageProposal: string;
+  expectedChange: string;
+  stageAccepted: string;
+  stageVerified: string;
+  stageUnverified: string;
+  uncertainKnown: string;
+  uncertainNeedsCheck: string;
   hideFloatingOrb: string;
   displayLanguageHelp: string;
   localeEnglish: string;
@@ -884,6 +896,18 @@ const en: Copy = {
   translateTarget: "Translate to",
   translateSend: "Translate request",
   translationPreserved: "Names, numbers, and links from the request were kept.",
+  actionDevice: "Action device",
+  actionDeviceDesktop: "This PC",
+  runsLocally: "This task runs on this PC.",
+  runsOnDevice: "This task runs on {device}.",
+  runsBackend: "This task runs in the authorized backend.",
+  stageProposal: "Action proposal",
+  expectedChange: "Expected change: {change}",
+  stageAccepted: "Accepted job",
+  stageVerified: "Verified completion",
+  stageUnverified: "Completed without verification evidence",
+  uncertainKnown: "Known so far: {summary}",
+  uncertainNeedsCheck: "Still needs verification before this action is sent again.",
   hideFloatingOrb: "Hide floating orb",
   displayLanguageHelp: "Independent of speech language. Pseudo-locales test wrapping & RTL.",
   localeEnglish: "English (en)",
@@ -1636,6 +1660,18 @@ const enXA: Copy = {
   translateTarget: "[Trànslàtè tö]",
   translateSend: "[Trànslàtè rèqüèst]",
   translationPreserved: "[Nàmès, nümbèrs, ànd lînks fröm thè rèqüèst wèrè kèpt.]",
+  actionDevice: "[Àctîön dèvîcè]",
+  actionDeviceDesktop: "[Thîs PC]",
+  runsLocally: "[Thîs tàsk rüns ön thîs PC.]",
+  runsOnDevice: "[Thîs tàsk rüns ön {device}.]",
+  runsBackend: "[Thîs tàsk rüns în thè àüthörîzèd bàckènd.]",
+  stageProposal: "[Àctîön pröpösàl]",
+  expectedChange: "[Èxpèctèd chàngè: {change}]",
+  stageAccepted: "[Àccèptèd jöb]",
+  stageVerified: "[Vèrîfîèd cömplètîön]",
+  stageUnverified: "[Cömplètèd wîthöüt vèrîfîcàtîön èvîdèncè]",
+  uncertainKnown: "[Knówn sö fàr: {summary}]",
+  uncertainNeedsCheck: "[Stîll nèèds vèrîfîcàtîön bèförè thîs àctîön îs sènt àgàîn.]",
   hideFloatingOrb: "[Hîdè flòàtîng örb]",
   displayLanguageHelp: "[Îndèpèndènt öf spèèch làngüàgè. Psèüdö-löcàlès tèst wràppîng ànd RTL.]",
   localeEnglish: "[Ènglîsh (èn)]",
@@ -2389,6 +2425,18 @@ const arXA: Copy = {
   translateTarget: "ترجم إلى",
   translateSend: "أرسل طلب الترجمة",
   translationPreserved: "حُفظت الأسماء والأرقام والروابط من الطلب.",
+  actionDevice: "جهاز الإجراء",
+  actionDeviceDesktop: "هذا الحاسوب",
+  runsLocally: "تعمل هذه المهمة على هذا الحاسوب.",
+  runsOnDevice: "تعمل هذه المهمة على {device}.",
+  runsBackend: "تعمل هذه المهمة في الخدمة الخلفية المصرّح بها.",
+  stageProposal: "اقتراح إجراء",
+  expectedChange: "التغيير المتوقع: {change}",
+  stageAccepted: "مهمة مقبولة",
+  stageVerified: "اكتمال تم التحقق منه",
+  stageUnverified: "اكتملت دون دليل تحقق",
+  uncertainKnown: "المعروف حتى الآن: {summary}",
+  uncertainNeedsCheck: "ما زال التحقق مطلوبًا قبل إرسال هذا الإجراء مرة أخرى.",
   hideFloatingOrb: "إخفاء الكرة العائمة",
   displayLanguageHelp: "مستقلة عن لغة الكلام. اللغات التجريبية تختبر الالتفاف والاتجاه.",
   localeEnglish: "الإنجليزية (en)",

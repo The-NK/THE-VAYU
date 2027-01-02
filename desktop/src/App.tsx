@@ -174,6 +174,7 @@ export function App() {
   const [taskFilter, setTaskFilter] = useState<"all" | "active" | "completed">("all");
   const [dateFilter, setDateFilter] = useState<"all" | "today">("all");
   const [deviceFilter, setDeviceFilter] = useState("all");
+  const [actionDevice, setActionDevice] = useState("desktop");
   const [showArchived, setShowArchived] = useState(false);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
 
@@ -247,6 +248,11 @@ export function App() {
       const devices = await vayuApi.listDevices();
       if (mine !== signIn.current) return;
       setPairedDevices(Array.isArray(devices) ? devices : []);
+      setActionDevice((current) => {
+        if (current === "desktop") return current;
+        const live = (Array.isArray(devices) ? devices : []).some((device) => device.device_id === current && !device.revoked);
+        return live ? current : "desktop";
+      });
     } catch {
       if (mine !== signIn.current) return;
       setPairedDevices(null);
@@ -911,6 +917,7 @@ export function App() {
           controller.signal,
           status,
           requestMode,
+          actionDevice,
         );
         if (mine !== signIn.current) return;
         retry.current = { text: "", id: "" };
@@ -1578,6 +1585,15 @@ export function App() {
               </article>
             )}
 
+            <label>
+              {copy.actionDevice}
+              <select aria-label={copy.actionDevice} value={actionDevice} onChange={(e) => setActionDevice(e.target.value)}>
+                <option value="desktop">{copy.actionDeviceDesktop}</option>
+                {(pairedDevices || []).filter((device) => !device.revoked).map((device) => (
+                  <option key={device.device_id} value={device.device_id}>{device.device_name}</option>
+                ))}
+              </select>
+            </label>
             <div className="row">
               <button type="button" onClick={() => setTranslateOpen((open) => !open)}>{copy.translateAction}</button>
             </div>
@@ -1589,7 +1605,7 @@ export function App() {
                   const source = input.trim();
                   if (!source) return;
                   translationSource.current = source;
-                  submit(`Translate to ${translateTarget} and keep names, numbers, and links unchanged:\n${source}`, "ask");
+                  submit(`Translate to ${translateTarget} and keep names, numbers, links, quoted spellings, and technical terms unchanged:\n${source}`, "ask");
                 }}
               >
                 <label>

@@ -195,6 +195,7 @@ export async function stream(
   signal: AbortSignal,
   phase: (s: string) => void,
   mode: AgentMode = "agent",
+  device = "desktop",
 ) {
   const start = performance.now();
   const epoch = generation;
@@ -206,7 +207,7 @@ export async function stream(
       headers: { "Idempotency-Key": key },
       body: JSON.stringify({
         text,
-        device: "desktop",
+        device,
         session_id: conversation,
         mode,
       }),

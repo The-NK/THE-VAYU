@@ -4940,6 +4940,86 @@ const cases = {
     await t.context.close();
   },
 
+  async "translation keeps quoted spellings and technical terms"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    t.state.next = () => task("tr-2", "completed", {
+      mode: "ask",
+      raw_input: "Translate",
+      normalized_input: "Translate",
+      summary: "\"Priya\" uses oauth.",
+    });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("Keep \"Priya Shah\" and OAuth");
+    await t.page.getByRole("button", { name: "Translate", exact: true }).click();
+    await t.page.getByRole("button", { name: "Translate request", exact: true }).click();
+    const answer = await t.page.locator("article.task-card").filter({ hasText: "Translate" }).innerText();
+    assert.match(answer, /Priya Shah/);
+    assert.match(answer, /OAuth/);
+    assert.equal(answer.includes("\"Priya\""), false);
+    await t.context.close();
+  },
+
+  async "approval stages, device choice, and uncertain writes stay distinct"() {
+    const waiting = review("stage-1", 5);
+    waiting.normalized_input = "move the note";
+    waiting.active_device = "phone";
+    waiting.steps = [{
+      step_id: "s1",
+      proposal: {
+        action_type: "move_file",
+        target_app: "Files",
+        target_path: "Notes/today.txt",
+        summary: "Move today.txt into Archive",
+      },
+      decision: { verdict: "require_confirmation", risk_level: "medium", reason: "This changes a file.", rule_id: "r1" },
+      status: "pending",
+    }];
+    const t = await open({
+      a: [
+        waiting,
+        task("job-1", "executing", { normalized_input: "copy the note", summary: "Copy is running." }),
+        task("done-1", "completed", {
+          normalized_input: "save the note",
+          summary: "Note saved.",
+          steps: [{ step_id: "s2", status: "completed", proposal: { action_type: "create_note", summary: "Save" }, result_summary: "Note id n1", audit_entry_id: "aud_1" }],
+        }),
+        task("maybe-2", "uncertain", { mode: "agent", normalized_input: "send the file", summary: "The send may have started." }),
+      ],
+    });
+    const now = new Date().toISOString();
+    t.state.devices = [
+      { device_id: "dev_live", device_name: "Desk phone", platform: "android", account_id: "a", paired_at: now, last_seen: now, revoked: false },
+      { device_id: "dev_gone", device_name: "Lost phone", platform: "android", account_id: "a", paired_at: now, last_seen: now, revoked: true },
+    ];
+    await t.signIn("a");
+    const proposal = t.page.locator("article.task-card").filter({ hasText: "move the note" });
+    await proposal.getByText("Action proposal", { exact: true }).waitFor();
+    await proposal.getByText("Action move_file", { exact: true }).waitFor();
+    await proposal.getByText("Target Files", { exact: true }).waitFor();
+    await proposal.getByText("Path: Notes/today.txt", { exact: false }).waitFor();
+    await proposal.getByText("Expected change: Move today.txt into Archive", { exact: true }).waitFor();
+    await proposal.getByText("Consequence: This changes a file.", { exact: true }).waitFor();
+    await proposal.getByText("This task runs on phone.", { exact: true }).waitFor();
+    await t.page.locator("article.task-card").filter({ hasText: "copy the note" }).getByText("Accepted job", { exact: true }).waitFor();
+    const done = t.page.locator("article.task-card").filter({ hasText: "save the note" });
+    await done.getByText("Verified completion", { exact: true }).waitFor();
+    await done.getByText("Note id n1", { exact: true }).waitFor();
+    const unsure = t.page.locator("article.task-card").filter({ hasText: "send the file" });
+    await unsure.getByText("Known so far: The send may have started.", { exact: true }).waitFor();
+    await unsure.getByText("Still needs verification before this action is sent again.", { exact: true }).waitFor();
+    assert.equal(await unsure.getByRole("button", { name: "Retry", exact: true }).count(), 0);
+    const device = t.page.getByLabel("Action device", { exact: true });
+    await device.waitFor();
+    assert.equal(await device.locator("option", { hasText: "Lost phone" }).count(), 0);
+    await device.selectOption("dev_live");
+    t.state.next = () => task("sent-1", "completed", { normalized_input: "list notes", summary: "Listed." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("list notes");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Listed.", { exact: true }).waitFor();
+    assert.equal(t.state.streams?.at(-1)?.device, "dev_live");
+    await t.context.close();
+  },
+
   async "repeated sign-ins leave no listeners behind"() {
     const t = await open({ a: [], b: [] });
     await t.signIn("a");
