@@ -1,5 +1,21 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `12ce4d8d27251940b3f7a47b633331270541b917`. Product head `5e238ea7d6a54169ede6546495c3a4339fe95eff`. Evidence head `e014fe5c6fac06cb0cff884ba0be11d98ddb0d47`.
+
+## Control states
+
+- Send showed distinct disabled, pressed, and keyboard-focus states.
+- Session-state passed 149.
+- Promoted: R98.01.
+- R141.02 stays `NOT_RUN`.
+- Agent A now has 961 `NOT_RUN`, 417 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `ab76c81f19bf336f0820041c15c20224d25320f1`. Product head `5e238ea7d6a54169ede6546495c3a4339fe95eff`.
 
 ## Held command cancel
