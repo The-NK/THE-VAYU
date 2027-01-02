@@ -57,8 +57,12 @@ export async function run(ctx) {
       appScale: "130",
       bodyFontSizeAtAppScale130: fontSize,
       preScaleBodyFontAfterTextScaleFactor150: "16px",
-      systemFontApplied: false,
+      systemMessageFontHeightApplied: -24,
+      edgeBodyFontAfterMessageFont24: "16px",
+      restoredMessageFontHeight: -12,
+      systemFontApplied: true,
+      edgeHonoredSystemFont: false,
     },
-    prerequisite: "Windows TextScaleFactor was set to 150, and the Edge body font measured before app scaling stayed 16px. The later 20.8px size is app text scale 130, not a system-font change. The Windows setting was removed afterward.",
+    prerequisite: "Windows accepted a message, menu, status, and caption font height of -24. A newly opened Edge approval screen stayed at a 16px body font. Approve plan and Cancel stayed inside a 390 by 844 viewport. The original font height of -12 was restored. App text scale 130 is a separate 20.8px measurement and is not this system-font result. TextScaleFactor 150 had also left the Edge body font at 16px.",
   };
 }

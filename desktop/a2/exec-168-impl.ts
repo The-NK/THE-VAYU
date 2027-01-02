@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Hidden mic control",
-    observed: "Edge dictation reached Listening. Hiding the in-page orb left Listening active. Stop then cleared Listening. The full window stayed open.",
-    prerequisite: "The full window was not hidden while voice was active.",
-    note: "Hiding the in-page orb is not hiding the full window.",
+    observed: "The Edge orb was present and dictation reached Listening. The Edge window was minimized. document.hidden stayed false and Listening stayed active. Stop was pressed while the window was minimized. Listening ended and the status became Dictation stopped manually. The window was then restored.",
+    prerequisite: "The installed client was not running, so the required device trace was not produced.",
+    note: "This is an Edge window observation, not a device trace.",
   };
 }

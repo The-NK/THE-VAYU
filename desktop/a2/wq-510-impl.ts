@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "PERFORMANCE AND RESOURCE PRESSURE / Resume and durable state validation",
-    observed: "A waiting Open Notepad task was cancelled. A separate ask task completed. The ask task was not an in-flight unrelated authorized task, and Notepad did not open.",
-    prerequisite: "Two concurrent authorized client tasks were not running.",
-    note: "The local cancel did not show one concurrent authorized task continuing after the other stopped.",
+    observed: "Two local plan tasks were planned at the same time: Save note to sandbox workspace, and List temporary events. Cancel returned cancelled for the list-events task. The note task stayed planned. Neither plan executed.",
+    prerequisite: "The installed client was not running, so the concurrent cancel was observed only on the local engine.",
+    note: "The local engine cancel left the unrelated planned task unchanged. That is not an installed-client result.",
   };
 }

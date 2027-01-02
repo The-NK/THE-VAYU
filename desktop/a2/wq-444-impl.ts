@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "ACCESSIBILITY WINDOWS NVDA / Policy boundary and unauthorized variant",
-    observed: "Notepad held a private marker while the Edge client was open. NVDA announced the Vayu window and did not announce the Notepad marker. The marker did not appear in the page and was not sent in requests. The only write was POST /pair. The private-window focus attempt did not land, so no denial reason was produced.",
-    prerequisite: "The private window was not focused, so the unauthorized access attempt was not completed.",
-    note: "No marker transfer was observed. That is not a completed private-window access attempt.",
+    observed: "Notepad was focused under NVDA. NVDA announced wq444-private.txt - Notepad and the marker A2-private-window-marker-7741. The marker did not appear in the Edge page and was not sent in requests. The only write was POST /pair. No denial reason was produced. This was the Edge client, not the installed Vayu app.",
+    prerequisite: "The installed Vayu app was not running, and the Edge observation produced no denial reason.",
+    note: "NVDA read the private Notepad window. Vayu did not receive that content. Speech log: /cursor/stores/self/media/nvda-wq444-focus.log.",
   };
 }
