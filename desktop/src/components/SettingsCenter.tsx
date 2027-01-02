@@ -137,6 +137,8 @@ interface Props {
     speech: number[];
     tts: number[];
     tool: number[];
+    partial: number[];
+    final: number[];
     windowMs: number | null;
   };
 }
@@ -473,6 +475,38 @@ export function SettingsCenter({
               </strong>
             </p>
             <p className="vayu-muted">{copy.offlineSpeechLimit}</p>
+            <div className="setting-row">
+              <div>
+                <strong>{copy.recognitionBudget}</strong>
+                <div className="vayu-muted">{copy.recognitionBudgetHelp}</div>
+                <div className="vayu-muted">
+                  {sessionLatency?.partial.length
+                    ? `${copy.firstPartialLatency} · ${copy.samplesLabel} ${sessionLatency.partial.length} · p50: ${percentile(sessionLatency.partial, 50)} ms · p95: ${percentile(sessionLatency.partial, 95)} ms`
+                    : `${copy.firstPartialLatency}: ${copy.latencyNotMeasured}`}
+                </div>
+                <div className="vayu-muted">
+                  {sessionLatency?.final.length
+                    ? `${copy.finalTranscriptLatency} · ${copy.samplesLabel} ${sessionLatency.final.length} · p50: ${percentile(sessionLatency.final, 50)} ms · p95: ${percentile(sessionLatency.final, 95)} ms`
+                    : `${copy.finalTranscriptLatency}: ${copy.latencyNotMeasured}`}
+                </div>
+                {(sessionLatency?.final.at(-1) ?? sessionLatency?.partial.at(-1) ?? 0) > settings.recognitionBudgetMs && (
+                  <div className="vayu-muted">{copy.recognitionOverBudget}</div>
+                )}
+                <div className="vayu-muted">{copy.recognitionLatencyNote}</div>
+              </div>
+              <input
+                type="number"
+                min={100}
+                max={30000}
+                aria-label={copy.recognitionBudget}
+                value={settings.recognitionBudgetMs}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  if (!Number.isFinite(next)) return;
+                  set("recognitionBudgetMs", Math.min(30000, Math.max(100, Math.round(next))));
+                }}
+              />
+            </div>
             <div className="setting-row">
               <div>
                 <strong>{copy.microphoneInput}</strong>

@@ -264,6 +264,9 @@ export interface Copy {
   firstPartialLatency: string;
   finalTranscriptLatency: string;
   recognitionLatencyNote: string;
+  recognitionBudget: string;
+  recognitionBudgetHelp: string;
+  recognitionOverBudget: string;
   checkConnection: string;
   statusPrefix: string;
   loadingProvider: string;
@@ -1085,6 +1088,9 @@ const en: Copy = {
   firstPartialLatency: "First partial",
   finalTranscriptLatency: "Final transcript",
   recognitionLatencyNote: "These recognition figures are from this session and are not a production benchmark.",
+  recognitionBudget: "Recognition budget ms",
+  recognitionBudgetHelp: "This budget is a local target. Reported p50 and p95 are this session only.",
+  recognitionOverBudget: "The latest recognition sample is over the local budget.",
   checkConnection: "Check connection",
   statusPrefix: "Status",
   loadingProvider: "Loading provider status…",
@@ -1916,6 +1922,9 @@ const enXA: Copy = {
   firstPartialLatency: "[Fîrst pàrtîàl]",
   finalTranscriptLatency: "[Fînàl trànscript]",
   recognitionLatencyNote: "[Thèsè rècögnîtîön fîgürès àrè fröm thîs sèssîön ànd àrè nöt à prödüctîön bènchmàrk.]",
+  recognitionBudget: "[Rècögnîtîön büdget ms]",
+  recognitionBudgetHelp: "[Thîs büdget îs à löcàl tàrget. Rèpörtèd p50 ànd p95 àrè thîs sèssîön önlý.]",
+  recognitionOverBudget: "[Thè làtèst rècögnîtîön sàmplè îs övèr thè löcàl büdget.]",
   checkConnection: "[Chèck cönnèctîön]",
   statusPrefix: "[Stàtüs]",
   loadingProvider: "[Löàdîng prövîdèr stàtüs…]",
@@ -2748,6 +2757,9 @@ const arXA: Copy = {
   firstPartialLatency: "أول نتيجة جزئية",
   finalTranscriptLatency: "النص النهائي",
   recognitionLatencyNote: "أرقام التعرّف هذه من هذه الجلسة وليست معيار إنتاج.",
+  recognitionBudget: "ميزانية التعرّف بالمللي ثانية",
+  recognitionBudgetHelp: "هذه الميزانية هدف محلي. قيمتا p50 وp95 المعروضتان لهذه الجلسة فقط.",
+  recognitionOverBudget: "أحدث عينة تعرّف تجاوزت الميزانية المحلية.",
   checkConnection: "فحص الاتصال",
   statusPrefix: "الحالة",
   loadingProvider: "جارٍ تحميل حالة المزود…",

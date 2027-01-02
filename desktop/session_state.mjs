@@ -2615,6 +2615,44 @@ const cases = {
     await t.context.close();
   },
 
+  async "recognition budget reports session p50 and p95"() {
+    const t = await open({ a: [] });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("This budget is a local target. Reported p50 and p95 are this session only.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("Recognition budget ms", { exact: true }).inputValue(), "2000");
+    await t.page.getByLabel("Recognition budget ms", { exact: true }).fill("100");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).click();
+    await t.page.waitForFunction(() => window.__rec);
+    await t.page.clock.runFor(150);
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list cal" }], { isFinal: false })],
+      });
+    });
+    await t.page.getByText("First partial:", { exact: false }).waitFor();
+    await t.page.evaluate(() => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: "list calendar" }], { isFinal: true })],
+      });
+    });
+    await t.page.getByText("Final transcript:", { exact: false }).waitFor();
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("First partial · Samples: 1 · p50:", { exact: false }).waitFor();
+    await t.page.getByText("Final transcript · Samples: 1 · p50:", { exact: false }).waitFor();
+    await t.page.getByText("The latest recognition sample is over the local budget.", { exact: true }).waitFor();
+    await t.page.getByText("These recognition figures are from this session and are not a production benchmark.", { exact: true }).waitFor();
+    await t.context.close();
+  },
+
   async "device and permission settings show link state, pairing, and scope"() {
     const t = await open({ a: [] });
     const now = new Date().toISOString();

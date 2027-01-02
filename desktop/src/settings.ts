@@ -34,6 +34,7 @@ export interface VayuSettings {
   handsFreeConsented: boolean;
   noiseSuppression: boolean;
   autoSpeak: boolean;
+  recognitionBudgetMs: number;
   // Privacy
   telemetryOptOut: boolean;
   retainDraftsOnError: boolean;
@@ -72,6 +73,7 @@ export const DEFAULT_VOICE = {
   handsFreeConsented: false,
   noiseSuppression: true,
   autoSpeak: false,
+  recognitionBudgetMs: 2000,
 };
 
 export function defaultSettings(): VayuSettings {
@@ -117,6 +119,10 @@ export function loadSettings(): VayuSettings {
         typeof parsed.voiceRate === "number"
           ? Math.min(1.5, Math.max(0.75, parsed.voiceRate))
           : base.voiceRate,
+      recognitionBudgetMs:
+        typeof parsed.recognitionBudgetMs === "number" && Number.isFinite(parsed.recognitionBudgetMs)
+          ? Math.min(30000, Math.max(100, Math.round(parsed.recognitionBudgetMs)))
+          : base.recognitionBudgetMs,
       textScale:
         parsed.textScale === 115 || parsed.textScale === 130 ? parsed.textScale : 100,
       orbSnapEdge: parsed.orbSnapEdge === "left" ? "left" : "right",

@@ -165,9 +165,13 @@ export function App() {
     speech: number[];
     tts: number[];
     tool: number[];
+    partial: number[];
+    final: number[];
     windowMs: number | null;
-  }>({ ui: [], phase: [], speech: [], tts: [], tool: [], windowMs: null });
+  }>({ ui: [], phase: [], speech: [], tts: [], tool: [], partial: [], final: [], windowMs: null });
   const speechTimingSeen = useRef("");
+  const partialSeen = useRef<number | null>(null);
+  const finalSeen = useRef<number | null>(null);
   const ttsStarted = useRef(0);
   const [pref, key] = useState("");
   const [value, edit] = useState("");
@@ -329,6 +333,26 @@ export function App() {
     ttsStarted.current = 0;
     setSessionLatency((old) => ({ ...old, tts: [...old.tts, sample].slice(-40) }));
   }, [voice.phase]);
+
+  useEffect(() => {
+    if (voice.partialMs == null) {
+      partialSeen.current = null;
+      return;
+    }
+    if (partialSeen.current === voice.partialMs) return;
+    partialSeen.current = voice.partialMs;
+    setSessionLatency((old) => ({ ...old, partial: [...old.partial, voice.partialMs as number].slice(-40) }));
+  }, [voice.partialMs]);
+
+  useEffect(() => {
+    if (voice.finalMs == null) {
+      finalSeen.current = null;
+      return;
+    }
+    if (finalSeen.current === voice.finalMs) return;
+    finalSeen.current = voice.finalMs;
+    setSessionLatency((old) => ({ ...old, final: [...old.final, voice.finalMs as number].slice(-40) }));
+  }, [voice.finalMs]);
 
   const field = useRef<HTMLTextAreaElement>(null);
   const attachField = useRef<HTMLInputElement>(null);
@@ -549,7 +573,9 @@ export function App() {
     setHidePrivate(false);
     setTaskFilter("all");
     measure("");
-    setSessionLatency((old) => ({ ui: [], phase: [], speech: [], tts: [], tool: [], windowMs: old.windowMs }));
+    setSessionLatency((old) => ({ ui: [], phase: [], speech: [], tts: [], tool: [], partial: [], final: [], windowMs: old.windowMs }));
+    partialSeen.current = null;
+    finalSeen.current = null;
     speechTimingSeen.current = "";
     ttsStarted.current = 0;
     edit("");
