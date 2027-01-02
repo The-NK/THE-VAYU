@@ -13,7 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,9 +23,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -80,6 +80,7 @@ import com.vayu.agent.ui.fillUi
 import com.vayu.agent.ui.theme.VayuTextSecondary
 import com.vayu.agent.ui.uiCopy
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CommandScreen(
     viewModel: CommandViewModel,
@@ -123,12 +124,16 @@ fun CommandScreen(
     val permission = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { allowed -> viewModel.onOsMicrophonePermission(allowed) }
+    val noticePermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
     val voiceEnabled = uiState.permissions.any { it.permissionId == "voice.microphone" && it.granted }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(VayuObsidian)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
         // 1. Minimalist Header + Live Security Status Pill
@@ -137,7 +142,7 @@ fun CommandScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = copy.appName,
                     style = MaterialTheme.typography.titleLarge,
@@ -232,11 +237,15 @@ fun CommandScreen(
             onOrbClick = {
                 if (isListening) viewModel.stopVoice()
                 else if (viewModel.requestVoiceCapture()) {
+                    if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        noticePermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
                     permission.launch(android.Manifest.permission.RECORD_AUDIO)
                 }
             }
         )
-        if (!voiceEnabled) Text(copy.enableMicToDictate)
+        val micBanner = "Enable microphone access in Safety to dictate. You can still type a command."
+        if (!voiceEnabled && uiState.statusBanner != micBanner) Text(copy.enableMicToDictate)
         uiState.statusBanner?.let { Text(displayKnown(uiState.displayLocale, it) ?: it) }
         voiceState?.lastError?.let { Text(displayKnown(uiState.displayLocale, it) ?: it) }
         Text(
@@ -292,11 +301,12 @@ fun CommandScreen(
             "Open calendar",
             "List events"
         )
-        LazyRow(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(vertical = 2.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
         ) {
-            items(quickPrompts) { prompt ->
+            quickPrompts.forEach { prompt ->
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = VayuSurface,
@@ -339,11 +349,8 @@ fun CommandScreen(
                 )
             }
         } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                items(uiState.recentTasks, key = { it.taskId }) { task ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                uiState.recentTasks.forEach { task ->
                     TaskActivityCard(
                         task = task,
                         copy = copy,
@@ -393,7 +400,9 @@ private fun SecurityStatusPill(
             Text(
                 text = if (sandboxActive) copy.sandboxArmed else copy.checkSafety,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

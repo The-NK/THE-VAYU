@@ -212,7 +212,7 @@ _NAMED = re.compile(
     re.IGNORECASE,
 )
 _BESIDE = re.compile(
-    r"(?:put|place|arrange|show)\s+(?P<a>.+?)\s+and\s+(?P<b>.+?)\s+side\s+by\s+side", re.IGNORECASE
+    r"(?:put|place|arrange|show)\s+(?P<a>.+?)\s+and\s+(?P<b>.+?)\s+side(?:-|\s+)by(?:-|\s+)side", re.IGNORECASE
 )
 _QUESTION = _phrases(
     r"(?:will|does|do|is) (?:my |the )?(?:editor|essay|document|other windows?|cursor)(?: (?:stay|move|change|stays|moves|safe|moving|staying))(?: (?:where it is|where they are|there|put|the same))?",
@@ -235,7 +235,7 @@ _UNDO = _phrases(
 
 _TARGET_WORDS = {
     "browser": ("browser", "బ్రౌజర్", "ब्राउज़र", "ब्राउजर"),
-    "notes": ("notes", "note", "notepad", "నోట్స్", "నోట్ప్యాడ్", "नोट्स", "नोटपैड"),
+    "notes": ("notes", "note", "notepad", "editor", "నోట్స్", "నోట్ప్యాడ్", "नोट्स", "नोटपैड"),
 }
 _SIDE_WORDS = {
     side: frozenset(unicodedata.normalize("NFC", w) for w in words)
@@ -318,7 +318,9 @@ def request(text: str) -> Layout | None:
 def _target_name(spoken: str) -> str:
     plain = re.sub(r"^(?:my|the)\s+", "", _plain(spoken))
     # "Notepad" names that app exactly. Only the general words stay general.
-    return plain if plain in ("browser", "notes") else _app(spoken)
+    if plain in ("browser", "notes", "editor"):
+        return "notes" if plain == "editor" else plain
+    return _app(spoken)
 
 
 def sides_in(text: str, layout: Layout) -> str | None:

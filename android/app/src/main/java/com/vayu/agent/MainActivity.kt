@@ -42,7 +42,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         openLink(intent)
+        stopListeningFromNotice(intent)
+    }
+
+    private fun stopListeningFromNotice(intent: Intent?) {
+        if (intent?.action == com.vayu.agent.voice.ListeningNotice.ACTION_STOP && ::viewModel.isInitialized) {
+            viewModel.stopVoice()
+        }
     }
 
     private fun openLink(intent: Intent) {
@@ -80,6 +88,7 @@ class MainActivity : ComponentActivity() {
             }
         )[CommandViewModel::class.java]
         openLink(intent)
+        stopListeningFromNotice(intent)
 
         setContent {
             val state = viewModel.uiState.collectAsState().value

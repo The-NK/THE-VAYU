@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Mic, ShieldCheck, Wind, X } from "lucide-react";
 import { LOCALES, type DisplayLocale } from "../i18n";
 
@@ -32,9 +32,24 @@ export function OnboardingCard({
 }: Props) {
   const copy = LOCALES[locale] || LOCALES.en;
   const [step, setStep] = useState(0);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const titles = [
+    copy.onboardingTitlePrivate,
+    copy.onboardingTitleSpeech,
+    copy.onboardingTitleMic,
+    copy.onboardingTitleProviders,
+    copy.onboardingTitleSample,
+  ];
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [step]);
 
   return (
     <section className="vayu-card onboarding-card" aria-label={copy.onboardingWelcome}>
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {titles[step]}
+      </p>
       <div className="row">
         <span className="label">
           <Wind aria-hidden="true" /> {copy.onboardingStep.replace("{step}", String(step + 1))}
@@ -47,7 +62,7 @@ export function OnboardingCard({
 
       {step === 0 && (
         <div className="onboarding-body">
-          <h2>{copy.onboardingTitlePrivate}</h2>
+          <h2 ref={headingRef} tabIndex={-1}>{copy.onboardingTitlePrivate}</h2>
           <p className="vayu-muted">{copy.onboardingBodyPrivate}</p>
           <p className="vayu-muted">{copy.onboardingWorkflow}</p>
         </div>
@@ -55,7 +70,7 @@ export function OnboardingCard({
 
       {step === 1 && (
         <div className="onboarding-body">
-          <h2>{copy.onboardingTitleSpeech}</h2>
+          <h2 ref={headingRef} tabIndex={-1}>{copy.onboardingTitleSpeech}</h2>
           <p className="vayu-muted">
             <ShieldCheck aria-hidden="true" /> {copy.onboardingBodySpeech}
           </p>
@@ -64,7 +79,7 @@ export function OnboardingCard({
 
       {step === 2 && (
         <div className="onboarding-body">
-          <h2>{copy.onboardingTitleMic}</h2>
+          <h2 ref={headingRef} tabIndex={-1}>{copy.onboardingTitleMic}</h2>
           <p className="vayu-muted">{copy.onboardingBodyMic}</p>
           <div className="row">
             <button type="button" onClick={onTestMic}>
@@ -89,7 +104,7 @@ export function OnboardingCard({
 
       {step === 3 && (
         <div className="onboarding-body">
-          <h2>{copy.onboardingTitleProviders}</h2>
+          <h2 ref={headingRef} tabIndex={-1}>{copy.onboardingTitleProviders}</h2>
           <p className="vayu-muted">{copy.onboardingBodyProviders}</p>
           {providers === null ? (
             <p className="vayu-muted" role="status">{copy.onboardingProvidersUnavailable}</p>
@@ -110,7 +125,7 @@ export function OnboardingCard({
 
       {step === 4 && (
         <div className="onboarding-body">
-          <h2>{copy.onboardingTitleSample}</h2>
+          <h2 ref={headingRef} tabIndex={-1}>{copy.onboardingTitleSample}</h2>
           <p className="vayu-muted">{copy.onboardingBodySample}</p>
           <div className="row">
             <button
