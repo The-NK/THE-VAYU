@@ -346,6 +346,10 @@ Product `d5ddb9ae99668ab367e0a854772c671a34912799` explains a blocked action and
 
 R92.08 moved to `IMPLEMENTED_NOT_VERIFIED` on product `d5ddb9ae99668ab367e0a854772c671a34912799`. Session-state passed 116. Agent A: 1063 `NOT_RUN`, 315 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Demo labels, suggestions, device scope, recovery, and translation
+
+Product `141a942a2ad30315c2098a694de9a5b0b88a1213` labels simulated previews, keeps one composer, offers enabled next actions, scopes palette PC actions, recovers a draft and partial answer after a display failure, and keeps translation names, numbers, and links. Session-state passed 121. Security-client passed 45. R34.05, R92.01, R92.02, R99.04, R101.07, and R105.02 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1057 `NOT_RUN`, 321 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.
