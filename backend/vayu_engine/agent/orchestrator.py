@@ -29,6 +29,7 @@ from typing import Any
 from pydantic import BaseModel, Field, PrivateAttr
 
 from vayu_engine.audit.logger import AuditEntry, AuditLogger, AuditOutcome
+from vayu_engine.agent.plan_preview import preview_for
 from vayu_engine.desktop import actions as desktop
 from vayu_engine.desktop import layout as layouts
 from vayu_engine.desktop.broker import DesktopJob
@@ -1409,6 +1410,10 @@ class AgentOrchestrator:
         text = normalized_input.strip()
         lower = text.lower()
         ctx = dict(prior_ctx)
+
+        preview = preview_for(text, raw_input)
+        if preview is not None:
+            return preview, ctx
 
         # Text inside quotes is content, not another step.
         parts = re.split(

@@ -11,9 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -341,16 +345,19 @@ fun RoutinesScreen(viewModel: CommandViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
     val state by viewModel.uiState.collectAsState()
     val copy = uiCopy(state.displayLocale)
     val sec = state.securityStatus
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(VayuObsidian)
+            .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
         Text(copy.securityPermissions, style = MaterialTheme.typography.headlineLarge)
@@ -385,14 +392,15 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
         Text(copy.granularPermissions, style = MaterialTheme.typography.labelMedium, color = VayuTextMuted)
         Spacer(modifier = Modifier.height(10.dp))
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(state.permissions.filter { it.permissionId !in setOf("apps.messaging","android.accessibility") }, key = { it.permissionId }) { perm ->
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            state.permissions.filter { it.permissionId != "apps.messaging" }.forEach { perm ->
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = VayuSurface,
                     border = BorderStroke(1.dp, VayuBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    Column {
                     Row(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -417,12 +425,32 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                             }
                         )
                     }
+                    if (perm.permissionId == "android.accessibility") {
+                        Text(
+                            text = displayKnown(
+                                state.displayLocale,
+                                "The optional accessibility bridge lets Vayu hide the overlay on permission prompts. Banking, passwords, and 2FA stay blocked."
+                            ) ?: "The optional accessibility bridge lets Vayu hide the overlay on permission prompts. Banking, passwords, and 2FA stay blocked.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = VayuTextSecondary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                        TextButton(onClick = {
+                            val intent = android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            runCatching { context.startActivity(intent) }
+                        }) {
+                            Text(
+                                displayKnown(state.displayLocale, "Open accessibility settings")
+                                    ?: "Open accessibility settings"
+                            )
+                        }
+                    }
+                    }
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        val context = androidx.compose.ui.platform.LocalContext.current
         val lifecycleOwner = LocalLifecycleOwner.current
         var overlayCheck by remember { mutableIntStateOf(0) }
         DisposableEffect(lifecycleOwner) {
@@ -494,10 +522,11 @@ fun SecurityPermissionsScreen(viewModel: CommandViewModel) {
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(copy.displayLanguage, style = MaterialTheme.typography.bodyMedium, color = VayuTextSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { viewModel.setDisplayLocale(DisplayLocale.EN) }) { Text(copy.localeEnglish) }
                     TextButton(onClick = { viewModel.setDisplayLocale(DisplayLocale.EN_XA) }) { Text(copy.localeLongStrings) }
                     TextButton(onClick = { viewModel.setDisplayLocale(DisplayLocale.AR_XA) }) { Text(copy.localeArabicRtl) }
+                    TextButton(onClick = { viewModel.setDisplayLocale(DisplayLocale.TE) }) { Text(copy.localeTelugu) }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(

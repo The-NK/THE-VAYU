@@ -80,11 +80,13 @@ class VoiceInputManager(private val context: Context) {
 
                 override fun onEndOfSpeech() {
                     if (!capture.accepts(token)) return
+                    ListeningNotice.hide(context)
                     _state.value = _state.value.copy(isListening = false, normalizedAmplitude = 0f)
                 }
 
                 override fun onError(error: Int) {
                     if (!capture.accepts(token)) return
+                    ListeningNotice.hide(context)
                     _state.value = _state.value.copy(
                         isListening = false,
                         normalizedAmplitude = 0f,
@@ -97,6 +99,7 @@ class VoiceInputManager(private val context: Context) {
                     val matches = results
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val transcript = matches?.firstOrNull().orEmpty().trim()
+                    ListeningNotice.hide(context)
                     _state.value = _state.value.copy(
                         isListening = false,
                         partialTranscript = transcript,
@@ -127,18 +130,21 @@ class VoiceInputManager(private val context: Context) {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
         }
         speechRecognizer?.startListening(intent)
+        ListeningNotice.show(context)
     }
 
     fun cancel() {
         capture.cancel()
         speechRecognizer?.cancel()
         tts?.stop()
+        ListeningNotice.hide(context)
         _state.value = VoiceUiState()
     }
 
     fun stopListening() {
         capture.cancel()
         speechRecognizer?.cancel()
+        ListeningNotice.hide(context)
         _state.value = _state.value.copy(isListening = false, normalizedAmplitude = 0f, partialTranscript = "")
     }
 
@@ -149,6 +155,7 @@ class VoiceInputManager(private val context: Context) {
     }
 
     fun release() {
+        ListeningNotice.hide(context)
         speechRecognizer?.destroy()
         speechRecognizer = null
         tts?.shutdown()

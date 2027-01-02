@@ -30,7 +30,7 @@ class AnswerFormatTest {
             const ready = true;
             ```
 
-            $$E = mc^2$$
+            ${'$'}${'$'}E = mc^2${'$'}${'$'}
         """.trimIndent()
         val blocks = formatAnswer(source)
         assertTrue(blocks.any { it is AnswerBlock.Heading && it.text == "Notes" })

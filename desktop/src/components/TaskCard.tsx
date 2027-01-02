@@ -465,6 +465,19 @@ export function TaskCard({
                 {s.proposal?.summary && (
                   <span>{fillCopy(copy.expectedChange, { change: s.proposal.summary })}</span>
                 )}
+                {Array.isArray(s.proposal?.parameters?.postconditions) && (
+                  <span>
+                    Postconditions: {(s.proposal.parameters.postconditions as unknown[]).map(String).join("; ")}
+                  </span>
+                )}
+                {Array.isArray(s.proposal?.parameters?.candidates) && (
+                  <span>
+                    Candidates: {(s.proposal.parameters.candidates as unknown[]).map(String).join(", ") || "none listed"}
+                  </span>
+                )}
+                {typeof s.proposal?.parameters?.permissions === "string" && (
+                  <span>Permissions: {s.proposal.parameters.permissions}</span>
+                )}
                 {s.proposal?.action_type === "send_message" && (
                   <span role="status">{copy.taskExternalConsequence}</span>
                 )}

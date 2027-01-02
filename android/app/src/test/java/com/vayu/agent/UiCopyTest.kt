@@ -41,6 +41,9 @@ class UiCopyTest {
         assertEquals(DisplayLocale.AR_XA, model.uiState.value.displayLocale)
         assertEquals(DisplayLocale.EN, DisplayLocale.fromWire("unknown"))
         assertEquals(DisplayLocale.EN_XA, DisplayLocale.fromWire("en-XA"))
+        assertEquals(DisplayLocale.TE, DisplayLocale.fromWire("te"))
+        assertEquals("తెలుగు", uiCopy(DisplayLocale.TE).localeTelugu)
+        assertNotEquals(uiCopy(DisplayLocale.EN).stop, uiCopy(DisplayLocale.TE).stop)
     }
 
     @Test
