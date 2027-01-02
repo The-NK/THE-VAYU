@@ -1823,6 +1823,14 @@ Tested source SHA: 2131a892ed5ed787fac0c8071d2d490099556cc4. Verification: ruff 
 
 WQ-329, WQ-330, WQ-331, WQ-332, WQ-333, and WQ-335 stay open for Agent C joint observation. WQ-334 stays NOT_RUN because a process restart returned attachment_not_found for the parsed artifact. WQ-336 stays NOT_RUN because it needs an independent evidence review. Push run 53255591063 and pull-request run 53255595940 for `ddedb0615d43c0e5a8b5dc77b3667275273f7fbe` both concluded success. Each backend job reported 1057 passed and 1 skipped. The skipped check was `test_desktop_bundle_omits_server_secrets` because the backend job does not build `desktop/dist`. A skip is not a pass, so CE-139 stays NOT_RUN. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 215
+
+The owner added a synthetic credential, saw only a masked hint, disabled it, rotated it, and revoked it. The raw secret was absent from the responses and from the encrypted vault file, and the revoked status survived restart. The impact preview left the credential unchanged. A wrong encryption key raised InvalidToken and left the vault file unchanged. The other account could not list, write, or rotate the credential. After the wrong-key restart, the correct key still listed the credential and a later disable succeeded.
+
+Tested source SHA: 425699f42777405be14032a6ab56917942e52b2c. Verification: ruff clean; pytest **1069 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `c4d351326213dbe53646aa0ecd01b725d9c53cc949710082d597004340523909`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 891, IMPLEMENTED_NOT_VERIFIED 1456, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-337, WQ-338, WQ-339, WQ-340, and WQ-343 stay open for Agent C joint observation. WQ-341 stays NOT_RUN because no stop control for a pending key update was exercised. WQ-342 stays NOT_RUN because resume after that stop was not exercised. WQ-344 stays NOT_RUN because it needs an independent evidence review. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
