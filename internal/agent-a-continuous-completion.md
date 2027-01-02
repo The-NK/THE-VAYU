@@ -386,6 +386,10 @@ Tested head `00cba9818dd50b631d3011afe061f7c3bd1f56fa` showed Disconnect returns
 
 Product `c3df8db8fc15f2a7a497871f5124a21cccff9a2f` shows the microphone capture indicator during stand-in capture and explains that offline transcription is not offline reasoning or offline text-to-speech. Session-state passed 128. Security-client passed 45. R134.02 and R134.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1029 `NOT_RUN`, 349 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Local transcript deletion
+
+Product `ab5434d24e1578f54131033de321eebbc423031c` deletes a recognized transcript and leaves conversation history. Session-state passed 129. Security-client passed 45. R134.05 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1028 `NOT_RUN`, 350 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

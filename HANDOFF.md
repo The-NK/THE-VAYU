@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `ab5434d24e1578f54131033de321eebbc423031c`. Delete transcript clears the recognized command and leaves conversation history. Session-state passed 129. Security-client passed 45. R134.05 is `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1028 `NOT_RUN`, 350 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `c3df8db8fc15f2a7a497871f5124a21cccff9a2f`. Voice settings say offline transcription does not mean offline reasoning or offline text-to-speech. The microphone indicator still appears while stand-in capture is active. Session-state passed 128. Security-client passed 45. R134.02 and R134.09 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1029 `NOT_RUN`, 349 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.

@@ -454,3 +454,7 @@ Tested head `00cba9818dd50b631d3011afe061f7c3bd1f56fa` on product `30bff22a88f8d
 ## Microphone indicator and offline speech limit
 
 Product head `c3df8db8fc15f2a7a497871f5124a21cccff9a2f` keeps the microphone capture indicator and adds the voice-settings sentence that offline transcription does not mean offline reasoning or offline text-to-speech. Session-state passed 128. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-BE-usoGU.js` is 212.79 kB. R134.02 and R134.09 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1029 `NOT_RUN`, 349 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. A physical microphone was not observed.
+
+## Local transcript deletion
+
+Product head `ab5434d24e1578f54131033de321eebbc423031c` deletes a recognized transcript without clearing conversation history. Session-state passed 129 after two recognition assertions failed because the new button changed the status text, then passed after the review sentence stayed in its own span. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-_MuhYhG1.js` is 212.96 kB. R134.05 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1028 `NOT_RUN`, 350 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. A physical microphone was not observed.

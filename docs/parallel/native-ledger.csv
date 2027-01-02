@@ -941,7 +941,7 @@ R134.01,R,A,YES,778b2c95a4f3dbd22802f66e8d5da2cb2de3b7629ebf27e91534447a5597fdaa
 R134.02,R,A,YES,db1b7e747248c6a89c6b4a4e244c4291984e29698ad37cf3dfa1ba9acd1b4741,A,LEAD,IMPLEMENTED_NOT_VERIFIED,4118519d0e4ca00bd2b48041662e11b9bf17c886,c3df8db8fc15f2a7a497871f5124a21cccff9a2f,windows-server-2022-vm-browser-stand-in,BROWSER,,,"Dictate and Test mic each showed Microphone capture is active. The indicator hid after dictation finished and after leaving the mic test.","Agent C still owns independent certification. A physical microphone was not observed. Recognition used the stand-in.",,,,
 R134.03,R,A,YES,f520c1bde80436f9fe32f35261b42dd068b43e6b3817a2f8e669e0fa90e94f7e,A,LEAD,NOT_RUN,,,,,,,,,,,,
 R134.04,R,A,YES,984c96aa1793efe6cd91fc553c4eff2ed147b1c8cb245b9af5fada5c3fa4fc98,A,LEAD,NOT_RUN,,,,,,,,,,,,
-R134.05,R,A,YES,8671bb571afe960394e7d097838573c5370355be0930d1fce4a589b37ad6a45e,A,LEAD,NOT_RUN,,,,,,,,,,,,
+R134.05,R,A,YES,8671bb571afe960394e7d097838573c5370355be0930d1fce4a589b37ad6a45e,A,LEAD,IMPLEMENTED_NOT_VERIFIED,9d1aa6965404ea65406986aa5d5a2692949adde9,ab5434d24e1578f54131033de321eebbc423031c,windows-server-2022-vm-browser-stand-in,BROWSER,,,"Delete transcript cleared the recognized command and left Note saved. The client did not send DELETE /tasks.","Agent C still owns independent certification. A physical microphone was not observed. Recognition used the stand-in.",,,,
 R134.06,R,A,YES,c95c444121ee9f2d176a1f4b7fed21280f3c5073d23fa92a82684aeb809ddd05,A,LEAD,NOT_RUN,,,,,,,,,,,,
 R134.07,R,A,YES,c756c686f89d17ff9e0a33527327245c026143e09edfd054b95f99266a22959d,A,LEAD,NOT_RUN,,,,,,,,,,,,
 R134.08,R,A,YES,6decb1da7f718aa20b03fb8a9bdbe38985ea66ae311af5a0e47d49b892d04f19,A,LEAD,NOT_RUN,,,,,,,,,,,,
