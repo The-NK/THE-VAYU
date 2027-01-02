@@ -1,6 +1,6 @@
 {
   "ledger": "docs/parallel/intelligence-ledger.csv",
-  "entry_count": 1463,
+  "entry_count": 1465,
   "entries": [
     {
       "id": "R01.01",
@@ -13125,6 +13125,15 @@
       "wave_record": "Verification: ruff clean; pytest **1014 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `bc90366c82f671cfed504943d9e5fbc930f1825b0e531ba849aeb5615f6c3878`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 946, IMPLEMENTED_NOT_VERIFIED 1401, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**."
     },
     {
+      "id": "AX-25.4",
+      "commit": "5b4f5e007b5169d8cd07f7857635e93e953599ef",
+      "runner": "windows-server-2022-vm",
+      "date": "2027-01-01T20:17:06-08:00",
+      "command": "python -m ruff check vayu_engine tests; python ../scripts/check_contract.py; python -m pytest -q -rs",
+      "artifact_sha256": "e6d1263b8fd88e5ac5729d764220fe2d6b15f06780044d15e8a209e45ac86360",
+      "wave_record": "Verification: ruff clean; pytest **1046 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `e6d1263b8fd88e5ac5729d764220fe2d6b15f06780044d15e8a209e45ac86360`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 915, IMPLEMENTED_NOT_VERIFIED 1432, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**."
+    },
+    {
       "id": "AX-28.1",
       "commit": "0bfdbb78b1492c80b484b3b34118a0b3d33b04ff",
       "runner": "windows-server-2022-vm",
@@ -13141,6 +13150,15 @@
       "command": "python -m ruff check vayu_engine tests; python ../scripts/check_contract.py; python -m pytest -q -rs",
       "artifact_sha256": "e37a37f07f4e56db519f010fb376a27ddbb70708da117c14a2d08160d07d50b6",
       "wave_record": "Verification: ruff clean; pytest **1044 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `e37a37f07f4e56db519f010fb376a27ddbb70708da117c14a2d08160d07d50b6`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 917, IMPLEMENTED_NOT_VERIFIED 1430, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**."
+    },
+    {
+      "id": "AX-28.4",
+      "commit": "5b4f5e007b5169d8cd07f7857635e93e953599ef",
+      "runner": "windows-server-2022-vm",
+      "date": "2027-01-01T20:17:06-08:00",
+      "command": "python -m ruff check vayu_engine tests; python ../scripts/check_contract.py; python -m pytest -q -rs",
+      "artifact_sha256": "e6d1263b8fd88e5ac5729d764220fe2d6b15f06780044d15e8a209e45ac86360",
+      "wave_record": "Verification: ruff clean; pytest **1046 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `e6d1263b8fd88e5ac5729d764220fe2d6b15f06780044d15e8a209e45ac86360`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 915, IMPLEMENTED_NOT_VERIFIED 1432, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**."
     },
     {
       "id": "AX-29.3",
