@@ -33,7 +33,7 @@ import { preserveTranslation } from "./translation";
 import { SettingsCenter } from "./components/SettingsCenter";
 import { TaskCard } from "./components/TaskCard";
 import { VayuMark } from "./components/VayuMark";
-import { LOCALES, fillCopy, formatDisplayDateTime, formatDisplayTime, navLabel, phaseLabel } from "./i18n";
+import { LOCALES, fillCopy, formatDisplayDateTime, formatDisplayNumber, formatDisplayTime, navLabel, phaseLabel } from "./i18n";
 import { native, pc, useNativeOrb, usePcControl } from "./native";
 import { acknowledged, answered, focusOf, listed, NO_WORK, sendsOnEnter, type Work } from "./session";
 import { adoptAccount, loadSettings, releaseAccount, saveSettings, type AgentMode, type VayuSettings } from "./settings";
@@ -304,6 +304,7 @@ export function App() {
   const recognized = useRef("");
   const editingCorrection = useRef(false);
   const [reviewingCorrection, setReviewingCorrection] = useState(false);
+  const [keptDraft, setKeptDraft] = useState(false);
   const [recognitionFinal, setRecognitionFinal] = useState(true);
   const [recognitionConfidence, setRecognitionConfidence] = useState<number | null>(null);
   const acceptRecognized = (text: string, final = true, confidence?: number) => {
@@ -962,6 +963,7 @@ export function App() {
     voice.stop();
     notice("");
     preview("");
+    setKeptDraft(false);
     const pendingPlan = history.tasks.find((task) => task.status === "awaiting_confirmation" || task.status === "planned");
     if (!replacing && pendingPlan && requestMode === "agent") {
       if (!confirm(copy.replacePendingPlan)) return;
@@ -1130,9 +1132,9 @@ export function App() {
           }));
         }
         measure(
-          result.engine +
+          formatDisplayNumber(result.engine, settings.displayLocale) +
             " ms engine · " +
-            Math.max(0, result.total - result.engine).toFixed(0) +
+            formatDisplayNumber(Math.max(0, result.total - result.engine), settings.displayLocale) +
             " ms transport & browser",
         );
         if (translationSource.current) {
@@ -1149,9 +1151,13 @@ export function App() {
           voice.speak(hidePrivate || presenting ? copy.privatePreviewsHidden : spokenTaskText(result.task));
         }
         setInput("");
+        setKeptDraft(false);
       } catch (e) {
         if (mine === signIn.current && !settings.retainDraftsOnError) {
           setInput((old) => (old.trim() === text ? "" : old));
+          setKeptDraft(false);
+        } else if (mine === signIn.current) {
+          setKeptDraft(true);
         }
         throw e;
       }
@@ -1806,23 +1812,27 @@ export function App() {
                   {voice.phase === "Listening" ? copy.sendNeedsDictationEnd : copy.sendNeedsText}
                 </p>
               )}
+              {keptDraft && input.trim() && (
+                <p className="vayu-muted" role="status">{copy.requestKeptDraft}</p>
+              )}
+              <p className="vayu-muted">{copy.transcriptStayLocal}</p>
               {mixedScript(input) && (
                 <p className="vayu-muted" role="status">{copy.mixedLanguageNote}</p>
               )}
               {reviewingCorrection && (
-                <p className="vayu-muted" role="status">
+                <p className="vayu-muted" role="status" aria-live={recognitionFinal ? "polite" : "off"}>
                   <span>
                     {recognitionFinal ? copy.recognitionFinal : copy.recognitionPartial} {copy.reviewRecognizedText}
                     {recognitionConfidence !== null
-                      ? ` ${fillCopy(copy.recognitionConfidence, { value: recognitionConfidence.toFixed(2) })}`
+                      ? ` ${fillCopy(copy.recognitionConfidence, { value: formatDisplayNumber(recognitionConfidence, settings.displayLocale, 2) })}`
                       : ""}
                   </span>
                   {" "}
                   {voice.partialMs !== null && (
-                    <span className="vayu-muted">{copy.firstPartialLatency}: {voice.partialMs} ms</span>
+                    <span className="vayu-muted">{copy.firstPartialLatency}: {formatDisplayNumber(voice.partialMs, settings.displayLocale)} ms</span>
                   )}
                   {voice.finalMs !== null && (
-                    <span className="vayu-muted"> {copy.finalTranscriptLatency}: {voice.finalMs} ms</span>
+                    <span className="vayu-muted"> {copy.finalTranscriptLatency}: {formatDisplayNumber(voice.finalMs, settings.displayLocale)} ms</span>
                   )}
                   {(voice.partialMs !== null || voice.finalMs !== null) && (
                     <span className="vayu-muted"> {copy.recognitionLatencyNote}</span>

@@ -184,6 +184,10 @@ export interface Copy {
   statePlanning: string;
   suggestionsFollow: string;
   recognitionPath: string;
+  speechStaysLocal: string;
+  transcriptStayLocal: string;
+  requestKeptDraft: string;
+  duplicateDeviceNote: string;
   voiceCloneRefused: string;
   voiceUnavailable: string;
   exportPreferences: string;
@@ -1058,6 +1062,10 @@ const en: Copy = {
   statePlanning: "Planning",
   suggestionsFollow: "Suggestions follow current permissions and saved favorites.",
   recognitionPath: "Recognition path: browser speech. This window does not claim local or cloud processing unless the browser reports it.",
+  speechStaysLocal: "Speech stays in this browser. Microphone audio is not sent to the engine.",
+  transcriptStayLocal: "Recognized text stays in this session unless you send it. This window does not synchronize transcripts to another device.",
+  requestKeptDraft: "The request did not finish. The draft stays in the command box.",
+  duplicateDeviceNote: "Devices with the same name stay separate. Identifiers are not shown.",
   voiceCloneRefused: "Cloned or imitated voices are not offered.",
   voiceUnavailable: "The selected voice is not available on this device.",
   exportPreferences: "Export local preferences",
@@ -1942,6 +1950,10 @@ const enXA: Copy = {
   statePlanning: "[Plànnîng]",
   suggestionsFollow: "[Süggèstîöns föllöw cürrènt pèrmîssîöns ànd sàvèd fàvörîtès.]",
   recognitionPath: "[Rècögnîtîön pàth: bröwsèr spèèch. Thîs wîndöw döès nöt clàîm löcàl ör clöüd pröcessîng ünlèss thè bröwsèr rèpörts ìt.]",
+  speechStaysLocal: "[Spèèch pröcessîng: thîs bröwsèr. Mîcröphönè àüdîö îs nöt sènt tö thè èngînè.]",
+  transcriptStayLocal: "[Rècögnîzèd tèxt stàýs în thîs sèssîön ünlèss ýöü sènd ìt. Thîs wîndöw döès nöt sýnchrönîzè trànscripts tö ànöthèr dèvîcè.]",
+  requestKeptDraft: "[Thè rèqüèst dîd nöt fînîsh. Thè dràft stàýs în thè cömmànd böx.]",
+  duplicateDeviceNote: "[Dèvîcès wîth thè sàmè nàmè stàý sèpàràtè. Îdèntîfîèrs àrè nöt shöwn.]",
   voiceCloneRefused: "[Clönèd ör îmîtàtèd vöîcès àrè nöt öffèrèd.]",
   voiceUnavailable: "[Thè sèlèctèd vöîcè îs nöt àvàîlàblè ön thîs dèvîcè.]",
   exportPreferences: "[Èxpört löcàl prèfèrèncès]",
@@ -2827,6 +2839,10 @@ const arXA: Copy = {
   statePlanning: "يخطط",
   suggestionsFollow: "تتبع الاقتراحات الأذونات الحالية والمفضلة المحفوظة.",
   recognitionPath: "مسار التعرف: كلام المتصفح. لا تدّعي هذه النافذة معالجة محلية أو سحابية ما لم يبلّغ المتصفح بذلك.",
+  speechStaysLocal: "معالجة الكلام: هذا المتصفح. لا يُرسل صوت الميكروفون إلى المحرك.",
+  transcriptStayLocal: "يبقى النص المتعرّف عليه في هذه الجلسة ما لم ترسله. لا تزامن هذه النافذة النصوص إلى جهاز آخر.",
+  requestKeptDraft: "لم يكتمل الطلب. تبقى المسودة في مربع الأمر.",
+  duplicateDeviceNote: "تبقى الأجهزة ذات الاسم نفسه منفصلة. لا تُعرض المعرّفات.",
   voiceCloneRefused: "لا تُعرض أصوات مستنسخة أو مقلّدة.",
   voiceUnavailable: "الصوت المحدد غير متاح على هذا الجهاز.",
   exportPreferences: "تصدير التفضيلات المحلية",
@@ -3575,6 +3591,13 @@ export function formatDisplayDateTime(value: string | number | Date, locale: Dis
 
 export function formatDisplayTime(value: string | number | Date, locale: DisplayLocale) {
   return new Date(value).toLocaleTimeString(displayFormatLocale(locale));
+}
+
+export function formatDisplayNumber(value: number, locale: DisplayLocale, digits = 0) {
+  return new Intl.NumberFormat(displayFormatLocale(locale), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
 }
 
 export function fillCopy(template: string, vars: Record<string, string | number>) {

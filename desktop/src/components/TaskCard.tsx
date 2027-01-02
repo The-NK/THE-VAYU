@@ -16,6 +16,8 @@ import { AnswerBody, AnswerBoundary } from "./AnswerBody";
 import {
   LOCALES,
   fillCopy,
+  formatDateTime,
+  formatDisplayNumber,
   formatLocalTime,
   stepStatusLabel,
   taskStatusLabel,
@@ -191,12 +193,12 @@ export function TaskCard({
       <div className="row task-meta">
         <span className={`badge mode-${mode}`}>{modeLabel}</span>
         <small className="mono" data-canonical-id={task.task_id}><bdi dir="ltr">{task.task_id}</bdi></small>
-        <time dateTime={task.created_at}>{formatLocalTime(task.created_at, locale)}</time>
+        <time dateTime={task.created_at}>{formatDateTime(task.created_at, locale)}</time>
         {task.updated_at && (
-          <time dateTime={task.updated_at}>{formatLocalTime(task.updated_at, locale)}</time>
+          <time dateTime={task.updated_at}>{formatDateTime(task.updated_at, locale)}</time>
         )}
         {typeof task.elapsed_ms === "number" && (
-          <small><bdi dir="ltr">{fillCopy(copy.taskElapsed, { ms: task.elapsed_ms.toFixed(1) })}</bdi></small>
+          <small><bdi dir="ltr">{fillCopy(copy.taskElapsed, { ms: formatDisplayNumber(task.elapsed_ms, locale, 1) })}</bdi></small>
         )}
         <span className="grow" />
         <small className="status-label">{taskStatusLabel(copy, shownStatus)}</small>

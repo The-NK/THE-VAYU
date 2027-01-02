@@ -136,6 +136,14 @@ function hasControlCharacter(text: string) {
   return false;
 }
 
+function answerLang(text: string) {
+  const telugu = /[\u0C00-\u0C7F]/.test(text);
+  const hindi = /[\u0900-\u097F]/.test(text);
+  if (telugu && !hindi) return "te";
+  if (hindi && !telugu) return "hi";
+  return undefined;
+}
+
 export function AnswerBody({ text, copy }: { text: string; copy: AnswerCopy }) {
   if (hasControlCharacter(text)) throw new Error("Answer text cannot be displayed.");
   const blocks = formatAnswer(text);
@@ -143,7 +151,7 @@ export function AnswerBody({ text, copy }: { text: string; copy: AnswerCopy }) {
     navigator.clipboard?.writeText(value).catch(() => {});
   };
   return (
-    <div className="answer-body">
+    <div className="answer-body" lang={answerLang(text)}>
       {blocks.map((block, index) => (
         <Block key={`${block.kind}-${index}`} block={block} copy={copy} onCopy={copyBlock} />
       ))}

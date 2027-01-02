@@ -38,7 +38,7 @@ import {
   type ThemeChoice,
   type VayuSettings,
 } from "../settings";
-import { LOCALES, fillCopy, formatDisplayDateTime, formatDisplayTime, type Copy, type DisplayLocale } from "../i18n";
+import { LOCALES, fillCopy, formatDisplayDateTime, formatDisplayNumber, formatDisplayTime, type Copy, type DisplayLocale } from "../i18n";
 import { vayuApi } from "../api/client";
 import { PhoneLink } from "./PhoneLink";
 import { OwnerAdminPanel } from "./OwnerAdminPanel";
@@ -623,6 +623,7 @@ export function SettingsCenter({
                 <strong>{copy.speechRecognitionLanguage}</strong>
                 <div className="vayu-muted">{copy.speechLangHelp}</div>
                 <div className="vayu-muted" role="status">{copy.recognitionPath}</div>
+                <div className="vayu-muted">{copy.speechStaysLocal}</div>
               </div>
               <select
                 aria-label={copy.voiceLanguageSetting}
@@ -721,7 +722,7 @@ export function SettingsCenter({
             </div>
             <div className="setting-row">
               <div>
-                <strong>{copy.playbackSpeed} ({new Intl.NumberFormat(settings.displayLocale === "ar-XA" ? "ar" : "en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(settings.voiceRate)}×)</strong>
+                <strong>{copy.playbackSpeed} ({formatDisplayNumber(settings.voiceRate, settings.displayLocale, 2)}×)</strong>
                 <div className="vayu-muted">{copy.playbackHelp}</div>
               </div>
               <input
@@ -1095,6 +1096,7 @@ export function SettingsCenter({
             <h3>{copy.pairedDevices}</h3>
             <p className="vayu-muted">{copy.deviceLinkHelp}</p>
             <p className="vayu-muted">{copy.deviceIdsHidden}</p>
+            <p className="vayu-muted">{copy.duplicateDeviceNote}</p>
             {deviceRead === "pending" && (
               <p className="vayu-muted" role="status">{copy.loadingDevices}</p>
             )}
@@ -1115,7 +1117,7 @@ export function SettingsCenter({
                       ? copy.deviceConnected
                       : copy.deviceDisconnected}{" "}
                     · {d.revoked ? copy.deviceRevoked : copy.deviceActive} · {copy.lastSeen}{" "}
-                    {formatDisplayTime(d.last_seen, settings.displayLocale)}
+                    {formatDisplayDateTime(d.last_seen, settings.displayLocale)}
                   </div>
                 </div>
                 {!d.revoked && (

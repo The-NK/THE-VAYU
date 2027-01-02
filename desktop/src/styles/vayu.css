@@ -1108,9 +1108,17 @@ h1.page-title {
   cursor: not-allowed;
 }
 
-.answer-body {
+.answer-body,
+.answer-body p,
+.task-card,
+textarea {
   overflow-wrap: anywhere;
+  line-break: auto;
+  word-break: normal;
   max-width: 100%;
+}
+.answer-body {
+  user-select: text;
 }
 .answer-heading {
   margin: 8px 0 4px;

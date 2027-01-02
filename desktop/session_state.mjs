@@ -6335,6 +6335,169 @@ const cases = {
     await t.page.getByText("1.00×", { exact: false }).waitFor();
     await t.context.close();
   },
+
+  async "locale answers failed requests and device names stay recoverable"() {
+    const telugu = "తెలుగు పాఠం చాలా పొడవైన పదం ".repeat(6).trim();
+    const hindi = "हिन्दी वाक्य बहुत लंबा शब्द ".repeat(6).trim();
+    const longWord = "supercalifragilistic" + "x".repeat(48);
+    const combining = "Cafe\u0301, 12?";
+    const t = await open({
+      a: [
+        task("mix-te", "completed", {
+          normalized_input: "show telugu",
+          summary: `${telugu} ${longWord} \`list_notes\` $E=mc^2$ https://example.test/notes`,
+          created_at: "2026-12-30T10:00:00Z",
+          updated_at: "2026-12-30T10:05:00Z",
+          elapsed_ms: 42.5,
+        }),
+        task("mix-hi", "completed", {
+          normalized_input: "show hindi",
+          summary: hindi,
+          created_at: "2026-12-30T11:00:00Z",
+        }),
+        task("bad-answer", "completed", {
+          normalized_input: "broken answer",
+          summary: "Visible draft\u0001kept",
+          created_at: "2026-12-30T12:00:00Z",
+        }),
+      ],
+    });
+    t.state.permissions = [{
+      permission_id: "voice.microphone", title: "Microphone", description: "", scope: "", granted: true,
+    }];
+    const now = new Date().toISOString();
+    t.state.devices = [
+      { device_id: "dev_same_a", device_name: "Desk phone", platform: "android", account_id: "a", paired_at: now, last_seen: now, revoked: false },
+      { device_id: "dev_same_w", device_name: "Desk phone", platform: "windows", account_id: "a", paired_at: now, last_seen: "2026-12-30T10:00:00Z", revoked: false },
+      { device_id: "dev_other", device_name: "Other account phone", platform: "android", account_id: "b", paired_at: now, last_seen: now, revoked: false },
+    ];
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByText("Recognized text stays in this session unless you send it. This window does not synchronize transcripts to another device.", { exact: true }).waitFor();
+
+    const teluguCard = t.page.locator("article.task-card").filter({ hasText: "show telugu" });
+    await teluguCard.locator(".answer-body").waitFor();
+    assert.equal(await teluguCard.locator(".answer-body").getAttribute("lang"), "te");
+    await teluguCard.getByText("list_notes", { exact: true }).waitFor();
+    await teluguCard.getByText("$E=mc^2$", { exact: true }).waitFor();
+    await teluguCard.getByRole("link", { name: "https://example.test/notes" }).waitFor();
+    await teluguCard.getByText("Elapsed 42.5 ms", { exact: true }).waitFor();
+    assert.equal(await teluguCard.locator("time[datetime='2026-12-30T10:00:00Z']").count(), 1);
+    const hindiCard = t.page.locator("article.task-card").filter({ hasText: "show hindi" });
+    assert.equal(await hindiCard.locator(".answer-body").getAttribute("lang"), "hi");
+    const recovered = t.page.locator("article.task-card").filter({ hasText: "broken answer" });
+    await recovered.getByText("The answer is shown as plain text after a display problem.", { exact: true }).waitFor();
+    await recovered.getByText("Visible draft", { exact: false }).waitFor();
+    const selectable = await teluguCard.locator(".answer-body").evaluate((node) => getComputedStyle(node).userSelect);
+    assert.equal(selectable, "text");
+
+    await t.page.setViewportSize({ width: 390, height: 720 });
+    assert.equal(await t.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true);
+    await t.page.setViewportSize({ width: 1280, height: 720 });
+
+    await t.page.getByRole("button", { name: "Dictate", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("heading", { name: "Listening" }).waitFor();
+    await t.page.evaluate((text) => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: text }], { isFinal: false })],
+      });
+    }, combining);
+    await t.page.getByText("Partial recognition.", { exact: false }).waitFor();
+    assert.equal(await t.page.locator("[aria-live='off']").filter({ hasText: "Partial recognition" }).count(), 1);
+    await t.page.evaluate((text) => {
+      window.__rec.onresult({
+        results: [Object.assign([{ transcript: text }], { isFinal: true })],
+      });
+    }, combining);
+    await t.page.getByText("Final recognition. Review the recognized text before sending.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), combining);
+    t.state.next = () => task("combining", "completed", { normalized_input: combining, summary: combining });
+    await t.page.getByRole("button", { name: "Send", exact: true }).focus();
+    await t.page.keyboard.press("Enter");
+    await t.page.getByRole("heading", { name: combining }).waitFor();
+    assert.equal(t.state.streams.at(-1).text, combining);
+    assert.deepEqual(Object.keys(t.state.streams.at(-1)).sort(), ["device", "mode", "session_id", "text"]);
+
+    await t.page.getByRole("button", { name: "Ask", exact: true }).click();
+    const slow = gate();
+    t.state.hold["/commands/stream"] = slow.wait;
+    t.state.next = () => task("held-send", "completed", { normalized_input: "hold this", summary: "Held answer." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("hold this");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await t.page.getByText("Assistant state: Thinking", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("button", { name: "Send", exact: true }).count(), 0);
+    assert.equal(t.state.calls.filter((call) => call === "POST /commands/stream").length, 2);
+    assert.equal(t.state.streams.at(-1).mode, "ask");
+    slow.open();
+    await t.page.getByText("Held answer.", { exact: true }).waitFor();
+
+    t.state.streamFail = true;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("keep the failed draft");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("unavailable", { exact: true }).waitFor();
+    await t.page.getByText("The request did not finish. The draft stays in the command box.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "keep the failed draft");
+    assert.equal(await t.page.getByRole("button", { name: "Cancel", exact: true }).count(), 0);
+    t.state.streamFail = false;
+
+    await t.context.setOffline(true);
+    await t.page.getByText("Offline", { exact: true }).waitFor();
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByText("Engine unreachable. Check the connection and refresh history.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).inputValue(), "keep the failed draft");
+    await t.context.setOffline(false);
+
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Voice", exact: true }).click();
+    await t.page.getByText("Speech stays in this browser. Microphone audio is not sent to the engine.", { exact: true }).waitFor();
+    await t.page.getByText("Cloned or imitated voices are not offered.", { exact: true }).waitFor();
+    await t.page.getByText("1.00×", { exact: false }).waitFor();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await t.page.getByText("Devices with the same name stay separate. Identifiers are not shown.", { exact: true }).waitFor();
+    await t.page.getByText("Desk phone (android)", { exact: true }).waitFor();
+    await t.page.getByText("Desk phone (windows)", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Other account phone", { exact: false }).count(), 0);
+    const deviceText = await t.page.locator("body").innerText();
+    assert.equal(deviceText.includes("dev_same_a"), false);
+    assert.equal(deviceText.includes("dev_same_w"), false);
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Owner AI Vault", exact: true }).click();
+    await t.page.getByLabel("API secret value", { exact: true }).waitFor();
+    assert.equal(await t.page.getByLabel("API secret value", { exact: true }).getAttribute("type"), "password");
+    await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+    await t.page.getByLabel("Text scale", { exact: true }).selectOption("130");
+    if (!(await t.page.getByLabel("High contrast", { exact: true }).isChecked())) {
+      await t.page.getByLabel("High contrast", { exact: true }).click();
+    }
+    if (!(await t.page.getByLabel("Reduced motion", { exact: true }).isChecked())) {
+      await t.page.getByLabel("Reduced motion", { exact: true }).click();
+    }
+    assert.equal(await t.page.locator(".shell").getAttribute("data-text-scale"), "130");
+    assert.equal(await t.page.locator(".shell").getAttribute("data-contrast"), "high");
+    assert.equal(await t.page.locator(".shell").getAttribute("data-reduced-motion"), "true");
+    const sendLook = await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { cursor: style.cursor };
+    });
+    assert.equal(sendLook.cursor, "pointer");
+    await t.context.close();
+
+    const other = await open({ a: [] });
+    other.state.devices = [
+      { device_id: "dev_same_a", device_name: "Desk phone", platform: "android", account_id: "a", paired_at: now, last_seen: now, revoked: false },
+      { device_id: "dev_b", device_name: "Account b phone", platform: "android", account_id: "b", paired_at: now, last_seen: now, revoked: false },
+    ];
+    await other.signIn("b");
+    const skipB = other.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipB.isVisible()) await skipB.click();
+    await other.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await other.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Tools & devices", exact: true }).click();
+    await other.page.getByText("Account b phone (android)", { exact: true }).waitFor();
+    assert.equal(await other.page.getByText("Desk phone", { exact: false }).count(), 0);
+    await other.context.close();
+  },
 };
 
 let failed = 0;
