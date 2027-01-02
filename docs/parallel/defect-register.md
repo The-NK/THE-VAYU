@@ -21,3 +21,13 @@ Failed observations: provenance could not read commit `5686961c2a3046403c9627521
 Repair: fetch a missing commit before the history check, and scan `desktop/src` when `desktop/dist` is absent. Tested source `320066978e5736f59f0439206215c423cd7dbb78` passed 1046 tests with 0 skipped. A depth-1 clone of the previous head plus this repair passed the previously failing checks.
 
 Next independent verification: Agent C retest and the remote CI result for the pushed head. The verdict stays unpromoted.
+
+## Pull-request detached checkout
+
+GitHub Actions pull-request run 53251559313 on `827f221d60004fa9c365f91ffffa9560f70f640a` failed `test_ce002_recovery_commit_is_an_ancestor_of_private_voice`. The recovery ancestry assertion had already passed. The branch-name assertion failed because the pull-request checkout was detached and `rev-parse --abbrev-ref HEAD` returned `HEAD`.
+
+The same head's push run 53251556059 succeeded. That run was not treated as the pull-request result.
+
+Repair: accept a detached checkout only when the assigned branch tip is contained in HEAD. Local regression on the repair passed 1057 tests with 0 skipped. The remote pull-request result for the repair is still unobserved.
+
+Next independent verification: remote CI for the repair head. The verdict stays unpromoted.

@@ -1799,6 +1799,14 @@ Tested source SHA: 55001f8729ee2d349827eb24cc2214dcd9528fdf. Verification: ruff 
 
 WQ-305, WQ-306, WQ-307, and WQ-308 stay open for Agent C joint observation. WQ-309 stays NOT_RUN because a mid-batch cancel was not exercised. WQ-312 stays NOT_RUN because it needs an independent evidence review. WQ-313 stays NOT_RUN because bulk copy is not an available operation. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 212
+
+The pull-request checkout is detached, so the branch ownership check saw `HEAD` instead of `cursor/intelligence-backend-3fc5`. The recovery ancestry assertion had already passed. The repair accepts a detached checkout only when the assigned branch tip is contained in HEAD. A local detached checkout passed the same check.
+
+Tested source SHA: 6b7d4f6e732cc2ff5fef978d61518da016452a56. Verification: ruff clean; pytest **1057 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `d6e16dac9bca4380ac0aa3dcf633fe41ce6e960c7d3425434cef56aec05599c2`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 903, IMPLEMENTED_NOT_VERIFIED 1444, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+The failing reference is pull-request run 53251559313. The push run for the same head succeeded and was not used as the pull-request result. CE-139 stays open until the remote result for the repair head is observed. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.

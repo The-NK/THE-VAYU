@@ -2,13 +2,13 @@
 
 Work on `cursor/intelligence-backend-3fc5` resumed after the pause. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
-Wave 211 tested source `55001f8729ee2d349827eb24cc2214dcd9528fdf`. Pytest **1057 passed**, 0 skipped. Digest `e1819a03a463edb7f4387aacd0ca469d32efd6ebef582012e3044af4775ccf5d`.
+Wave 212 tested source `6b7d4f6e732cc2ff5fef978d61518da016452a56`. Pytest **1057 passed**, 0 skipped. Digest `d6e16dac9bca4380ac0aa3dcf633fe41ce6e960c7d3425434cef56aec05599c2`.
 
 Working ledger after wave 211: NOT_RUN 903, IMPLEMENTED_NOT_VERIFIED 1444, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
 
 ## Latest backend evidence
 
-Wave 211 checked a ten-file rename preview, selected renames, a new target collision, and scope denial. WQ-305, WQ-306, WQ-307, and WQ-308 stay open for Agent C joint observation. WQ-309 stays open because a mid-batch cancel was not exercised. WQ-313 stays open because bulk copy is not an available operation. CE-139 stays open until the remote CI result for the pushed head is observed. AX-01.1 stays open because cargo and rustc are absent. AX-23.3 stays open because the missing speech pack is still an unresolved omission. CE-014 stays open because the Rust lockfile was not scanned.
+Wave 212 accepts a detached pull-request checkout in the branch ownership check. The pull-request run for `827f221` failed that check, and the push run for the same head succeeded. Wave 211 checked a ten-file rename preview, selected renames, a new target collision, and scope denial. WQ-305, WQ-306, WQ-307, and WQ-308 stay open for Agent C joint observation. WQ-309 stays open because a mid-batch cancel was not exercised. WQ-313 stays open because bulk copy is not an available operation. CE-139 stays open until the remote CI result for the pushed head is observed. AX-01.1 stays open because cargo and rustc are absent. AX-23.3 stays open because the missing speech pack is still an unresolved omission. CE-014 stays open because the Rust lockfile was not scanned.
 
 ## Blockers that stay open
 
