@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Extended usage memory",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Isolated local engine: 238 paced session and task loops over 180.7s all returned 200. Engine working set moved from 63623168 to 64270336 bytes. A faster series hit HTTP 429 slow_down after about 240 requests in a minute. No installed client and no multi-hour workload.",
+    prerequisite: "A representative installed-client workload is not available. The local three-minute series does not close the criterion.",
+    note: "Local backend time series only. Not an installed Windows or Android result.",
   };
 }

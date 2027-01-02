@@ -13,8 +13,8 @@ export async function run() {
   return {
     result: "BLOCKED",
     expected: "Final premium visual audit",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    observed: "Edge stand-in screenshots at 1280px covered onboarding, composer, orb panel, settings, owner vault, and research. Overflow was 0. Owner vault showed Failed to load owner vault because the stand-in had no vault payload. The composer repeated Agent is unavailable. Final installed builds were not available.",
+    prerequisite: "Final installed Windows and Android builds are not available. The web screenshots are not the full visual audit.",
+    note: "Web stand-in screenshots only. Not an installed-client audit.",
   };
 }
