@@ -35,6 +35,9 @@ export interface Copy {
   conversation: string;
   openConversation: string;
   conversationSession: string;
+  approvalDialog: string;
+  closeApproval: string;
+  reviewApproval: string;
   searchPlaceholder: string;
   floatingOrb: string;
   resetAppearance: string;
@@ -951,6 +954,9 @@ const en: Copy = {
   conversation: "Conversation",
   openConversation: "Open conversation",
   conversationSession: "Conversation session",
+  approvalDialog: "Approval required",
+  closeApproval: "Close approval",
+  reviewApproval: "Review approval",
   searchPlaceholder: "Search",
   floatingOrb: "Floating orb",
   resetAppearance: "Reset appearance only",
@@ -1877,6 +1883,9 @@ const enXA: Copy = {
   conversation: "[Cònvèrsàtîòn hîstòrý]",
   openConversation: "[Öpèn cönvèrsàtîön]",
   conversationSession: "[Cönvèrsàtîön sèssîön]",
+  approvalDialog: "[Àpprövàl rèqüîrèd]",
+  closeApproval: "[Clösè àpprövàl]",
+  reviewApproval: "[Rèvîèw àpprövàl]",
   searchPlaceholder: "[Sèàrch hîstòrý]",
   floatingOrb: "[Flòàtîng àssîstànt òrb]",
   resetAppearance: "[Rèsèt àppèàràncè prèfèrèncès ònlý]",
@@ -2804,6 +2813,9 @@ const arXA: Copy = {
   conversation: "المحادثة",
   openConversation: "فتح المحادثة",
   conversationSession: "جلسة المحادثة",
+  approvalDialog: "الموافقة مطلوبة",
+  closeApproval: "إغلاق الموافقة",
+  reviewApproval: "مراجعة الموافقة",
   searchPlaceholder: "بحث",
   floatingOrb: "الكرة العائمة",
   resetAppearance: "إعادة ضبط المظهر فقط",

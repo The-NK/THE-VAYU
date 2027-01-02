@@ -29,6 +29,7 @@ interface Props {
   isLatest: boolean;
   busy: boolean;
   approvalStale?: boolean;
+  approvalInDialog?: boolean;
   approvedParameters?: string;
   locale: DisplayLocale;
   onSpeak: (text: string) => void;
@@ -116,6 +117,7 @@ export function TaskCard({
   isLatest,
   busy,
   approvalStale = false,
+  approvalInDialog = false,
   approvedParameters,
   locale,
   onSpeak,
@@ -497,7 +499,7 @@ export function TaskCard({
                 <span className="vayu-muted">{copy.taskPreviewOnly}</span>
                 <span className="vayu-muted">{copy.demoPreview}</span>
               </>
-            ) : openChoice ? null : (
+            ) : openChoice || approvalInDialog ? null : (
               <button
                 type="button"
                 disabled={busy || hasAmbiguous || approvalExpired || !approvalBound || approvalStale}
@@ -528,6 +530,7 @@ export function TaskCard({
             >
               {copy.taskEditRequest}
             </button>
+            {!approvalInDialog && (
             <button
               type="button"
               disabled={busy}
@@ -535,6 +538,7 @@ export function TaskCard({
             >
               {copy.cancel}
             </button>
+            )}
           </div>
         </div>
       )}

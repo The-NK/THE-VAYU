@@ -23,6 +23,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ApiError, adoptSession, conversationId, endSession, pair, selectConversation, sessionToken, startConversation, stream, vayuApi } from "./api/client";
+import { ApprovalDialog } from "./components/ApprovalDialog";
 import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
 import { FloatingOrb, type OrbState } from "./components/FloatingOrb";
 import { PcControlCard } from "./components/PcControlCard";
@@ -188,6 +189,8 @@ export function App() {
   const [showOnboarding, setShowOnboarding] = useState(() => !settings.onboardingCompleted);
   const [session, setSession] = useState<SessionMe | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [approvalOpen, setApprovalOpen] = useState(false);
+  const approvalTaskId = useRef("");
   const [pcUnavailable, setPcUnavailable] = useState("");
   const [hidePrivate, setHidePrivate] = useState(false);
   const [permissionReview, setPermissionReview] = useState("");
@@ -378,6 +381,25 @@ export function App() {
   const [translateOpen, setTranslateOpen] = useState(false);
   const [translateTarget, setTranslateTarget] = useState("Hindi");
   const focus = focusOf(history, Date.now());
+  const pendingApproval = history.tasks.find(
+    (task) =>
+      task.status === "awaiting_confirmation" &&
+      Boolean(task.approval_id && task.approval_digest) &&
+      !(Date.parse(task.approval_expires_at ?? "") <= Date.now()) &&
+      !task.steps.some((step) => Array.isArray(step.proposal?.parameters?.ambiguous_contacts) && step.proposal.parameters.ambiguous_contacts.length > 0),
+  );
+  const reviewTaskId = pendingApproval?.task_id ?? "";
+  useEffect(() => {
+    if (!reviewTaskId) {
+      approvalTaskId.current = "";
+      setApprovalOpen(false);
+      return;
+    }
+    if (approvalTaskId.current !== reviewTaskId) {
+      approvalTaskId.current = reviewTaskId;
+      setApprovalOpen(true);
+    }
+  }, [reviewTaskId]);
   const showTasks = async () => {
     const mine = signIn.current;
     try {
@@ -818,7 +840,7 @@ export function App() {
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (paletteOpen) return;
+        if (paletteOpen || approvalOpen) return;
         if (voice.phase === "Listening" || voice.micActive) cancel();
         else stopTask();
       }
@@ -859,7 +881,7 @@ export function App() {
       window.removeEventListener("offline", lost);
       window.removeEventListener("online", back);
     };
-  }, [paired, tab, settings, pcControl.status, paletteOpen, history, voice.phase, voice.micActive]);
+  }, [paired, tab, settings, pcControl.status, paletteOpen, approvalOpen, history, voice.phase, voice.micActive]);
 
   useEffect(() => {
     if (!alarms.length && !reminders.some((r) => r.status === "scheduled")) return;
@@ -1862,7 +1884,6 @@ export function App() {
                   aria-label={copy.commandLabel}
                   placeholder={copy.commandPlaceholder}
                   value={input}
-                  disabled={busy}
                   className={maskPrivate ? "private-input" : undefined}
                   maxLength={1500}
                   onChange={(e) => {
@@ -1876,9 +1897,14 @@ export function App() {
                   }}
                 />
                 {work.current ? (
-                  <button type="button" onClick={cancel}>
-                    {copy.cancel}
-                  </button>
+                  <>
+                    <button type="button" onClick={cancel}>
+                      {copy.stop}
+                    </button>
+                    <button type="button" onClick={cancel}>
+                      {copy.cancel}
+                    </button>
+                  </>
                 ) : (
                   <button
                     type="button"
@@ -2351,6 +2377,7 @@ export function App() {
                   isLatest={t === tasks[0]}
                   busy={busy}
                   approvalStale={staleApprovals[t.task_id] === `${t.plan_version ?? ""}:${t.approval_digest ?? ""}`}
+                  approvalInDialog={approvalOpen && pendingApproval?.task_id === t.task_id}
                   approvedParameters={approvedParams[t.task_id]}
                   locale={settings.displayLocale}
                   onSpeak={(text) => voice.speak(hidePrivate || presenting ? copy.privatePreviewsHidden : text)}
@@ -2903,6 +2930,64 @@ export function App() {
         )}
       </main>
 
+      {pendingApproval && (
+        <button type="button" onClick={() => setApprovalOpen(true)}>
+          {copy.reviewApproval}
+        </button>
+      )}
+      <ApprovalDialog
+        task={pendingApproval ?? null}
+        open={approvalOpen && Boolean(pendingApproval)}
+        busy={busy}
+        approveDisabled={
+          Boolean(pendingApproval) && (
+            !pendingApproval?.approval_id ||
+            !pendingApproval?.approval_digest ||
+            Boolean(pendingApproval?.approval_expires_at && Date.parse(pendingApproval.approval_expires_at) <= Date.now()) ||
+            Boolean(pendingApproval?.steps.some((step) => Array.isArray(step.proposal?.parameters?.ambiguous_contacts) && step.proposal.parameters.ambiguous_contacts.length > 0)) ||
+            (pendingApproval != null && staleApprovals[pendingApproval.task_id] === `${pendingApproval.plan_version ?? ""}:${pendingApproval.approval_digest ?? ""}`)
+          )
+        }
+        locale={settings.displayLocale}
+        onClose={() => setApprovalOpen(false)}
+        onApprove={(task) => {
+          if (staleApprovals[task.task_id] === `${task.plan_version ?? ""}:${task.approval_digest ?? ""}`) {
+            notice(copy.taskApprovalInvalidated);
+            return;
+          }
+          const snapshot = task.steps
+            .map((step) => {
+              const parameters = step.proposal?.parameters || {};
+              return Object.entries(parameters)
+                .filter(([key]) => !/(password|secret|token|credential|api[_-]?key)/i.test(key))
+                .map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`)
+                .join(", ");
+            })
+            .filter(Boolean)
+            .join(" · ");
+          setApprovedParams((old) => ({ ...old, [task.task_id]: snapshot }));
+          setApprovalOpen(false);
+          change(
+            () =>
+              vayuApi.confirmTask(task.task_id, true, {
+                approval_id: task.approval_id,
+                plan_version: task.plan_version,
+                approval_digest: task.approval_digest,
+              }),
+            true,
+          );
+        }}
+        onDecline={(task) => {
+          setApprovalOpen(false);
+          change(
+            () =>
+              vayuApi.confirmTask(task.task_id, false, {
+                approval_id: task.approval_id,
+              }),
+            true,
+          );
+        }}
+      />
       <CommandPalette
         open={paletteOpen}
         locale={settings.displayLocale}

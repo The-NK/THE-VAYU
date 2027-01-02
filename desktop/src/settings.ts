@@ -52,6 +52,7 @@ export interface VayuSettings {
 }
 
 const STORAGE_KEY = "vayu.settings.v1";
+const LEGACY_STORAGE_KEY = "vayu.settings.v0";
 let activeAccount = "";
 
 type StoredSettings = Partial<VayuSettings> & {
@@ -63,9 +64,18 @@ type StoredSettings = Partial<VayuSettings> & {
 function readStore(): StoredSettings | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredSettings;
-    return parsed && typeof parsed === "object" ? parsed : null;
+    if (raw) {
+      const parsed = JSON.parse(raw) as StoredSettings;
+      return parsed && typeof parsed === "object" ? parsed : null;
+    }
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (!legacy) return null;
+    const parsed = JSON.parse(legacy) as StoredSettings;
+    if (!parsed || typeof parsed !== "object") return null;
+    const migrated = { ...parsed, version: 1 as const };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    return migrated;
   } catch {
     return null;
   }

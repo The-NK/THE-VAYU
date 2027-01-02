@@ -856,7 +856,7 @@ const cases = {
     await t.page.getByLabel("Command", { exact: true }).fill("open notepad");
     await t.page.getByRole("button", { name: "Send", exact: true }).click();
     await t.page.waitForTimeout(80);
-    await stop.click();
+    await t.page.locator("#task-running").getByRole("button", { name: "Stop", exact: true }).click();
     await t.page.waitForTimeout(200);
     assert(t.state.calls.includes("POST /tasks/running/cancel"), t.state.calls.join());
     slow.open();
@@ -1713,7 +1713,7 @@ const cases = {
     const agentCard = t.page.locator("article.task-card").filter({ hasText: "open notes" });
     await agentCard.getByText("Agent", { exact: true }).waitFor();
     await agentCard.getByText("Consequence: Needs a look.", { exact: true }).waitFor();
-    await agentCard.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+    await t.page.getByRole("dialog", { name: "Approval required" }).getByRole("button", { name: "Approve plan", exact: true }).waitFor();
     assert.equal(t.state.streams?.at(-1)?.mode, "agent");
     assert.equal(t.state.sent.some((item) => item[0] === "confirm" || item[0] === "execute"), false);
     await t.page.getByRole("button", { name: "Ask", exact: true }).click();
@@ -1721,7 +1721,7 @@ const cases = {
     assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Agent");
     t.state.tasks.a = [task("agent-1", "cancelled", { mode: "agent", normalized_input: "open notes" })];
     t.state.next = () => task("agent-1", "cancelled", { mode: "agent" });
-    await agentCard.getByRole("button", { name: "Cancel", exact: true }).click();
+    await t.page.getByRole("dialog", { name: "Approval required" }).getByRole("button", { name: "Cancel", exact: true }).click();
     await t.page.getByLabel("Refresh").click();
     await t.page.waitForFunction(() => document.querySelector('[aria-label="Composer mode"]')?.textContent === "Ask");
     t.state.next = () => task("raised-1", "awaiting_confirmation", {
@@ -1740,7 +1740,7 @@ const cases = {
     assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Ask");
     assert.equal(t.state.sent.some((item) => item[0] === "confirm" && item[1]?.approved !== false), false);
     const raised = t.page.locator("article.task-card").filter({ hasText: "what is saved" });
-    await raised.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+    await t.page.getByRole("dialog", { name: "Approval required" }).getByRole("button", { name: "Approve plan", exact: true }).waitFor();
     await raised.getByText("No tool result yet.", { exact: false }).first().waitFor();
     await t.context.close();
   },
@@ -2947,7 +2947,7 @@ const cases = {
     await t.page.getByRole("button", { name: "Send", exact: true }).click();
     const card = t.page.locator("article.task-card").filter({ hasText: "open notes" });
     await card.getByText("Consequence: Needs a look.", { exact: true }).waitFor();
-    await card.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+    await t.page.getByRole("dialog", { name: "Approval required" }).getByRole("button", { name: "Approve plan", exact: true }).waitFor();
     assert.equal(t.state.sent.some((item) => item[0] === "confirm" || item[0] === "execute"), false);
     await t.context.close();
 
@@ -3009,7 +3009,7 @@ const cases = {
     await t.page.getByText("Pending approval", { exact: true }).waitFor();
     const card = t.page.locator("article.task-card").filter({ hasText: "open notes" });
     await card.getByText("Consequence: Needs a look.", { exact: true }).waitFor();
-    await card.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
+    await t.page.getByRole("dialog", { name: "Approval required" }).getByRole("button", { name: "Approve plan", exact: true }).waitFor();
     await t.page.evaluate(() => {
       window.__spoken = [];
       window.speechSynthesis.speak = (utterance) => { window.__spoken.push(utterance.text); };
@@ -4906,7 +4906,7 @@ const cases = {
     await t.page.getByRole("button", { name: "Send", exact: true }).click();
     await t.page.getByText("Working…", { exact: true }).waitFor();
     const stopStarted = Date.now();
-    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.locator("#task-perf-run").getByRole("button", { name: "Stop", exact: true }).click();
     for (let i = 0; i < 40 && !t.state.calls.includes("POST /tasks/perf-run/cancel"); i++) await t.page.waitForTimeout(25);
     const stopMs = Date.now() - stopStarted;
     assert.ok(t.state.calls.includes("POST /tasks/perf-run/cancel"), t.state.calls.join("|"));
@@ -8998,6 +8998,87 @@ const cases = {
       }
     });
     assert.match(rejected, /Speech pack archive rejected/);
+    await t.context.close();
+  },
+
+  async "stop while waiting ignores the late provider result"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const first = gate();
+    t.state.hold["/commands/stream"] = first.wait;
+    t.state.next = () => task("late-1", "completed", { normalized_input: "first held", summary: "Old job landed." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("first held");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).waitFor();
+    assert.equal(await t.page.getByRole("textbox", { name: "Command", exact: true }).isDisabled(), false);
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("first held edited");
+    await t.page.getByRole("button", { name: "Stop", exact: true }).click();
+    await t.page.getByText("Request interrupted. Check history before retrying.", { exact: true }).waitFor();
+    first.open();
+    await t.page.waitForTimeout(200);
+    assert.equal(await t.page.getByText("Old job landed.", { exact: true }).count(), 0);
+    const second = gate();
+    t.state.hold["/commands/stream"] = second.wait;
+    t.state.next = () => task("late-2", "completed", { normalized_input: "second job", summary: "New job landed." });
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("second job");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    await t.page.getByRole("button", { name: "Stop", exact: true }).waitFor();
+    second.open();
+    await t.page.getByText("New job landed.", { exact: true }).waitFor();
+    assert.equal(await t.page.getByText("Old job landed.", { exact: true }).count(), 0);
+    await t.context.close();
+  },
+
+  async "legacy settings migrate into the current store"() {
+    const t = await open({ a: [] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.evaluate(() => {
+      localStorage.removeItem("vayu.settings.v1");
+      localStorage.setItem("vayu.settings.v0", JSON.stringify({ theme: "dark", defaultMode: "plan", textScale: 115 }));
+    });
+    await t.page.reload();
+    await t.signIn("a");
+    const skipAgain = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skipAgain.isVisible()) await skipAgain.click();
+    const stored = await t.page.evaluate(() => ({
+      legacy: localStorage.getItem("vayu.settings.v0"),
+      current: JSON.parse(localStorage.getItem("vayu.settings.v1") || "null"),
+    }));
+    assert.equal(stored.legacy, null);
+    assert.equal(stored.current.theme, "dark");
+    assert.equal(stored.current.defaultMode, "plan");
+    assert.equal(stored.current.textScale, 115);
+    assert.equal(await t.page.getByLabel("Composer mode", { exact: true }).innerText(), "Plan");
+    await t.context.close();
+  },
+
+  async "approval dialog restores focus and does not approve on close"() {
+    const t = await open({ a: [review("modal-1")] });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    const dialog = t.page.getByRole("dialog", { name: "Approval required" });
+    await dialog.waitFor();
+    const reviewButton = t.page.getByRole("button", { name: "Review approval", exact: true });
+    assert.equal(await t.page.getByRole("button", { name: "Approve plan", exact: true }).evaluate((node) => node === document.activeElement), false);
+    await t.page.keyboard.press("Enter");
+    await t.page.waitForTimeout(150);
+    assert.equal(t.state.sent.some((item) => item[0] === "confirm"), false);
+    await t.page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await reviewButton.waitFor();
+    await reviewButton.focus();
+    await t.page.keyboard.press("Enter");
+    await dialog.waitFor();
+    await t.page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(await t.page.evaluate(() => document.activeElement?.textContent), "Review approval");
+    assert.equal(t.state.sent.some((item) => item[0] === "confirm"), false);
+    await t.page.getByRole("button", { name: "Approve plan", exact: true }).waitFor();
     await t.context.close();
   },
 };
