@@ -9372,6 +9372,163 @@ const cases = {
     assert.deepEqual(errors, []);
     await t.context.close();
   },
+
+  async "contrast stays readable across stable controls and spin frames"() {
+    const measure = async (page) => page.evaluate(() => {
+      const parse = (value) => {
+        const parts = (value.match(/[\d.]+/g) || []).map(Number);
+        return { r: parts[0] || 0, g: parts[1] || 0, b: parts[2] || 0, a: parts.length > 3 ? parts[3] : 1 };
+      };
+      const over = (fg, bg) => {
+        const a = fg.a + bg.a * (1 - fg.a);
+        if (a <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+        return {
+          r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / a,
+          g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / a,
+          b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / a,
+          a,
+        };
+      };
+      const lum = (rgb) => {
+        const channel = [rgb.r, rgb.g, rgb.b].map((part) => {
+          const scaled = part / 255;
+          return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2];
+      };
+      const ratio = (fg, bg) => (Math.max(lum(fg), lum(bg)) + 0.05) / (Math.min(lum(fg), lum(bg)) + 0.05);
+      const backdrop = (node) => {
+        const layers = [];
+        let current = node;
+        while (current) {
+          layers.push(parse(getComputedStyle(current).backgroundColor));
+          current = current.parentElement;
+        }
+        let painted = { r: 255, g: 255, b: 255, a: 1 };
+        for (const layer of layers.reverse()) painted = over(layer, painted);
+        return painted;
+      };
+      const contrastOf = (node) => {
+        let opacity = 1;
+        let current = node;
+        while (current) {
+          opacity *= Number(getComputedStyle(current).opacity);
+          current = current.parentElement;
+        }
+        const bg = backdrop(node);
+        const fg = parse(getComputedStyle(node).color);
+        return ratio(over({ ...fg, a: fg.a * opacity }, bg), bg);
+      };
+      let min = 99;
+      for (const node of document.querySelectorAll("button, a, p, small, label, h1, h2, .vayu-muted")) {
+        const style = getComputedStyle(node);
+        const text = (node.innerText || "").trim();
+        const box = node.getBoundingClientRect();
+        if (!text || style.visibility === "hidden" || style.display === "none" || box.width < 2 || box.height < 2) continue;
+        min = Math.min(min, contrastOf(node));
+      }
+      const spin = document.querySelector(".spin");
+      return {
+        min,
+        spin: spin ? contrastOf(spin) : 0,
+        animation: spin ? getComputedStyle(spin).animationName : "",
+      };
+    });
+    for (const pass of [1, 2]) {
+      const t = await open({ a: [] }, { browser: true });
+      await t.signIn("a");
+      const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+      if (await skip.isVisible()) await skip.click();
+      for (const theme of ["light", "dark"]) {
+        await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+        await t.page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Appearance", exact: true }).click();
+        await t.page.getByLabel("Theme mode", { exact: true }).selectOption(theme);
+        await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Assistant", exact: true }).click();
+        const rest = await measure(t.page);
+        assert.ok(rest.min >= 4.5, `pass ${pass} ${theme} rest ${rest.min}`);
+      }
+      const slow = gate();
+      t.state.hold["/commands/stream"] = slow.wait;
+      await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("spin contrast");
+      await t.page.getByRole("button", { name: "Send", exact: true }).click();
+      await t.page.locator(".spin").waitFor();
+      for (let frame = 0; frame < 3; frame++) {
+        const animated = await measure(t.page);
+        assert.equal(animated.animation, "vayu-spin");
+        assert.ok(animated.spin >= 4.5, `pass ${pass} spin ${animated.spin}`);
+        assert.ok(animated.min >= 4.5, `pass ${pass} animated ${animated.min}`);
+        await t.page.waitForTimeout(200);
+      }
+      slow.open();
+      await t.context.close();
+    }
+  },
+
+  async "keyboard Stop returns focus and the expanded orb does not trap Tab"() {
+    const t = await open({ a: [] }, { browser: true });
+    await t.signIn("a");
+    const skip = t.page.getByRole("button", { name: "Skip onboarding" });
+    if (await skip.isVisible()) await skip.click();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("keyboard reach");
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).focus();
+    const seen = new Set();
+    for (let i = 0; i < 40; i++) {
+      await t.page.keyboard.press("Tab");
+      seen.add(await t.page.evaluate(() => document.activeElement?.getAttribute("aria-label") || document.activeElement?.textContent?.trim() || ""));
+    }
+    for (const name of ["Assistant", "Settings", "Ask", "Research", "Dictate", "Send"]) {
+      assert.ok([...seen].some((label) => label === name || label.startsWith(name)), `${name} missing from ${[...seen].join(" | ")}`);
+    }
+    const slow = gate();
+    t.state.hold["/commands/stream"] = slow.wait;
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).fill("keyboard stop");
+    await t.page.getByRole("button", { name: "Send", exact: true }).click();
+    const stop = t.page.getByRole("button", { name: "Stop", exact: true });
+    await stop.waitFor();
+    await t.page.getByRole("textbox", { name: "Command", exact: true }).focus();
+    await t.page.keyboard.press("Tab");
+    assert.equal(await t.page.evaluate(() => document.activeElement?.textContent?.trim()), "Stop");
+    await t.page.keyboard.press("Enter");
+    await t.page.clock.runFor(120);
+    const focused = await t.page.evaluate(() => ({
+      label: document.activeElement?.getAttribute("aria-label"),
+      text: document.activeElement?.textContent?.trim()?.slice(0, 40),
+      tag: document.activeElement?.tagName,
+      stop: [...document.querySelectorAll("button")].some((node) => node.textContent?.trim() === "Stop"),
+    }));
+    assert.equal(focused.label, "Command", JSON.stringify(focused));
+    slow.open();
+    await t.page.waitForTimeout(200);
+    const orb = t.page.getByRole("button", { name: /Vayu floating orb: Idle/ });
+    assert.equal(await orb.count(), 1, await t.page.locator(".orb-root").getAttribute("data-orb-state"));
+    await orb.waitFor();
+    await orb.focus();
+    await t.page.keyboard.press("Enter");
+    const panel = t.page.getByRole("dialog", { name: "Vayu floating assistant" });
+    await panel.waitFor();
+    assert.equal(await panel.getAttribute("aria-modal"), "false");
+    assert.equal(await orb.isVisible(), true);
+    let left = false;
+    for (let i = 0; i < 24; i++) {
+      await t.page.keyboard.press("Tab");
+      const outside = await t.page.evaluate(() => {
+        const active = document.activeElement;
+        const dialog = document.querySelector('[role="dialog"][aria-label="Vayu floating assistant"]');
+        return Boolean(active && dialog && !dialog.contains(active) && active.getAttribute("aria-label") !== document.querySelector(".orb-root button")?.getAttribute("aria-label"));
+      });
+      if (outside) {
+        left = true;
+        break;
+      }
+    }
+    assert.equal(left, true, "Tab stayed inside the expanded orb");
+    await t.page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await t.page.getByRole("navigation", { name: "Settings sections" }).waitFor();
+    assert.equal(await t.page.locator(".orb-root").isVisible(), true);
+    await t.page.keyboard.press("Escape");
+    await panel.waitFor({ state: "hidden" });
+    await t.context.close();
+  },
 };
 
 let failed = 0;

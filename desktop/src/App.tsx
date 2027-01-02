@@ -792,7 +792,10 @@ export function App() {
         ? focus.task.task_id
         : history.tasks.find((task) => task.status === "executing")?.task_id);
     cancel();
-    if (!id || !paired) return;
+    if (!id || !paired) {
+      window.setTimeout(() => field.current?.focus(), 60);
+      return;
+    }
     const mine = signIn.current;
     void vayuApi
       .cancelTask(id)
@@ -812,7 +815,11 @@ export function App() {
               ? e.message
               : copy.requestFailedNotice,
         );
+      })
+      .finally(() => {
+        if (mine === signIn.current) window.setTimeout(() => field.current?.focus(), 60);
       });
+    window.setTimeout(() => field.current?.focus(), 60);
   }
 
   useEffect(() => {
@@ -1902,10 +1909,10 @@ export function App() {
                 />
                 {work.current ? (
                   <>
-                    <button type="button" onClick={cancel}>
+                    <button type="button" onClick={() => { cancel(); window.setTimeout(() => field.current?.focus(), 60); }}>
                       {copy.stop}
                     </button>
-                    <button type="button" onClick={cancel}>
+                    <button type="button" onClick={() => { cancel(); window.setTimeout(() => field.current?.focus(), 60); }}>
                       {copy.cancel}
                     </button>
                   </>

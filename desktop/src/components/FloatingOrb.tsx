@@ -189,23 +189,6 @@ export function FloatingOrb({
       if (e.key === "Escape") {
         e.preventDefault();
         collapse();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      const root = panelRef.current;
-      if (!root) return;
-      const items = [...root.querySelectorAll<HTMLElement>("textarea:not(:disabled), button:not(:disabled)")];
-      if (orbBtnRef.current) items.push(orbBtnRef.current);
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      if (e.shiftKey && (active === first || !items.includes(active as HTMLElement))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (active === last || !items.includes(active as HTMLElement))) {
-        e.preventDefault();
-        first.focus();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -251,7 +234,7 @@ export function FloatingOrb({
           ref={panelRef}
           className="orb-panel"
           role="dialog"
-          aria-modal="true"
+          aria-modal="false"
           aria-label={copy.orbDialog}
           style={panelStyle}
         >
