@@ -2,13 +2,13 @@
 
 Work on `cursor/intelligence-backend-3fc5` resumed after the pause. Nothing was merged and nothing was deployed. No paid inference was used. Release stays **NOT READY**. Central ledgers `docs/ax-current.csv` and `docs/strict-verification.csv` were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
-Wave 210 tested source `4be9cfa6005d52ce234a78027cde5ef55c282747`. Pytest **1053 passed**, 0 skipped. Digest `4ebc73bf5e2a9739a440b8ae48c04eb2028fc793c0f87a6fbde78f5695127e01`.
+Wave 211 tested source `55001f8729ee2d349827eb24cc2214dcd9528fdf`. Pytest **1057 passed**, 0 skipped. Digest `e1819a03a463edb7f4387aacd0ca469d32efd6ebef582012e3044af4775ccf5d`.
 
-Working ledger after wave 210: NOT_RUN 907, IMPLEMENTED_NOT_VERIFIED 1440, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
+Working ledger after wave 211: NOT_RUN 903, IMPLEMENTED_NOT_VERIFIED 1444, VERIFIED 27, BLOCKED 6, FAILED 0. Original denominators stay R 1440, AT 385, EXEC 342. A skip is not a pass. VERIFIED stays 27.
 
 ## Latest backend evidence
 
-Wave 210 checked reminder restart, routine scope, and selected memory deletion. WQ-285, WQ-286, WQ-287, WQ-289, WQ-292, WQ-297, and WQ-300 stay open for Agent C joint observation. Wave 209 repaired the shallow CI history checks. AX-02.2 stays open for Agent C joint observation. CE-139 stays open until the remote CI result for the pushed head is observed. AX-01.1 stays open because cargo and rustc are absent. AX-23.3 stays open because the missing speech pack is still an unresolved omission. CE-014 stays open because the Rust lockfile was not scanned.
+Wave 211 checked a ten-file rename preview, selected renames, a new target collision, and scope denial. WQ-305, WQ-306, WQ-307, and WQ-308 stay open for Agent C joint observation. WQ-309 stays open because a mid-batch cancel was not exercised. WQ-313 stays open because bulk copy is not an available operation. CE-139 stays open until the remote CI result for the pushed head is observed. AX-01.1 stays open because cargo and rustc are absent. AX-23.3 stays open because the missing speech pack is still an unresolved omission. CE-014 stays open because the Rust lockfile was not scanned.
 
 ## Blockers that stay open
 
@@ -19,7 +19,7 @@ BLOCKED: R76.05, R94.05, R122.03, R122.07, R142.01, R159.06. Live search, NVIDIA
 1. Stay on `cursor/intelligence-backend-3fc5`. Do not merge, deploy, or modify Agent A's branch.
 2. Read `docs/parallel/intelligence-progress.md` and `docs/parallel/intelligence-ledger.csv`.
 3. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
-4. Next offline package is the next independently executable Agent B row. AX-01.1 still needs the native desktop build. AX-22.4 still needs the confirmed critical and high finding review. AX-23.3 still needs the speech pack reconciled. AX-30.1 still needs every release claim tied to one candidate SHA. CE-014 still needs the Rust lockfile scan. CE-139 still needs the remote CI result for the pushed head. WQ-305 still needs the ten-file rename preview and selected subset.
+4. Next offline package is the next independently executable Agent B row. AX-01.1 still needs the native desktop build. AX-22.4 still needs the confirmed critical and high finding review. AX-23.3 still needs the speech pack reconciled. AX-30.1 still needs every release claim tied to one candidate SHA. CE-014 still needs the Rust lockfile scan. CE-139 still needs the remote CI result for the pushed head. WQ-309 still needs a mid-batch cancel. WQ-313 still needs a copy operation.
 5. Keep PR #2 title `Agent B: notes, account isolation, reminder commands`. Release stays NOT READY.
 
 ---
