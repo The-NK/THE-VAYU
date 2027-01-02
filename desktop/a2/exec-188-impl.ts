@@ -24,6 +24,6 @@ export async function run(ctx) {
     result: "BLOCKED",
     expected: "Mode announced with correct state while a screen reader is active",
     observed: { groupCount, researchPressed: pressed },
-    prerequisite: "No screen reader is active on this host. aria-pressed is a client observation only.",
+    prerequisite: "NVDA 2026.3.3 was installed and started, but no audio device was available, eSpeak failed to initialize, and the NVDA log recorded no mode announcement after Ask was switched to Research. aria-pressed is a client observation only.",
   };
 }
