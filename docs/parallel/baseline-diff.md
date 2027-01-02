@@ -175,6 +175,7 @@ The exported list contains path names only.
 - backend/tests/test_wq_approval_exec.py
 - backend/tests/test_wq_backup_exec.py
 - backend/tests/test_wq_chart_exec.py
+- backend/tests/test_wq_isolation_exec.py
 - backend/tests/test_wq_claim_exec.py
 - backend/tests/test_wq_multilingual_exec.py
 - backend/tests/test_wq_pdf_brief_exec.py

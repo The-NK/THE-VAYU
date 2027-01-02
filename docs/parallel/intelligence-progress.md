@@ -1855,6 +1855,14 @@ Tested source SHA: 256e0500b0b2e4138aa1fdc06de8d1d1685aa509. Verification: ruff 
 
 WQ-377, WQ-378, WQ-379, WQ-380, WQ-381, WQ-382, and WQ-383 stay open for Agent C joint observation. WQ-384 stays NOT_RUN because it needs an independent evidence review. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 219
+
+The owner listed only the owner note, task, and authorized file. The other account could not read that note or task. A plan preview stored no note. A revoked device could not start a new action. A guessed note id and a forged token disclosed no owner text. Cancel after re-pair wrote no sandbox note, and the revoked token stayed denied. A reused challenge and the stale token were refused, and a fresh challenge issued a new token. The re-paired device read the owner note.
+
+Tested source SHA: f9179379ccad33b9b9c5c71f471786cb12e5682e. Verification: ruff clean; pytest **1095 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `3ef4bd46acb42e5da0cd2ef10005544b8757d342697778e47c4af9bbfb3b5465`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 865, IMPLEMENTED_NOT_VERIFIED 1482, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-385, WQ-386, WQ-387, WQ-388, WQ-389, WQ-390, and WQ-391 stay open for Agent C joint observation. WQ-392 stays NOT_RUN because it needs an independent evidence review. Push run 53263513767 and pull-request run 53263519433 for `a57936b3bec92f81162d2edb373cfa6afa98034e` both concluded success. Each backend job reported 1087 passed and 1 skipped. The skipped check was `test_desktop_bundle_omits_server_secrets` because the backend job does not build `desktop/dist`. A skip is not a pass, so CE-139 stays NOT_RUN. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
