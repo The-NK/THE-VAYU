@@ -350,6 +350,10 @@ R92.08 moved to `IMPLEMENTED_NOT_VERIFIED` on product `d5ddb9ae99668ab367e0a8547
 
 Product `141a942a2ad30315c2098a694de9a5b0b88a1213` labels simulated previews, keeps one composer, offers enabled next actions, scopes palette PC actions, recovers a draft and partial answer after a display failure, and keeps translation names, numbers, and links. Session-state passed 121. Security-client passed 45. R34.05, R92.01, R92.02, R99.04, R101.07, and R105.02 moved to `IMPLEMENTED_NOT_VERIFIED`. Agent A: 1057 `NOT_RUN`, 321 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
 
+## Translation terms, approval stages, and device choice
+
+Product `ca399c37de91b894affa4220cf295eadb523ef09` keeps quoted spellings and technical terms, distinguishes proposal, accepted job, and verified completion, shows receipt and uncertainty, and sends the chosen paired device. Session-state passed 123. Security-client passed 45. Eleven rows moved to `IMPLEMENTED_NOT_VERIFIED`. R114.07 and R114.09 stay `NOT_RUN`. Agent A: 1046 `NOT_RUN`, 332 `IMPLEMENTED_NOT_VERIFIED`, 2 `BLOCKED`.
+
 ## Resume
 
 Continue from the latest pushed head. Next: remaining hardware-independent Agent A rows. The rebuilt VM still lacks usable virtualization. Do not repeat emulator, Docker, or hardware probes unless the environment changes.

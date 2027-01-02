@@ -1,5 +1,13 @@
 # Agent A continuous product completion · NOT READY
 
+Product head `ca399c37de91b894affa4220cf295eadb523ef09`. Translation keeps quoted spellings and technical terms. Approval shows the proposal, accepted job, verified completion, receipt text, and uncertainty. Action device can select a paired phone and omits a revoked phone. Session-state passed 123. Security-client passed 45. R105.06, R105.07, R114.01, R114.02, R114.03, R114.04, R114.05, R114.06, R114.08, R115.02, and R115.05 are `IMPLEMENTED_NOT_VERIFIED`. R114.07 and R114.09 stay `NOT_RUN`. Agent A now has 1046 `NOT_RUN`, 332 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
+
+The previous checkpoint remains below.
+
+---
+
+# Agent A continuous product completion · NOT READY
+
 Product head `141a942a2ad30315c2098a694de9a5b0b88a1213`. Demo previews are labeled, Ask/Plan/Agent/Research stay one composer, enabled suggestions are offered, palette PC actions follow the selected device and active conversation, a display failure keeps the draft and partial answer, and translation keeps names, numbers, and links. Session-state passed 121. Security-client passed 45. R34.05, R92.01, R92.02, R99.04, R101.07, and R105.02 are `IMPLEMENTED_NOT_VERIFIED`. Agent A now has 1057 `NOT_RUN`, 321 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified. Next: remaining hardware-independent Agent A rows. Do not re-probe virtualization, install the APK, enable wake, merge, or mark any row verified.
 
 The previous checkpoint remains below.
