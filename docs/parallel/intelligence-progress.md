@@ -1887,11 +1887,19 @@ Tested source SHA: 4a167a047b1898f92b74fee792bb9ff32a6ba186. Verification: ruff 
 
 WQ-311, WQ-314, WQ-316, and WQ-321 stay open for Agent C joint observation. WQ-309 and WQ-310 stay NOT_RUN because a mid-batch cancel was not exercised. WQ-313 stays NOT_RUN because bulk copy is not an available operation. WQ-315, WQ-317, WQ-318, and WQ-319 stay NOT_RUN because those move checks were not exercised. WQ-312 and WQ-320 stay NOT_RUN because they need an independent evidence review. Push run 53271609617 and pull-request run 53271614639 for `5ab2495eae7d57c3bb75a2cf83b6c12b64220a3b` both concluded success. Each backend job reported 1105 passed and 1 skipped. The skipped check was `test_desktop_bundle_omits_server_secrets` because the backend job does not build `desktop/dist`. A skip is not a pass, so CE-139 stays NOT_RUN. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
 
+## Repair wave 223
+
+Bulk copy is now an approved sandbox operation. A move-and-copy preview changed no file. A selected move kept the content hash, and a later copy left each source in place. A destination that denied writes rolled the batch back with placed 0, and a fresh move succeeded after write access returned. The collision check now repeats the same rename after the colliding file is removed. Fast text and tool routes stayed on the local model, and a reasoning route refused a cheap model. A simulated timeout fell back to local rules with no paid call, and paid dispatch without permission was denied. A later route stayed local and inspectable.
+
+Tested source SHA: 4b3fe99e42529a135c2a34ee94b9219ad1dc6bb1. Verification: ruff clean; pytest **1116 passed**, 0 skipped; contract check 1125/1125 and 280/280. Pytest digest `b331919057df14dd68a9dbd29e076aa9813f05577e878af39e41ce908e24e3b4`. Evidence class INTEGRATION. Ledger after this wave: NOT_RUN 843, IMPLEMENTED_NOT_VERIFIED 1504, VERIFIED 27, BLOCKED 6. Release stays **NOT READY**.
+
+WQ-311, WQ-313, WQ-314, WQ-315, and WQ-319 stay open for Agent C joint observation. WQ-353, WQ-355, WQ-356, and WQ-359 stay open for Agent C retest. WQ-354 stays NOT_RUN because plan mode returned a generic assistant plan. WQ-357 and WQ-358 stay NOT_RUN because a stop between reasoning and review was not exercised. WQ-360 stays NOT_RUN because it needs an independent evidence review. WQ-317 and WQ-318 stay NOT_RUN because a crash after staging and before placement was not exercised. Push run 53273272072 for `99f38b59b490e2fb13f051230f6b702cf67ef707` concluded success with 1108 passed and 2 skipped. The skipped checks were `test_desktop_bundle_omits_server_secrets` and `test_at132_current_answer_states_source_freshness`. Pull-request run 53273275568 for the same head concluded success with 1109 passed and 1 skipped. A skip is not a pass, so CE-139 stays NOT_RUN. Central ledgers were not rewritten. Agent A branch `cursor/native-desktop-control-31a3` remains at `caf5fb63cc7f546c77072e76631d86d7ad40d736`.
+
 ## Resume instructions
 
 Continue remaining offline Agent B rows. Do not merge, deploy, publish, or modify Agent A's branch.
 
-1. Stay on `cursor/intelligence-backend-3fc5` at or after `5b4f5e007b5169d8cd07f7857635e93e953599ef`.
+1. Stay on `cursor/intelligence-backend-3fc5` at or after `4b3fe99e42529a135c2a34ee94b9219ad1dc6bb1`.
 2. From `backend`, run ruff, `python ../scripts/check_contract.py`, and `python -m pytest -q -rs`. Record the SHA-256 of pytest stdout plus stderr. A skip is not a pass.
 3. Keep AT-140 and AT-141 open. Keep AT-150 open while personal calendar writes complete without approval. Keep AT-237 through AT-239 and EXEC-211 through EXEC-216 open for native folder grants. Keep EXEC-226 open until a compatible spreadsheet recalculates the total. Keep EXEC-236 NOT_RUN until a bounded runner exists. Keep live Tavily or Brave checks, paid usage, native UI, and blocked deployment rows explicitly marked.
 4. Push only this branch and update PR #2 without changing the human title `Agent B: notes, account isolation, reminder commands`.
