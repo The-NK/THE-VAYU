@@ -1,0 +1,188 @@
+[
+  {
+    "text": "VAYU",
+    "desc": "",
+    "bounds": "[53,170][180,232]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "The unseen force that moves the world",
+    "desc": "",
+    "bounds": "[53,232][641,272]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Security dashboard",
+    "bounds": "[708,202][747,241]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "Sandbox Armed",
+    "desc": "",
+    "bounds": "[763,203][995,240]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Private assistant: text works right away; voice & overlay are optional.",
+    "desc": "",
+    "bounds": "[85,359][843,449]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Skip",
+    "desc": "",
+    "bounds": "[883,378][955,431]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Ask",
+    "desc": "",
+    "bounds": "[139,552][195,589]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Plan",
+    "desc": "",
+    "bounds": "[382,552][448,589]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Agent",
+    "desc": "",
+    "bounds": "[620,552][708,589]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Research",
+    "desc": "",
+    "bounds": "[844,552][982,589]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Voice command button",
+    "bounds": "[410,690][672,952]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "",
+    "desc": "Listening",
+    "bounds": "[490,770][593,873]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "Listening quietly...",
+    "desc": "",
+    "bounds": "[405,1020][676,1060]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Listening",
+    "desc": "",
+    "bounds": "[53,1060][204,1113]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Tell Vayu what to handle...",
+    "desc": "",
+    "bounds": "[95,1200][545,1258]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Send command",
+    "bounds": "[933,1198][996,1261]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "Schedule Design Review tomorrow at 10am",
+    "desc": "",
+    "bounds": "[85,1360][740,1400]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Open calendar",
+    "desc": "",
+    "bounds": "[825,1360][1027,1400]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "RECENT ACTIVITY",
+    "desc": "",
+    "bounds": "[53,1473][325,1510]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "YOU \u00b7 ANDROID \u00b7 AGENT",
+    "desc": "",
+    "bounds": "[95,1578][455,1615]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "wait and then cou",
+    "desc": "",
+    "bounds": "[95,1626][403,1673]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "FAILED",
+    "bounds": "[95,1699][137,1741]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "FAILED",
+    "desc": "",
+    "bounds": "[153,1702][258,1739]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Unsupported command. Try \u201cWrite note buy coffee\u201d or \u201cList events\u201d.",
+    "desc": "",
+    "bounds": "[95,1757][985,1862]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Edit",
+    "desc": "",
+    "bounds": "[140,1920][203,1973]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Branch",
+    "desc": "",
+    "bounds": "[300,1920][416,1973]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[64,2253][136,2295]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[282,2253][359,2295]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[480,2253][601,2295]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[695,2253][825,2295]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[933,2253][1027,2295]",
+    "class": "android.widget.TextView"
+  }
+]

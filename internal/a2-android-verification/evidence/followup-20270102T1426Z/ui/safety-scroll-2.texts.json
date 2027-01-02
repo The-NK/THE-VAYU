@@ -1,0 +1,233 @@
+[
+  {
+    "text": "Security & Permissions",
+    "desc": "",
+    "bounds": "[53,181][788,267]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Sandbox active",
+    "desc": "",
+    "bounds": "[179,348][467,397]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Hard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.",
+    "desc": "",
+    "bounds": "[95,425][985,565]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "GRANULAR PERMISSIONS",
+    "desc": "",
+    "bounds": "[53,654][443,691]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Routine suggestions",
+    "desc": "",
+    "bounds": "[90,717][476,758]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Remember repeated commands in encrypted storage.",
+    "desc": "",
+    "bounds": "[90,763][821,853]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Microphone & Voice",
+    "desc": "",
+    "bounds": "[90,953][469,1002]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Used only while listening for your voice commands.",
+    "desc": "",
+    "bounds": "[90,1007][821,1097]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Calendar Management",
+    "desc": "",
+    "bounds": "[90,1197][519,1246]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Save temporary Vayu events or confirm opening the calendar app.",
+    "desc": "",
+    "bounds": "[90,1251][821,1341]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Sandbox File Organization",
+    "desc": "",
+    "bounds": "[90,1457][583,1506]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Organize files inside Vayu's isolated workspace.",
+    "desc": "",
+    "bounds": "[90,1511][811,1551]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Allowlisted Web Research",
+    "desc": "",
+    "bounds": "[90,1683][580,1732]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Check allowlisted URLs only.",
+    "desc": "",
+    "bounds": "[90,1737][519,1777]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "PC control",
+    "desc": "",
+    "bounds": "[90,1893][287,1942]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Open apps, manage windows and scroll on your PC. Clicking, typing and closing always ask first.",
+    "desc": "",
+    "bounds": "[90,1947][821,2037]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[64,2253][136,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[282,2253][359,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[480,2253][601,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[695,2253][825,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[933,2253][1027,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "focused": "false",
+    "checkable": "false",
+    "checked": "false",
+    "scrollable": "false"
+  }
+]

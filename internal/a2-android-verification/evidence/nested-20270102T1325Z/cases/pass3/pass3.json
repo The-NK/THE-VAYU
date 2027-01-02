@@ -1,0 +1,21 @@
+[
+  {
+    "denied": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 0.\nGRANULAR PERMISSIONS\nRoutine suggestions\nRemember repeated commands in encrypted storage.\nMicrophone & Voice\nUsed only while listening for your voice commands.\nCalendar Management\nSave temporary Vayu events or confirm opening the calendar app.\nSandbox File Organization\nOrganize files inside Vayu's isolated workspace.\nAllowlisted Web Research\nCheck allowlisted URLs only.\nPC control\nOpen apps, manage windows and scroll on your PC. Clicking, typing and closing always ask first.\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "grant": false,
+    "copy": false
+  },
+  {
+    "show": false,
+    "service": false,
+    "hide": false,
+    "stop": false,
+    "svc_after_stop": false
+  },
+  {
+    "revoke_before": false,
+    "revoke_after": false
+  },
+  {
+    "listen": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 ASK\ncount to 20\nCOMPLETED\nCOMPLETED\nAsk mode is read-only \u2014 no action was executed. Switch to Plan to review steps or Agent to run with policy checks.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety"
+  }
+]

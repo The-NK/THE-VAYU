@@ -1,0 +1,56 @@
+ACCESSIBILITY MANAGER (dumpsys accessibility)
+
+currentUserId=0
+hasMagnificationConnection=true
+Magnifier on display#0
+    MagnificationConfig[mode: 1, activated: false, scale: 1.0, centerX: 540.0, centerY: 1200.0] 
+    Magnification region=SkRegion((0,0,1080,2400))
+    IdOfLastServiceToMagnify=-1
+    SupportWindowMagnification=true
+    WindowMagnificationConnectionState=CONNECTED
+User state[
+     attributes:{id=0, touchExplorationEnabled=true, serviceHandlesDoubleTap=true, requestMultiFingerGestures=true, requestTwoFingerPassthrough=true, sendMotionEventsEnabledfalse, displayMagnificationEnabled=false, autoclickEnabled=false, nonInteractiveUiTimeout=0, interactiveUiTimeout=10000, installedServiceCount=4, magnificationModes={0=1}, magnificationCapabilities=3, audioDescriptionByDefaultEnabled=false, magnificationFollowTypingEnabled=true, alwaysOnMagnificationEnabled=true}
+     shortcut key:{}
+     button:{}
+     button target:{null}
+     qs shortcut targets:{}
+     a11y tiles in QS panel:{}
+     Bound services:{Service[label=TalkBack, feedbackType[FEEDBACK_SPOKEN, FEEDBACK_HAPTIC, FEEDBACK_AUDIBLE], capabilities=251, eventTypes=TYPES_ALL_MASK, notificationTimeout=0, requestA11yBtn=false]}
+     Enabled services:{{com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService}}
+     Binding services:{}
+     Crashed services:{}
+     Client list info:{
+          Client list callbacks: 9
+          Client list killed: false
+          Client list broadcasts count: -1
+          Registered clients:{
+[com.google.android.as][com.vayu.agent][com.google.android.tts][com.google.android.apps.nexuslauncher][com.google.android.marvin.talkback][com.google.android.googlequicksearchbox][com.google.android.googlequicksearchbox][com.google.android.inputmethod.latin][com.google.android.apps.wellbeing]}]
+Global Info [ Top focused display Id = 0
+     Active Window Id = 416
+     Top Focused Window Id = 416
+     Accessibility Focused Window Id = -1 ]
+
+Display[0] : 
+A11yWindow[AccessibilityWindowInfo[title=null, displayId=0, id=411, taskId=-1, type=TYPE_SYSTEM, layer=1, region=SkRegion((0,0,1080,128)), bounds=Rect(0, 0 - 1080, 128), focused=false, active=false, pictureInPicture=false, transitionTime=731193, hasParent=false, isAnchored=false, hasChildren=false]]
+WindowInfo[WindowInfo[title=null, displayId=0, taskId=-1, type=2000, layer=0, token=android.os.BinderProxy@40f6eec, region=SkRegion((0,0,1080,128)), bounds=Rect(0, 0 - 1080, 128), parent=null, focused=false, children=null, accessibility anchor=9223372034707292159, pictureInPicture=false, watchOutsideTouch=false, mTransformMatrix=Matrix{[1.0, 0.0, 0.0][0.0, 1.0, 0.0][0.0, 0.0, 1.0]}, mMagnificationSpec=<scale:1.0,offsetX:0.0,offsetY:0.0>, locales=[en_US]]]
+,
+A11yWindow[AccessibilityWindowInfo[title=Vayu, displayId=0, id=416, taskId=11, type=TYPE_APPLICATION, layer=0, region=SkRegion((0,0,1080,2400)), bounds=Rect(0, 0 - 1080, 2400), focused=true, active=true, pictureInPicture=false, transitionTime=731193, hasParent=false, isAnchored=false, hasChildren=false]]
+WindowInfo[WindowInfo[title=Vayu, displayId=0, taskId=11, type=1, layer=1, token=android.os.BinderProxy@7dfa1dc, region=SkRegion((0,0,1080,2400)), bounds=Rect(0, 0 - 1080, 2400), parent=null, focused=true, children=null, accessibility anchor=9223372034707292159, pictureInPicture=false, watchOutsideTouch=false, mTransformMatrix=Matrix{[1.0, 0.0, 0.0][0.0, 1.0, 0.0][0.0, 0.0, 1.0]}, mMagnificationSpec=<scale:1.0,offsetX:0.0,offsetY:0.0>, locales=[en_US]]]
+
+
+Window attributes:[{409=AccessibilityWindowAttributes{mAccessibilityWindowTitle=English (US) (QWERTY)mLocales=[en_US]}, 410=AccessibilityWindowAttributes{mAccessibilityWindowTitle=nullmLocales=[en_US]}, 411=AccessibilityWindowAttributes{mAccessibilityWindowTitle=nullmLocales=[en_US]}, 412=AccessibilityWindowAttributes{mAccessibilityWindowTitle=nullmLocales=[en_US]}, 413=AccessibilityWindowAttributes{mAccessibilityWindowTitle=Navigation bar Edge PanelmLocales=[en_US]}, 414=AccessibilityWindowAttributes{mAccessibilityWindowTitle=nullmLocales=[en_US]}, 415=AccessibilityWindowAttributes{mAccessibilityWindowTitle=nullmLocales=[en_US]}, 416=AccessibilityWindowAttributes{mAccessibilityWindowTitle=VayumLocales=[en_US]}, 417=AccessibilityWindowAttributes{mAccessibilityWindowTitle=Navigation barmLocales=[en_US]}, 418=AccessibilityWindowAttributes{mAccessibilityWindowTitle=HomemLocales=[en_US]}, 419=AccessibilityWindowAttributes{mAccessibilityWindowTitle=Android Accessibility SuitemLocales=[en_US]}, 428=AccessibilityWindowAttributes{mAccessibilityWindowTitle=Permission requestmLocales=[en_US]}, 429=AccessibilityWindowAttributes{mAccessibilityWindowTitle=Android Accessibility SuitemLocales=[en_US]}}]
+A11yInputFilter Info : 
+Enabled features of Display [0] = [KeyboardInterceptor,MotionEventInjector,MagnificationGesture,TouchExplorer]
+Global client list info:{
+    Client list callbacks: 5
+    Client list killed: false
+    Client list broadcasts count: -1
+    Registered clients:{
+[com.google.android.permissioncontroller][com.android.dynsystem, com.android.providers.settings, com.android.emulator.multidisplay, com.android.inputdevices, com.android.localtransport, com.android.DeviceAsWebcam, android, com.android.location.fused, com.android.settings, com.android.server.telecom, com.android.keychain][com.android.dynsystem, com.android.providers.settings, com.android.emulator.multidisplay, com.android.inputdevices, com.android.localtransport, com.android.DeviceAsWebcam, android, com.android.location.fused, com.android.settings, com.android.server.telecom, com.android.keychain][com.google.android.gsf, com.google.android.gms][com.android.systemui]
+
+Proxy manager state:
+    Number of proxy connections: 0
+    Registered proxy connections:
+Accessibility Display Listener:
+    SystemUI uid: 10181
+    1 valid display: 0

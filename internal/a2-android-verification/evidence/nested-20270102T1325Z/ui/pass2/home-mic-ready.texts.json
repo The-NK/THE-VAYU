@@ -1,0 +1,233 @@
+[
+  {
+    "text": "YouTube",
+    "desc": "YouTube",
+    "bounds": "[46,328][293,618]",
+    "clickable": "true",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Settings",
+    "desc": "Settings",
+    "bounds": "[293,328][540,618]",
+    "clickable": "true",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Photos",
+    "desc": "Photos",
+    "bounds": "[540,328][787,618]",
+    "clickable": "true",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Gmail",
+    "desc": "Gmail",
+    "bounds": "[787,328][1034,618]",
+    "clickable": "true",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "battlestate games spt legal action",
+    "desc": "",
+    "bounds": "[67,660][193,786]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "battlestate games spt legal action",
+    "desc": "Search battlestate games spt legal action",
+    "bounds": "[214,695][860,752]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "small town trouble texas peacock",
+    "desc": "",
+    "bounds": "[67,807][193,933]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "small town trouble texas peacock",
+    "desc": "Search small town trouble texas peacock",
+    "bounds": "[214,842][852,899]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "upcoming toyota vehicles 2027",
+    "desc": "",
+    "bounds": "[67,954][193,1080]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "upcoming toyota vehicles 2027",
+    "desc": "Search upcoming toyota vehicles 2027",
+    "bounds": "[214,989][807,1046]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "college football playoffs",
+    "desc": "",
+    "bounds": "[67,1101][193,1227]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "college football playoffs",
+    "desc": "Search college football playoffs",
+    "bounds": "[214,1136][676,1193]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "dubai airport flights cancelled",
+    "desc": "",
+    "bounds": "[67,1248][193,1374]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "dubai airport flights cancelled",
+    "desc": "Search dubai airport flights cancelled",
+    "bounds": "[214,1283][779,1340]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "samsung galaxy s27 ultra price",
+    "desc": "",
+    "bounds": "[67,1395][193,1521]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "samsung galaxy s27 ultra price",
+    "desc": "Search samsung galaxy s27 ultra price",
+    "bounds": "[214,1430][806,1487]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "robert stone cancer center",
+    "desc": "",
+    "bounds": "[67,1542][193,1668]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "robert stone cancer center",
+    "desc": "Search robert stone cancer center",
+    "bounds": "[214,1577][716,1634]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "bills injury report",
+    "desc": "",
+    "bounds": "[67,1689][193,1815]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "bills injury report",
+    "desc": "Search bills injury report",
+    "bounds": "[214,1724][535,1781]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "valuable 1923 penny auction",
+    "desc": "",
+    "bounds": "[67,1836][193,1962]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "valuable 1923 penny auction",
+    "desc": "Search valuable 1923 penny auction",
+    "bounds": "[214,1871][757,1928]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "hbo harry potter series",
+    "desc": "",
+    "bounds": "[67,2004][193,2130]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "hbo harry potter series",
+    "desc": "Search hbo harry potter series",
+    "bounds": "[214,2013][645,2070]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Harry Potter \u2014 Television series",
+    "desc": "",
+    "bounds": "[214,2070][778,2121]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Learn more about search on your device",
+    "bounds": "[761,2162][887,2288]",
+    "clickable": "true",
+    "class": "android.widget.ImageButton"
+  },
+  {
+    "text": "",
+    "desc": "Search settings",
+    "bounds": "[908,2162][1034,2288]",
+    "clickable": "true",
+    "class": "android.widget.ImageButton"
+  },
+  {
+    "text": "",
+    "desc": "Search",
+    "bounds": "[38,146][1042,311]",
+    "clickable": "true",
+    "class": "android.widget.FrameLayout"
+  },
+  {
+    "text": "",
+    "desc": "Google app",
+    "bounds": "[59,165][185,291]",
+    "clickable": "true",
+    "class": "android.widget.ImageView"
+  },
+  {
+    "text": "Search web and more",
+    "desc": "",
+    "bounds": "[206,156][779,301]",
+    "clickable": "true",
+    "class": "android.widget.EditText"
+  },
+  {
+    "text": "",
+    "desc": "Voice search",
+    "bounds": "[779,165][905,291]",
+    "clickable": "true",
+    "class": "android.widget.ImageView"
+  },
+  {
+    "text": "",
+    "desc": "Google Lens",
+    "bounds": "[905,165][1031,291]",
+    "clickable": "true",
+    "class": "android.widget.ImageButton"
+  },
+  {
+    "text": "",
+    "desc": "Home",
+    "bounds": "[0,128][1080,2337]",
+    "clickable": "false",
+    "class": "android.view.View"
+  }
+]

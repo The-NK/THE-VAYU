@@ -1,0 +1,77 @@
+=== date ===
+2027-01-02T13:23:45Z
+=== uname ===
+Linux cursor 6.12.120+ #1 SMP PREEMPT_DYNAMIC Thu Dec 31 16:04:33 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+=== os-release ===
+Ubuntu 24.04.5 LTS
+=== vmx/svm counts ===
+vmx=0
+svm=0
+=== flags sample ===
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc pebs bts rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq dtes64 ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd arat avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b fsrm md_clear serialize tsxldtrk amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities
+=== kernel cmdline ===
+console=ttyS0 root=/dev/vda random.trust_cpu=on ip=172.30.0.2::172.30.0.1:255.255.255.0::eth0:off rw loglevel=7 earlyprintk=ttyS0 print-fatal-signals=1 systemd.unified_cgroup_hierarchy=1 systemd.setenv=SWAP_SIZE_MB=0 reboot=k panic=1 nomodule kvm.enable_virt_at_load=0 anyrun.guest_control_ports=lockdown i8042.noaux=1 i8042.nomux=1 i8042.dumbkbd=1 clocksource=kvm-clock tsc=unstable nosoftlockup systemd.service_watchdogs=0 clearcpuid=vmx,svm root=/dev/vda rw
+=== /dev/kvm ===
+ls: cannot access '/dev/kvm': No such file or directory
+=== kvm rw ===
+KVM_NOT_RW
+=== dmesg virt ===
+[    0.000000] Command line: console=ttyS0 root=/dev/vda random.trust_cpu=on ip=172.30.0.2::172.30.0.1:255.255.255.0::eth0:off rw loglevel=7 earlyprintk=ttyS0 print-fatal-signals=1 systemd.unified_cgroup_hierarchy=1 systemd.setenv=SWAP_SIZE_MB=0 reboot=k panic=1 nomodule kvm.enable_virt_at_load=0 anyrun.guest_control_ports=lockdown i8042.noaux=1 i8042.nomux=1 i8042.dumbkbd=1 clocksource=kvm-clock tsc=unstable nosoftlockup systemd.service_watchdogs=0 clearcpuid=vmx,svm root=/dev/vda rw
+[    0.000000] Clearing CPUID bits: vmx svm
+[    0.000000] Hypervisor detected: KVM
+[    0.000000] kvm-clock: Using msrs 4b564d01 and 4b564d00
+[    0.000000] kvm-clock: using sched offset of 43577579 cycles
+[    0.000391] clocksource: kvm-clock: mask: 0xffffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns
+[    0.055505] kvm-guest: APIC: eoi() replaced with kvm_guest_apic_eoi_write()
+[    0.056037] kvm-guest: KVM setup pv remote TLB flush
+[    0.056400] kvm-guest: setup PV sched yield
+[    0.058835] Booting paravirtualized kernel on KVM
+[    0.062455] kvm-guest: PV spinlocks enabled
+[    0.063351] Kernel command line: console=ttyS0 root=/dev/vda random.trust_cpu=on ip=172.30.0.2::172.30.0.1:255.255.255.0::eth0:off rw loglevel=7 earlyprintk=ttyS0 print-fatal-signals=1 systemd.unified_cgroup_hierarchy=1 systemd.setenv=SWAP_SIZE_MB=0 reboot=k panic=1 nomodule kvm.enable_virt_at_load=0 anyrun.guest_control_ports=lockdown i8042.noaux=1 i8042.nomux=1 i8042.dumbkbd=1 clocksource=kvm-clock tsc=unstable nosoftlockup systemd.service_watchdogs=0 clearcpuid=vmx,svm root=/dev/vda rw
+[    0.180214] kvm-guest: APIC: send_IPI_mask() replaced with kvm_send_ipi_mask()
+[    0.180735] kvm-guest: APIC: send_IPI_mask_allbutself() replaced with kvm_send_ipi_mask_allbutself()
+[    0.181396] kvm-guest: setup PV IPIs
+[    0.290853] clocksource: Switched to clocksource kvm-clock
+[    0.327036] kvm_intel: VMX not supported by CPU 2
+[    0.327375] kvm_amd: CPU 2 isn't AMD or Hygon
+[    0.459102] systemd[1]: Detected virtualization kvm.
+=== sdk packages ===
+build-tools
+cmdline-tools
+emulator
+licenses
+platforms
+platform-tools
+system-images
+Android Debug Bridge version 1.0.41
+Version 37.0.3-16887417
+Installed as /home/ubuntu/Android/Sdk/platform-tools/adb
+Running on Linux 6.12.120+ (x86_64)
+Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+Copyright (C) 2006-2024 The Android Open Source Project and many others.
+This program is a derivative of the QEMU CPU emulator (www.qemu.org).
+=== system image ===
+advancedFeatures.ini
+build.prop
+data
+encryptionkey.img
+kernel_cmdline.txt
+kernel-ranchu
+NOTICE.txt
+package.xml
+ramdisk.img
+source.properties
+=== avd ===
+Available Android Virtual Devices:
+    Name: vayu_api35
+  Device: pixel_6 (Google)
+    Path: /home/ubuntu/.android/avd/vayu_api35.avd
+  Target: Google APIs (Google Inc.)
+          Based on: Android 15.0 ("VanillaIceCream") Tag/ABI: google_apis/x86_64
+  Sdcard: 512 MB
+=== accel-check ===
+accel:
+3
+KVM requires a CPU that supports vmx or svm
+accel
+accel_check_exit=3

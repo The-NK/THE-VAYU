@@ -1,0 +1,164 @@
+[
+  {
+    "text": "VAYU",
+    "desc": "",
+    "bounds": "[53,287][203,359]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "The unseen force that moves the world",
+    "desc": "",
+    "bounds": "[53,359][833,412]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Security dashboard",
+    "bounds": "[865,330][904,369]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "Sandbox Armed",
+    "desc": "",
+    "bounds": "[920,188][995,511]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Private assistant: text works right away; voice & overlay are optional.",
+    "desc": "",
+    "bounds": "[85,602][832,721]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Skip",
+    "desc": "",
+    "bounds": "[864,626][963,697]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Ask",
+    "desc": "",
+    "bounds": "[131,809][203,857]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Plan",
+    "desc": "",
+    "bounds": "[374,809][457,857]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Agent",
+    "desc": "",
+    "bounds": "[608,809][720,857]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Research",
+    "desc": "",
+    "bounds": "[825,809][1001,857]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Voice command button",
+    "bounds": "[415,963][667,1215]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "",
+    "desc": "Speak to Vayu",
+    "bounds": "[495,1043][588,1136]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "Failed",
+    "desc": "",
+    "bounds": "[53,1288][186,1359]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Tell Vayu what to handle...",
+    "desc": "",
+    "bounds": "[95,1443][684,1519]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Send command",
+    "bounds": "[933,1450][996,1513]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "Schedule Design Review tomorrow at 10am",
+    "desc": "",
+    "bounds": "[85,1619][953,1672]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "RECENT ACTIVITY",
+    "desc": "",
+    "bounds": "[53,1745][399,1793]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "YOU \u00b7 ANDROID \u00b7 ASK",
+    "desc": "",
+    "bounds": "[95,1861][501,1909]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "count to 20",
+    "desc": "",
+    "bounds": "[95,1920][354,1979]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "COMPLETED",
+    "bounds": "[95,2008][137,2050]",
+    "class": "android.view.View"
+  },
+  {
+    "text": "COMPLETED",
+    "desc": "",
+    "bounds": "[153,2005][396,2053]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Ask mode is read-only \u2014 no action was executed. Switch to Plan to review steps or Agent to run with policy checks.",
+    "desc": "",
+    "bounds": "[95,2069][985,2085]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[53,2247][146,2302]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[270,2247][370,2302]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[463,2247][618,2302]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[678,2247][843,2302]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[920,2247][1040,2302]",
+    "class": "android.widget.TextView"
+  }
+]

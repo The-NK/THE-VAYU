@@ -1,0 +1,114 @@
+[
+  {
+    "text": "",
+    "desc": "At a glance",
+    "bounds": "[83,223][997,496]",
+    "class": "androidx.viewpager.widget.ViewPager",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Sat, Jan 2",
+    "desc": "Sat, Jan 2",
+    "bounds": "[83,322][313,384]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Gmail",
+    "desc": "Gmail",
+    "bounds": "[314,1483][519,1756]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Photos",
+    "desc": "Photos",
+    "bounds": "[561,1483][766,1756]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "YouTube",
+    "desc": "YouTube",
+    "bounds": "[808,1483][1013,1756]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Home",
+    "bounds": "[0,128][1080,2337]",
+    "class": "android.view.View",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Phone",
+    "desc": "Phone",
+    "bounds": "[83,1873][256,2068]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Messages",
+    "desc": "Messages",
+    "bounds": "[330,1873][503,2068]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Chrome",
+    "desc": "Chrome",
+    "bounds": "[577,1873][750,2068]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Gmail",
+    "desc": "Predicted app: Gmail",
+    "bounds": "[824,1873][997,2068]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Google search",
+    "bounds": "[90,2125][990,2290]",
+    "class": "android.widget.FrameLayout",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Google app",
+    "bounds": "[101,2144][227,2270]",
+    "class": "android.widget.ImageView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Voice search",
+    "bounds": "[727,2125][853,2290]",
+    "class": "android.widget.ImageView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Google Lens",
+    "bounds": "[853,2125][979,2290]",
+    "class": "android.widget.ImageButton",
+    "checked": "false",
+    "checkable": "false"
+  }
+]

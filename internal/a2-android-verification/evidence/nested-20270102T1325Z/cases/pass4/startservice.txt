@@ -1,0 +1,5 @@
+Starting service: Intent { cmp=com.vayu.agent/.service.VayuFloatingOrbService }
+
+Error: Requires permission not exported from uid 10210
+
+exit=255

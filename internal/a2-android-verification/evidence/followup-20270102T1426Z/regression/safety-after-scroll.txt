@@ -1,0 +1,21 @@
+Security & Permissions
+Sandbox active
+Hard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.
+GRANULAR PERMISSIONS
+Routine suggestions
+Remember repeated commands in encrypted storage.
+Microphone & Voice
+Used only while listening for your voice commands.
+Calendar Management
+Save temporary Vayu events or confirm opening the calendar app.
+Sandbox File Organization
+Organize files inside Vayu's isolated workspace.
+Allowlisted Web Research
+Check allowlisted URLs only.
+PC control
+Open apps, manage windows and scroll on your PC. Clicking, typing and closing always ask first.
+Vayu
+Audit
+Memory
+Routines
+Safety

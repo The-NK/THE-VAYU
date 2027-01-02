@@ -1,0 +1,117 @@
+[
+  {
+    "text": "Internet, AndroidWifi",
+    "desc": "Internet,AndroidWifi",
+    "bounds": "[42,128][529,286]"
+  },
+  {
+    "text": "Internet",
+    "desc": "",
+    "bounds": "[163,181][418,232]"
+  },
+  {
+    "text": "Bluetooth, On",
+    "desc": "Bluetooth.",
+    "bounds": "[550,128][1037,286]"
+  },
+  {
+    "text": "Bluetooth",
+    "desc": "",
+    "bounds": "[671,181][926,232]"
+  },
+  {
+    "text": "Flashlight, Off",
+    "desc": "Flashlight",
+    "bounds": "[42,307][529,465]"
+  },
+  {
+    "text": "Flashlight",
+    "desc": "",
+    "bounds": "[163,360][471,411]"
+  },
+  {
+    "text": "Do Not Disturb, Off",
+    "desc": "Do Not Disturb.",
+    "bounds": "[550,307][1037,465]"
+  },
+  {
+    "text": "Do Not Disturb",
+    "desc": "",
+    "bounds": "[671,360][979,411]"
+  },
+  {
+    "text": "Silent",
+    "desc": "",
+    "bounds": "[53,570][207,696]"
+  },
+  {
+    "text": "Android System",
+    "desc": "",
+    "bounds": "[179,753][405,796]"
+  },
+  {
+    "text": "",
+    "desc": "Expand",
+    "bounds": "[852,701][1038,848]"
+  },
+  {
+    "text": "2",
+    "desc": "",
+    "bounds": "[894,743][933,806]"
+  },
+  {
+    "text": "AT Translated Set 2 keyboard configured",
+    "desc": "",
+    "bounds": "[179,827][856,878]"
+  },
+  {
+    "text": "Keyboard layout set to English (US). Tap to change.",
+    "desc": "",
+    "bounds": "[856,827][1006,878]"
+  },
+  {
+    "text": "Serial console enabled",
+    "desc": "",
+    "bounds": "[179,899][561,950]"
+  },
+  {
+    "text": "Performance is impacted. To disable, check bootloader.",
+    "desc": "",
+    "bounds": "[561,899][1006,950]"
+  },
+  {
+    "text": "Manage",
+    "desc": "Manage",
+    "bounds": "[84,1029][321,1155]"
+  },
+  {
+    "text": "1:48",
+    "desc": "1:48\u202fPM",
+    "bounds": "[50,0][156,126]"
+  },
+  {
+    "text": "Sat, Jan 2",
+    "desc": "",
+    "bounds": "[177,29][341,92]"
+  },
+  {
+    "text": "",
+    "desc": "Wifi signal full.",
+    "bounds": "[810,43][849,82]"
+  },
+  {
+    "text": "",
+    "desc": "Phone signal full.",
+    "bounds": "[849,34][888,92]"
+  },
+  {
+    "text": "",
+    "desc": "Battery 100 percent.",
+    "bounds": "[904,42][1027,85]"
+  },
+  {
+    "text": "100%",
+    "desc": "",
+    "bounds": "[924,42][1027,85]"
+  }
+]

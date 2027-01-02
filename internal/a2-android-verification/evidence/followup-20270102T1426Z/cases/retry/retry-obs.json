@@ -1,0 +1,320 @@
+{
+  "prep": {
+    "boot_completed": "1",
+    "abi": "x86_64",
+    "font_scale": "1.0",
+    "accessibility_enabled": "0",
+    "record_audio": true,
+    "pid": "19240"
+  },
+  "listening": {
+    "mic_toggle": {
+      "before": "true",
+      "wanted": "true",
+      "after": "true"
+    },
+    "speak_tapped": true,
+    "listening_seen_in_dump": true,
+    "listen_blob": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nListening\nListening quietly...\nListening\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\ncount from 1 to 30\nFAILED\nFAILED\nUnsupported command. Try \u201cWrite note buy coffee\u201d or \u201cList events\u201d.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "shade_has_vayu": false,
+    "shade_has_stop": false,
+    "shade_blob": "Internet, AndroidWifi\nInternet,AndroidWifi\nInternet\nBluetooth, On\nBluetooth.\nBluetooth\nFlashlight, Off\nFlashlight\nFlashlight\nDo Not Disturb, Off\nDo Not Disturb.\nDo Not Disturb\nSilent\nAndroid System\nExpand\n2\nAT Translated Set 2 keyboard configured\nKeyboard layout set to English (US). Tap to change.\nSerial console enabled\nPerformance is impacted. To disable, check bootloader.\nManage\nManage\n2:41\n2:41\u202fPM\nSat, Jan 2\nWifi signal full.\nPhone signal full.\nBattery 100 percent.\n100%",
+    "stopped_in_app": true,
+    "after_blob": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\ncount from 1 to 30\nFAILED\nFAILED\nUnsupported command. Try \u201cWrite note buy coffee\u201d or \u201cList events\u201d.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "frames": [
+      "screenshots/retry/listen-frame-0.png",
+      "screenshots/retry/listen-frame-1.png",
+      "screenshots/retry/listen-frame-2.png",
+      "screenshots/retry/listen-frame-3.png",
+      "screenshots/retry/listen-frame-4.png",
+      "screenshots/retry/listen-frame-5.png",
+      "screenshots/retry/listen-frame-6.png",
+      "screenshots/retry/listen-frame-7.png",
+      "screenshots/retry/listen-frame-8.png",
+      "screenshots/retry/listen-frame-9.png"
+    ]
+  },
+  "miduse": {
+    "listening_before": false,
+    "pid_before": "19240",
+    "pid_after": "19240",
+    "process_alive": true,
+    "after_blob": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\ncount from 1 to 30\nFAILED\nFAILED\nUnsupported command. Try \u201cWrite note buy coffee\u201d or \u201cList events\u201d.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "still_listening": false,
+    "appops_stderr": ""
+  },
+  "task_stop": {
+    "cancel_seen": false,
+    "applying_seen": false,
+    "execute_tapped": false,
+    "stop_tapped": false,
+    "frames": [
+      {
+        "i": 0,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 1,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 2,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 3,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 4,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 5,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 6,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 7,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 8,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 9,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 10,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 11,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 12,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 13,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 14,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      },
+      {
+        "i": 15,
+        "has_stop": false,
+        "has_cancel": false,
+        "has_applying": false,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTe"
+      }
+    ],
+    "final_blob": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't catch that cleanly. Tap the orb or type your command.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\ncount from 1 to 30\nFAILED\nFAILED\nUnsupported command. Try \u201cWrite note buy coffee\u201d or \u201cList events\u201d.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety"
+  },
+  "talkback": {
+    "service_dump_mentions_talkback": true,
+    "labels": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "unique_nonempty_labels": [],
+    "trail": [
+      {
+        "i": 0,
+        "focus": null,
+        "sample": ""
+      },
+      {
+        "i": 1,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 2,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 3,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 4,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 5,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 6,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 7,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 8,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 9,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 10,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 11,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 12,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      },
+      {
+        "i": 13,
+        "focus": null,
+        "sample": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nDidn't c"
+      }
+    ],
+    "safety_has_grant": false,
+    "safety_has_show_orb": false,
+    "safety_blob": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine suggestions\nRemember repeated commands in encrypted storage.\nMicrophone & Voice\nUsed only while listening for your voice commands.\nCalendar Management\nSave temporary Vayu events or confirm opening the calendar app.\nSandbox File Organization\nOrganize files inside Vayu's isolated workspace.\nAllowlisted Web Research\nCheck allowlisted URLs only.\nPC control\nOpen apps, manage windows and scroll on your PC. Clicking, typing and closing always ask first.\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "accessibility_after": "0",
+    "services_after": "null"
+  },
+  "protected": {
+    "start_stdout": "Starting service: Intent { act=com.vayu.agent.action.SHOW_ORB cmp=com.vayu.agent/.service.VayuFloatingOrbService }",
+    "home_orb_window": true,
+    "permissions_orb_window": true,
+    "settings_orb_window": true,
+    "lock_orb_window": true,
+    "chrome_present": true,
+    "chrome_prompt_seen": false,
+    "camera_orb_window": true
+  },
+  "arm64_maps_current": {
+    "pid": "19240",
+    "primaryCpuAbi_line": "primaryCpuAbi=x86_64",
+    "maps_graphics_path": false,
+    "maps_arm64_linker": false,
+    "maps_ndk_translation": true,
+    "run_as_lib": ""
+  },
+  "revoke": {
+    "list_http": 200,
+    "android_active_before": 4,
+    "revoked": [
+      {
+        "device_id": "dev_80be782a11",
+        "http": 200,
+        "revoked_flag": true
+      },
+      {
+        "device_id": "dev_b28b9ba717",
+        "http": 200,
+        "revoked_flag": true
+      },
+      {
+        "device_id": "dev_179430d7d2",
+        "http": 200,
+        "revoked_flag": true
+      },
+      {
+        "device_id": "dev_4f0c17332e",
+        "http": 200,
+        "revoked_flag": true
+      }
+    ],
+    "list_after_http": 200,
+    "android_active_after": 0,
+    "after_blob": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine suggestions\nRemember repeated commands in encrypted storage.\nMicrophone & Voice\nUsed only while listening for your voice commands.\nCalendar Management\nSave temporary Vayu events or confirm opening the calendar app.\nSandbox File Organization\nOrganize files inside Vayu's isolated workspace.\nAllowlisted Web Research\nCheck allowlisted URLs only.\nPC control\nOpen apps, manage windows and scroll on your PC. Clicking, typing and closing always ask first.\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "shows_unpaired_or_session": false
+  },
+  "repair": {
+    "challenge_http": 200,
+    "challenge_code_present": true,
+    "link_http": 200,
+    "view_launched": true,
+    "final_blob": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine suggestions\nRemember repeated commands in encrypted storage.\nMicrophone & Voice\nUsed only while listening for your voice commands.\nCalendar Management\nSave temporary Vayu events or confirm opening the calendar app.\nSandbox File Organization\nOrganize files inside Vayu's isolated workspace.\nAllowlisted Web Research\nCheck allowlisted URLs only.\nPC control\nOpen apps, manage windows and scroll on your PC. Clicking, typing and closing always ask first.\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "paired_ui": false
+  }
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "device_id": "dev_ea73f0a92c",
+    "device_name": "Primary client",
+    "platform": "browser",
+    "account_id": "owner",
+    "paired_at": "2027-01-02T13:32:04.574344+00:00",
+    "last_seen": "2027-01-02T14:26:50.621366+00:00",
+    "revoked": false
+  },
+  {
+    "device_id": "dev_80be782a11",
+    "device_name": "Vayu Android",
+    "platform": "android",
+    "account_id": "owner",
+    "paired_at": "2027-01-02T13:32:59.615234+00:00",
+    "last_seen": "2027-01-02T13:47:06.369930+00:00",
+    "revoked": false
+  },
+  {
+    "device_id": "dev_b28b9ba717",
+    "device_name": "Vayu Android",
+    "platform": "android",
+    "account_id": "owner",
+    "paired_at": "2027-01-02T13:48:29.378338+00:00",
+    "last_seen": "2027-01-02T14:01:48.460358+00:00",
+    "revoked": false
+  },
+  {
+    "device_id": "dev_179430d7d2",
+    "device_name": "Vayu Android",
+    "platform": "android",
+    "account_id": "owner",
+    "paired_at": "2027-01-02T14:03:34.465979+00:00",
+    "last_seen": "2027-01-02T14:03:36.305921+00:00",
+    "revoked": false
+  },
+  {
+    "device_id": "dev_4f0c17332e",
+    "device_name": "Vayu Android",
+    "platform": "android",
+    "account_id": "owner",
+    "paired_at": "2027-01-02T14:04:21.081998+00:00",
+    "last_seen": "2027-01-02T14:37:48.320464+00:00",
+    "revoked": false
+  },
+  {
+    "device_id": "dev_476b21bdc0",
+    "device_name": "Primary client",
+    "platform": "browser",
+    "account_id": "owner",
+    "paired_at": "2027-01-02T14:46:33.277924+00:00",
+    "last_seen": "2027-01-02T14:46:33.279407+00:00",
+    "revoked": false
+  }
+]

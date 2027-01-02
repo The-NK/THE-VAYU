@@ -1,0 +1,7 @@
+[
+  {
+    "class": "android.view.View",
+    "bounds": "[53,717][1027,2074]",
+    "scrollable": "true"
+  }
+]

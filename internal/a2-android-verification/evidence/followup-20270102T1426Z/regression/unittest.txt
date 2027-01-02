@@ -1,0 +1,48 @@
+test_large_text_sandbox_and_calendar_not_clipped (__main__.CurrentApkDefectRegression.test_large_text_sandbox_and_calendar_not_clipped) ... FAIL
+test_listening_notification_includes_stop (__main__.CurrentApkDefectRegression.test_listening_notification_includes_stop) ... FAIL
+test_mic_off_banner_appears_once (__main__.CurrentApkDefectRegression.test_mic_off_banner_appears_once) ... FAIL
+test_safety_overlay_controls_reachable (__main__.CurrentApkDefectRegression.test_safety_overlay_controls_reachable) ... FAIL
+
+======================================================================
+FAIL: test_large_text_sandbox_and_calendar_not_clipped (__main__.CurrentApkDefectRegression.test_large_text_sandbox_and_calendar_not_clipped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/agent/repos/THE-VAYU/internal/a2-android-verification/tests/test_current_apk_defects.py", line 170, in test_large_text_sandbox_and_calendar_not_clipped
+    self.assertGreater(
+AssertionError: 75 not greater than 323 : Sandbox Armed is clipped/stacked at 130 percent: [920,188][995,511]
+
+======================================================================
+FAIL: test_listening_notification_includes_stop (__main__.CurrentApkDefectRegression.test_listening_notification_includes_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/agent/repos/THE-VAYU/internal/a2-android-verification/tests/test_current_apk_defects.py", line 202, in test_listening_notification_includes_stop
+    self.assertIn("Vayu", shade, "Listening notification shade had no Vayu notice")
+AssertionError: 'Vayu' not found in 'Internet, AndroidWifi\nInternet,AndroidWifi\nInternet\nBluetooth, On\nBluetooth.\nBluetooth\nFlashlight, Off\nFlashlight\nFlashlight\nDo Not Disturb, Off\nDo Not Disturb.\nDo Not Disturb\nSilent\nAndroid System\nExpand\n2\nAT Translated Set 2 keyboard configured\nKeyboard layout set to English (US). Tap to change.\nSerial console enabled\nPerformance is impacted. To disable, check bootloader.\nManage\nManage\n2:57\n2:57\u202fPM\nSat, Jan 2\nWifi signal full.\nPhone signal full.\nBattery 100 percent.\n100%' : Listening notification shade had no Vayu notice
+
+======================================================================
+FAIL: test_mic_off_banner_appears_once (__main__.CurrentApkDefectRegression.test_mic_off_banner_appears_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/agent/repos/THE-VAYU/internal/a2-android-verification/tests/test_current_apk_defects.py", line 221, in test_mic_off_banner_appears_once
+    self.assertEqual(count, 1, f"mic-off banner appeared {count} times")
+AssertionError: 2 != 1 : mic-off banner appeared 2 times
+
+======================================================================
+FAIL: test_safety_overlay_controls_reachable (__main__.CurrentApkDefectRegression.test_safety_overlay_controls_reachable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/agent/repos/THE-VAYU/internal/a2-android-verification/tests/test_current_apk_defects.py", line 146, in test_safety_overlay_controls_reachable
+    self.assertEqual(
+AssertionError: Lists differ: ['Grant overlay access', 'Show orb', 'Hide orb', 'Stop orb', 'Display and orb'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'Grant overlay access'
+
+- ['Grant overlay access', 'Show orb', 'Hide orb', 'Stop orb', 'Display and orb']
++ [] : Safety overlay controls must be reachable after scroll/search: Grant overlay access, Show orb, Hide orb, Stop orb, Display and orb
+
+----------------------------------------------------------------------
+Ran 4 tests in 87.963s
+
+FAILED (failures=4)

@@ -1,0 +1,2 @@
+...ogle.com/android/repository/sys-img/google_apis/x86_64-35_r09.zip [##########] 100% (   1.6 GB/   1.6 GB) ETA: ----- 
+Unzipping system-images/android-35/google_apis/x86_64... [######################] 100% (   3.5 GB/   3.5 GB) ETA: ----- 

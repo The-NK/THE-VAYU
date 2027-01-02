@@ -1,0 +1,329 @@
+{
+  "finished_utc": "2027-01-02T15:05:34Z",
+  "short_validate_fixtures": [
+    {
+      "id": "AT287-validate-tone-16000",
+      "path": "fixtures/audio/validate-tone-16000.wav",
+      "sample_rate": 16000,
+      "nframes": 1920,
+      "duration_s": 0.12,
+      "sha256": "42840b52159e7d87162b5cda62a65d14b600803b6d87f1ec6c452a4885fc006b",
+      "bytes": 3884,
+      "base64_len": 5180,
+      "purpose": "short clip sized for /voice/validate audio_base64 max_length 12000"
+    },
+    {
+      "id": "AT287-validate-tone-44100",
+      "path": "fixtures/audio/validate-tone-44100.wav",
+      "sample_rate": 44100,
+      "nframes": 1764,
+      "duration_s": 0.04,
+      "sha256": "28ec70a0b6c5f6f760f7ad2c52d4f2d0246e377caa4831aabd2d6a27d33679d2",
+      "bytes": 3572,
+      "base64_len": 4764,
+      "purpose": "short clip sized for /voice/validate audio_base64 max_length 12000"
+    },
+    {
+      "id": "AT287-validate-tone-48000",
+      "path": "fixtures/audio/validate-tone-48000.wav",
+      "sample_rate": 48000,
+      "nframes": 1920,
+      "duration_s": 0.04,
+      "sha256": "1d2d5039851b03d1bfd659beb9f63bde4711bf6a6cdf3787d707389de4ff40b0",
+      "bytes": 3884,
+      "base64_len": 5180,
+      "purpose": "short clip sized for /voice/validate audio_base64 max_length 12000"
+    }
+  ],
+  "engine_mic_grant": {
+    "before": {
+      "permission_id": "voice.microphone",
+      "title": "Microphone & Voice",
+      "description": "Used only while listening for your voice commands.",
+      "scope": "audio.capture",
+      "granted": false,
+      "updated_at": "2027-01-02T14:57:23.400111+00:00"
+    },
+    "patch_http": 200,
+    "patch": {
+      "permission_id": "voice.microphone",
+      "title": "Microphone & Voice",
+      "description": "Used only while listening for your voice commands.",
+      "scope": "audio.capture",
+      "granted": true,
+      "updated_at": "2027-01-02T15:05:04.434405+00:00"
+    },
+    "after": {
+      "permission_id": "voice.microphone",
+      "title": "Microphone & Voice",
+      "description": "Used only while listening for your voice commands.",
+      "scope": "audio.capture",
+      "granted": true,
+      "updated_at": "2027-01-02T15:05:04.434405+00:00"
+    }
+  },
+  "capabilities_http": 200,
+  "speech_languages": [],
+  "validate": [
+    {
+      "fixture_id": "AT287-validate-tone-16000",
+      "bytes": 3884,
+      "base64_len": 5180,
+      "http": 200,
+      "response": {
+        "valid": true,
+        "channels": 1,
+        "sample_rate": 16000,
+        "byte_length": 3884,
+        "stored": false
+      }
+    },
+    {
+      "fixture_id": "AT287-validate-tone-44100",
+      "bytes": 3572,
+      "base64_len": 4764,
+      "http": 200,
+      "response": {
+        "valid": true,
+        "channels": 1,
+        "sample_rate": 44100,
+        "byte_length": 3572,
+        "stored": false
+      }
+    },
+    {
+      "fixture_id": "AT287-validate-tone-48000",
+      "bytes": 3884,
+      "base64_len": 5180,
+      "http": 200,
+      "response": {
+        "valid": true,
+        "channels": 1,
+        "sample_rate": 48000,
+        "byte_length": 3884,
+        "stored": false
+      }
+    }
+  ],
+  "transcribe": [
+    {
+      "fixture_id": "AT287-en-16000",
+      "language": "en",
+      "sample_rate": 16000,
+      "http": 409,
+      "response": {
+        "detail": "speech_language_not_installed"
+      },
+      "elapsed_ms": 1,
+      "transcript_or_rejection": "speech_language_not_installed",
+      "evidence_kind": "engine stand-in"
+    },
+    {
+      "fixture_id": "AT287-en-44100",
+      "language": "en",
+      "sample_rate": 44100,
+      "http": 409,
+      "response": {
+        "detail": "speech_language_not_installed"
+      },
+      "elapsed_ms": 1,
+      "transcript_or_rejection": "speech_language_not_installed",
+      "evidence_kind": "engine stand-in"
+    },
+    {
+      "fixture_id": "AT287-en-48000",
+      "language": "en",
+      "sample_rate": 48000,
+      "http": 409,
+      "response": {
+        "detail": "speech_language_not_installed"
+      },
+      "elapsed_ms": 1,
+      "transcript_or_rejection": "speech_language_not_installed",
+      "evidence_kind": "engine stand-in"
+    },
+    {
+      "fixture_id": "AT287-hi-16000",
+      "language": "hi",
+      "sample_rate": 16000,
+      "http": 409,
+      "response": {
+        "detail": "speech_language_not_installed"
+      },
+      "elapsed_ms": 1,
+      "transcript_or_rejection": "speech_language_not_installed",
+      "evidence_kind": "engine stand-in"
+    },
+    {
+      "fixture_id": "AT287-hi-44100",
+      "language": "hi",
+      "sample_rate": 44100,
+      "http": 409,
+      "response": {
+        "detail": "speech_language_not_installed"
+      },
+      "elapsed_ms": 1,
+      "transcript_or_rejection": "speech_language_not_installed",
+      "evidence_kind": "engine stand-in"
+    },
+    {
+      "fixture_id": "AT287-hi-48000",
+      "language": "hi",
+      "sample_rate": 48000,
+      "http": 409,
+      "response": {
+        "detail": "speech_language_not_installed"
+      },
+      "elapsed_ms": 1,
+      "transcript_or_rejection": "speech_language_not_installed",
+      "evidence_kind": "engine stand-in"
+    },
+    {
+      "fixture_id": "AT287-te-16000",
+      "language": "te",
+      "sample_rate": 16000,
+      "http": 409,
+      "response": {
+        "detail": "speech_language_not_installed"
+      },
+      "elapsed_ms": 1,
+      "transcript_or_rejection": "speech_language_not_installed",
+      "evidence_kind": "engine stand-in"
+    },
+    {
+      "fixture_id": "AT287-te-44100",
+      "language": "te",
+      "sample_rate": 44100,
+      "http": 409,
+      "response": {
+        "detail": "speech_language_not_installed"
+      },
+      "elapsed_ms": 1,
+      "transcript_or_rejection": "speech_language_not_installed",
+      "evidence_kind": "engine stand-in"
+    },
+    {
+      "fixture_id": "AT287-te-48000",
+      "language": "te",
+      "sample_rate": 48000,
+      "http": 409,
+      "response": {
+        "detail": "speech_language_not_installed"
+      },
+      "elapsed_ms": 1,
+      "transcript_or_rejection": "speech_language_not_installed",
+      "evidence_kind": "engine stand-in"
+    }
+  ],
+  "android_mic_toggle": {
+    "mic_row_found": true,
+    "checked_before": "false",
+    "checked_after": "true",
+    "blob": "Security & Permissions\nSandbox active\nHard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 3.\nGRANULAR PERMISSIONS\nRoutine suggestions\nRemember repeated commands in encrypted storage.\nMicrophone & Voice\nUsed only while listening for your voice commands.\nCalendar Management\nSave temporary Vayu events or confirm opening the calendar app.\nSandbox File Organization\nOrganize files inside Vayu's isolated workspace.\nAllowlisted Web Research\nChec"
+  },
+  "android_listen": {
+    "home_blob": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nEnable microphone access in Safety to dictate. You can still type a command.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU · ANDROID · AGENT\nList events\nCOMPLETED\nCOMPLETED\nNo events in this Vayu session.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "tapped_speak": true,
+    "during_blob": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nListening\nListening quietly...\nEnable microphone access in Safety to dictate. You can still type a command.\nListening\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU · ANDROID · AGENT\nList events\nCOMPLETED\nCOMPLETED\nNo events in this Vayu session.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "after_blob": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nListening\nListening quietly...\nEnable microphone access in Safety to dictate. You can still type a command.\nListening\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU · ANDROID · AGENT\nList events\nCOMPLETED\nCOMPLETED\nNo events in this Vayu session.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety",
+    "during_listening_quietly": true,
+    "after_listening_quietly": true,
+    "transcript_or_rejection_lines": [
+      "Enable microphone access in Safety to dictate. You can still type a command.",
+      "Enable microphone access in Safety to dictate. You can still type a command."
+    ],
+    "waveform_samples_exposed": false,
+    "ui_has_pcm_waveform": false,
+    "evidence_kind": "emulator",
+    "physical_microphone": false,
+    "note": "VoiceInputManager surfaces RMS amplitude to scale the orb. It never returns PCM microphone samples. Listening UI is emulator-only, not a physical microphone result."
+  },
+  "apk": {
+    "primaryCpuAbi_line": "primaryCpuAbi=x86_64",
+    "sha256": "7c8f09c8ea28ab726ef5368941961cfc59facd0dc7ba7d594ab3a26dfbf44ce8",
+    "matches_a2_debug": true,
+    "boot_completed": "1"
+  },
+  "verified": false,
+  "physical_microphone": false,
+  "local_check_recording": [
+    {
+      "fixture_id": "AT287-en-16000",
+      "accepted": true,
+      "error": null
+    },
+    {
+      "fixture_id": "AT287-en-44100",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    },
+    {
+      "fixture_id": "AT287-en-48000",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    },
+    {
+      "fixture_id": "AT287-hi-16000",
+      "accepted": true,
+      "error": null
+    },
+    {
+      "fixture_id": "AT287-hi-44100",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    },
+    {
+      "fixture_id": "AT287-hi-48000",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    },
+    {
+      "fixture_id": "AT287-te-16000",
+      "accepted": true,
+      "error": null
+    },
+    {
+      "fixture_id": "AT287-te-44100",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    },
+    {
+      "fixture_id": "AT287-te-48000",
+      "accepted": false,
+      "error": "Expected a complete 16 kHz mono PCM16 WAV"
+    }
+  ],
+  "listen_timeout_texts": [
+    "VAYU",
+    "The unseen force that moves the world",
+    "Security dashboard",
+    "Sandbox Armed",
+    "Private assistant: text works right away; voice & overlay are optional.",
+    "Skip",
+    "Ask",
+    "Plan",
+    "Agent",
+    "Research",
+    "Voice command button",
+    "Speak to Vayu",
+    "Enable microphone access in Safety to dictate. You can still type a command.",
+    "Idle",
+    "Tell Vayu what to handle...",
+    "Send command",
+    "Schedule Design Review tomorrow at 10am",
+    "Open calendar",
+    "RECENT ACTIVITY",
+    "YOU · ANDROID · AGENT",
+    "List events",
+    "COMPLETED",
+    "COMPLETED",
+    "No events in this Vayu session.",
+    "Edit",
+    "Branch",
+    "Vayu",
+    "Audit",
+    "Memory",
+    "Routines",
+    "Safety"
+  ]
+}

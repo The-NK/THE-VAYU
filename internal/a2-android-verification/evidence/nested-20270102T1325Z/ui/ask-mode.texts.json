@@ -1,0 +1,163 @@
+[
+  {
+    "text": "VAYU",
+    "desc": "",
+    "bounds": "[53,170][180,232]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "The unseen force that moves the world",
+    "desc": "",
+    "bounds": "[53,232][641,272]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Security dashboard",
+    "bounds": "[708,202][747,241]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "Sandbox Armed",
+    "desc": "",
+    "bounds": "[763,203][995,240]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Ask",
+    "desc": "",
+    "bounds": "[139,330][195,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Plan",
+    "desc": "",
+    "bounds": "[382,330][448,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Agent",
+    "desc": "",
+    "bounds": "[620,330][708,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Research",
+    "desc": "",
+    "bounds": "[844,330][982,367]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Voice command button",
+    "bounds": "[416,474][666,724]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Speak to Vayu",
+    "bounds": "[496,554][588,646]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "Enable microphone access in Safety to dictate. You can still type a command.",
+    "desc": "",
+    "bounds": "[53,798][1027,914]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Idle",
+    "desc": "",
+    "bounds": "[53,914][113,967]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Tell Vayu what to handle...",
+    "desc": "",
+    "bounds": "[95,1054][545,1112]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Send command",
+    "bounds": "[933,1052][996,1115]",
+    "class": "android.view.View",
+    "clickable": "false"
+  },
+  {
+    "text": "Schedule Design Review tomorrow at 10am",
+    "desc": "",
+    "bounds": "[85,1214][740,1254]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Open calendar",
+    "desc": "",
+    "bounds": "[825,1214][1027,1254]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "RECENT ACTIVITY",
+    "desc": "",
+    "bounds": "[53,1327][325,1364]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Ready. Tap the orb or type an outcome \u2014 Vayu will verify safety policies before acting.",
+    "desc": "",
+    "bounds": "[106,1443][974,1548]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[64,2253][136,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[282,2253][359,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[480,2253][601,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[695,2253][825,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[933,2253][1027,2295]",
+    "class": "android.widget.TextView",
+    "clickable": "false"
+  }
+]

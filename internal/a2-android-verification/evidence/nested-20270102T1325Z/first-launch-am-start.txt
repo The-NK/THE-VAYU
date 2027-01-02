@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.vayu.agent/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.vayu.agent/.MainActivity
+TotalTime: 4037
+WaitTime: 4076
+Complete

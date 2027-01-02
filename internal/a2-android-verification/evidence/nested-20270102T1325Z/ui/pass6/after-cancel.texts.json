@@ -1,0 +1,30 @@
+[
+  {
+    "text": "Pair with your PC",
+    "desc": "",
+    "bounds": "[183,895][662,979]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "On your PC, open Vayu, then Settings, Tools & devices, Create pairing challenge. Scan the QR code with this phone, or paste the link here.",
+    "desc": "",
+    "bounds": "[183,1021][897,1171]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "Pairing link",
+    "desc": "",
+    "bounds": "[225,1237][416,1295]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  },
+  {
+    "text": "Continue",
+    "desc": "",
+    "bounds": "[687,1481][834,1534]",
+    "class": "android.widget.TextView",
+    "checked": "false"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "text": "Google Calendar",
+    "desc": "Welcome to Google Calendar",
+    "bounds": "[269,1559][810,1651]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Make the most of every day.",
+    "desc": "",
+    "bounds": "[269,1690][810,1754]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "next page",
+    "bounds": "[933,2189][1080,2315]",
+    "clickable": "true",
+    "class": "android.widget.ImageButton"
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "calendar_before": "false",
+  "calendar_toggled": true,
+  "calendar_after": "false",
+  "home": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nFloating overlay permission not granted. Vayu stays usable inside this app without overlays.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 PLAN\nList events\nPLANNED (NOT EXECUTED)\nPLANNED (NOT EXECUTED)\n",
+  "planned": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nFloating overlay permission not granted. Vayu stays usable inside this app without overlays.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 PLAN\nList events\nPLANNED (NOT EXECUTED)\nPLANNED (NOT EXECUTED)\nPlan ready (1 step(s)). No actions executed yet: 1. List temporary events (allow)\nRun in Agent mode\nCancel\nVayu\nAudit\nMemory\nRoutines\nSafety",
+  "run_tapped": true,
+  "run_blob": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nFloating overlay permission not granted. Vayu stays usable inside this app without overlays.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\nList events\nCOMPLETED\nCOMPLETED\nNo events in this Vayu session.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety",
+  "stop_found": false,
+  "mic_before": "true",
+  "pid_after_revoke": "",
+  "after_immediate_revoke": "At a glance\nSat, Jan 2\nGmail\nPhotos\nYouTube\nHome\nPhone\nMessages\nChrome\nGmail\nGoogle search\nGoogle app\nVoice search\nGoogle Lens",
+  "revoke_relaunch": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\nList events\nCOMPLETED\nCOMPLETED\nNo events in this Vayu session.\nEdit\nBranch\nYOU \u00b7 ANDROID \u00b7 ASK\nList events\nVayu\nAudit\nMemory\nRoutines\nSafety",
+  "listening_after": false,
+  "mic_off_speak": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nListening\nListening quietly...\nFloating overlay permission not granted. Vayu stays usable inside this app without overlays.\nListening\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 AGENT\nList events\nCOMPLETED\nCOMPLETED\nNo events in this Vayu session.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety",
+  "orb_running": true,
+  "orb_tapped_ui": "New in Gmail\nAll the features you love with a fresh new look\nGOT IT",
+  "settings_ui_has_vayu_orb": false,
+  "service_after_revoke_running": false,
+  "app_after_overlay_revoke": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nFloating overlay permission not granted. Vayu stays usable inside this app without overlays.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen cale",
+  "hide_tapped": true,
+  "service_after_hide": true
+}

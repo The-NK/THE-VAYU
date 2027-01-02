@@ -1,0 +1,72 @@
+[
+  {
+    "text": "my to tokyo flight",
+    "desc": "",
+    "bounds": "[67,338][193,464]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "my to tokyo flight",
+    "desc": "Search my to tokyo flight",
+    "bounds": "[214,373][547,430]",
+    "clickable": "false",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "",
+    "desc": "Show predictions for my to tokyo flight",
+    "bounds": "[903,338][1029,464]",
+    "clickable": "true",
+    "class": "android.widget.ImageButton"
+  },
+  {
+    "text": "",
+    "desc": "Learn more about search on your device",
+    "bounds": "[761,507][887,633]",
+    "clickable": "true",
+    "class": "android.widget.ImageButton"
+  },
+  {
+    "text": "",
+    "desc": "Search settings",
+    "bounds": "[908,507][1034,633]",
+    "clickable": "true",
+    "class": "android.widget.ImageButton"
+  },
+  {
+    "text": "",
+    "desc": "Search",
+    "bounds": "[38,146][1042,311]",
+    "clickable": "true",
+    "class": "android.widget.FrameLayout"
+  },
+  {
+    "text": "",
+    "desc": "Google app",
+    "bounds": "[59,165][185,291]",
+    "clickable": "true",
+    "class": "android.widget.ImageView"
+  },
+  {
+    "text": "my to to",
+    "desc": "",
+    "bounds": "[206,156][894,301]",
+    "clickable": "true",
+    "class": "android.widget.EditText"
+  },
+  {
+    "text": "",
+    "desc": "Clear search box",
+    "bounds": "[894,160][1031,297]",
+    "clickable": "true",
+    "class": "android.widget.ImageButton"
+  },
+  {
+    "text": "",
+    "desc": "Home",
+    "bounds": "[0,128][1080,2337]",
+    "clickable": "false",
+    "class": "android.view.View"
+  }
+]

@@ -1,0 +1,29 @@
+Internet, AndroidWifi
+Internet,AndroidWifi
+Internet
+Bluetooth, On
+Bluetooth.
+Bluetooth
+Flashlight, Off
+Flashlight
+Flashlight
+Do Not Disturb, Off
+Do Not Disturb.
+Do Not Disturb
+Silent
+Android System
+Expand
+2
+AT Translated Set 2 keyboard configured
+Keyboard layout set to English (US). Tap to change.
+Serial console enabled
+Performance is impacted. To disable, check bootloader.
+Manage
+Manage
+2:41
+2:41 PM
+Sat, Jan 2
+Wifi signal full.
+Phone signal full.
+Battery 100 percent.
+100%

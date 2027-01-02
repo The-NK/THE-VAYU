@@ -1,0 +1,250 @@
+[
+  {
+    "text": "VAYU",
+    "desc": "",
+    "bounds": "[53,170][180,232]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "The unseen force that moves the world",
+    "desc": "",
+    "bounds": "[53,232][641,272]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Security dashboard",
+    "bounds": "[708,202][747,241]",
+    "class": "android.view.View",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Sandbox Armed",
+    "desc": "",
+    "bounds": "[763,203][995,240]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Private assistant: text works right away; voice & overlay are optional.",
+    "desc": "",
+    "bounds": "[85,359][843,449]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Skip",
+    "desc": "",
+    "bounds": "[883,378][955,431]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Ask",
+    "desc": "",
+    "bounds": "[139,552][195,589]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Plan",
+    "desc": "",
+    "bounds": "[382,552][448,589]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Agent",
+    "desc": "",
+    "bounds": "[620,552][708,589]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Research",
+    "desc": "",
+    "bounds": "[844,552][982,589]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Voice command button",
+    "bounds": "[416,696][666,946]",
+    "class": "android.view.View",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Speak to Vayu",
+    "bounds": "[496,776][587,867]",
+    "class": "android.view.View",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Floating overlay permission not granted. Vayu stays usable inside this app without overlays.",
+    "desc": "",
+    "bounds": "[53,1020][1027,1136]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Idle",
+    "desc": "",
+    "bounds": "[53,1136][113,1189]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Tell Vayu what to handle...",
+    "desc": "",
+    "bounds": "[95,1276][545,1334]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Send command",
+    "bounds": "[933,1274][996,1337]",
+    "class": "android.view.View",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Schedule Design Review tomorrow at 10am",
+    "desc": "",
+    "bounds": "[85,1436][740,1476]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Open calendar",
+    "desc": "",
+    "bounds": "[825,1436][1027,1476]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "RECENT ACTIVITY",
+    "desc": "",
+    "bounds": "[53,1549][325,1586]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "YOU \u00b7 ANDROID \u00b7 AGENT",
+    "desc": "",
+    "bounds": "[95,1654][455,1691]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "List events",
+    "desc": "",
+    "bounds": "[95,1702][284,1749]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "COMPLETED",
+    "bounds": "[95,1775][137,1817]",
+    "class": "android.view.View",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "COMPLETED",
+    "desc": "",
+    "bounds": "[153,1778][341,1815]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "No events in this Vayu session.",
+    "desc": "",
+    "bounds": "[95,1833][634,1880]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Edit",
+    "desc": "",
+    "bounds": "[140,1938][203,1991]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Branch",
+    "desc": "",
+    "bounds": "[300,1938][416,1991]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[64,2253][136,2295]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[282,2253][359,2295]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[480,2253][601,2295]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[695,2253][825,2295]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[933,2253][1027,2295]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  }
+]

@@ -1,0 +1,226 @@
+[
+  {
+    "text": "VAYU",
+    "desc": "",
+    "bounds": "[53,170][180,232]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "The unseen force that moves the world",
+    "desc": "",
+    "bounds": "[53,232][641,272]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Security dashboard",
+    "bounds": "[708,202][747,241]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Sandbox Armed",
+    "desc": "",
+    "bounds": "[763,203][995,240]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Private assistant: text works right away; voice & overlay are optional.",
+    "desc": "",
+    "bounds": "[85,359][843,449]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Skip",
+    "desc": "",
+    "bounds": "[883,378][955,431]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Ask",
+    "desc": "",
+    "bounds": "[139,552][195,589]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Plan",
+    "desc": "",
+    "bounds": "[382,552][448,589]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Agent",
+    "desc": "",
+    "bounds": "[620,552][708,589]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Research",
+    "desc": "",
+    "bounds": "[844,552][982,589]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Voice command button",
+    "bounds": "[417,697][665,945]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Speak to Vayu",
+    "bounds": "[496,776][587,867]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Enable microphone access in Safety to dictate. You can still type a command.",
+    "desc": "",
+    "bounds": "[53,1020][1027,1136]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Failed",
+    "desc": "",
+    "bounds": "[53,1136][151,1189]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Tell Vayu what to handle...",
+    "desc": "",
+    "bounds": "[95,1276][545,1334]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Send command",
+    "bounds": "[933,1274][996,1337]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Schedule Design Review tomorrow at 10am",
+    "desc": "",
+    "bounds": "[85,1436][740,1476]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Open calendar",
+    "desc": "",
+    "bounds": "[825,1436][1027,1476]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "RECENT ACTIVITY",
+    "desc": "",
+    "bounds": "[53,1549][325,1586]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "YOU \u00b7 ANDROID \u00b7 AGENT",
+    "desc": "",
+    "bounds": "[95,1654][455,1691]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Write note buy cof",
+    "desc": "",
+    "bounds": "[95,1702][412,1749]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "FAILED",
+    "bounds": "[95,1775][137,1817]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "FAILED",
+    "desc": "",
+    "bounds": "[153,1778][258,1815]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Permission 'files.sandbox' is not granted. Enable it in Settings & Permissions.",
+    "desc": "",
+    "bounds": "[95,1833][985,1938]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Edit",
+    "desc": "",
+    "bounds": "[140,1996][203,2049]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Branch",
+    "desc": "",
+    "bounds": "[300,1996][416,2049]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Send again only after you review this action.",
+    "desc": "",
+    "bounds": "[469,1959][985,2043]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[64,2253][136,2295]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[282,2253][359,2295]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[480,2253][601,2295]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[695,2253][825,2295]",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[933,2253][1027,2295]",
+    "checked": "false",
+    "checkable": "false"
+  }
+]

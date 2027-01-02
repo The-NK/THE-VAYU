@@ -1,0 +1,25 @@
+Starting service: Intent { act=com.vayu.agent.action.SHOW_ORB cmp=com.vayu.agent/.service.VayuFloatingOrbService }
+
+
+Exception occurred while executing 'start-foreground-service':
+java.lang.SecurityException: Permission Denial: service from com.android.shell asks to run as user -2 but is calling from uid u0a210; this requires android.permission.INTERACT_ACROSS_USERS_FULL or android.permission.INTERACT_ACROSS_USERS
+	at com.android.server.am.UserController.handleIncomingUser(UserController.java:2796)
+	at com.android.server.am.ActiveServices.retrieveServiceLocked(ActiveServices.java:4747)
+	at com.android.server.am.ActiveServices.retrieveServiceLocked(ActiveServices.java:4724)
+	at com.android.server.am.ActiveServices.startServiceLocked(ActiveServices.java:960)
+	at com.android.server.am.ActiveServices.startServiceLocked(ActiveServices.java:921)
+	at com.android.server.am.ActivityManagerService.startService(ActivityManagerService.java:14001)
+	at com.android.server.am.ActivityManagerService.startService(ActivityManagerService.java:13952)
+	at com.android.server.am.ActivityManagerShellCommand.runStartService(ActivityManagerShellCommand.java:912)
+	at com.android.server.am.ActivityManagerShellCommand.onCommand(ActivityManagerShellCommand.java:271)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.am.ActivityManagerService.onShellCommand(ActivityManagerService.java:10471)
+	at android.os.Binder.shellCommand(Binder.java:1230)
+	at android.os.Binder.onTransact(Binder.java:1043)
+	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:5675)
+	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2812)
+	at android.os.Binder.execTransactInternal(Binder.java:1505)
+	at android.os.Binder.execTransact(Binder.java:1444)
+
+exit=255

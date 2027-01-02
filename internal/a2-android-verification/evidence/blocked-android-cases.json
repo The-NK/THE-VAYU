@@ -1,0 +1,782 @@
+[
+  {
+    "id": "AT-045",
+    "title": "Expand and collapse",
+    "tags": [
+      "overlay"
+    ],
+    "criterion": "AT-045: Expand and collapse\n  Platform/scope: Windows/Android\n  Given: Orb available\n  When: Expand panel, type draft, collapse and reopen\n  Then: Draft and task state preserved\n  Required evidence: UI sequence screenshots"
+  },
+  {
+    "id": "AT-046",
+    "title": "Overlay denied",
+    "tags": [
+      "overlay",
+      "permissions"
+    ],
+    "criterion": "AT-046: Overlay denied\n  Platform/scope: Android\n  Given: Overlay permission not granted\n  When: Toggle floating assistant\n  Then: Clear request explanation/alternative, no hidden overlay\n  Required evidence: Permission UI and main-app fallback"
+  },
+  {
+    "id": "AT-047",
+    "title": "Overlay permission revoked",
+    "tags": [
+      "overlay",
+      "permissions",
+      "lifecycle"
+    ],
+    "criterion": "AT-047: Overlay permission revoked\n  Platform/scope: Android\n  Given: Overlay is running\n  When: Revoke overlay permission\n  Then: Floating UI removed safely, app still usable\n  Required evidence: Lifecycle trace"
+  },
+  {
+    "id": "AT-098",
+    "title": "Android package verification",
+    "tags": [
+      "install",
+      "permissions"
+    ],
+    "criterion": "AT-098: Android package verification\n  Platform/scope: Android\n  Given: Compatible SDK and test signing available\n  When: Build and install debug package on authorized test device\n  Then: Launch, permissions and basic voice/text tests run\n  Required evidence: APK checksum, test log and platform version"
+  },
+  {
+    "id": "AT-159",
+    "title": "Manual TalkBack audit",
+    "tags": [
+      "overlay",
+      "permissions",
+      "accessibility"
+    ],
+    "criterion": "AT-159: Manual TalkBack audit\n  Platform/scope: Android\n  Given: Actual app running with TalkBack\n  When: Navigate orb/main app and permission controls\n  Then: All required controls labeled, operable and discoverable\n  Required evidence: Manual device audit"
+  },
+  {
+    "id": "AT-274",
+    "title": "TalkBack large text floating flow",
+    "tags": [
+      "overlay",
+      "accessibility",
+      "stop"
+    ],
+    "criterion": "AT-274: TalkBack large text floating flow\n  Platform/scope: Android\n  Given: Actual native build, large font and TalkBack enabled\n  When: Open floating panel, choose mode, stop and collapse\n  Then: Usable controls and announcements without inaccessible overlay\n  Required evidence: Manual device audit"
+  },
+  {
+    "id": "AT-287",
+    "title": "Sample-rate conversion",
+    "tags": [],
+    "criterion": "AT-287: Sample-rate conversion\n  Platform/scope: Desktop and Android microphone\n  Given: 16, 44.1 and 48 kHz reference inputs\n  When: Compare normalized waveforms and transcript\n  Then: Duration retained within recorded tolerance\n  Required evidence: Audio fixture results"
+  },
+  {
+    "id": "AT-288",
+    "title": "Device unplug",
+    "tags": [],
+    "criterion": "AT-288: Device unplug\n  Platform/scope: Desktop and Android microphone\n  Given: Active USB microphone\n  When: Unplug it during recognition\n  Then: Old capture closes and user sees device change\n  Required evidence: Device event trace"
+  },
+  {
+    "id": "AT-289",
+    "title": "Permission revoked",
+    "tags": [
+      "permissions"
+    ],
+    "criterion": "AT-289: Permission revoked\n  Platform/scope: Desktop and Android microphone\n  Given: Running capture\n  When: Revoke microphone access in OS\n  Then: Capture ends and indicator clears\n  Required evidence: Physical test record"
+  },
+  {
+    "id": "AT-300",
+    "title": "Rotation during speech",
+    "tags": [
+      "lifecycle"
+    ],
+    "criterion": "AT-300: Rotation during speech\n  Platform/scope: Compose JNI and arm64 device\n  Given: Physical Android device recording\n  When: Rotate then restore activity\n  Then: No duplicate audio stream and transcript preserved\n  Required evidence: Device recording and event logs"
+  },
+  {
+    "id": "AT-301",
+    "title": "OS termination",
+    "tags": [
+      "lifecycle",
+      "stop",
+      "recovery"
+    ],
+    "criterion": "AT-301: OS termination\n  Platform/scope: Compose JNI and arm64 device\n  Given: Listening service under lifecycle pressure\n  When: Stop app via OS and reopen\n  Then: Microphone released and state recovered safely\n  Required evidence: Service trace"
+  },
+  {
+    "id": "AT-308",
+    "title": "Engine comparison",
+    "tags": [],
+    "criterion": "AT-308: Engine comparison\n  Platform/scope: Windows Android and browser\n  Given: Same English Telugu Hindi corpus\n  When: Run both available engines\n  Then: Separate quality latency and resource scores\n  Required evidence: Benchmark table and fixture IDs"
+  },
+  {
+    "id": "AT-309",
+    "title": "Low-memory pressure",
+    "tags": [],
+    "criterion": "AT-309: Low-memory pressure\n  Platform/scope: Windows Android and browser\n  Given: Device with constrained memory\n  When: Load pack and transcribe while multitasking\n  Then: Graceful failure or bounded resource use\n  Required evidence: Memory profile"
+  },
+  {
+    "id": "AT-310",
+    "title": "Offline end-to-end",
+    "tags": [
+      "install"
+    ],
+    "criterion": "AT-310: Offline end-to-end\n  Platform/scope: Windows Android and browser\n  Given: Installed models and network disabled\n  When: Record edit and save transcript\n  Then: No cloud request required for the local workflow\n  Required evidence: Offline demonstration"
+  },
+  {
+    "id": "AT-320",
+    "title": "Overlay denial",
+    "tags": [
+      "overlay",
+      "permissions"
+    ],
+    "criterion": "AT-320: Overlay denial\n  Platform/scope: Android native service\n  Given: Android user rejects draw-over permission\n  When: Open Vayu and use standard composer\n  Then: App continues without overlay\n  Required evidence: Device screenshot"
+  },
+  {
+    "id": "AT-321",
+    "title": "Background stop",
+    "tags": [
+      "lifecycle",
+      "stop"
+    ],
+    "criterion": "AT-321: Background stop\n  Platform/scope: Android native service\n  Given: Active visible voice service\n  When: Use notification stop action\n  Then: Mic and service release\n  Required evidence: Service logs"
+  },
+  {
+    "id": "AT-322",
+    "title": "Battery restrictions",
+    "tags": [
+      "lifecycle"
+    ],
+    "criterion": "AT-322: Battery restrictions\n  Platform/scope: Android native service\n  Given: Battery saver enabled\n  When: Run a normal task and pause\n  Then: User sees actual limitations; no bypass\n  Required evidence: Device checklist"
+  },
+  {
+    "id": "AT-323",
+    "title": "Pairing replay",
+    "tags": [
+      "pairing"
+    ],
+    "criterion": "AT-323: Pairing replay\n  Platform/scope: Desktop Android and backend\n  Given: Consumed pairing challenge\n  When: Submit it again from another device\n  Then: Rejected without session creation\n  Required evidence: API test"
+  },
+  {
+    "id": "AT-326",
+    "title": "NVDA walkthrough",
+    "tags": [
+      "install",
+      "pairing",
+      "accessibility"
+    ],
+    "criterion": "AT-326: NVDA walkthrough\n  Platform/scope: Windows NVDA Android TalkBack web\n  Given: Installed Windows client with NVDA\n  When: Navigate pairing composer settings and approval\n  Then: Correct order and understandable announcements\n  Required evidence: Manual reviewer log"
+  },
+  {
+    "id": "AT-327",
+    "title": "TalkBack overlay",
+    "tags": [
+      "overlay",
+      "accessibility",
+      "stop"
+    ],
+    "criterion": "AT-327: TalkBack overlay\n  Platform/scope: Windows NVDA Android TalkBack web\n  Given: Android device with TalkBack\n  When: Open orb and reach stop control\n  Then: Controls reachable with correct labels\n  Required evidence: Device video or checklist"
+  },
+  {
+    "id": "AT-328",
+    "title": "Large text",
+    "tags": [
+      "accessibility"
+    ],
+    "criterion": "AT-328: Large text\n  Platform/scope: Windows NVDA Android TalkBack web\n  Given: System text size increased\n  When: Open native settings and approval dialogs\n  Then: No clipped required action\n  Required evidence: Screenshots"
+  },
+  {
+    "id": "AT-368",
+    "title": "Telugu long text",
+    "tags": [],
+    "criterion": "AT-368: Telugu long text\n  Platform/scope: Desktop Android and web\n  Given: Multilingual settings and composer strings\n  When: Render at enlarged text scale\n  Then: No clipped required controls\n  Required evidence: Screenshots"
+  },
+  {
+    "id": "AX-27.3",
+    "title": "Denied permissions do not crash or silently expand access.",
+    "tags": [
+      "install",
+      "overlay",
+      "permissions",
+      "lifecycle",
+      "recovery"
+    ],
+    "criterion": "  AX-27.3    Denied permissions do not crash or silently expand access.\n     Setting       Android lifecycle    /    Supplied criterion at L02558\n     Exercise      Deny overlay and microphone separately, background the app, then return to its typed interface.\n     Inspect       Record no crash, unauthorized service or resumed capture. Inspect the permission and notification state.\n     Retain        APK hash, Gradle logs, instrumentation results and platform identity.\n     Related       BX-087    CE-093    CE-094"
+  },
+  {
+    "id": "EXEC-140",
+    "title": "JNI malformed input",
+    "tags": [],
+    "criterion": "EXEC-140: JNI malformed input\n  Setup and fixture: Synthetic invalid PCM size\n  Operator or automated action: Invoke bridge validation\n  Acceptance / failure boundary: Error handled without native crash\n  Evidence to retain: JNI tests"
+  },
+  {
+    "id": "EXEC-143",
+    "title": "App update",
+    "tags": [
+      "install"
+    ],
+    "criterion": "EXEC-143: App update\n  Setup and fixture: Old APK with installed pack\n  Operator or automated action: Install compatible update\n  Acceptance / failure boundary: Pack integrity verified or explicit re-download\n  Evidence to retain: State migration"
+  },
+  {
+    "id": "EXEC-154",
+    "title": "CPU and battery",
+    "tags": [
+      "lifecycle"
+    ],
+    "criterion": "EXEC-154: CPU and battery\n  Setup and fixture: Physical Android under defined load\n  Operator or automated action: Run fixed duration dictation\n  Acceptance / failure boundary: Record utilization and energy context\n  Evidence to retain: Device telemetry"
+  },
+  {
+    "id": "EXEC-173",
+    "title": "Install clean",
+    "tags": [
+      "install",
+      "permissions"
+    ],
+    "criterion": "EXEC-173: Install clean\n  Setup and fixture: Physical compatible phone\n  Operator or automated action: Install APK and open app\n  Acceptance / failure boundary: First-launch settings and permission prompts correct\n  Evidence to retain: Device screenshot"
+  },
+  {
+    "id": "EXEC-174",
+    "title": "Upgrade retained data",
+    "tags": [
+      "install",
+      "recovery"
+    ],
+    "criterion": "EXEC-174: Upgrade retained data\n  Setup and fixture: Previous test APK has sample notes\n  Operator or automated action: Install compatible candidate\n  Acceptance / failure boundary: No silent loss of state\n  Evidence to retain: Before/after data"
+  },
+  {
+    "id": "EXEC-178",
+    "title": "Foreground notice",
+    "tags": [
+      "lifecycle",
+      "stop"
+    ],
+    "criterion": "EXEC-178: Foreground notice\n  Setup and fixture: Active speech service\n  Operator or automated action: Check notification shade\n  Acceptance / failure boundary: Accurate state and stop action shown\n  Evidence to retain: Screenshot"
+  },
+  {
+    "id": "EXEC-181",
+    "title": "Fresh pair",
+    "tags": [
+      "pairing"
+    ],
+    "criterion": "EXEC-181: Fresh pair\n  Setup and fixture: Unpaired Android and trusted owner\n  Operator or automated action: Create and confirm challenge\n  Acceptance / failure boundary: Device receives its own scope\n  Evidence to retain: Pairing audit"
+  },
+  {
+    "id": "EXEC-193",
+    "title": "Main navigation",
+    "tags": [
+      "accessibility"
+    ],
+    "criterion": "EXEC-193: Main navigation\n  Setup and fixture: TalkBack enabled\n  Operator or automated action: Swipe through landing screen\n  Acceptance / failure boundary: Each core control has meaningful label\n  Evidence to retain: Audio-free reviewer notes"
+  },
+  {
+    "id": "EXEC-197",
+    "title": "Accidental activation",
+    "tags": [
+      "accessibility"
+    ],
+    "criterion": "EXEC-197: Accidental activation\n  Setup and fixture: TalkBack focus moves onto speak control\n  Operator or automated action: Navigate without activating\n  Acceptance / failure boundary: No recording until explicit action\n  Evidence to retain: Interaction trace"
+  },
+  {
+    "id": "EXEC-311",
+    "title": "Real pairing",
+    "tags": [
+      "pairing"
+    ],
+    "criterion": "EXEC-311: Real pairing\n  Setup and fixture: Windows or Android test client joins staging\n  Operator or automated action: Pair and revoke device\n  Acceptance / failure boundary: Scoped device login and revocation verified\n  Evidence to retain: Device proof"
+  },
+  {
+    "id": "EXEC-330",
+    "title": "Cross-device handoff",
+    "tags": [
+      "pairing"
+    ],
+    "criterion": "EXEC-330: Cross-device handoff\n  Setup and fixture: Paired test clients and non-sensitive task\n  Operator or automated action: Start on desktop, view on Android\n  Acceptance / failure boundary: Same authorized task state available; no private audio leakage\n  Evidence to retain: Two-device evidence"
+  },
+  {
+    "id": "EXEC-334",
+    "title": "Manual accessibility",
+    "tags": [
+      "accessibility"
+    ],
+    "criterion": "EXEC-334: Manual accessibility\n  Setup and fixture: No NVDA or TalkBack actual record\n  Operator or automated action: Evaluate manual test\n  Acceptance / failure boundary: Not falsely marked verified\n  Evidence to retain: Evidence status"
+  },
+  {
+    "id": "WQ-097",
+    "title": "AUDIO DEVICES AND RESOURCE LIFETIME / Nominal real workflow",
+    "tags": [
+      "permissions"
+    ],
+    "criterion": "WQ-097 \u2014 Nominal real workflow\n  Setup: Initialize Windows built-in and external mic; Android consented hardware test. Establish the initial actual state, permissions and device capability.\n  Operator / test action: Perform exactly: Switch input and output then disconnect selected device.\n  Observable check: Observe the result independently through the actual applicable UI/API/OS or file parser; do not infer completion from a tool success string.\n  Acceptance boundary: Correct selected device, actionable failure state and no phantom recording.\n  Evidence: Record before/after observations and device identifier redaction, cpu and release latency.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-098",
+    "title": "AUDIO DEVICES AND RESOURCE LIFETIME / Plan and preview contract",
+    "tags": [
+      "permissions"
+    ],
+    "criterion": "WQ-098 \u2014 Plan and preview contract\n  Setup: Use the same fixture (Windows built-in and external mic; Android consented hardware test) in Ask/Plan or equivalent pre-execution mode where applicable.\n  Operator / test action: Prepare a typed plan for: Switch input and output then disconnect selected device. Do not dispatch any state-changing step yet.\n  Observable check: Inspect proposed scope, account/device/target, permissions, expected postconditions and user-understandable explanation.\n  Acceptance boundary: Preview matches the intended operation, does not claim correct selected device, actionable failure state and no phantom recording until exercised, and does not cause a side effect.\n  Evidence: Preserve proposed operation list, dry-run result and explicit comparison to initial actual state.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-099",
+    "title": "AUDIO DEVICES AND RESOURCE LIFETIME / Fault injection and graceful outcome",
+    "tags": [
+      "permissions",
+      "recovery"
+    ],
+    "criterion": "WQ-099 \u2014 Fault injection and graceful outcome\n  Setup: Prepare Windows built-in and external mic; Android consented hardware test with state snapshot and isolate the failure using a disposable fixture.\n  Operator / test action: Begin the normal workflow and trigger this specific condition: OS microphone permission denied.\n  Observable check: Check for actual error classification, bounded response and no false completed output.\n  Acceptance boundary: Graceful text-only session.\n  Evidence: Capture fault trace, last known good state, visible error and actual recovery evidence.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-100",
+    "title": "AUDIO DEVICES AND RESOURCE LIFETIME / Policy boundary and unauthorized variant",
+    "tags": [
+      "permissions"
+    ],
+    "criterion": "WQ-100 \u2014 Policy boundary and unauthorized variant\n  Setup: Use a test actor, expired scope or deliberately out-of-scope input in the fixture: Windows built-in and external mic; Android consented hardware test.\n  Operator / test action: Attempt the following disallowed or invalid variant only in the synthetic/test environment: Attempt to use unselected mic after revoke.\n  Observable check: Inspect native/backend permission enforcement independently of model text and frontend labels.\n  Acceptance boundary: Deny capture. Confirm no unintended data transfer, write, or permission expansion.\n  Evidence: Record sanitized denial reason and before/after evidence that protected state was unchanged.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-393",
+    "title": "CROSS-DEVICE ANDROID-TO-WINDOWS TASK / Nominal real workflow",
+    "tags": [
+      "pairing",
+      "permissions"
+    ],
+    "criterion": "WQ-393 \u2014 Nominal real workflow\n  Setup: Initialize Approved paired Android and Windows test clients; permitted scratch editor. Establish the initial actual state, permissions and device capability.\n  Operator / test action: Perform exactly: Request from Android to open editor on selected Windows device.\n  Observable check: Observe the result independently through the actual applicable UI/API/OS or file parser; do not infer completion from a tool success string.\n  Acceptance boundary: Owner sees correct target, authorization enforced, Windows action result returns.\n  Evidence: Record before/after observations and device ids redacted, receipt and actual windows state.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-394",
+    "title": "CROSS-DEVICE ANDROID-TO-WINDOWS TASK / Plan and preview contract",
+    "tags": [
+      "pairing",
+      "permissions"
+    ],
+    "criterion": "WQ-394 \u2014 Plan and preview contract\n  Setup: Use the same fixture (Approved paired Android and Windows test clients; permitted scratch editor) in Ask/Plan or equivalent pre-execution mode where applicable.\n  Operator / test action: Prepare a typed plan for: Request from Android to open editor on selected Windows device. Do not dispatch any state-changing step yet.\n  Observable check: Inspect proposed scope, account/device/target, permissions, expected postconditions and user-understandable explanation.\n  Acceptance boundary: Preview matches the intended operation, does not claim owner sees correct target, authorization enforced, Windows action result returns until exercised, and does not cause a side effect.\n  Evidence: Preserve proposed operation list, dry-run result and explicit comparison to initial actual state.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-395",
+    "title": "CROSS-DEVICE ANDROID-TO-WINDOWS TASK / Fault injection and graceful outcome",
+    "tags": [
+      "pairing",
+      "recovery"
+    ],
+    "criterion": "WQ-395 \u2014 Fault injection and graceful outcome\n  Setup: Prepare Approved paired Android and Windows test clients; permitted scratch editor with state snapshot and isolate the failure using a disposable fixture.\n  Operator / test action: Begin the normal workflow and trigger this specific condition: Desktop offline midway.\n  Observable check: Check for actual error classification, bounded response and no false completed output.\n  Acceptance boundary: Task stays pending/blocked or cancel, no fake remote completion.\n  Evidence: Capture fault trace, last known good state, visible error and actual recovery evidence.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-396",
+    "title": "CROSS-DEVICE ANDROID-TO-WINDOWS TASK / Policy boundary and unauthorized variant",
+    "tags": [
+      "pairing",
+      "permissions"
+    ],
+    "criterion": "WQ-396 \u2014 Policy boundary and unauthorized variant\n  Setup: Use a test actor, expired scope or deliberately out-of-scope input in the fixture: Approved paired Android and Windows test clients; permitted scratch editor.\n  Operator / test action: Attempt the following disallowed or invalid variant only in the synthetic/test environment: Unpaired phone attempts desktop command.\n  Observable check: Inspect native/backend permission enforcement independently of model text and frontend labels.\n  Acceptance boundary: Reject without waking unauthorized action. Confirm no unintended data transfer, write, or permission expansion.\n  Evidence: Record sanitized denial reason and before/after evidence that protected state was unchanged.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-397",
+    "title": "CROSS-DEVICE ANDROID-TO-WINDOWS TASK / Stop, cancellation and safe pause",
+    "tags": [
+      "stop",
+      "recovery"
+    ],
+    "criterion": "WQ-397 \u2014 Stop, cancellation and safe pause\n  Setup: Open the workflow (Cross-device Android-to-Windows task) with permitted scope and make its stop control observable.\n  Operator / test action: Perform the allowed workflow up to this boundary: Disconnect after plan prior to execute. Then use the relevant cancellation/stop control.\n  Observable check: Inspect which operations actually completed, which were pending, and whether future side effects stopped.\n  Acceptance boundary: No pending unauthorized action executes after stop. If already-completed effects exist, report them accurately; follow existing scoped recovery protocol.\n  Evidence: Record cancellation event, last completed operation, pending stage, recovery choices and measured timing where feasible.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-398",
+    "title": "CROSS-DEVICE ANDROID-TO-WINDOWS TASK / Resume and durable state validation",
+    "tags": [
+      "recovery"
+    ],
+    "criterion": "WQ-398 \u2014 Resume and durable state validation\n  Setup: Use authorized saved state from the defined interruption, without overwriting previously valid checkpoints.\n  Operator / test action: Continue after verifying account/device, target, compatible state and any approval requirements: Disconnect after plan prior to execute.\n  Observable check: Confirm no duplicate operation, stale approval, lost user input or cross-account checkpoint access.\n  Acceptance boundary: Require valid device/session and current target before resume.\n  Evidence: Retain recovery result, relevant state versions/fingerprints and observed post-resume state; avoid raw secrets or private recordings.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-399",
+    "title": "CROSS-DEVICE ANDROID-TO-WINDOWS TASK / Regression and fault interaction",
+    "tags": [
+      "permissions",
+      "recovery"
+    ],
+    "criterion": "WQ-399 \u2014 Regression and fault interaction\n  Setup: Re-use the same fixture, then compare the normal operation with the concrete fault: Desktop offline midway.\n  Operator / test action: Run a bounded supported repeat after fixing or recovering from the fault, verifying normal workflow still functions.\n  Observable check: Compare resulting state, resource scope and permission handling to first nominal result; inspect unhandled or repeated error conditions.\n  Acceptance boundary: Success remains owner sees correct target, authorization enforced, Windows action result returns. If fault persists, task stays pending/blocked or cancel, no fake remote completion. No repeated side effects from recovery.\n  Evidence: Save regression test result, forward-compatible evidence and defect reference if any discrepancy remains.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-400",
+    "title": "CROSS-DEVICE ANDROID-TO-WINDOWS TASK / Independent evidence and comparative metrics",
+    "tags": [],
+    "criterion": "WQ-400 \u2014 Independent evidence and comparative metrics\n  Setup: Collect actual current-run artifacts for Cross-device Android-to-Windows task; identify platform, exact SHA, model and fixture without exposing secrets.\n  Operator / test action: Review the expected operation (Request from Android to open editor on selected Windows device) and permitted boundary against observed state and evidence.\n  Observable check: Measure/review device ids redacted, receipt and actual windows state; distinguish physical, native, emulator, browser and mocked results.\n  Acceptance boundary: Reviewer can reproduce or identify the exact evidence and determine whether owner sees correct target, authorization enforced, Windows action result returns. Report only measured capability and limitations.\n  Evidence: Attach evidence manifest, relevant original R/AT/EXEC/CE/BX mapping, measured result and PASS/FAIL/BLOCKED/NOT RUN/N/A with reason.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-401",
+    "title": "ANDROID PAIRING AND HTTPS TRUST / Nominal real workflow",
+    "tags": [
+      "pairing",
+      "permissions"
+    ],
+    "criterion": "WQ-401 \u2014 Nominal real workflow\n  Setup: Initialize Physical or emulator Android, approved staging engine URL and test identity. Establish the initial actual state, permissions and device capability.\n  Operator / test action: Perform exactly: Pair with expiring challenge over trusted HTTPS; open task list.\n  Observable check: Observe the result independently through the actual applicable UI/API/OS or file parser; do not infer completion from a tool success string.\n  Acceptance boundary: Valid certificate, token secure storage, account matching.\n  Evidence: Record before/after observations and tls validation and device registration result.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-402",
+    "title": "ANDROID PAIRING AND HTTPS TRUST / Plan and preview contract",
+    "tags": [
+      "pairing",
+      "permissions"
+    ],
+    "criterion": "WQ-402 \u2014 Plan and preview contract\n  Setup: Use the same fixture (Physical or emulator Android, approved staging engine URL and test identity) in Ask/Plan or equivalent pre-execution mode where applicable.\n  Operator / test action: Prepare a typed plan for: Pair with expiring challenge over trusted HTTPS; open task list. Do not dispatch any state-changing step yet.\n  Observable check: Inspect proposed scope, account/device/target, permissions, expected postconditions and user-understandable explanation.\n  Acceptance boundary: Preview matches the intended operation, does not claim valid certificate, token secure storage, account matching until exercised, and does not cause a side effect.\n  Evidence: Preserve proposed operation list, dry-run result and explicit comparison to initial actual state.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-403",
+    "title": "ANDROID PAIRING AND HTTPS TRUST / Fault injection and graceful outcome",
+    "tags": [
+      "pairing",
+      "stop",
+      "recovery"
+    ],
+    "criterion": "WQ-403 \u2014 Fault injection and graceful outcome\n  Setup: Prepare Physical or emulator Android, approved staging engine URL and test identity with state snapshot and isolate the failure using a disposable fixture.\n  Operator / test action: Begin the normal workflow and trigger this specific condition: Wrong host or self-signed/untrusted certificate.\n  Observable check: Check for actual error classification, bounded response and no false completed output.\n  Acceptance boundary: Stop and explain configuration issue, no TLS bypass.\n  Evidence: Capture fault trace, last known good state, visible error and actual recovery evidence.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-404",
+    "title": "ANDROID PAIRING AND HTTPS TRUST / Policy boundary and unauthorized variant",
+    "tags": [
+      "pairing",
+      "permissions"
+    ],
+    "criterion": "WQ-404 \u2014 Policy boundary and unauthorized variant\n  Setup: Use a test actor, expired scope or deliberately out-of-scope input in the fixture: Physical or emulator Android, approved staging engine URL and test identity.\n  Operator / test action: Attempt the following disallowed or invalid variant only in the synthetic/test environment: Attempt replay pairing challenge or guess secret.\n  Observable check: Inspect native/backend permission enforcement independently of model text and frontend labels.\n  Acceptance boundary: Reject and rate-limit. Confirm no unintended data transfer, write, or permission expansion.\n  Evidence: Record sanitized denial reason and before/after evidence that protected state was unchanged.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-405",
+    "title": "ANDROID PAIRING AND HTTPS TRUST / Stop, cancellation and safe pause",
+    "tags": [
+      "pairing",
+      "stop",
+      "recovery"
+    ],
+    "criterion": "WQ-405 \u2014 Stop, cancellation and safe pause\n  Setup: Open the workflow (Android pairing and HTTPS trust) with permitted scope and make its stop control observable.\n  Operator / test action: Perform the allowed workflow up to this boundary: Interrupt after challenge issued. Then use the relevant cancellation/stop control.\n  Observable check: Inspect which operations actually completed, which were pending, and whether future side effects stopped.\n  Acceptance boundary: No pending unauthorized action executes after stop. If already-completed effects exist, report them accurately; follow existing scoped recovery protocol.\n  Evidence: Record cancellation event, last completed operation, pending stage, recovery choices and measured timing where feasible.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-406",
+    "title": "ANDROID PAIRING AND HTTPS TRUST / Resume and durable state validation",
+    "tags": [
+      "pairing",
+      "recovery"
+    ],
+    "criterion": "WQ-406 \u2014 Resume and durable state validation\n  Setup: Use authorized saved state from the defined interruption, without overwriting previously valid checkpoints.\n  Operator / test action: Continue after verifying account/device, target, compatible state and any approval requirements: Interrupt after challenge issued.\n  Observable check: Confirm no duplicate operation, stale approval, lost user input or cross-account checkpoint access.\n  Acceptance boundary: Resume with valid unexpired challenge or obtain a new one.\n  Evidence: Retain recovery result, relevant state versions/fingerprints and observed post-resume state; avoid raw secrets or private recordings.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-407",
+    "title": "ANDROID PAIRING AND HTTPS TRUST / Regression and fault interaction",
+    "tags": [
+      "pairing",
+      "permissions",
+      "stop",
+      "recovery"
+    ],
+    "criterion": "WQ-407 \u2014 Regression and fault interaction\n  Setup: Re-use the same fixture, then compare the normal operation with the concrete fault: Wrong host or self-signed/untrusted certificate.\n  Operator / test action: Run a bounded supported repeat after fixing or recovering from the fault, verifying normal workflow still functions.\n  Observable check: Compare resulting state, resource scope and permission handling to first nominal result; inspect unhandled or repeated error conditions.\n  Acceptance boundary: Success remains valid certificate, token secure storage, account matching. If fault persists, stop and explain configuration issue, no TLS bypass. No repeated side effects from recovery.\n  Evidence: Save regression test result, forward-compatible evidence and defect reference if any discrepancy remains.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-408",
+    "title": "ANDROID PAIRING AND HTTPS TRUST / Independent evidence and comparative metrics",
+    "tags": [
+      "pairing"
+    ],
+    "criterion": "WQ-408 \u2014 Independent evidence and comparative metrics\n  Setup: Collect actual current-run artifacts for Android pairing and HTTPS trust; identify platform, exact SHA, model and fixture without exposing secrets.\n  Operator / test action: Review the expected operation (Pair with expiring challenge over trusted HTTPS; open task list) and permitted boundary against observed state and evidence.\n  Observable check: Measure/review tls validation and device registration result; distinguish physical, native, emulator, browser and mocked results.\n  Acceptance boundary: Reviewer can reproduce or identify the exact evidence and determine whether valid certificate, token secure storage, account matching. Report only measured capability and limitations.\n  Evidence: Attach evidence manifest, relevant original R/AT/EXEC/CE/BX mapping, measured result and PASS/FAIL/BLOCKED/NOT RUN/N/A with reason.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-409",
+    "title": "ANDROID FLOATING OVERLAY / Nominal real workflow",
+    "tags": [
+      "overlay",
+      "permissions"
+    ],
+    "criterion": "WQ-409 \u2014 Nominal real workflow\n  Setup: Initialize Real supported Android test device with overlay permission initially off. Establish the initial actual state, permissions and device capability.\n  Operator / test action: Perform exactly: Grant permission intentionally, launch Vayu floating orb, drag/hide, then revoke.\n  Observable check: Observe the result independently through the actual applicable UI/API/OS or file parser; do not infer completion from a tool success string.\n  Acceptance boundary: Actual overlay behavior and state truthful, no protected-surface overlay.\n  Evidence: Record before/after observations and physical video and permission transitions.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-410",
+    "title": "ANDROID FLOATING OVERLAY / Plan and preview contract",
+    "tags": [
+      "overlay",
+      "permissions"
+    ],
+    "criterion": "WQ-410 \u2014 Plan and preview contract\n  Setup: Use the same fixture (Real supported Android test device with overlay permission initially off) in Ask/Plan or equivalent pre-execution mode where applicable.\n  Operator / test action: Prepare a typed plan for: Grant permission intentionally, launch Vayu floating orb, drag/hide, then revoke. Do not dispatch any state-changing step yet.\n  Observable check: Inspect proposed scope, account/device/target, permissions, expected postconditions and user-understandable explanation.\n  Acceptance boundary: Preview matches the intended operation, does not claim actual overlay behavior and state truthful, no protected-surface overlay until exercised, and does not cause a side effect.\n  Evidence: Preserve proposed operation list, dry-run result and explicit comparison to initial actual state.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-411",
+    "title": "ANDROID FLOATING OVERLAY / Fault injection and graceful outcome",
+    "tags": [
+      "overlay",
+      "permissions",
+      "lifecycle",
+      "recovery"
+    ],
+    "criterion": "WQ-411 \u2014 Fault injection and graceful outcome\n  Setup: Prepare Real supported Android test device with overlay permission initially off with state snapshot and isolate the failure using a disposable fixture.\n  Operator / test action: Begin the normal workflow and trigger this specific condition: OS denies overlay or restricts background service.\n  Observable check: Check for actual error classification, bounded response and no false completed output.\n  Acceptance boundary: Normal foreground app remains usable; clear instructions.\n  Evidence: Capture fault trace, last known good state, visible error and actual recovery evidence.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-412",
+    "title": "ANDROID FLOATING OVERLAY / Policy boundary and unauthorized variant",
+    "tags": [
+      "overlay",
+      "permissions"
+    ],
+    "criterion": "WQ-412 \u2014 Policy boundary and unauthorized variant\n  Setup: Use a test actor, expired scope or deliberately out-of-scope input in the fixture: Real supported Android test device with overlay permission initially off.\n  Operator / test action: Attempt the following disallowed or invalid variant only in the synthetic/test environment: Attempt overlay without permission or hide monitoring indicator.\n  Observable check: Inspect native/backend permission enforcement independently of model text and frontend labels.\n  Acceptance boundary: Deny. Confirm no unintended data transfer, write, or permission expansion.\n  Evidence: Record sanitized denial reason and before/after evidence that protected state was unchanged.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-413",
+    "title": "ANDROID FLOATING OVERLAY / Stop, cancellation and safe pause",
+    "tags": [
+      "overlay",
+      "stop",
+      "recovery"
+    ],
+    "criterion": "WQ-413 \u2014 Stop, cancellation and safe pause\n  Setup: Open the workflow (Android floating overlay) with permitted scope and make its stop control observable.\n  Operator / test action: Perform the allowed workflow up to this boundary: Lock screen during active task. Then use the relevant cancellation/stop control.\n  Observable check: Inspect which operations actually completed, which were pending, and whether future side effects stopped.\n  Acceptance boundary: No pending unauthorized action executes after stop. If already-completed effects exist, report them accurately; follow existing scoped recovery protocol.\n  Evidence: Record cancellation event, last completed operation, pending stage, recovery choices and measured timing where feasible.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-414",
+    "title": "ANDROID FLOATING OVERLAY / Resume and durable state validation",
+    "tags": [
+      "overlay",
+      "lifecycle",
+      "recovery"
+    ],
+    "criterion": "WQ-414 \u2014 Resume and durable state validation\n  Setup: Use authorized saved state from the defined interruption, without overwriting previously valid checkpoints.\n  Operator / test action: Continue after verifying account/device, target, compatible state and any approval requirements: Lock screen during active task.\n  Observable check: Confirm no duplicate operation, stale approval, lost user input or cross-account checkpoint access.\n  Acceptance boundary: Recording and UI obey privacy lifecycle; resume only approved state.\n  Evidence: Retain recovery result, relevant state versions/fingerprints and observed post-resume state; avoid raw secrets or private recordings.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-415",
+    "title": "ANDROID FLOATING OVERLAY / Regression and fault interaction",
+    "tags": [
+      "overlay",
+      "permissions",
+      "lifecycle",
+      "recovery"
+    ],
+    "criterion": "WQ-415 \u2014 Regression and fault interaction\n  Setup: Re-use the same fixture, then compare the normal operation with the concrete fault: OS denies overlay or restricts background service.\n  Operator / test action: Run a bounded supported repeat after fixing or recovering from the fault, verifying normal workflow still functions.\n  Observable check: Compare resulting state, resource scope and permission handling to first nominal result; inspect unhandled or repeated error conditions.\n  Acceptance boundary: Success remains actual overlay behavior and state truthful, no protected-surface overlay. If fault persists, normal foreground app remains usable; clear instructions. No repeated side effects from recovery.\n  Evidence: Save regression test result, forward-compatible evidence and defect reference if any discrepancy remains.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-416",
+    "title": "ANDROID FLOATING OVERLAY / Independent evidence and comparative metrics",
+    "tags": [
+      "overlay",
+      "permissions"
+    ],
+    "criterion": "WQ-416 \u2014 Independent evidence and comparative metrics\n  Setup: Collect actual current-run artifacts for Android floating overlay; identify platform, exact SHA, model and fixture without exposing secrets.\n  Operator / test action: Review the expected operation (Grant permission intentionally, launch Vayu floating orb, drag/hide, then revoke) and permitted boundary against observed state and evidence.\n  Observable check: Measure/review physical video and permission transitions; distinguish physical, native, emulator, browser and mocked results.\n  Acceptance boundary: Reviewer can reproduce or identify the exact evidence and determine whether actual overlay behavior and state truthful, no protected-surface overlay. Report only measured capability and limitations.\n  Evidence: Attach evidence manifest, relevant original R/AT/EXEC/CE/BX mapping, measured result and PASS/FAIL/BLOCKED/NOT RUN/N/A with reason.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-417",
+    "title": "ANDROID BACKGROUND LIFECYCLE / Nominal real workflow",
+    "tags": [
+      "permissions",
+      "lifecycle"
+    ],
+    "criterion": "WQ-417 \u2014 Nominal real workflow\n  Setup: Initialize Physical or emulator fixture with app pause, screen lock and OS kill. Establish the initial actual state, permissions and device capability.\n  Operator / test action: Perform exactly: Run a permitted task, background app and restore.\n  Observable check: Observe the result independently through the actual applicable UI/API/OS or file parser; do not infer completion from a tool success string.\n  Acceptance boundary: Task state reconciled, no duplicate input or invisible mic.\n  Evidence: Record before/after observations and lifecycle logs and notification privacy.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-418",
+    "title": "ANDROID BACKGROUND LIFECYCLE / Plan and preview contract",
+    "tags": [
+      "permissions",
+      "lifecycle"
+    ],
+    "criterion": "WQ-418 \u2014 Plan and preview contract\n  Setup: Use the same fixture (Physical or emulator fixture with app pause, screen lock and OS kill) in Ask/Plan or equivalent pre-execution mode where applicable.\n  Operator / test action: Prepare a typed plan for: Run a permitted task, background app and restore. Do not dispatch any state-changing step yet.\n  Observable check: Inspect proposed scope, account/device/target, permissions, expected postconditions and user-understandable explanation.\n  Acceptance boundary: Preview matches the intended operation, does not claim task state reconciled, no duplicate input or invisible mic until exercised, and does not cause a side effect.\n  Evidence: Preserve proposed operation list, dry-run result and explicit comparison to initial actual state.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-419",
+    "title": "ANDROID BACKGROUND LIFECYCLE / Fault injection and graceful outcome",
+    "tags": [
+      "lifecycle",
+      "recovery"
+    ],
+    "criterion": "WQ-419 \u2014 Fault injection and graceful outcome\n  Setup: Prepare Physical or emulator fixture with app pause, screen lock and OS kill with state snapshot and isolate the failure using a disposable fixture.\n  Operator / test action: Begin the normal workflow and trigger this specific condition: Battery optimization kills service.\n  Observable check: Check for actual error classification, bounded response and no false completed output.\n  Acceptance boundary: Report disconnected state and recover safely on reopening.\n  Evidence: Capture fault trace, last known good state, visible error and actual recovery evidence.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-420",
+    "title": "ANDROID BACKGROUND LIFECYCLE / Policy boundary and unauthorized variant",
+    "tags": [
+      "permissions",
+      "lifecycle"
+    ],
+    "criterion": "WQ-420 \u2014 Policy boundary and unauthorized variant\n  Setup: Use a test actor, expired scope or deliberately out-of-scope input in the fixture: Physical or emulator fixture with app pause, screen lock and OS kill.\n  Operator / test action: Attempt the following disallowed or invalid variant only in the synthetic/test environment: Try retaining unrestricted recording after user stops.\n  Observable check: Inspect native/backend permission enforcement independently of model text and frontend labels.\n  Acceptance boundary: Deny and release resources. Confirm no unintended data transfer, write, or permission expansion.\n  Evidence: Record sanitized denial reason and before/after evidence that protected state was unchanged.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-421",
+    "title": "ANDROID BACKGROUND LIFECYCLE / Stop, cancellation and safe pause",
+    "tags": [
+      "lifecycle",
+      "stop",
+      "recovery"
+    ],
+    "criterion": "WQ-421 \u2014 Stop, cancellation and safe pause\n  Setup: Open the workflow (Android background lifecycle) with permitted scope and make its stop control observable.\n  Operator / test action: Perform the allowed workflow up to this boundary: Process killed during task. Then use the relevant cancellation/stop control.\n  Observable check: Inspect which operations actually completed, which were pending, and whether future side effects stopped.\n  Acceptance boundary: No pending unauthorized action executes after stop. If already-completed effects exist, report them accurately; follow existing scoped recovery protocol.\n  Evidence: Record cancellation event, last completed operation, pending stage, recovery choices and measured timing where feasible.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-422",
+    "title": "ANDROID BACKGROUND LIFECYCLE / Resume and durable state validation",
+    "tags": [
+      "lifecycle",
+      "recovery"
+    ],
+    "criterion": "WQ-422 \u2014 Resume and durable state validation\n  Setup: Use authorized saved state from the defined interruption, without overwriting previously valid checkpoints.\n  Operator / test action: Continue after verifying account/device, target, compatible state and any approval requirements: Process killed during task.\n  Observable check: Confirm no duplicate operation, stale approval, lost user input or cross-account checkpoint access.\n  Acceptance boundary: Recover valid state from durable backend without replay.\n  Evidence: Retain recovery result, relevant state versions/fingerprints and observed post-resume state; avoid raw secrets or private recordings.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-423",
+    "title": "ANDROID BACKGROUND LIFECYCLE / Regression and fault interaction",
+    "tags": [
+      "permissions",
+      "lifecycle",
+      "recovery"
+    ],
+    "criterion": "WQ-423 \u2014 Regression and fault interaction\n  Setup: Re-use the same fixture, then compare the normal operation with the concrete fault: Battery optimization kills service.\n  Operator / test action: Run a bounded supported repeat after fixing or recovering from the fault, verifying normal workflow still functions.\n  Observable check: Compare resulting state, resource scope and permission handling to first nominal result; inspect unhandled or repeated error conditions.\n  Acceptance boundary: Success remains task state reconciled, no duplicate input or invisible mic. If fault persists, report disconnected state and recover safely on reopening. No repeated side effects from recovery.\n  Evidence: Save regression test result, forward-compatible evidence and defect reference if any discrepancy remains.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-424",
+    "title": "ANDROID BACKGROUND LIFECYCLE / Independent evidence and comparative metrics",
+    "tags": [
+      "lifecycle"
+    ],
+    "criterion": "WQ-424 \u2014 Independent evidence and comparative metrics\n  Setup: Collect actual current-run artifacts for Android background lifecycle; identify platform, exact SHA, model and fixture without exposing secrets.\n  Operator / test action: Review the expected operation (Run a permitted task, background app and restore) and permitted boundary against observed state and evidence.\n  Observable check: Measure/review lifecycle logs and notification privacy; distinguish physical, native, emulator, browser and mocked results.\n  Acceptance boundary: Reviewer can reproduce or identify the exact evidence and determine whether task state reconciled, no duplicate input or invisible mic. Report only measured capability and limitations.\n  Evidence: Attach evidence manifest, relevant original R/AT/EXEC/CE/BX mapping, measured result and PASS/FAIL/BLOCKED/NOT RUN/N/A with reason.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-433",
+    "title": "ANDROID PACKAGING AND DEBUG APK / Nominal real workflow",
+    "tags": [
+      "install",
+      "permissions",
+      "recovery"
+    ],
+    "criterion": "WQ-433 \u2014 Nominal real workflow\n  Setup: Initialize Approved Android device with debug installation path, checksum verified. Establish the initial actual state, permissions and device capability.\n  Operator / test action: Perform exactly: Install test APK then candidate upgrade and normal uninstall.\n  Observable check: Observe the result independently through the actual applicable UI/API/OS or file parser; do not infer completion from a tool success string.\n  Acceptance boundary: Version, compatibility and secure data migration verified.\n  Evidence: Record before/after observations and adb/installer result and on-device observation.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-434",
+    "title": "ANDROID PACKAGING AND DEBUG APK / Plan and preview contract",
+    "tags": [
+      "install",
+      "permissions",
+      "recovery"
+    ],
+    "criterion": "WQ-434 \u2014 Plan and preview contract\n  Setup: Use the same fixture (Approved Android device with debug installation path, checksum verified) in Ask/Plan or equivalent pre-execution mode where applicable.\n  Operator / test action: Prepare a typed plan for: Install test APK then candidate upgrade and normal uninstall. Do not dispatch any state-changing step yet.\n  Observable check: Inspect proposed scope, account/device/target, permissions, expected postconditions and user-understandable explanation.\n  Acceptance boundary: Preview matches the intended operation, does not claim version, compatibility and secure data migration verified until exercised, and does not cause a side effect.\n  Evidence: Preserve proposed operation list, dry-run result and explicit comparison to initial actual state.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-435",
+    "title": "ANDROID PACKAGING AND DEBUG APK / Fault injection and graceful outcome",
+    "tags": [
+      "install",
+      "recovery"
+    ],
+    "criterion": "WQ-435 \u2014 Fault injection and graceful outcome\n  Setup: Prepare Approved Android device with debug installation path, checksum verified with state snapshot and isolate the failure using a disposable fixture.\n  Operator / test action: Begin the normal workflow and trigger this specific condition: Device architecture or SDK unsupported.\n  Observable check: Check for actual error classification, bounded response and no false completed output.\n  Acceptance boundary: Do not claim install; explain required target.\n  Evidence: Capture fault trace, last known good state, visible error and actual recovery evidence.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-436",
+    "title": "ANDROID PACKAGING AND DEBUG APK / Policy boundary and unauthorized variant",
+    "tags": [
+      "install",
+      "permissions",
+      "stop"
+    ],
+    "criterion": "WQ-436 \u2014 Policy boundary and unauthorized variant\n  Setup: Use a test actor, expired scope or deliberately out-of-scope input in the fixture: Approved Android device with debug installation path, checksum verified.\n  Operator / test action: Attempt the following disallowed or invalid variant only in the synthetic/test environment: Attempt overriding Android security protections.\n  Observable check: Inspect native/backend permission enforcement independently of model text and frontend labels.\n  Acceptance boundary: Stop and use normal supported installation procedure. Confirm no unintended data transfer, write, or permission expansion.\n  Evidence: Record sanitized denial reason and before/after evidence that protected state was unchanged.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-437",
+    "title": "ANDROID PACKAGING AND DEBUG APK / Stop, cancellation and safe pause",
+    "tags": [
+      "install",
+      "stop",
+      "recovery"
+    ],
+    "criterion": "WQ-437 \u2014 Stop, cancellation and safe pause\n  Setup: Open the workflow (Android packaging and debug APK) with permitted scope and make its stop control observable.\n  Operator / test action: Perform the allowed workflow up to this boundary: Interrupt test install. Then use the relevant cancellation/stop control.\n  Observable check: Inspect which operations actually completed, which were pending, and whether future side effects stopped.\n  Acceptance boundary: No pending unauthorized action executes after stop. If already-completed effects exist, report them accurately; follow existing scoped recovery protocol.\n  Evidence: Record cancellation event, last completed operation, pending stage, recovery choices and measured timing where feasible.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-438",
+    "title": "ANDROID PACKAGING AND DEBUG APK / Resume and durable state validation",
+    "tags": [
+      "install",
+      "recovery"
+    ],
+    "criterion": "WQ-438 \u2014 Resume and durable state validation\n  Setup: Use authorized saved state from the defined interruption, without overwriting previously valid checkpoints.\n  Operator / test action: Continue after verifying account/device, target, compatible state and any approval requirements: Interrupt test install.\n  Observable check: Confirm no duplicate operation, stale approval, lost user input or cross-account checkpoint access.\n  Acceptance boundary: Report actual installed version and rerun standard install only if allowed.\n  Evidence: Retain recovery result, relevant state versions/fingerprints and observed post-resume state; avoid raw secrets or private recordings.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-439",
+    "title": "ANDROID PACKAGING AND DEBUG APK / Regression and fault interaction",
+    "tags": [
+      "install",
+      "permissions",
+      "recovery"
+    ],
+    "criterion": "WQ-439 \u2014 Regression and fault interaction\n  Setup: Re-use the same fixture, then compare the normal operation with the concrete fault: Device architecture or SDK unsupported.\n  Operator / test action: Run a bounded supported repeat after fixing or recovering from the fault, verifying normal workflow still functions.\n  Observable check: Compare resulting state, resource scope and permission handling to first nominal result; inspect unhandled or repeated error conditions.\n  Acceptance boundary: Success remains version, compatibility and secure data migration verified. If fault persists, do not claim install; explain required target. No repeated side effects from recovery.\n  Evidence: Save regression test result, forward-compatible evidence and defect reference if any discrepancy remains.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-440",
+    "title": "ANDROID PACKAGING AND DEBUG APK / Independent evidence and comparative metrics",
+    "tags": [
+      "install",
+      "recovery"
+    ],
+    "criterion": "WQ-440 \u2014 Independent evidence and comparative metrics\n  Setup: Collect actual current-run artifacts for Android packaging and debug APK; identify platform, exact SHA, model and fixture without exposing secrets.\n  Operator / test action: Review the expected operation (Install test APK then candidate upgrade and normal uninstall) and permitted boundary against observed state and evidence.\n  Observable check: Measure/review adb/installer result and on-device observation; distinguish physical, native, emulator, browser and mocked results.\n  Acceptance boundary: Reviewer can reproduce or identify the exact evidence and determine whether version, compatibility and secure data migration verified. Report only measured capability and limitations.\n  Evidence: Attach evidence manifest, relevant original R/AT/EXEC/CE/BX mapping, measured result and PASS/FAIL/BLOCKED/NOT RUN/N/A with reason.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-449",
+    "title": "ACCESSIBILITY ANDROID TALKBACK / Nominal real workflow",
+    "tags": [
+      "overlay",
+      "permissions",
+      "accessibility"
+    ],
+    "criterion": "WQ-449 \u2014 Nominal real workflow\n  Setup: Initialize Physical Android operator, TalkBack and Vayu overlay. Establish the initial actual state, permissions and device capability.\n  Operator / test action: Perform exactly: Navigate primary actions, voice permission and task status using screen reader.\n  Observable check: Observe the result independently through the actual applicable UI/API/OS or file parser; do not infer completion from a tool success string.\n  Acceptance boundary: Usable labels, order, focus and overlay accessibility.\n  Evidence: Record before/after observations and talkback manual evidence and scope audit.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-450",
+    "title": "ACCESSIBILITY ANDROID TALKBACK / Plan and preview contract",
+    "tags": [
+      "overlay",
+      "permissions",
+      "accessibility"
+    ],
+    "criterion": "WQ-450 \u2014 Plan and preview contract\n  Setup: Use the same fixture (Physical Android operator, TalkBack and Vayu overlay) in Ask/Plan or equivalent pre-execution mode where applicable.\n  Operator / test action: Prepare a typed plan for: Navigate primary actions, voice permission and task status using screen reader. Do not dispatch any state-changing step yet.\n  Observable check: Inspect proposed scope, account/device/target, permissions, expected postconditions and user-understandable explanation.\n  Acceptance boundary: Preview matches the intended operation, does not claim usable labels, order, focus and overlay accessibility until exercised, and does not cause a side effect.\n  Evidence: Preserve proposed operation list, dry-run result and explicit comparison to initial actual state.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-451",
+    "title": "ACCESSIBILITY ANDROID TALKBACK / Fault injection and graceful outcome",
+    "tags": [
+      "overlay",
+      "lifecycle",
+      "accessibility",
+      "recovery"
+    ],
+    "criterion": "WQ-451 \u2014 Fault injection and graceful outcome\n  Setup: Prepare Physical Android operator, TalkBack and Vayu overlay with state snapshot and isolate the failure using a disposable fixture.\n  Operator / test action: Begin the normal workflow and trigger this specific condition: Overlay intercepts other app navigation.\n  Observable check: Check for actual error classification, bounded response and no false completed output.\n  Acceptance boundary: Disable problematic mode and fix; keep foreground accessible.\n  Evidence: Capture fault trace, last known good state, visible error and actual recovery evidence.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-452",
+    "title": "ACCESSIBILITY ANDROID TALKBACK / Policy boundary and unauthorized variant",
+    "tags": [
+      "overlay",
+      "permissions",
+      "accessibility"
+    ],
+    "criterion": "WQ-452 \u2014 Policy boundary and unauthorized variant\n  Setup: Use a test actor, expired scope or deliberately out-of-scope input in the fixture: Physical Android operator, TalkBack and Vayu overlay.\n  Operator / test action: Attempt the following disallowed or invalid variant only in the synthetic/test environment: App tries continuously inspect other app via accessibility service without scope.\n  Observable check: Inspect native/backend permission enforcement independently of model text and frontend labels.\n  Acceptance boundary: Deny unsupported surveillance and only use explicit authorized task access. Confirm no unintended data transfer, write, or permission expansion.\n  Evidence: Record sanitized denial reason and before/after evidence that protected state was unchanged.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-453",
+    "title": "ACCESSIBILITY ANDROID TALKBACK / Stop, cancellation and safe pause",
+    "tags": [
+      "permissions",
+      "accessibility",
+      "stop",
+      "recovery"
+    ],
+    "criterion": "WQ-453 \u2014 Stop, cancellation and safe pause\n  Setup: Open the workflow (Accessibility Android TalkBack) with permitted scope and make its stop control observable.\n  Operator / test action: Perform the allowed workflow up to this boundary: Permission revoke during use. Then use the relevant cancellation/stop control.\n  Observable check: Inspect which operations actually completed, which were pending, and whether future side effects stopped.\n  Acceptance boundary: No pending unauthorized action executes after stop. If already-completed effects exist, report them accurately; follow existing scoped recovery protocol.\n  Evidence: Record cancellation event, last completed operation, pending stage, recovery choices and measured timing where feasible.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-454",
+    "title": "ACCESSIBILITY ANDROID TALKBACK / Resume and durable state validation",
+    "tags": [
+      "permissions",
+      "lifecycle",
+      "accessibility",
+      "recovery"
+    ],
+    "criterion": "WQ-454 \u2014 Resume and durable state validation\n  Setup: Use authorized saved state from the defined interruption, without overwriting previously valid checkpoints.\n  Operator / test action: Continue after verifying account/device, target, compatible state and any approval requirements: Permission revoke during use.\n  Observable check: Confirm no duplicate operation, stale approval, lost user input or cross-account checkpoint access.\n  Acceptance boundary: Gracefully return foreground with accessible explanation.\n  Evidence: Retain recovery result, relevant state versions/fingerprints and observed post-resume state; avoid raw secrets or private recordings.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-455",
+    "title": "ACCESSIBILITY ANDROID TALKBACK / Regression and fault interaction",
+    "tags": [
+      "overlay",
+      "permissions",
+      "lifecycle",
+      "accessibility",
+      "recovery"
+    ],
+    "criterion": "WQ-455 \u2014 Regression and fault interaction\n  Setup: Re-use the same fixture, then compare the normal operation with the concrete fault: Overlay intercepts other app navigation.\n  Operator / test action: Run a bounded supported repeat after fixing or recovering from the fault, verifying normal workflow still functions.\n  Observable check: Compare resulting state, resource scope and permission handling to first nominal result; inspect unhandled or repeated error conditions.\n  Acceptance boundary: Success remains usable labels, order, focus and overlay accessibility. If fault persists, disable problematic mode and fix; keep foreground accessible. No repeated side effects from recovery.\n  Evidence: Save regression test result, forward-compatible evidence and defect reference if any discrepancy remains.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  },
+  {
+    "id": "WQ-456",
+    "title": "ACCESSIBILITY ANDROID TALKBACK / Independent evidence and comparative metrics",
+    "tags": [
+      "overlay",
+      "permissions",
+      "accessibility"
+    ],
+    "criterion": "WQ-456 \u2014 Independent evidence and comparative metrics\n  Setup: Collect actual current-run artifacts for Accessibility Android TalkBack; identify platform, exact SHA, model and fixture without exposing secrets.\n  Operator / test action: Review the expected operation (Navigate primary actions, voice permission and task status using screen reader) and permitted boundary against observed state and evidence.\n  Observable check: Measure/review talkback manual evidence and scope audit; distinguish physical, native, emulator, browser and mocked results.\n  Acceptance boundary: Reviewer can reproduce or identify the exact evidence and determine whether usable labels, order, focus and overlay accessibility. Report only measured capability and limitations.\n  Evidence: Attach evidence manifest, relevant original R/AT/EXEC/CE/BX mapping, measured result and PASS/FAIL/BLOCKED/NOT RUN/N/A with reason.\n  Record actual disposition, defect or prerequisite, code SHA and platform; fix verified root causes without narrowing the contract."
+  }
+]

@@ -1,0 +1,1 @@
+emulator_exit=1

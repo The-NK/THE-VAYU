@@ -1,0 +1,14 @@
+      pfl=SHOW_FOR_ALL_USERS NO_MOVE_ANIMATION IS_ROUNDED_CORNERS_OVERLAY COLOR_SPACE_AGNOSTIC FIT_INSETS_CONTROLLED TRUSTED_OVERLAY
+      pfl=SHOW_FOR_ALL_USERS NO_MOVE_ANIMATION IS_ROUNDED_CORNERS_OVERLAY COLOR_SPACE_AGNOSTIC FIT_INSETS_CONTROLLED TRUSTED_OVERLAY
+      pfl=SHOW_FOR_ALL_USERS EXCLUDE_FROM_SCREEN_MAGNIFICATION FIT_INSETS_CONTROLLED TRUSTED_OVERLAY
+  Window #6 Window{bae1f2b u0 com.vayu.agent}:
+    mOwnerUid=10210 showForAllUsers=false package=com.vayu.agent appop=SYSTEM_ALERT_WINDOW
+    mAttrs={(42,105)(147x147) gr=BOTTOM END CENTER sim={adjust=pan} ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+  Window #10 Window{dd2c435 u0 com.vayu.agent/com.vayu.agent.MainActivity}:
+    mOwnerUid=10210 showForAllUsers=false package=com.vayu.agent appop=NONE
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{e715874 u0 com.vayu.agent/.MainActivity t46}
+    mActivityRecord=ActivityRecord{e715874 u0 com.vayu.agent/.MainActivity t46}
+    WindowStateAnimator{6fe494a com.vayu.agent/com.vayu.agent.MainActivity}:
+     topApp=ActivityRecord{e715874 u0 com.vayu.agent/.MainActivity t46}
+     snapshot=TaskSnapshot{ mId=1798898538923 mCaptureTime=2137228331302 mTopActivityComponent=com.vayu.agent/.MainActivity mSnapshot=android.hardware.HardwareBuffer@dd5f0bb (864x1920) mColorSpace=sRGB IEC61966-2.1 (id=0, model=RGB) mOrientation=1 mRotation=0 mTaskSize=Point(1080, 2400) mContentInsets=[0,128][0,63] mLetterboxInsets=[0,0][0,0] mIsLowResolution=false mIsRealSnapshot=true mWindowingMode=1 mAppearance=0 mIsTranslucent=false mHasImeSurface=false mInternalReferences=2

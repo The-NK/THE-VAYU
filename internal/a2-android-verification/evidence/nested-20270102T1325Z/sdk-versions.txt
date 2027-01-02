@@ -1,0 +1,55 @@
+=== date ===
+2027-01-02T13:26:27Z
+=== emulator version ===
+Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+Copyright (C) 2006-2024 The Android Open Source Project and many others.
+This program is a derivative of the QEMU CPU emulator (www.qemu.org).
+
+  This software is licensed under the terms of the GNU General Public
+  License version 2, as published by the Free Software Foundation, and
+  may be copied, distributed, and modified under those terms.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+=== adb version ===
+Android Debug Bridge version 1.0.41
+Version 37.0.3-16887417
+Installed as /home/ubuntu/Android/Sdk/platform-tools/adb
+Running on Linux 6.12.120+ (x86_64)
+=== system image path ===
+total 3666676
+drwxr-xr-x 3 ubuntu ubuntu       4096 Jan  2 13:26 .
+drwxr-xr-x 3 ubuntu ubuntu       4096 Jan  2 13:26 ..
+-rw-r--r-- 1 ubuntu ubuntu        758 Jan  2 13:25 advancedFeatures.ini
+-rw-r--r-- 1 ubuntu ubuntu       5113 Jan  2 13:25 build.prop
+drwxr-xr-x 3 ubuntu ubuntu       4096 Jan  2 13:26 data
+-rw-r--r-- 1 ubuntu ubuntu   18874368 Jan  2 13:25 encryptionkey.img
+-rw-r--r-- 1 ubuntu ubuntu         32 Jan  2 13:25 kernel_cmdline.txt
+-rw-r--r-- 1 ubuntu ubuntu   20374528 Jan  2 13:25 kernel-ranchu
+-rw-r--r-- 1 ubuntu ubuntu   20115976 Jan  2 13:25 NOTICE.txt
+-rw-r--r-- 1 ubuntu ubuntu      19302 Jan  2 13:26 package.xml
+-rw-r--r-- 1 ubuntu ubuntu    2154591 Jan  2 13:25 ramdisk.img
+-rw-r--r-- 1 ubuntu ubuntu        357 Jan  2 13:25 source.properties
+-rw-r--r-- 1 ubuntu ubuntu 3576692736 Jan  2 13:26 system.img
+-rw-r--r-- 1 ubuntu ubuntu  116391936 Jan  2 13:26 vendor.img
+-rw-r--r-- 1 ubuntu ubuntu        356 Jan  2 13:25 VerifiedBootParams.textproto
+=== AVD list ===
+Available Android Virtual Devices:
+    Name: vayu_api35
+  Device: pixel_6 (Google)
+    Path: /home/ubuntu/.android/avd/vayu_api35.avd
+  Target: Google APIs (Google Inc.)
+          Based on: Android 15.0 ("VanillaIceCream") Tag/ABI: google_apis/x86_64
+  Sdcard: 512 MB
+vayu_api35
+=== packages ===
+Installed packages:
+  build-tools/35.0.0                                  35.0.0                      Android SDK Build-Tools 35                
+  cmdline-tools/latest                                unknown   ->        24.0.0  Android SDK Command-line Tools (latest)   
+  emulator                                            37.3.10                     Android Emulator                          
+  platform-tools                                      37.0.3                      Android SDK Platform-Tools                
+  platforms/android-35                                2.0.0                       Android SDK Platform 35                   
+  system-images/android-35/google_apis/x86_64         9.0.0                       Google APIs Intel x86_64 Atom System Image

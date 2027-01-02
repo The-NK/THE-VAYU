@@ -1,0 +1,266 @@
+[
+  {
+    "text": "Internet, AndroidWifi",
+    "desc": "Internet,AndroidWifi",
+    "bounds": "[42,128][529,286]",
+    "class": "android.widget.Switch",
+    "checked": "false",
+    "checkable": "true"
+  },
+  {
+    "text": "Internet",
+    "desc": "",
+    "bounds": "[163,181][418,232]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Bluetooth, On",
+    "desc": "Bluetooth.",
+    "bounds": "[550,128][1037,286]",
+    "class": "android.widget.Switch",
+    "checked": "true",
+    "checkable": "true"
+  },
+  {
+    "text": "Bluetooth",
+    "desc": "",
+    "bounds": "[671,181][926,232]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Flashlight, Off",
+    "desc": "Flashlight",
+    "bounds": "[42,307][529,465]",
+    "class": "android.widget.Switch",
+    "checked": "false",
+    "checkable": "true"
+  },
+  {
+    "text": "Flashlight",
+    "desc": "",
+    "bounds": "[163,360][471,411]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Do Not Disturb, Off",
+    "desc": "Do Not Disturb.",
+    "bounds": "[550,307][1037,465]",
+    "class": "android.widget.Switch",
+    "checked": "false",
+    "checkable": "true"
+  },
+  {
+    "text": "Do Not Disturb",
+    "desc": "",
+    "bounds": "[671,360][979,411]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Silent",
+    "desc": "",
+    "bounds": "[53,570][207,696]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[179,753][249,796]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "\u2022",
+    "desc": "",
+    "bounds": "[259,753][270,796]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "now",
+    "desc": "",
+    "bounds": "[280,753][340,796]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Collapse",
+    "bounds": "[891,701][1038,848]",
+    "class": "android.widget.Button",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Vayu assistant ready",
+    "desc": "",
+    "bounds": "[179,832][996,889]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Tap Hide to remove the orb, or Stop to end the service.",
+    "desc": "",
+    "bounds": "[179,905][996,1009]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Hide",
+    "desc": "Hide",
+    "bounds": "[147,1025][285,1151]",
+    "class": "android.widget.Button",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Stop",
+    "desc": "Stop",
+    "bounds": "[296,1025][434,1151]",
+    "class": "android.widget.Button",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Android System",
+    "desc": "",
+    "bounds": "[179,1224][405,1267]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Expand",
+    "bounds": "[852,1172][1038,1319]",
+    "class": "android.widget.Button",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "2",
+    "desc": "",
+    "bounds": "[894,1214][933,1277]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "AT Translated Set 2 keyboard configured",
+    "desc": "",
+    "bounds": "[179,1298][856,1349]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Keyboard layout set to English (US). Tap to change.",
+    "desc": "",
+    "bounds": "[856,1298][1006,1349]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Serial console enabled",
+    "desc": "",
+    "bounds": "[179,1370][561,1421]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Performance is impacted. To disable, check bootloader.",
+    "desc": "",
+    "bounds": "[561,1370][1006,1421]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Vayu is displaying over other apps",
+    "desc": "",
+    "bounds": "[184,1516][744,1567]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Expand",
+    "bounds": "[891,1468][1038,1615]",
+    "class": "android.widget.Button",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Manage",
+    "desc": "Manage",
+    "bounds": "[84,1652][321,1778]",
+    "class": "android.widget.Button",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "2:08",
+    "desc": "2:08\u202fPM",
+    "bounds": "[50,0][156,126]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "Sat, Jan 2",
+    "desc": "",
+    "bounds": "[177,29][341,92]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Wifi signal full.",
+    "bounds": "[810,43][849,82]",
+    "class": "android.widget.ImageView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Phone signal full.",
+    "bounds": "[849,34][888,92]",
+    "class": "android.widget.FrameLayout",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "",
+    "desc": "Battery 100 percent.",
+    "bounds": "[904,42][1027,85]",
+    "class": "android.widget.LinearLayout",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "100%",
+    "desc": "",
+    "bounds": "[924,42][1027,85]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  }
+]

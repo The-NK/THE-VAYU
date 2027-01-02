@@ -1,0 +1,62 @@
+[
+  {
+    "id": "pass2-overlay-denied-ui",
+    "visible": "Learn more about search on your device\nSearch settings\nSearch\nGoogle app\nmy to to to\nClear search box\nHome",
+    "has_grant": false,
+    "has_denied_copy": false,
+    "has_show": false
+  },
+  {
+    "id": "pass2-composer-after-deny",
+    "visible": "Learn more about search on your device\nSearch settings\nSearch\nGoogle app\nmy to to to\nClear search box\nHome",
+    "composer": false
+  },
+  {
+    "id": "pass2-overlay-grant",
+    "show_tapped": false,
+    "service": false,
+    "windows_mentions_vayu": false,
+    "notif_mentions": true,
+    "granted_ui": "Learn more about search on your device\nSearch settings\nSearch\nGoogle app\nmy to to to\nClear search box\nHome"
+  },
+  {
+    "id": "pass2-hide-stop",
+    "hide": false,
+    "stop": false,
+    "service_after_stop": false,
+    "controls": "my to tokyo flight\nmy to tokyo flight\nShow predictions for my to tokyo flight\nLearn more about search on your device\nSearch settings\nSearch\nGoogle app\nmy to to\nClear search box\nHome"
+  },
+  {
+    "id": "pass2-revoke",
+    "service_before": false,
+    "service_after": false,
+    "app": "At a glance\nSat, Jan 2\nGmail\nPhotos\nYouTube\nHome\nPhone\nMessages\nChrome\nVayu\nGoogle search\nGoogle app\nVoice search\nGoogle Lens"
+  },
+  {
+    "id": "pass2-safety-mic",
+    "tapped": false,
+    "visible": "YouTube\nSettings\nPhotos\nGmail\nbattlestate games spt legal action\nbattlestate games spt legal action\nsmall town trouble texas peacock\nsmall town trouble texas peacock\nupcoming toyota vehicles 2027\nupcoming toyota vehicles 2027\ncollege football playoffs\ncollege football playoffs\ndubai airport flights cancelled\ndubai airport flights cancelled\nsamsung galaxy s27 ultra price\nsamsung galaxy s27 ultra price\nrobert stone cancer center\nrobert stone cancer center\nbills injury report\nbills injury report\nvaluable 1923 penny auction\nvaluable 1923 penny auction\nhbo harry potter series\nhbo harry potter series\nHarry Potter \u2014 Television series\nLearn more about search on your device\nSearch settings\nSearch\nGoogle app\nSearch web and more\nVoice search\nGoogle Lens\nHome"
+  },
+  {
+    "id": "pass2-listen",
+    "visible": "YouTube\nSettings\nPhotos\nGmail\nbattlestate games spt legal action\nbattlestate games spt legal action\nsmall town trouble texas peacock\nsmall town trouble texas peacock\nupcoming toyota vehicles 2027\nupcoming toyota vehicles 2027\ncollege football playoffs\ncollege football playoffs\ndubai airport flights cancelled\ndubai airport flights cancelled\nsamsung galaxy s27 ultra price\nsamsung galaxy s27 ultra price\nrobert stone cancer center\nrobert stone cancer center\nbills injury report\nbills injury report\nvaluable 1923 penny auction\nvaluable 1923 penny auction\nhbo harry potter series\nhbo harry potter series\nHarry Potter \u2014 Television series\nLearn more about search on your device\nSearch settings\nSearch\nGoogle app\nSearch web and more\nVoice search\nGoogle Lens\nHome"
+  },
+  {
+    "id": "pass2-mic-revoke",
+    "visible": "VAYU\nThe unseen force that moves the world\nSecurity dashboard\nSandbox Armed\nPrivate assistant: text works right away; voice & overlay are optional.\nSkip\nAsk\nPlan\nAgent\nResearch\nVoice command button\nSpeak to Vayu\nEnable microphone access in Safety to dictate. You can still type a command.\nIdle\nTell Vayu what to handle...\nSend command\nSchedule Design Review tomorrow at 10am\nOpen calendar\nRECENT ACTIVITY\nYOU \u00b7 ANDROID \u00b7 ASK\ncount to 20\nCOMPLETED\nCOMPLETED\nAsk mode is read-only \u2014 no action was executed. Switch to Plan to review steps or Agent to run with policy checks.\nEdit\nBranch\nVayu\nAudit\nMemory\nRoutines\nSafety"
+  },
+  {
+    "id": "pass2-stop",
+    "stop_tapped": false,
+    "visible": "Google Calendar\nMake the most of every day.\nnext page"
+  },
+  {
+    "id": "pass2-safety-font",
+    "visible": "Easy to scan and lovely to look at\nSchedule View puts images and maps on your calendar.\nUses device location.\nGot it"
+  },
+  {
+    "id": "pass2-talkback",
+    "visible": "",
+    "talkback_bound": true
+  }
+]

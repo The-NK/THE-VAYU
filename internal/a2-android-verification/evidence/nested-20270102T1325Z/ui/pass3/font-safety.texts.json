@@ -1,0 +1,116 @@
+[
+  {
+    "text": "Security & Permissions",
+    "desc": "",
+    "bounds": "[53,181][799,269]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Sandbox active",
+    "desc": "",
+    "bounds": "[179,344][543,406]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Hard blocks active: 5 categories (Banking, Payments, Crypto, Password Managers, 2FA). Blocked attempts logged: 0.",
+    "desc": "",
+    "bounds": "[95,427][985,612]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "GRANULAR PERMISSIONS",
+    "desc": "",
+    "bounds": "[53,701][550,749]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Routine suggestions",
+    "desc": "",
+    "bounds": "[90,812][575,874]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Remember repeated commands in encrypted storage.",
+    "desc": "",
+    "bounds": "[90,879][821,998]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Microphone & Voice",
+    "desc": "",
+    "bounds": "[90,1098][567,1160]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Used only while listening for your voice commands.",
+    "desc": "",
+    "bounds": "[90,1165][821,1284]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Calendar Management",
+    "desc": "",
+    "bounds": "[90,1384][631,1446]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Save temporary Vayu events or confirm opening the calendar app.",
+    "desc": "",
+    "bounds": "[90,1451][821,1570]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Sandbox File Organization",
+    "desc": "",
+    "bounds": "[90,1670][715,1732]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Organize files inside Vayu's isolated workspace.",
+    "desc": "",
+    "bounds": "[90,1737][821,1856]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Allowlisted Web Research",
+    "desc": "",
+    "bounds": "[90,1959][704,2021]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Check allowlisted URLs only.",
+    "desc": "",
+    "bounds": "[90,2026][660,2074]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[53,2247][146,2302]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[270,2247][370,2302]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[463,2247][618,2302]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[678,2247][843,2302]",
+    "class": "android.widget.TextView"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[920,2247][1040,2302]",
+    "class": "android.widget.TextView"
+  }
+]

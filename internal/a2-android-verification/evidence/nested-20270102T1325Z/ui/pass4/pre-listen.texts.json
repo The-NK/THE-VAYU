@@ -1,0 +1,162 @@
+[
+  {
+    "text": "VAYU",
+    "desc": "",
+    "bounds": "[53,170][180,232]"
+  },
+  {
+    "text": "The unseen force that moves the world",
+    "desc": "",
+    "bounds": "[53,232][641,272]"
+  },
+  {
+    "text": "",
+    "desc": "Security dashboard",
+    "bounds": "[708,202][747,241]"
+  },
+  {
+    "text": "Sandbox Armed",
+    "desc": "",
+    "bounds": "[763,203][995,240]"
+  },
+  {
+    "text": "Private assistant: text works right away; voice & overlay are optional.",
+    "desc": "",
+    "bounds": "[85,359][843,449]"
+  },
+  {
+    "text": "Skip",
+    "desc": "",
+    "bounds": "[883,378][955,431]"
+  },
+  {
+    "text": "Ask",
+    "desc": "",
+    "bounds": "[139,552][195,589]"
+  },
+  {
+    "text": "Plan",
+    "desc": "",
+    "bounds": "[382,552][448,589]"
+  },
+  {
+    "text": "Agent",
+    "desc": "",
+    "bounds": "[620,552][708,589]"
+  },
+  {
+    "text": "Research",
+    "desc": "",
+    "bounds": "[844,552][982,589]"
+  },
+  {
+    "text": "",
+    "desc": "Voice command button",
+    "bounds": "[420,700][662,942]"
+  },
+  {
+    "text": "",
+    "desc": "Speak to Vayu",
+    "bounds": "[497,777][586,866]"
+  },
+  {
+    "text": "Floating overlay permission not granted. Vayu stays usable inside this app without overlays.",
+    "desc": "",
+    "bounds": "[53,1020][1027,1136]"
+  },
+  {
+    "text": "Failed",
+    "desc": "",
+    "bounds": "[53,1136][151,1189]"
+  },
+  {
+    "text": "Tell Vayu what to handle...",
+    "desc": "",
+    "bounds": "[95,1276][545,1334]"
+  },
+  {
+    "text": "",
+    "desc": "Send command",
+    "bounds": "[933,1274][996,1337]"
+  },
+  {
+    "text": "Schedule Design Review tomorrow at 10am",
+    "desc": "",
+    "bounds": "[85,1436][740,1476]"
+  },
+  {
+    "text": "Open calendar",
+    "desc": "",
+    "bounds": "[825,1436][1027,1476]"
+  },
+  {
+    "text": "RECENT ACTIVITY",
+    "desc": "",
+    "bounds": "[53,1549][325,1586]"
+  },
+  {
+    "text": "YOU \u00b7 ANDROID \u00b7 AGENT",
+    "desc": "",
+    "bounds": "[95,1654][455,1691]"
+  },
+  {
+    "text": "wait and then cou",
+    "desc": "",
+    "bounds": "[95,1702][403,1749]"
+  },
+  {
+    "text": "",
+    "desc": "FAILED",
+    "bounds": "[95,1775][137,1817]"
+  },
+  {
+    "text": "FAILED",
+    "desc": "",
+    "bounds": "[153,1778][258,1815]"
+  },
+  {
+    "text": "Unsupported command. Try \u201cWrite note buy coffee\u201d or \u201cList events\u201d.",
+    "desc": "",
+    "bounds": "[95,1833][985,1938]"
+  },
+  {
+    "text": "Edit",
+    "desc": "",
+    "bounds": "[140,1996][203,2049]"
+  },
+  {
+    "text": "Branch",
+    "desc": "",
+    "bounds": "[300,1996][416,2049]"
+  },
+  {
+    "text": "Send again only after you review this action.",
+    "desc": "",
+    "bounds": "[469,1959][985,2043]"
+  },
+  {
+    "text": "Vayu",
+    "desc": "",
+    "bounds": "[64,2253][136,2295]"
+  },
+  {
+    "text": "Audit",
+    "desc": "",
+    "bounds": "[282,2253][359,2295]"
+  },
+  {
+    "text": "Memory",
+    "desc": "",
+    "bounds": "[480,2253][601,2295]"
+  },
+  {
+    "text": "Routines",
+    "desc": "",
+    "bounds": "[695,2253][825,2295]"
+  },
+  {
+    "text": "Safety",
+    "desc": "",
+    "bounds": "[933,2253][1027,2295]"
+  }
+]

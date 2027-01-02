@@ -1,0 +1,26 @@
+[
+  {
+    "text": "New in Gmail",
+    "desc": "",
+    "bounds": "[355,1600][724,1685]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "All the features you love with a fresh new look",
+    "desc": "",
+    "bounds": "[117,1727][963,1784]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  },
+  {
+    "text": "GOT IT",
+    "desc": "",
+    "bounds": "[0,2190][1080,2337]",
+    "class": "android.widget.TextView",
+    "checked": "false",
+    "checkable": "false"
+  }
+]
