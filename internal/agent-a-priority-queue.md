@@ -1,5 +1,37 @@
 # Agent A priority queue
 
+Current product head: `2a69fe773aabfabe674163c7d1a230e4dd658b70`. A1 retains 877 IDs. The remaining 353 `NOT_RUN` rows are grouped into 25 packages. Each ID appears once. Hardware, NVDA, TalkBack, microphone, second-monitor, installer, and native-build rows stay open until those environments exist. Pause, research-id, and command attachment rows still depend on Agent B head `c007892` and on routes this checkout does not serve. Next independently executable package is P11, starting with the research loading state in EXEC-200, without inventing Telugu display copy.
+
+- P01 native window and orb placement: R09.01 R09.02 R09.03 R09.04 R09.05 R09.06 R09.07 R09.08 R09.09 R33.03 R138.01 R138.02 R138.03 R138.04 R138.05 R138.06 R138.07 R138.08 R138.09 AX-06.3 AX-10.2 CE-088 CE-104
+- P02 Android overlay: R10.01 R10.02 R10.03 R10.04 R10.05 R10.06 R10.07 R10.08 R10.09 R139.01 R139.02 R139.03 R139.04 R139.05 R139.06 R139.07 R139.08 R139.09 AT-156 BX-087 CE-093 AX-15.3
+- P03 microphone devices and capture: R17.01 R17.02 R17.03 R128.01 R134.08 AT-018 AT-157 CE-096 BX-032 BX-040 AX-14.2 AX-14.3 R75.05 R93.06
+- P04 assistive technology audits: R21.09 R75.06 R93.07 R124.02 R124.08 R124.09 R141.01 R141.03 R141.09 AT-013 AT-209 CE-107 CE-108 BX-128 BX-129 AX-11.4
+- P05 notifications privacy and interruption: R22.05 R24.01 R24.02 R117.04 R117.06 EXEC-130 CE-090 BX-098 BX-100
+- P06 voice quality languages and latency: R26.03 R26.09 R27.04 R27.08 AT-031 AT-033 AT-206 AT-268 AT-302 AT-303 CE-099 BX-033 BX-036 BX-037 BX-038 BX-135 BX-152 AX-13.1 AX-13.2 AX-13.3 AX-13.4 AX-14.1
+- P07 native security boundary: R31.02 R31.04 R31.06 R31.07 R33.04 R33.07 R34.03 R35.02 R35.03 R114.09
+- P08 Android compose lifecycle: R32.01 R32.02 R32.03 R32.04 R32.05 R32.06 R32.07 R32.08 AT-004 AT-154 AT-208
+- P09 Windows native shell and host builds: R33.05 R33.08 R75.01 R75.02 R75.03 R75.04 R75.07 R75.08 R93.01 R93.02 R93.03 R93.04 R93.05 R93.08 R93.09 AT-003 AT-153 AT-207 CE-012 CE-091 BX-014 BX-015 BX-016 BX-017 BX-018
+- P10 performance and resource budgets: R44.01 R44.03 R44.09 R121.02 R121.05 R121.07 R121.08 R158.01 R158.02 R158.06 R158.09 AT-100 BX-133 BX-134 BX-136 BX-137 BX-138 AX-25.1 AX-25.3
+- P11 screenshots model status and research cancel: R51.05 R62.04 R64.07 EXEC-200 CE-102
+- P12 task pause resume and emergency stop: R73.03 WQ-005 WQ-033 WQ-034 WQ-035 WQ-036 WQ-037 WQ-038 WQ-039 WQ-040 BX-162 AX-05.3 AX-07.3 AX-09.2 AX-09.3 AX-09.4 CE-123
+- P13 keyboard reach and text scale: R99.09 R124.03 R141.02 R141.06 CE-106 CE-109 BX-127 BX-130 AX-11.1 AX-11.2 AX-11.3
+- P14 speech licenses and offline consent: R126.02 R126.05 R126.06 R126.09 CE-013 CE-065 CE-081 CE-082 CE-083 CE-084 CE-085 CE-086 EXEC-100 EXEC-102 EXEC-146 AT-305 EXEC-127
+- P15 Windows and Android speech builds: R131.01 R131.02 R131.03 R131.04 R131.05 R131.06 R131.07 R131.08 R131.09 R132.01 R132.02 R132.03 R132.04 R132.05 R132.06 R132.07 R132.08 R132.09 CE-095 CE-089 BX-031
+- P16 security headers and installer lifecycle: R133.05 R137.01 R137.02 R137.03 R137.04 R137.05 R137.06 R137.07 R137.08 R137.09 R154.05 AT-365 CE-087 CE-092 BX-148 AX-23.1 AX-23.4 AX-30.3
+- P17 floating assistant native behavior: R124.07 AT-041 AT-042 AT-044 AT-155 AT-306 CE-094 BX-019 BX-020 BX-021 BX-022 BX-023 BX-025 AX-10.1 AX-10.3 AX-10.4
+- P18 wake and ordinary push to talk: BX-026 BX-027 BX-028 BX-029 BX-030 AX-14.4
+- P19 localization and reduced motion: R08.09 R155.04 BX-131 CE-110 BX-132
+- P20 Windows app launch and typing: BX-044 BX-049 BX-051 BX-052 BX-053 BX-054 BX-055 BX-056 BX-057 BX-058 BX-059 BX-060 AX-04.1 AX-04.2 AX-06.4
+- P21 Windows layout vision and cancellation: BX-045 BX-046 BX-061 BX-062 BX-063 BX-064 BX-065 BX-068 BX-069 BX-070 BX-076 CE-100 AX-02.3 AX-03.4
+- P22 pairing cross-device and attachments: R07.02 AT-211 BX-083 BX-086 BX-088 BX-089 BX-090 BX-149 BX-155 AX-15.1 AX-15.2 AX-15.4 AX-27.2
+- P23 readiness and physical evidence limits: AX-27.4 AX-30.4
+- P24 baseline inventory and compact surfaces: BX-002 BX-007 BX-010 BX-013 BX-034 BX-035 BX-103 BX-104 BX-105 BX-106 BX-107 BX-108 BX-110
+- P25 remaining voice interruption and overlay stop: BX-039 BX-041 BX-156 CE-097 CE-098 CE-101 CE-103 CE-105 EXEC-194
+
+The previous queue remains below.
+
+# Agent A priority queue
+
 Current product head: `a16e55b12c7b3ff602acb5aefd9a59ad01f0fc5d`. A1 retains 877 IDs. Remaining `NOT_RUN` work stays grouped by shared cause: held-response and approval controls, settings migration, keyboard and text scale, voice playback, native Windows and Android, and Agent B interfaces. Next executable package is text scaling and keyboard reach for retained A1 rows, without inventing Telugu display copy. Hardware, NVDA, TalkBack, microphone, and second-monitor rows stay open for Agent C. Agent B head is now `c007892`; pause, research-id, and command attachment dependencies are still absent from this checkout.
 
 The previous queue remains below.

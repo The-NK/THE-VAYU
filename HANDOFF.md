@@ -3,6 +3,20 @@
 Do not merge, deploy, enable wake, install the APK, or mark any row verified.
 
 - Branch: `cursor/native-product-agent-a-be14`
+- Product head: `2a69fe773aabfabe674163c7d1a230e4dd658b70`
+- Appearance and Accessibility now offer 200% text scale. At 200% and a 320px viewport, Approve plan, Cancel, Close approval, and Stop stayed inside the viewport without clipped labels.
+- Session-state passed 212. Security-client passed. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-C-7daHYV.js` is 252.53 kB.
+- A2 PR 11 is now `f3897c54abc0e9292427750516490641995bc3fa`. The three A2 scripts are unchanged. On this product head, stand-in AX-25.2 PASS and EXEC-189 PASS. EXEC-205 still FAIL because Display language has no Telugu locale. A2 ledger rows were not updated.
+- Remaining 353 A1 `NOT_RUN` rows are grouped into 25 packages in `internal/agent-a-priority-queue.md`. Ledger counts are unchanged. CE-109 and AX-11.3 stay `NOT_RUN` because native system text scaling and a retained visual capture were not observed.
+- Agent B PR 2 remains `c0078924302c0a92a0554ca5d0b77af08eb9bf2d`. Task pause and resume routes are on that branch. This checkout and the desktop client still do not call them. `CommandRequest` still has no attachment field. `/research/query` still returns the research id only when the request finishes. No Agent C pull request is open.
+
+The previous checkpoint remains below.
+
+# Agent A continuation · NOT READY
+
+Do not merge, deploy, enable wake, install the APK, or mark any row verified.
+
+- Branch: `cursor/native-product-agent-a-be14`
 - Product head: `a16e55b12c7b3ff602acb5aefd9a59ad01f0fc5d`
 - A2 handoff checkpoint remains `0a38194b309ce4bf25ed56f724b4110e284b2e5d`
 - A2 handoff files are unchanged: `transfer.csv` SHA-256 `17bf93498e8fc3deb95b17299a44b621b4fe80d4641b7e624d4e7977091f5df4`, `reserved.txt` SHA-256 `06b533e509ca0ce94abe36044787708b0069263ed35de6e38ab008eb7feb0df6`

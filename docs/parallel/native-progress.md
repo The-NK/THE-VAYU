@@ -1,5 +1,11 @@
 # Agent A · Native product
 
+Product head `2a69fe773aabfabe674163c7d1a230e4dd658b70` offers 200% text scale and keeps approval, dismissal, and Stop reachable at that scale and a 320px viewport. Session-state passed 212. Ledger counts are unchanged. EXEC-205 remains open because Telugu display labels are not available. Release stays **NOT READY**.
+
+The previous progress record remains below.
+
+# Agent A · Native product
+
 Product head `a16e55b12c7b3ff602acb5aefd9a59ad01f0fc5d` keeps the command draft editable during a held response, shows Stop, opens pending approval in a dialog, and migrates `vayu.settings.v0`. Session-state passed 211. Ledger counts are unchanged. EXEC-205 remains open because Telugu display labels are not available. Release stays **NOT READY**.
 
 The previous progress record remains below.
