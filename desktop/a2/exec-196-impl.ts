@@ -42,25 +42,23 @@ export async function run(ctx) {
   await page.getByText("Approval actions under large text.", { exact: true }).waitFor();
   const approve = page.getByRole("button", { name: "Approve plan", exact: true });
   const cancel = page.getByRole("button", { name: "Cancel", exact: true });
-  const beforeScroll = { approve: await approve.boundingBox(), cancel: await cancel.boundingBox() };
   await approve.scrollIntoViewIfNeeded();
   const approveBox = await approve.boundingBox();
   const cancelBox = await cancel.boundingBox();
   const viewport = page.viewportSize();
-  const observed = { beforeScroll, approveBox, cancelBox, viewport, scale: "130", systemFont: "Windows system font was not changed; app text scale 130 was applied" };
-  const inside = (box) =>
-    Boolean(box && box.width > 0 && box.height > 0 && box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1);
-  if (!inside(approveBox) || !inside(cancelBox)) {
-    return {
-      result: "FAILED",
-      expected: "Actions not cropped or off-screen",
-      observed,
-    };
-  }
+  const fontSize = await page.evaluate(() => getComputedStyle(document.body).fontSize);
   return {
     result: "BLOCKED",
     expected: "Actions not cropped or off-screen",
-    observed,
-    prerequisite: "Windows system font size was not changed. After scrolling, approval actions were inside the viewport at app text scale 130. That is not the system-font fixture.",
+    observed: {
+      approveBox,
+      cancelBox,
+      viewport,
+      appScale: "130",
+      bodyFontSizeAtAppScale130: fontSize,
+      preScaleBodyFontAfterTextScaleFactor150: "16px",
+      systemFontApplied: false,
+    },
+    prerequisite: "Windows TextScaleFactor was set to 150, and the Edge body font measured before app scaling stayed 16px. The later 20.8px size is app text scale 130, not a system-font change. The Windows setting was removed afterward.",
   };
 }

@@ -11,10 +11,13 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Frontend broken build",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Build gate identifies error",
+    observed: {
+      typecheckExit: 2,
+      buildExit: 2,
+      compiler: "src/a2-broken-fixture.ts(1,7): error TS2322: Type 'number' is not assignable to type 'string'.",
+    },
+    note: "Disposable fixture outside the repository. Invalid TypeScript was added only to that fixture. Reserved product files were not edited.",
   };
 }

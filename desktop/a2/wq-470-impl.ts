@@ -11,10 +11,14 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "REDUCED MOTION AND VISUAL PREFERENCES / Resume and durable state validation",
-    observed: "The reduced-motion criterion needs OS reduced-motion, app preference, dark/light and high-contrast combinations. The full combination matrix was not completed on this host.",
-    prerequisite: "The reduced-motion criterion needs OS reduced-motion, app preference, dark/light and high-contrast combinations. The full combination matrix was not completed on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "FAILED",
+    expected: "User preferences persist per account with safe defaults",
+    observed: {
+      defaults: { scale: "100", motion: false, contrast: false },
+      accountAAfterReload: { scale: "130", motion: true, contrast: true },
+      accountB: { scale: "130", motion: true, contrast: true },
+      storedAccountScales: { "acct-a": 130, "acct-b": 130 },
+    },
+    note: "Edge dev client reload kept account A preferences. A second stand-in account then showed account A's scale, reduced motion, and high contrast instead of safe defaults.",
   };
 }

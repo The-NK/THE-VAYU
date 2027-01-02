@@ -1,4 +1,4 @@
-// WQ-472 verify. Records the missing prerequisite. Does not claim a product pass.
+// WQ-472 verify. Records the reduced-motion evidence review. Browser evidence only.
 import { meta, run } from "./wq-472-impl.ts";
 
 const outcome = await run();

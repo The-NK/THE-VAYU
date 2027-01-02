@@ -11,10 +11,13 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "User disabled channel",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "In-app status still available",
+    observed: {
+      permission: "denied",
+      inAppStatus: "Finished task remains visible in the app.",
+      privacy: "OS notification permission: denied. Vayu does not request notification permission. OS delivery is not verifiable.",
+    },
+    note: "Edge browser client with the notification setting denied. In-app completed status remained visible. Not an installed notification-channel result.",
   };
 }

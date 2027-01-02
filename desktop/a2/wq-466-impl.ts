@@ -11,10 +11,16 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "REDUCED MOTION AND VISUAL PREFERENCES / Plan and preview contract",
-    observed: "The reduced-motion criterion needs OS reduced-motion, app preference, dark/light and high-contrast combinations. The full combination matrix was not completed on this host.",
-    prerequisite: "The reduced-motion criterion needs OS reduced-motion, app preference, dark/light and high-contrast combinations. The full combination matrix was not completed on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "FAILED",
+    expected: "Preview matches the intended operation and does not cause a side effect",
+    observed: {
+      status: "planned",
+      mode: "plan",
+      summary: "Plan ready (1 step(s)). No actions executed yet: 1. Toggle reduced motion, dark theme, and high contrast during orb and task-state changes (allow)",
+      action: "assistant_plan",
+      parameters: {},
+      verdict: "allow",
+    },
+    note: "Local engine plan echoed the request as one assistant_plan step with empty parameters. It did not name preference scope, permissions, or postconditions. No action executed.",
   };
 }

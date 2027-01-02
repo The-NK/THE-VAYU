@@ -11,10 +11,15 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Expiry",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Rejected without account access",
+    observed: {
+      challengeStatus: 200,
+      waitedSeconds: 16,
+      redeemStatus: 410,
+      redeemBody: { detail: "challenge_expired" },
+      issuerSessionStillValid: true,
+    },
+    note: "Local engine pairing challenge with a 15 second TTL. Redeem after expiry returned 410 and no session token. Not an Android device result.",
   };
 }

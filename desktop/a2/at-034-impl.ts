@@ -11,10 +11,13 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Correction before confirmation",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "FAILED",
+    expected: "Only Maya is proposed; nothing executed",
+    observed: {
+      contactsCreated: ["Ravi", "Maya"],
+      first: { status: "planned", summary: "Plan ready (1 step(s)). No actions executed yet: 1. Call Ravi (allow)", recipient: null, action: "assistant_plan" },
+      corrected: { status: "planned", summary: "Plan ready (1 step(s)). No actions executed yet: 1. Correct that to Maya before confirmation (allow)", recipient: null, action: "assistant_plan" },
+    },
+    note: "Synthetic contacts were stored. The correction plan did not propose only Maya, and the recipient stayed empty. Nothing was executed because both commands stayed in plan mode.",
   };
 }

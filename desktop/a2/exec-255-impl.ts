@@ -12,9 +12,13 @@ export const meta = {
 export async function run() {
   return {
     result: "BLOCKED",
-    expected: "Private content",
-    observed: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    prerequisite: "The original runbook fixture is not available on this host, and reserved product files were left unchanged.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    expected: "Sensitive text omitted from lock preview",
+    observed: {
+      hideControlVisible: true,
+      hiddenLabel: "Private previews hidden.",
+      taskSummaryVisibleAfterHide: false,
+      lockPreview: "not observed",
+    },
+    prerequisite: "Hide private previews masked the in-app task summary. The criterion requires a lock-preview screenshot, and this session was not locked.",
   };
 }

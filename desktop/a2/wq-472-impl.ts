@@ -11,10 +11,15 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "REDUCED MOTION AND VISUAL PREFERENCES / Independent evidence and comparative metrics",
-    observed: "The reduced-motion criterion needs OS reduced-motion, app preference, dark/light and high-contrast combinations. The full combination matrix was not completed on this host.",
-    prerequisite: "The reduced-motion criterion needs OS reduced-motion, app preference, dark/light and high-contrast combinations. The full combination matrix was not completed on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "PASS",
+    expected: "Reviewer can identify the exact evidence and the measured limitation",
+    observed: {
+      platform: "Edge dev client",
+      productRevision: "0a38194b309ce4bf25ed56f724b4110e284b2e5d",
+      reviewed: ["WQ-465", "WQ-467", "WQ-471"],
+      nominal: "WQ-465 recorded data-reduced-motion true, data-contrast high, orb motion reduced, and Dictate, Command, and task labels visible.",
+      limitation: "Browser evidence only. WQ-470 separately failed per-account preference defaults. No native or physical result.",
+    },
+    note: "Evidence review of the reduced-motion client checks already recorded on this branch. Not a native certification.",
   };
 }

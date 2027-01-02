@@ -11,10 +11,15 @@ export const meta = {
 
 export async function run() {
   return {
-    result: "BLOCKED",
-    expected: "Localization mixed script",
-    observed: "The original acceptance platform is not available for a complete observation on this host.",
-    prerequisite: "The original acceptance platform is not available for a complete observation on this host.",
-    note: "Missing hardware or native capacity stays blocked for device acceptance. Nearby client checks are not counted as this result.",
+    result: "FAILED",
+    expected: "Meaning and technical names preserved within provider capability",
+    observed: {
+      status: "completed",
+      mode: "ask",
+      summary: "Ask mode is read-only — no action was executed. Switch to Plan to review steps or Agent to run with policy checks.",
+      teluguPresent: false,
+      technicalNamePreserved: false,
+    },
+    note: "Local engine ask response did not explain the mixed Telugu and English fixture and did not keep the technical name parseJSON.",
   };
 }
