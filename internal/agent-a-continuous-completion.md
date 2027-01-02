@@ -1,5 +1,21 @@
 # Agent A continuous product completion
 
+Release stays **NOT READY**. Resume head `aeb758916456ab70554074c41dc3d453302c320f`. Product head `b47c1cbe122c5ea18cdd4f42de2058e0ce5c45a8`.
+
+## Isolation and hidden capture
+
+- Answer code and numeric values render inside left-to-right isolation.
+- Hiding the document stops an active stand-in capture.
+- Session-state passed 146. Security-client passed 45. Lint exited 0 with 0 errors and 11 exhaustive-deps warnings. Production bundle `index-BzNtOwbs.js` is 226.32 kB.
+- Promoted: R133.07, R155.02.
+- Agent A now has 971 `NOT_RUN`, 407 `IMPLEMENTED_NOT_VERIFIED`, and 2 `BLOCKED`. No row is marked verified.
+
+The previous record remains below.
+
+---
+
+# Agent A continuous product completion
+
 Release stays **NOT READY**. Resume head `94b90e90d796d16a118e20dbdb01bbc864432324`. Product head `791e127a2e57b8d3fe3755c978ee6ae6cfae2d52`.
 
 ## Scoped settings, loading, and locale
