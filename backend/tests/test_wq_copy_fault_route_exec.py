@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -243,6 +244,90 @@ def test_wq355_wq359_timeout_falls_back_and_the_next_route_stays_local(tmp_path,
     usage = client.get("/owner/usage").json()
     assert usage["estimated_spend_usd"] == 0
     assert usage["budget"]["paid_fallback_authorized"] is False
+
+
+def test_wq317_wq318_crash_after_copy_stage_recovers_without_changing_files(tmp_path, monkeypatch):
+    monkeypatch.setenv("VAYU_PAIRING_KEY", OWNER_KEY)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY_1", raising=False)
+    key = Fernet.generate_key().decode("ascii")
+    cfg = VayuConfig(data_dir=tmp_path / "data", encryption_key=key)
+    client = TestClient(create_app(cfg))
+    owner = {
+        "Authorization": "Bearer "
+        + client.post("/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"}).json()["token"]
+    }
+    client.patch("/permissions/files.sandbox", headers=owner, json={"granted": True})
+    root = cfg.data_dir / "file_grants" / hashlib.sha256(b"owner").hexdigest()
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "src").mkdir()
+    (root / "dst").mkdir()
+    (root / "src" / "b.txt").write_bytes(b"COPY-B")
+    (root / "keep.txt").write_bytes(b"KEEP")
+    script = tmp_path / "crash_copy.py"
+    script.write_text(
+        "import os, sys\n"
+        "from pathlib import Path\n"
+        "from cryptography.fernet import Fernet\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "from vayu_engine.tools.file_ops import BulkFileOperationManager\n"
+        "os.environ['VAYU_CRASH_AFTER_COPY_STAGE'] = '1'\n"
+        "manager = BulkFileOperationManager(Fernet(sys.argv[3].encode('ascii')))\n"
+        "root = Path(sys.argv[2])\n"
+        "plan = manager.preview_bulk(\n"
+        "    root,\n"
+        "    account_id='owner',\n"
+        "    operations=[{'op': 'copy', 'source': 'src/b.txt', 'destination': 'dst/b.txt'}],\n"
+        ")\n"
+        "manager.execute_bulk(\n"
+        "    root,\n"
+        "    account_id='owner',\n"
+        "    plan_id=plan['plan_id'],\n"
+        "    approval_id=plan['approval_id'],\n"
+        "    expected_payload_hash=plan['payload_hash'],\n"
+        ")\n",
+        encoding="utf-8",
+    )
+    crashed = subprocess.run(
+        [
+            sys.executable,
+            str(script),
+            str(Path(__file__).resolve().parents[1]),
+            str(root),
+            key,
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert crashed.returncode == 41, crashed.stderr
+    assert (root / "src" / "b.txt").read_bytes() == b"COPY-B"
+    assert (root / "keep.txt").read_bytes() == b"KEEP"
+    assert not (root / "dst" / "b.txt").exists()
+    restarted = TestClient(create_app(cfg))
+    headers = {
+        "Authorization": "Bearer "
+        + restarted.post("/pair", headers={"Authorization": f"Bearer {OWNER_KEY}"}).json()["token"]
+    }
+    recovered = restarted.post("/files/bulk/recover", headers=headers)
+    assert recovered.status_code == 200, recovered.text
+    assert recovered.json()["restored_count"] == 1
+    again = restarted.post("/files/bulk/recover", headers=headers)
+    assert again.status_code == 200, again.text
+    assert again.json()["restored_count"] == 0
+    assert (root / "src" / "b.txt").read_bytes() == b"COPY-B"
+    assert (root / "keep.txt").read_bytes() == b"KEEP"
+    assert not (root / "dst" / "b.txt").exists()
+    fresh = restarted.post(
+        "/files/bulk/preview",
+        headers=headers,
+        json={"operations": [{"op": "copy", "source": "src/b.txt", "destination": "dst/b.txt"}]},
+    )
+    assert fresh.status_code == 200, fresh.text
+    copied = _approve(restarted, headers, fresh.json())
+    assert copied.status_code == 200, copied.text
+    assert (root / "src" / "b.txt").read_bytes() == b"COPY-B"
+    assert (root / "dst" / "b.txt").read_bytes() == b"COPY-B"
 
 
 def test_wq356_paid_fallback_without_permission_is_blocked(tmp_path, monkeypatch):

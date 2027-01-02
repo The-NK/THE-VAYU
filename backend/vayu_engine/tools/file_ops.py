@@ -567,6 +567,9 @@ class BulkFileOperationManager:
                     stage.name,
                 ):
                     raise FileSecurityError("Journal does not belong to this grant")
+                if record.get("kind") == "copy":
+                    recovered += self._recover_copy_stage(base, stage, journal, record)
+                    continue
                 # Preflight every path before removing a single placement.
                 rows = []
                 for i, (src, dst, digest) in enumerate(record["rows"]):
@@ -741,20 +744,73 @@ class BulkFileOperationManager:
         revised["approval_replaced"] = previous_hash != revised["payload_hash"]
         return revised
 
+    def _recover_copy_stage(
+        self, base: Path, stage: Path, journal: Path, record: dict[str, Any]
+    ) -> int:
+        rows = []
+        for i, (src, dst, digest) in enumerate(record["rows"]):
+            tmp = stage / str(i)
+            if tmp.is_symlink() or not tmp.is_file() or _digest(tmp) != digest:
+                raise FileOperationError("recovery_source_changed")
+            source = _resolve_in_jail(base, src)
+            target = _resolve_in_jail(base, dst)
+            if not source.is_file() or _digest(source) != digest:
+                raise FileOperationError("recovery_source_changed")
+            if target.exists() and (not target.is_file() or _digest(target) != digest):
+                raise FileOperationError("recovery_destination_conflict")
+            rows.append((source, tmp, target))
+        journal.unlink()
+        for _source, tmp, _target in rows:
+            tmp.unlink()
+        stage.rmdir()
+        return len(rows)
+
     def _place_copies(
-        self, base: Path, pairs: list[tuple[str, str]], expected: dict[str, str]
+        self,
+        base: Path,
+        pairs: list[tuple[str, str]],
+        expected: dict[str, str],
+        account_id: str,
     ) -> list[tuple[str, str]]:
+        if not pairs:
+            return []
+        parent = base / ".vayu_stage"
+        if parent.is_symlink() or getattr(parent, "is_junction", lambda: False)():
+            raise FileSecurityError("Invalid staging directory")
+        if parent.exists() and any(parent.glob("*/pending.enc")):
+            raise FileOperationError("recovery_required")
+        stage_dir = parent / uuid.uuid4().hex
+        journal = stage_dir / "pending.enc"
+        staged: list[tuple[Path, Path, str]] = []
         placed: list[tuple[str, str]] = []
         try:
-            for src, dst in pairs:
+            stage_dir.mkdir(mode=0o700, parents=True)
+            for i, (src, dst) in enumerate(pairs):
                 source = _resolve_in_jail(base, src)
+                if _digest(source) != expected[src]:
+                    raise FileOperationError("source_changed_preview_again")
+                temp = stage_dir / str(i)
+                os.link(source, temp, follow_symlinks=False)
+                staged.append((source, temp, dst))
+            record = {
+                "root": str(base),
+                "account": account_id,
+                "stage": stage_dir.name,
+                "kind": "copy",
+                "rows": [(src, dst, expected[src]) for src, dst in pairs],
+            }
+            with journal.open("xb") as stream:
+                stream.write(self._cipher.encrypt(json.dumps(record).encode()))
+                stream.flush()
+                os.fsync(stream.fileno())
+            if os.environ.get("VAYU_CRASH_AFTER_COPY_STAGE") == "1":
+                os._exit(41)
+            for (src, dst), (source, temp, _) in zip(pairs, staged, strict=True):
                 target = _resolve_in_jail(base, dst)
                 if target.exists():
                     raise FileOperationError(f"destination_collision_at_execute:{dst}")
-                if _digest(source) != expected[src]:
-                    raise FileOperationError("source_changed_preview_again")
                 target.parent.mkdir(parents=True, exist_ok=True)
-                with source.open("rb") as incoming, target.open("xb") as outgoing:
+                with temp.open("rb") as incoming, target.open("xb") as outgoing:
                     while True:
                         chunk = incoming.read(1024 * 1024)
                         if not chunk:
@@ -765,6 +821,14 @@ class BulkFileOperationManager:
                 if _digest(target) != expected[src] or _digest(source) != expected[src]:
                     raise FileOperationError("destination_digest_mismatch")
                 placed.append((src, dst))
+            journal.unlink()
+            for _source, temp, _dst in staged:
+                temp.unlink()
+            stage_dir.rmdir()
+            try:
+                parent.rmdir()
+            except OSError:
+                pass
         except (OSError, FileSecurityError, FileOperationError) as exc:
             unresolved = []
             for _src, dst in reversed(placed):
@@ -772,11 +836,20 @@ class BulkFileOperationManager:
                     _resolve_in_jail(base, dst).unlink()
                 except OSError:
                     unresolved.append(dst)
-            if isinstance(exc, FileOperationError) and not placed and not unresolved:
+            if not unresolved:
+                journal.unlink(missing_ok=True)
+                for _source, temp, _dst in staged:
+                    temp.unlink(missing_ok=True)
+                try:
+                    stage_dir.rmdir()
+                    parent.rmdir()
+                except OSError:
+                    pass
+            if isinstance(exc, FileOperationError) and not placed and not unresolved and not journal.exists():
                 raise
-            result = "recovery_required" if unresolved else "rolled_back"
+            result = "recovery_required" if unresolved or journal.exists() else "rolled_back"
             raise FileOperationError(
-                f"{result}:batch=copy:staged={len(pairs)}:placed={len(placed)}:unresolved={unresolved}"
+                f"{result}:batch={stage_dir.name}:staged={len(pairs)}:placed={len(placed)}:unresolved={unresolved}"
             ) from exc
         return placed
 
@@ -838,7 +911,10 @@ class BulkFileOperationManager:
                     pairs.append((it["source"], it["destination"]))
 
             placed_copies = self._place_copies(
-                base, copies, {it["source"]: it["source_sha256"] for it in items if it["op"] == "copy"}
+                base,
+                copies,
+                {it["source"]: it["source_sha256"] for it in items if it["op"] == "copy"},
+                account_id,
             )
             try:
                 cleanup = None
